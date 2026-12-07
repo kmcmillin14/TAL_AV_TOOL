@@ -2,199 +2,59 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { useRouter, usePathname } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
-import { deleteProject, findOrCreateEntryProject } from '@/src/lib/storage'
 
-// ─── Event API ────────────────────────────────────────────────────────────────
+// The walkthrough: opened only from the header's Help (?) menu → Walkthrough. It never
+// opens on its own (owner, 2026-12-07).
 
-const SEEN_KEY = 'tal:tourSeen'
-const GUIDE_STATE_KEY = 'tal:guideState'
-
-/** Fire `window.dispatchEvent(new Event(TOUR_EVENT))` to (re)open the intro tour. */
-export const TOUR_EVENT = 'tal:start-tour'
-
-/**
- * Fire `window.dispatchEvent(new CustomEvent(GUIDE_EVENT, { detail: { guideId } }))` to
- * start any registered guide by id.
- */
-export const GUIDE_EVENT = 'tal:start-guide'
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-export interface GuideStep {
-  /**
-   * Pathname SUFFIX the step lives on, e.g. '/step1' — relative to the current project
-   * (e.g. /projects/[id]/step1). When present and the current URL doesn't end with this
-   * suffix, the engine persists guide state to sessionStorage and navigates there.
-   * Omit for steps that live on every page (e.g. the header nav).
-   */
-  route?: string
-  /**
-   * CSS selector for the element to highlight with `.tour-highlight`.
-   * null = no highlight (card positioned bottom-right, no target element).
-   */
-  target: string | null
+interface GuideStep {
+  /** CSS selector for the element to highlight with `.tour-highlight`. */
+  target: string
   title: string
   body: string
 }
 
-export interface Guide {
-  id: string
-  steps: GuideStep[]
-  /** Label for the primary button on the last step. Defaults to 'Get started'. */
-  finishLabel?: string
-  /**
-   * Action fired when the user clicks the primary button on the last step.
-   * 'discardSampleAndStart' — deletes the current project (the sample), creates/finds
-   * a fresh entry project, and navigates to its /step0.
-   */
-  finishAction?: 'discardSampleAndStart'
-}
-
-interface GuideState {
-  guideId: string
-  step: number
-  /** Project id at the time the guide started — used by discardSampleAndStart. */
-  projectId?: string
-}
-
-// ─── Guide registry ───────────────────────────────────────────────────────────
-
 // Anchored to the always-present header step bar. The intro spotlights the whole
 // nav; each following step highlights one tab. Framed by the Cut → Connect → Add
 // engineering discipline the tool is built around.
-const INTRO_GUIDE: Guide = {
-  id: 'intro',
-  steps: [
-    {
-      target: '.hero-nav .step-dots',
-      title: 'Seven steps, one flow',
-      body: 'This tool sizes, verifies and prices an AGV/AMR fleet in seven steps. The engineering discipline behind it: Cut waste → Connect the moves → Add the economics. Here is where each step lives.',
-    },
-    {
-      target: '.hero-nav .step-dot:nth-child(2)',
-      title: '① Requirements',
-      body: 'Capture what you move, how it transfers, and the environment. These answers qualify vehicles — nothing here is required to move on.',
-    },
-    {
-      target: '.hero-nav .step-dot:nth-child(3)',
-      title: '② Vehicles',
-      body: 'See which vehicles pass your requirements (green / yellow / red). Informational — you never pick a vehicle here; you just learn the candidates.',
-    },
-    {
-      target: '.hero-nav .step-dot:nth-child(4)',
-      title: '③ Fleet Engine',
-      body: 'Define your material flows and assign a vehicle to each. This is the heart of the tool — cycle times and raw demand compute live as you go.',
-    },
-    {
-      target: '.hero-nav .step-dot:nth-child(5)',
-      title: '④ Simulation',
-      body: 'Optional: see how the fleet operates, and check it on the site layout — the fleet reads Verified, or a new count is suggested.',
-    },
-    {
-      target: '.hero-nav .step-dot:nth-child(6)',
-      title: '⑤ Pricing',
-      body: 'The quotation — hardware, software, professional services and adders — then the return: CAPEX, payback and cost of ownership.',
-    },
-    {
-      target: '.hero-nav .step-dot:nth-child(7)',
-      title: '⑥ Export',
-      body: 'Choose the presentation’s sections and download it, with the internal workbook and the project file.',
-    },
-  ],
-}
+const STEPS: GuideStep[] = [
+  {
+    target: '.hero-nav .step-dots',
+    title: 'Seven steps, one flow',
+    body: 'This tool sizes, verifies and prices an AGV/AMR fleet in seven steps. The engineering discipline behind it: Cut waste → Connect the moves → Add the economics. Here is where each step lives.',
+  },
+  {
+    target: '.hero-nav .step-dot:nth-child(2)',
+    title: '① Requirements',
+    body: 'Capture what you move, how it transfers, and the environment. These answers qualify vehicles — nothing here is required to move on.',
+  },
+  {
+    target: '.hero-nav .step-dot:nth-child(3)',
+    title: '② Vehicles',
+    body: 'See which vehicles pass your requirements (green / yellow / red). Informational — you never pick a vehicle here; you just learn the candidates.',
+  },
+  {
+    target: '.hero-nav .step-dot:nth-child(4)',
+    title: '③ Fleet Engine',
+    body: 'Define your material flows and assign a vehicle to each. This is the heart of the tool — cycle times and raw demand compute live as you go.',
+  },
+  {
+    target: '.hero-nav .step-dot:nth-child(5)',
+    title: '④ Simulation',
+    body: 'Optional: see how the fleet operates, and check it on the site layout — the fleet reads Verified, or a new count is suggested.',
+  },
+  {
+    target: '.hero-nav .step-dot:nth-child(6)',
+    title: '⑤ Pricing',
+    body: 'The quotation — hardware, software, professional services and adders — then the return: CAPEX, payback and cost of ownership.',
+  },
+  {
+    target: '.hero-nav .step-dot:nth-child(7)',
+    title: '⑥ Export',
+    body: 'Choose the presentation’s sections and download it, with the internal workbook and the project file.',
+  },
+]
 
-/** Sample DC walkthrough — cross-page, Steps 1→6. Starts automatically when the
- *  Company A sample project is loaded from Step 0. Explains WHY each decision was made. */
-const SAMPLE_RFQ_GUIDE: Guide = {
-  id: 'sample-rfq',
-  finishLabel: 'Start your application',
-  finishAction: 'discardSampleAndStart',
-  steps: [
-    {
-      route: '/step1',
-      target: null,
-      title: 'A worked DC example',
-      body: 'This sample is Company A\'s distribution center, already filled in. Walk with me — each stop explains WHY it was answered this way.',
-    },
-    {
-      route: '/step1',
-      target: '#section-01 .form-section-header',
-      title: '1,800 lb GMA pallets',
-      body: '48×40 GMA pallets at 1,800 lbs. Weight + dimensions drive vehicle qualification — get these right first.',
-    },
-    {
-      route: '/step1',
-      target: '#section-02 .form-section-header',
-      title: 'Forklift to 12 ft',
-      body: 'Pallets go into racking at 12 ft, so the transfer type is forklift with a 12 ft height — inside the CB18\'s 14.7 ft reach; this is what disqualifies non-lifting vehicles.',
-    },
-    {
-      route: '/step1',
-      target: '#section-05 .form-section-header',
-      title: '2 shifts, Mon–Fri',
-      body: '16 staffed hours leaves 8 overnight — batteries recharge for free, so charging adds zero robots here.',
-    },
-    {
-      route: '/step2',
-      target: '.page-header',
-      title: 'Who qualifies, and why',
-      body: 'Green passes every hard gate: CB18 lifts 1,800 lbs to 12 ft. Click any card\'s details to see the exact gate math.',
-    },
-    {
-      route: '/step3',
-      target: '#engine-raw .form-section-header',
-      title: 'The DC moves, as material flows',
-      body: 'Six material flows in three zones: CB18 does the rack work, the M10 pin-tugger runs the long replenishment milk-runs, the 8HBC40A shuttles finished pallets outbound.',
-    },
-    {
-      route: '/step3',
-      target: '#engine-charging .form-section-header',
-      title: 'Charging: +0 — here\'s why',
-      body: 'Runtime covers a shift and nights are free charge time. On a 24/7 site this line is where robots get added.',
-    },
-    {
-      route: '/step4',
-      target: '#rom-fleet-math .rom2-cell-head',
-      title: 'How the fleet operates',
-      body: 'Simulation opens on how this fleet works all day — utilization, battery, redundancy — and the full sizing math. Layout check verifies the count on the drawn site.',
-    },
-    {
-      route: '/step5',
-      target: '#rom-investment .form-section-header',
-      title: 'The project quotation',
-      body: 'The total leads, then the four categories that make it up — hardware, software, professional services and adders. Open any row for its detail; tick an adder and the subtotal moves. Section 02 shows what scored the project.',
-    },
-    {
-      route: '/step5',
-      // The Financials hero card — a single bounded surface.
-      target: '.rom2-hero',
-      title: 'The ROM you\'d send back',
-      body: 'CAPEX range, payback and net benefit, below the quote. Maintenance and service life are set in the assumptions underneath.',
-    },
-    {
-      route: '/step6',
-      target: '.export-deck',
-      title: 'Export',
-      body: 'Done? Choose the sections and download the customer presentation — plus the internal model (Excel) and a JSON revision to reopen later.',
-    },
-    {
-      route: '/step6',
-      target: null,
-      title: 'Your turn',
-      body: 'That\'s the whole flow — RFQ in, defensible ROM out. Ready? This wipes the sample and starts your own application.',
-    },
-  ],
-}
-
-/**
- * Guide registry. Add new guides here to make them startable via GUIDE_EVENT.
- */
-export const GUIDES: Record<string, Guide> = {
-  intro: INTRO_GUIDE,
-  'sample-rfq': SAMPLE_RFQ_GUIDE,
-}
 
 // ─── Highlight helpers ────────────────────────────────────────────────────────
 
@@ -220,160 +80,38 @@ function applyHighlight(selector: string | null): boolean {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function GuidedTour() {
-  const router = useRouter()
-  const pathname = usePathname()
-
-  const [open, setOpen] = useState(false)
-  const [guide, setGuide] = useState<Guide>(INTRO_GUIDE)
+export default function GuidedTour({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [i, setI] = useState(0)
-  // The project id at the time the sample guide was triggered — used for discardSampleAndStart.
-  const [sampleProjectId, setSampleProjectId] = useState<string | null>(null)
+  const step = STEPS[i]
+  const last = i === STEPS.length - 1
 
-  const steps = guide.steps
-  const step = steps[i]
-  const last = i === steps.length - 1
-
-  // ── Highlight management: apply class on step change, clean up on close/unmount ──
-
+  // Highlight the step's target while open; clean up on close/unmount.
   useEffect(() => {
-    if (!open) {
-      clearHighlight()
-      return
-    }
-    applyHighlight(step?.target ?? null)
+    if (!open) { clearHighlight(); return }
+    applyHighlight(step.target)
     return () => clearHighlight()
-  }, [open, step?.target])
+  }, [open, step.target])
 
-  // ── First-run auto-open + TOUR_EVENT + GUIDE_EVENT ────────────────────────
+  // Each opening starts from the first step.
+  useEffect(() => { if (open) setI(0) }, [open])
 
-  useEffect(() => {
-    const startGuide = (g: Guide, stepIndex = 0, projectId?: string) => {
-      setGuide(g)
-      setI(stepIndex)
-      setSampleProjectId(projectId ?? null)
-      setOpen(true)
-    }
+  const finish = useCallback(() => { clearHighlight(); onClose() }, [onClose])
 
-    const handleTourEvent = () => startGuide(INTRO_GUIDE, 0)
-
-    const handleGuideEvent = (e: Event) => {
-      const detail = (e as CustomEvent<{ guideId: string; projectId?: string }>).detail
-      const guideId = detail?.guideId
-      const g = guideId ? GUIDES[guideId] : undefined
-      if (g) startGuide(g, 0, detail?.projectId)
-    }
-
-    // Resume a cross-page guide if sessionStorage has a pending state.
-    let resumeTimer: ReturnType<typeof setTimeout> | undefined
-    try {
-      const raw = sessionStorage.getItem(GUIDE_STATE_KEY)
-      if (raw) {
-        const state: GuideState = JSON.parse(raw)
-        const g = GUIDES[state.guideId]
-        if (g && state.step < g.steps.length) {
-          sessionStorage.removeItem(GUIDE_STATE_KEY)
-          // Small delay lets the new page paint before we highlight.
-          resumeTimer = setTimeout(() => startGuide(g, state.step, state.projectId), 300)
-        } else {
-          sessionStorage.removeItem(GUIDE_STATE_KEY)
-        }
-      }
-    } catch { /* ignore */ }
-
-    // Auto-open intro on first visit (no sessionStorage resume already started it).
-    let seen = true
-    try { seen = localStorage.getItem(SEEN_KEY) === '1' } catch { /* private mode */ }
-    if (!seen) {
-      const t = setTimeout(() => startGuide(INTRO_GUIDE, 0), 500)
-      window.addEventListener(TOUR_EVENT, handleTourEvent)
-      window.addEventListener(GUIDE_EVENT, handleGuideEvent)
-      return () => {
-        clearTimeout(t)
-        if (resumeTimer) clearTimeout(resumeTimer)
-        window.removeEventListener(TOUR_EVENT, handleTourEvent)
-        window.removeEventListener(GUIDE_EVENT, handleGuideEvent)
-      }
-    }
-
-    window.addEventListener(TOUR_EVENT, handleTourEvent)
-    window.addEventListener(GUIDE_EVENT, handleGuideEvent)
-    return () => {
-      if (resumeTimer) clearTimeout(resumeTimer)
-      window.removeEventListener(TOUR_EVENT, handleTourEvent)
-      window.removeEventListener(GUIDE_EVENT, handleGuideEvent)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // ── Navigation helpers ─────────────────────────────────────────────────────
-
-  // ANY exit from a discardSampleAndStart guide — finish, Skip, or Escape —
-  // wipes the sample project and returns to a fresh entry project. The sample
-  // is ephemeral by design: it must never linger in storage (owner direction
-  // 2026-07-19).
-  const finish = useCallback(() => {
-    try { localStorage.setItem(SEEN_KEY, '1') } catch { /* ignore */ }
-    clearHighlight()
-    setOpen(false)
-
-    if (guide.finishAction === 'discardSampleAndStart' && sampleProjectId) {
-      deleteProject(sampleProjectId)
-      const entry = findOrCreateEntryProject()
-      router.push(`/projects/${entry.id}/step0`)
-    }
-  }, [guide.finishAction, sampleProjectId, router])
-
-  // ── Escape key (no scroll lock — walkthrough must let the user scroll) ────
-  // Lives BELOW finish() — its deps reference the callback (TDZ otherwise).
+  // Escape closes (no scroll lock — the walkthrough lets the user scroll).
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish() }
     document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-    }
+    return () => document.removeEventListener('keydown', onKey)
   }, [open, finish])
 
-  const back = useCallback(() => {
-    setI(n => Math.max(0, n - 1))
-  }, [])
-
-  const next = useCallback(() => {
-    if (last) {
-      finish()
-      return
-    }
-    const nextIndex = i + 1
-    const nextStep = steps[nextIndex]
-
-    // Cross-page navigation: if the next step lives on a different route, persist
-    // guide state and navigate. The engine resumes on mount of the target page.
-    if (nextStep.route && !pathname?.endsWith(nextStep.route)) {
-      // Derive the /projects/[id] prefix from the current pathname.
-      // Current pathname example: /projects/abc123/step1
-      // We need: /projects/abc123 + nextStep.route
-      const projectBase = pathname?.replace(/\/step\d+$/, '').replace(/\/step0$/, '') ?? ''
-      try {
-        const state: GuideState = { guideId: guide.id, step: nextIndex, projectId: sampleProjectId ?? undefined }
-        sessionStorage.setItem(GUIDE_STATE_KEY, JSON.stringify(state))
-      } catch { /* ignore */ }
-      clearHighlight()
-      setOpen(false)
-      router.push(projectBase + nextStep.route)
-      return
-    }
-
-    setI(nextIndex)
-  }, [last, i, steps, pathname, guide.id, guide.finishAction, sampleProjectId, router, finish])
+  const back = () => setI(n => Math.max(0, n - 1))
+  const next = () => (last ? finish() : setI(i + 1))
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
   if (!open || typeof document === 'undefined') return null
 
-  const primaryLabel = last
-    ? (guide.finishLabel ?? 'Get started')
-    : 'Next'
 
   return createPortal(
     <div className="tour-root">
@@ -382,20 +120,20 @@ export default function GuidedTour() {
 
       <div className="tour-card" role="dialog" aria-label="Guided tour">
         <div className="tour-card-head">
-          <span className="tour-step-count mono">{i + 1} / {steps.length}</span>
+          <span className="tour-step-count mono">{i + 1} / {STEPS.length}</span>
           <button type="button" className="tour-skip" onClick={finish}>Skip<Icon name="x" size={13} /></button>
         </div>
         <h3 className="tour-title">{step.title}</h3>
         <p className="tour-body">{step.body}</p>
         <div className="tour-dots" aria-hidden>
-          {steps.map((_, n) => <span key={n} className={`tour-dot${n === i ? ' is-on' : ''}`} />)}
+          {STEPS.map((_, n) => <span key={n} className={`tour-dot${n === i ? ' is-on' : ''}`} />)}
         </div>
         <div className="tour-actions">
           {i > 0
             ? <button type="button" className="btn ghost" onClick={back}>Back</button>
             : <span />}
           <button type="button" className="btn primary" onClick={next}>
-            {primaryLabel}
+            {last ? 'Get started' : 'Next'}
           </button>
         </div>
       </div>

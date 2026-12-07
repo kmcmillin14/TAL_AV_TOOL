@@ -5186,8 +5186,6 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 
 /* Help drawer: "Take the tour" affordance next to the close button. */
 .help-panel-head-actions { display: flex; align-items: center; gap: 10px; }
-.help-tour-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 8px; color: var(--accent); font-family: var(--tal-font-family); font-size: 13px; font-weight: 600; cursor: pointer; }
-.help-tour-btn:hover { background: var(--accent); color: #fff; }
 
 /* Provisional battery spec — the draw and charge input behind this platform's
    availability are back-derived from its own estimated hours, not measured.

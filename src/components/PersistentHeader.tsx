@@ -60,14 +60,15 @@ export default function PersistentHeader({
   })
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [theme, setTheme] = useTheme()
-  const [exportOpen, setExportOpen] = useState(false)
+  /** The open header menu (Help ? or Export), if any. */
+  const [menu, setMenu] = useState<'help' | 'export' | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
   const [versionLogOpen, setVersionLogOpen] = useState(false)
   const [pptxProject, setPptxProject] = useState<StoredProject | null>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const exportRef = useRef<HTMLDivElement>(null)
   const stepDotsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -106,18 +107,18 @@ export default function PersistentHeader({
 
 
   useEffect(() => {
-    if (!exportOpen) return
+    if (!menu) return
     const onDown = (e: MouseEvent) => {
-      if (exportRef.current && !exportRef.current.contains(e.target as Node)) setExportOpen(false)
+      if (!(e.target as Element).closest?.('.header-menu-wrap')) setMenu(null)
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setExportOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null) }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [exportOpen])
+  }, [menu])
 
   const saveMeta = useCallback((patch: Partial<typeof editValues>) => {
     if (saveTimer.current) clearTimeout(saveTimer.current)
@@ -151,17 +152,17 @@ export default function PersistentHeader({
 
   const handleExportJson = () => {
     downloadProject(project.id)
-    setExportOpen(false)
+    setMenu(null)
   }
 
   const handleExportPptx = () => {
-    setExportOpen(false)
+    setMenu(null)
     const current = getProject(project.id)
     if (current) setPptxProject(current)
   }
 
   const handleExportXlsx = async () => {
-    setExportOpen(false)
+    setMenu(null)
     const current = getProject(project.id)
     if (current) await downloadXlsx(current)
   }
@@ -438,29 +439,43 @@ export default function PersistentHeader({
             </svg>
           </button>
           <ThemeToggle theme={theme} onChange={setTheme} />
-          <button
-            type="button"
-            className="tbtn-icon"
-            onClick={() => setHelpOpen(true)}
-            aria-label="Help"
-            title="Help — how to use this tool"
-          >
-            <Icon name="help" />
-          </button>
+          <div className="header-menu-wrap">
+            <button
+              type="button"
+              className="tbtn-icon"
+              aria-label="Help"
+              aria-haspopup="menu"
+              aria-expanded={menu === 'help'}
+              title="Help"
+              onClick={() => setMenu(m => (m === 'help' ? null : 'help'))}
+            >
+              <Icon name="help" />
+            </button>
+            {menu === 'help' && (
+              <div className="header-menu-popover" role="menu">
+                <button type="button" className="header-menu-item" role="menuitem" onClick={() => { setMenu(null); setTourOpen(true) }}>
+                  <span>Walkthrough</span>
+                </button>
+                <button type="button" className="header-menu-item" role="menuitem" onClick={() => { setMenu(null); setHelpOpen(true) }}>
+                  <span>FAQ</span>
+                </button>
+              </div>
+            )}
+          </div>
 
-          <div className="header-menu-wrap" ref={exportRef}>
+          <div className="header-menu-wrap">
             <button
               type="button"
               className="tbtn-icon tbtn-export"
               aria-label="Export"
               aria-haspopup="menu"
-              aria-expanded={exportOpen}
+              aria-expanded={menu === 'export'}
               title="Export proposal, workbook, or save file"
-              onClick={() => setExportOpen(o => !o)}
+              onClick={() => setMenu(m => (m === 'export' ? null : 'export'))}
             >
               <Icon name="export" size={15} />
             </button>
-            {exportOpen && (
+            {menu === 'export' && (
               <div className="header-menu-popover" role="menu">
                 <div className="header-menu-cap">One format per audience</div>
                 <button type="button" className="header-menu-item" role="menuitem" onClick={handleExportPptx}>
@@ -512,7 +527,7 @@ export default function PersistentHeader({
       </nav>
     </header>
     <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} currentStep={currentStep} />
-    <GuidedTour />
+    <GuidedTour open={tourOpen} onClose={() => setTourOpen(false)} />
     {pptxProject && <PptxSectionPicker project={pptxProject} onClose={() => setPptxProject(null)} />}
     {versionLogOpen && <AppVersionLog onClose={() => setVersionLogOpen(false)} />}
     </>

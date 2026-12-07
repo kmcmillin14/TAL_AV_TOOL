@@ -277,7 +277,6 @@ export default function Step0Page() {
               onClick={() => {
                 try {
                   const imported = importProjectFromJson(JSON.stringify(sampleProject))
-                  sessionStorage.setItem('tal:guideState', JSON.stringify({ guideId: 'sample-rfq', step: 0, projectId: imported.id }))
                   router.push(`/projects/${imported.id}/step1`)
                 } catch {
                   setImportError('Could not load the sample project.')

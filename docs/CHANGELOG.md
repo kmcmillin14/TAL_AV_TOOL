@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 — Walkthrough only from the Help menu
+
+- Owner: eliminate the walkthrough except from **?**. The Help button opens a menu — *Walkthrough* or
+  *FAQ*. The tour no longer auto-opens on a first visit, and the Example Project loads without its
+  guided walkthrough (the Company A cross-page guide, its wipe-the-sample finish, the guide registry and
+  the cross-page resume are removed — the intro walkthrough is the one guide). The help drawer's *Take
+  the tour* button is gone (the menu replaces it). *No calculation or exported output changes.*
+
 ## 2026-12-07 — Light/dark toggle: Prestige UI's eclipse toggle
 
 - Owner asked for `@prestige/theme-toggle`. Its icon and page sweep are brought in by hand, not by
