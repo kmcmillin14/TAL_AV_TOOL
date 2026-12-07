@@ -32,8 +32,10 @@ export function useUnitSystem(): readonly [UnitSystem, () => void] {
 
 /** Theme persisted across pages/sessions, kept in sync with the documentElement
  *  `data-theme` attribute that globals.css keys off. Hydrates from localStorage,
- *  falling back to whatever attribute the document already carries. */
-export function useTheme(): readonly [Theme, () => void] {
+ *  falling back to whatever attribute the document already carries. Returns
+ *  [value, set]; `set` writes the attribute synchronously, so a view transition
+ *  (ThemeToggle's sweep) snapshots the new theme. */
+export function useTheme(): readonly [Theme, (next: Theme) => void] {
   const [theme, setTheme] = useState<Theme>('light')
 
   useEffect(() => {
@@ -47,14 +49,11 @@ export function useTheme(): readonly [Theme, () => void] {
     document.documentElement.setAttribute('data-theme', initial)
   }, [])
 
-  const toggle = useCallback(() => {
-    setTheme(prev => {
-      const next: Theme = prev === 'dark' ? 'light' : 'dark'
-      document.documentElement.setAttribute('data-theme', next)
-      try { localStorage.setItem(THEME_KEY, next) } catch { /* quota */ }
-      return next
-    })
+  const set = useCallback((next: Theme) => {
+    document.documentElement.setAttribute('data-theme', next)
+    try { localStorage.setItem(THEME_KEY, next) } catch { /* quota */ }
+    setTheme(next)
   }, [])
 
-  return [theme, toggle] as const
+  return [theme, set] as const
 }

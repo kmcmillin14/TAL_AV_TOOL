@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 — Light/dark toggle: Prestige UI's eclipse toggle
+
+- Owner asked for `@prestige/theme-toggle`. Its icon and page sweep are brought in by hand, not by
+  `shadcn add`: that item installs the Outfit and Instrument Serif fonts (Toyota Type only) and drives a
+  `dark` class, where this app uses `data-theme`. The sun/moon icons turn into an eclipse; switching sweeps
+  dark down from the top (dusk) or light up from the bottom (dawn). CSS transitions replace the motion
+  library, so no package is added. One `ThemeToggle` serves the header and the questionnaire bar; the
+  unused `sun`/`moon` icons are removed. *No calculation or exported output changes.*
+
 ## 2026-11-27 — Utilization's scale spans its target
 
 - Owner: right and green is good. Utilization's scale runs from 25 pts over the target (red, left) to 5 under

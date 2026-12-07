@@ -120,6 +120,12 @@ The former page-head *Save* / *Export ▾* pair (`ExportActions`) is gone: it re
 Undo, theme, help, and clear-all remain quiet icon buttons. Cmd/Ctrl+Z triggers app Undo when focus is NOT in a text input/textarea/select/contentEditable (native text undo wins inside fields). The prior unlabeled
 export icon (single dropdown) is replaced by the two labeled buttons above.
 
+**Theme toggle** (`ThemeToggle`, header and questionnaire bar; adapted from Prestige UI's theme-toggle):
+an eclipse icon — a sun with rays in light mode, the moon's shadow over a full disc in dark. Switching
+sweeps the page like the sky: dark comes down from the top (dusk), light rises from the bottom (dawn),
+via a view transition where the browser supports one (an instant swap otherwise, and under reduced
+motion). The theme stays the `data-theme` attribute, saved per browser. CSS only; no fonts or packages added.
+
 ---
 
 ## Customer Questionnaire

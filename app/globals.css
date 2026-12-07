@@ -1904,6 +1904,56 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   cursor: not-allowed;
 }
 .tbtn-icon svg { width: 14px; height: 14px; display: block; }
+
+/* Theme toggle (ThemeToggle.tsx, adapted from Prestige UI): an eclipse icon. Light =
+   small sun with rays, turned 90°; dark = full disc under the moon's shadow, no rays.
+   Transform/opacity only, so it stays on the compositor. Transitions start after the
+   first click (.is-anim) so a saved dark theme doesn't animate on load. */
+.tbtn-icon svg.theme-eclipse { width: 17px; height: 17px; overflow: visible; }
+.theme-eclipse { transform: rotate(90deg); }
+.theme-eclipse .te-disc { transform-origin: 12px 12px; transform: scale(0.559); }   /* r 4.75 of 8.5 */
+.theme-eclipse .te-moon { transform: translate(13.5px, -13.5px); }                 /* off to the corner */
+.theme-eclipse .te-ray  { transform-origin: 12px 4.25px; }
+.theme-eclipse.is-dark { transform: rotate(0deg); }
+.theme-eclipse.is-dark .te-disc { transform: scale(1); }
+.theme-eclipse.is-dark .te-moon { transform: none; }
+.theme-eclipse.is-dark .te-ray  { opacity: 0; transform: scale(0.4); }
+.theme-eclipse.is-anim, .theme-eclipse.is-anim .te-disc, .theme-eclipse.is-anim .te-moon {
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.theme-eclipse.is-anim .te-disc { transition-delay: 0.06s; }            /* to light: sun shrinks after the shadow lifts */
+.theme-eclipse.is-anim.is-dark .te-disc { transition-delay: 0s; }
+.theme-eclipse.is-anim.is-dark .te-moon { transition-delay: 0.05s; }   /* to dark: shadow follows the disc */
+/* Rays draw in one after another and go out the same way. */
+.theme-eclipse.is-anim .te-ray {
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc((8 - var(--i)) * 25ms);
+}
+.theme-eclipse.is-anim.is-dark .te-ray { transition-delay: calc(var(--i) * 25ms); }
+@media (prefers-reduced-motion: reduce) {
+  .theme-eclipse.is-anim, .theme-eclipse.is-anim * { transition: none; }
+}
+/* The page sweep while the theme changes: dusk brings dark down from the top, dawn
+   brings light up from the bottom. Scoped to html[data-sky], so other view transitions
+   keep the browser default. Mask is 1/0.46 = 217.4% tall so the soft edge enters on
+   the first frame and leaves on the last. */
+html[data-sky]::view-transition-old(root), html[data-sky]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-sky]::view-transition-new(root) {
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 217.4%; mask-size: 100% 217.4%;
+  animation: tal-sky-down 0.72s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+html[data-sky="dusk"]::view-transition-new(root) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 46%, transparent 54%);
+  mask-image: linear-gradient(to bottom, #000 46%, transparent 54%);
+}
+html[data-sky="dawn"]::view-transition-new(root) {
+  -webkit-mask-image: linear-gradient(to top, #000 46%, transparent 54%);
+  mask-image: linear-gradient(to top, #000 46%, transparent 54%);
+  animation-name: tal-sky-up;
+}
+@keyframes tal-sky-down { from { -webkit-mask-position: 0 100%; mask-position: 0 100%; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes tal-sky-up   { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
 /* Export matches the other neutral header icons; the recognizable export glyph +
    the prominent Step 4 button carry discoverability. */
 .tbtn-export svg { width: 15px; height: 15px; }

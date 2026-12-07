@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Icon from '@/src/design-system/components/Icon'
+import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import { useTheme } from '@/src/lib/uiPrefs'
 import { useQUnit } from '@/src/lib/questionnaire/useQUnit'
 
@@ -10,7 +11,7 @@ import { useQUnit } from '@/src/lib/questionnaire/useQUnit'
  *  sibling component) via window events. Client component so the logo tracks the
  *  theme and the date renders without hydration drift. */
 export default function QuestionnaireBrandBar() {
-  const [theme, toggleTheme] = useTheme()
+  const [theme, setTheme] = useTheme()
   const { unit, setUnit } = useQUnit()
   const [today, setToday] = useState('')
   useEffect(() => {
@@ -33,9 +34,7 @@ export default function QuestionnaireBrandBar() {
             <button type="button" className={`q-unit-btn${unit === 'metric' ? ' active' : ''}`} onClick={() => setUnit('metric')} aria-pressed={unit === 'metric'}>Metric</button>
           </div>
           <span className="q-brandbar-divider" />
-          <button type="button" className="tbtn-icon" onClick={toggleTheme} aria-label="Toggle light/dark" title="Toggle light/dark">
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-          </button>
+          <ThemeToggle theme={theme} onChange={setTheme} />
           <button type="button" className="tbtn-icon" onClick={() => fire('tal:q-export')} aria-label="Export PDF" title="Export PDF">
             <Icon name="export" />
           </button>

@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
+import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { updateProject, downloadProject, getProject, canUndo, undoLastChange, clearProject, subscribeProjects, subscribeStorageError, type StoredProject } from '@/src/lib/storage'
 import { useTheme } from '@/src/lib/uiPrefs'
@@ -58,7 +59,7 @@ export default function PersistentHeader({
     createdAt: project.createdAt || new Date().toISOString(),
   })
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
-  const [theme, toggleTheme] = useTheme()
+  const [theme, setTheme] = useTheme()
   const [exportOpen, setExportOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [versionLogOpen, setVersionLogOpen] = useState(false)
@@ -436,9 +437,7 @@ export default function PersistentHeader({
               <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
             </svg>
           </button>
-          <button className="tbtn-icon" onClick={toggleTheme} aria-label="Toggle theme">
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-          </button>
+          <ThemeToggle theme={theme} onChange={setTheme} />
           <button
             type="button"
             className="tbtn-icon"
