@@ -527,7 +527,7 @@ export default function PersistentHeader({
       </nav>
     </header>
     <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} currentStep={currentStep} />
-    <GuidedTour open={tourOpen} onClose={() => setTourOpen(false)} />
+    {tourOpen && <GuidedTour onClose={() => setTourOpen(false)} />}
     {pptxProject && <PptxSectionPicker project={pptxProject} onClose={() => setPptxProject(null)} />}
     {versionLogOpen && <AppVersionLog onClose={() => setVersionLogOpen(false)} />}
     </>

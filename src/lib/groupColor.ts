@@ -1,6 +1,5 @@
-// Deterministic section-name → color. Mirrors vehicleColor's hashing and
-// palette discipline. TAL red is reserved for accent semantics elsewhere
-// and is excluded from the assignable set. Color-blind-safe choices.
+// Flow-group colours: Step 3's groups, and the simulation's loads and flow list.
+// TAL red is reserved for accent semantics and excluded. Color-blind-safe choices.
 
 const ASSIGNABLE = [
   '#5fa8e0',  // info blue
@@ -12,16 +11,8 @@ const ASSIGNABLE = [
 ] as const
 
 /** The curated, color-blind-safe palette a user can pick a group color from.
- *  Same set the hash assigns by default; TAL red stays reserved for accent. */
+ *  Same set groups take by position by default; TAL red stays reserved for accent. */
 export const GROUP_PALETTE: readonly string[] = ASSIGNABLE
-
-export function sectionColor(name: string): string {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) {
-    hash = (hash * 31 + name.charCodeAt(i)) | 0
-  }
-  return ASSIGNABLE[Math.abs(hash) % ASSIGNABLE.length]
-}
 
 /**
  * Resolve every group's colour by its POSITION in the ordered group list, so
@@ -36,5 +27,20 @@ export function groupColorMap(
   orderedGroups.forEach((g, i) => {
     map[g] = overrides[g] ?? ASSIGNABLE[i % ASSIGNABLE.length]
   })
+  return map
+}
+
+/** Each flow's colour: its Step 3 group's colour, else the palette by its order among the
+ *  ungrouped flows — the simulation's loads and flow list. */
+export function flowColorMap(
+  flows: readonly { id: string; sectionName?: string | null }[],
+  groupColors: Record<string, string>,
+): Record<string, string> {
+  const map: Record<string, string> = {}
+  let k = 0
+  for (const f of flows) {
+    const g = f.sectionName ? groupColors[f.sectionName] : undefined
+    map[f.id] = g ?? ASSIGNABLE[k++ % ASSIGNABLE.length]
+  }
   return map
 }

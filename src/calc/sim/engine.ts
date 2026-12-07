@@ -62,6 +62,8 @@ export interface FlowState {
   misSum: number
   waitSum: number
   dispatched: number
+  /** Moves this flow delivered in each simulated hour (index = hour since start) — the live flow rate. */
+  hourly: number[]
 }
 
 export interface Order { F: FlowState; t0: number; v: number | null; td: number }
@@ -243,7 +245,7 @@ export function createSim(
       pickSec: loadSec + lift(pa) + (pa.handshakeSec ?? 0),
       dropSec: unloadSec + lift(pb) + (pb.handshakeSec ?? 0),
       measuredFt: pathLen(G, a!, b!),
-      gen: 0, done: 0, late: 0, misSum: 0, waitSum: 0, dispatched: 0,
+      gen: 0, done: 0, late: 0, misSum: 0, waitSum: 0, dispatched: 0, hourly: [],
     })
   }
 
@@ -793,7 +795,7 @@ export function step(S: SimState) {
           const o = v.job!, F = o.F
           F.done++; v.done++; F.misSum += S.t - o.td
           if (isLate(P, o.t0, t)) F.late++   // carried past its shift's grace
-          const hr = Math.floor(S.t / 3600); S.hourly[hr] = (S.hourly[hr] ?? 0) + 1
+          const hr = Math.floor(S.t / 3600); S.hourly[hr] = (S.hourly[hr] ?? 0) + 1; F.hourly[hr] = (F.hourly[hr] ?? 0) + 1
           S.orders.splice(S.orders.indexOf(o), 1)
           afterDrop(S, v)
         }
@@ -889,6 +891,21 @@ export function pathPoints(L: SimLayout, a: string, b: string, G = buildGraph(L)
   return r ? (r.edges.length ? polyline(G, r.edges) : [{ x: L.points[i!].x, y: L.points[i!].y }]) : null
 }
 
+/** A flow's moves over the last simulated hour: this hour's so far plus the share of the previous hour
+ *  still inside the window (moves assumed even across it). Null before 10 minutes have run. Read-only. */
+export function flowPerHour(S: SimState, F: FlowState): number | null {
+  if (S.t < 600) return null
+  const hr = Math.floor(S.t / 3600), frac = S.t / 3600 - hr
+  if (hr === 0) return (F.hourly[0] ?? 0) / frac
+  return (F.hourly[hr] ?? 0) + (F.hourly[hr - 1] ?? 0) * (1 - frac)
+}
+
+/** A flow's pick-to-drop path on the graph (the run view's highlighted flow). Read-only. */
+export function flowPath(S: SimState, F: FlowState): { x: number; y: number }[] {
+  const r = route(S.G, F.from, F.to)
+  return r ? polyline(S.G, r.edges) : []
+}
+
 /**
  * A vehicle's job legs (acceptance 15): `empty` — from where it is to its pick (while heading there);
  * `loaded` — pick to drop (still ahead), or from where it is to the drop once loaded. Both empty when
@@ -898,7 +915,7 @@ export function jobLegs(S: SimState, v: SimVehicle): { empty: { x: number; y: nu
   const none = { empty: [], loaded: [] }
   if (!v.job) return none
   const ahead = () => [{ x: v.x, y: v.y }, ...polyline(S.G, v.edges.slice(v.pi - 1), v.atNode ? 0 : v.s)]
-  const pickToDrop = () => { const r = route(S.G, v.job!.F.from, v.job!.F.to); return r ? polyline(S.G, r.edges) : [] }
+  const pickToDrop = () => flowPath(S, v.job!.F)
   if (v.mode === 'toPick') return { empty: ahead(), loaded: pickToDrop() }
   if (v.mode === 'pick') return { empty: [], loaded: pickToDrop() }
   if (v.mode === 'toDrop') return { empty: [], loaded: ahead() }

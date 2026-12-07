@@ -6,7 +6,7 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
 import { effectiveGroups as computeEffectiveGroups } from '@/src/calc/flowMetrics'
-import { groupColorMap } from './sectionColor'
+import { groupColorMap } from '@/src/lib/groupColor'
 import FlowSheet from './FlowSheet'
 import { VehicleDot } from './VehicleSelect'
 

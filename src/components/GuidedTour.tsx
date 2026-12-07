@@ -80,37 +80,33 @@ function applyHighlight(selector: string | null): boolean {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function GuidedTour({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Mounted only while open, so each opening starts at the first step. */
+export default function GuidedTour({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0)
   const step = STEPS[i]
   const last = i === STEPS.length - 1
 
-  // Highlight the step's target while open; clean up on close/unmount.
+  // Highlight the step's target; clean up on step change and close (unmount).
   useEffect(() => {
-    if (!open) { clearHighlight(); return }
     applyHighlight(step.target)
     return () => clearHighlight()
-  }, [open, step.target])
-
-  // Each opening starts from the first step.
-  useEffect(() => { if (open) setI(0) }, [open])
+  }, [step.target])
 
   const finish = useCallback(() => { clearHighlight(); onClose() }, [onClose])
 
   // Escape closes (no scroll lock — the walkthrough lets the user scroll).
   useEffect(() => {
-    if (!open) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, finish])
+  }, [finish])
 
   const back = () => setI(n => Math.max(0, n - 1))
   const next = () => (last ? finish() : setI(i + 1))
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
-  if (!open || typeof document === 'undefined') return null
+  if (typeof document === 'undefined') return null
 
 
   return createPortal(

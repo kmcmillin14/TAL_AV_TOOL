@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '@/src/design-system/components/Icon'
 import FloatingPanel from './FloatingPanel'
-import { GROUP_PALETTE } from './sectionColor'
+import { GROUP_PALETTE } from '@/src/lib/groupColor'
 
 interface Props {
   name: string

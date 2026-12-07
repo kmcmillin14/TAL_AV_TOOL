@@ -2,12 +2,13 @@
 
 // What moves on the map in Run mode (proof-of-concept drawing), in feet:
 //   wait heat — soft red halos where vehicles stood waiting
-//   vehicles  — the true-scale footprint (overall length incl. forks × width), the pallet when
-//               loaded, a state dot, and "#n · SOC %" (labels on); a ring on the followed vehicle
+//   vehicles  — the true-scale footprint (overall length incl. forks × width), the load in its flow's
+//               colour, a state dot, and "#n · SOC %" (labels on); a ring on the followed vehicle
+//   flow      — the highlighted flow's route; vehicles on other work dim
 //   gridlock  — a pulsing red ring where the run stopped
 
 import { useMemo, useRef } from 'react'
-import { jobLegs, type SimState } from '@/src/calc/sim/engine'
+import { flowPath, jobLegs, type SimState } from '@/src/calc/sim/engine'
 
 type VehicleState = 'travel' | 'handle' | 'wait' | 'charge' | 'idle'
 /** The vehicle states, in legend order — the one list for the map, its legend and the time split. */
@@ -24,7 +25,10 @@ export function vehicleState(v: V): VehicleState {
 /** Two-way aisles: a moving vehicle keeps to the right-hand side, eased so it does not jump. */
 const LANE_OFFSET_FT = 2.6
 
-export function RunScene({ S, follow, labels, px }: { S: SimState; follow: number; labels: boolean; px: number }) {
+/** `colors`: flow id → its colour (the load); `hi`: the highlighted flow, if any. */
+export function RunScene({ S, follow, labels, px, colors, hi }: {
+  S: SimState; follow: number; labels: boolean; px: number; colors: Record<string, string>; hi: string | null
+}) {
   // Display-only easing per vehicle (heading and lane offset), kept out of the engine's state.
   const ease = useRef(new Map<number, { off: number; h: number }>())
   const pts = S.G.points
@@ -40,12 +44,18 @@ export function RunScene({ S, follow, labels, px }: { S: SimState; follow: numbe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S, minute])
   const gl = S.gridlock && pts.find(p => p.id === S.gridlock!.nodeId)
+  // The highlighted flow's route, built once per pick (not per frame).
+  const hiPath = useMemo(() => {
+    const F = hi ? S.flows.find(f => f.f.id === hi) : undefined
+    return F ? flowPath(S, F).map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join('') : ''
+  }, [S, hi])
   return (
     <g className="sim-scene">
       <defs>
         <radialGradient id="sim-heat"><stop offset="0" stopColor="var(--bad)" stopOpacity="0.55" /><stop offset="1" stopColor="var(--bad)" stopOpacity="0" /></radialGradient>
       </defs>
       {follow >= 0 && S.veh[follow] && <JobLegs S={S} v={S.veh[follow]} px={px} />}
+      {hiPath && <path d={hiPath} className="sim-flow-route" style={{ stroke: colors[hi!] }} vectorEffect="non-scaling-stroke" />}
       {halos.map(({ i, k }) => <circle key={i} cx={pts[i].x} cy={pts[i].y} r={14 * (0.4 + k)} fill="url(#sim-heat)" opacity={0.25 + 0.75 * k} />)}
       {S.veh.map(v => {
         const e = ease.current.get(v.i) ?? { off: 0, h: v.h }
@@ -58,8 +68,10 @@ export function RunScene({ S, follow, labels, px }: { S: SimState; follow: numbe
         const deg = (e.h * 180) / Math.PI
         // The pallet is drawn only from the Step 1 load size — no size is made up for the picture.
         const pay = v.loaded && v.payload && v.payload.length > 0 && v.payload.width > 0 ? v.payload : null
+        const fid = v.job?.F.f.id, tint = fid ? colors[fid] : undefined
+        const dim = hi != null && fid !== hi && follow !== v.i
         return (
-          <g key={v.i} className={`sim-veh st-${vehicleState(v)}${follow === v.i ? ' is-followed' : ''}`}>
+          <g key={v.i} className={`sim-veh st-${vehicleState(v)}${follow === v.i ? ' is-followed' : ''}${dim ? ' is-dim' : ''}`}>
             <g transform={`translate(${x} ${y}) rotate(${deg})`}>
               {follow === v.i && <ellipse rx={L * 0.65} ry={W * 0.9} className="sim-veh-follow" />}
               {sprite
@@ -70,7 +82,9 @@ export function RunScene({ S, follow, labels, px }: { S: SimState; follow: numbe
                     {/* forks / load end at the rear */}
                     <path d={`M${-L / 2} ${-W * 0.28}H${-L / 2 + L * 0.38}M${-L / 2} ${W * 0.28}H${-L / 2 + L * 0.38}`} className="sim-veh-forks" />
                   </>}
-              {pay && <rect x={-L / 2 - 0.1} y={-pay.width / 2} width={pay.length} height={pay.width} className="sim-veh-pallet" />}
+              {pay && <rect x={-L / 2 - 0.1} y={-pay.width / 2} width={pay.length} height={pay.width} className="sim-veh-pallet" style={tint ? { fill: tint } : undefined} />}
+              {/* Loaded with no Step 1 load size: the flow's colour as an outline, no pallet made up. */}
+              {v.loaded && !pay && tint && <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(0.6, W / 6)} className="sim-veh-tint" style={{ stroke: tint }} />}
               <circle cx={L * 0.22} cy={0} r={Math.max(0.45, W * 0.16)} className="sim-veh-dot" />
             </g>
             {labels && <g transform={`translate(${x} ${y + W / 2}) scale(${px})`}><text y={14} className="sim-veh-label">{v.id} · {Math.round(v.soc)}%{v.loaded && !pay ? ' · loaded' : ''}</text></g>}

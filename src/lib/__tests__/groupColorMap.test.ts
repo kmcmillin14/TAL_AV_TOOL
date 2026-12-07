@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { groupColorMap, GROUP_PALETTE } from '../sectionColor'
+import { groupColorMap, GROUP_PALETTE } from '../groupColor'
 
 describe('groupColorMap — distinct colours by position', () => {
   it('gives adjacent groups different colours (name-hash could collide)', () => {

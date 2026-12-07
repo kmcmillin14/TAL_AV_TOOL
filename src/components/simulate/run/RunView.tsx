@@ -25,7 +25,10 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import LayoutCanvas from '../layout/LayoutCanvas'
 import PricingAction from './PricingAction'
 import RunDetails, { DATA_TABS, type Assumptions, type DataTab } from './RunDetails'
-import { RunScene, STATES } from './RunScene'
+import { RunScene, STATES, vehicleState } from './RunScene'
+import { FlowList } from './FlowList'
+import { flowColorMap, groupColorMap } from '@/src/lib/groupColor'
+import { effectiveGroups } from '@/src/calc/flowMetrics'
 import { clock } from './time'
 import { SimSidebar, type StepsProps } from '../ui/Guide'
 import VehicleCard from './VehicleCard'
@@ -265,6 +268,13 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
   const [speed, setSpeed] = useState(10)
   const [follow, setFollow] = useState(-1)
   const [labels, setLabels] = useState(true)
+  /** The highlighted flow (its route drawn, other work dimmed), if any. */
+  const [hiFlow, setHiFlow] = useState<string | null>(null)
+  // Each flow's colour — its Step 3 group's, so the map matches Sizing's groups.
+  const flowColors = useMemo(() => {
+    const flows = project.flows ?? []
+    return flowColorMap(flows, groupColorMap(effectiveGroups(project.flowGroups ?? [], flows), project.flowGroupColors ?? {}))
+  }, [project.flows, project.flowGroups, project.flowGroupColors])
   const [busyFF, setBusyFF] = useState(false)
   const ffToken = useRef(0)
   useEffect(() => () => { ffToken.current++ }, [])
@@ -316,6 +326,9 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
 
   const S = live.current
   const followed = S && follow >= 0 ? S.veh[follow] : null
+  const stateCount: Record<string, number> = {}
+  for (const [k] of STATES) stateCount[k] = 0
+  if (S) for (const v of S.veh) stateCount[vehicleState(v)]++
 
   // Sim (owner, 2026-11-16): the fleet being tested — each type's photo and stepper, coloured green /
   // yellow / red with one word — and the actions on that count. Everything else is Data.
@@ -434,6 +447,7 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
               onTarget={u => patchSimSettings(project.id, { targetUtilization: Math.abs(u - settings.targetUtilization) < 1e-9 ? undefined : u })}
               coverage={{ daysPerWeek, shiftsPerDay: shifts, shiftH, step1 }} onCoverage={setCoverage} />
             {/* The run's assumptions, where the run is set up (owner, 2026-11-22). */}
+            {S && S.flows.length > 0 && <FlowList S={S} colors={flowColors} hi={hiFlow} onHi={setHiFlow} />}
             <button type="button" className="sim-row-link" onClick={openAll}>
               <span>Assumptions</span>
               <span className={changed ? 'is-changed' : undefined}>{changed ? `${changed} changed` : 'Defaults'}</span>
@@ -450,7 +464,7 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
           panAlways
           showLabels={labels}
           follow={followed ? { x: followed.x, y: followed.y } : null}
-          scene={S ? (px => <RunScene S={S} follow={follow} labels={labels} px={px} />) : undefined}
+          scene={S ? (px => <RunScene S={S} follow={follow} labels={labels} px={px} colors={flowColors} hi={hiFlow} />) : undefined}
         >
           <div className="sim-viewctl" onPointerDown={e => e.stopPropagation()}>
             <button type="button" className={`btn btn-sm${labels ? ' on' : ''}`} onClick={() => setLabels(l => !l)}>{labels ? 'Hide' : 'Show'} labels</button>
@@ -472,7 +486,11 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
             <span className="sim-clock num">{S ? clock(S.t) : '—'}</span>
             {S?.gridlock && <span className="sim-chip gridlock">Gridlock — see the red ring</span>}
             <span className="grow" />
-            <span className="sim-states">{STATES.map(([k, l]) => <span key={k}><i className={`st-${k}`} />{l}</span>)}</span>
+            {/* The fleet right now: how many vehicles in each state, and the orders not yet taken. */}
+            <span className="sim-states">
+              {STATES.map(([k, l]) => <span key={k}><i className={`st-${k}`} />{l}{S && <b className="num">{stateCount[k]}</b>}</span>)}
+              {S && <span className="sim-states-q">Orders waiting<b className="num">{S.waiting}</b></span>}
+            </span>
           </div>
         </LayoutCanvas>
       </div>

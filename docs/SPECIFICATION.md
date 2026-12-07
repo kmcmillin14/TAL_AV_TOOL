@@ -971,8 +971,15 @@ step ribbon is unchanged.
     moves/h vs target, wait, busy; Engine sized N, Reset to engine; **Check variability** (10 seeds:
     ranges and "met in k/10").
   - *Playback* of the same run: Play/Pause (Space), ×1/×10/×100, Run shift, Run 24 h, Restart, clock,
-    state legend; Follow a vehicle; labels on/off. Vehicles to true scale with the pallet when loaded,
+    state legend with live counts (vehicles travelling / at pick or drop / waiting / charging / idle, and
+    orders waiting); Follow a vehicle; labels on/off. Vehicles to true scale with the pallet when loaded,
     a state dot and "id · SOC %"; red halos where vehicles waited; a pulsing ring at a gridlock.
+  - *Flows (sidebar, owner 2026-12-07):* each flow's colour, *from → to*, and its moves over the last
+    simulated hour vs its rate (a bar; engine `flowPerHour`: this hour's moves plus the previous hour's share
+    still in the window, the first hour scaled up after 10 min, *warming* until an hour has run). A
+    vehicle's load takes its flow's colour — the flow's Step 3 group colour, else the palette by order
+    (`flowColorMap`); with no Step 1 load size the colour outlines the vehicle (no pallet made up). Tap a
+    flow to highlight it: its pick-to-drop route is drawn and vehicles on other work dim; tap again to clear.
   - The run drives the layout with corners rounded and the B56.5 rule applied (slowed / blocked);
     the payload from Step 1 loads sets the loaded envelope (`src/calc/sim/runInputs.ts`).
   - *Details (one click):* engine vs simulated per flow, time split, battery, Hour by hour (moves vs

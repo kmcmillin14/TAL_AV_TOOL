@@ -169,7 +169,7 @@ export const projectSchema = z.object({
    *  Flows reference a group via flowSchema.sectionName. */
   flowGroups: z.array(z.string()).max(100).default([]),
   /** Optional per-group color override, keyed by group name. Absent name → the
-   *  deterministic sectionColor(name) hash is used. Visual only. */
+   *  palette by the group's position (groupColorMap). Visual only. */
   flowGroupColors: z.record(z.string(), z.string()).default({}),
 
   // ---- Fleet Engine: charging + buffer settings ----

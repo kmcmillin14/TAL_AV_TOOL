@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 — Simulation: flow colours, flow highlight, live fleet status, live flow rates
+
+- Owner picked four ideas from a reference visualization. **Loads in their flow's colour** (Step 3's
+  group colour, else the palette by order). **Tap a flow** in the new sidebar Flows list to draw its route
+  and dim other work. **Live status:** the map legend counts vehicles in each state and the orders waiting.
+  **Live rates:** each flow's moves over the last simulated hour against its rate.
+- Display only — the engine gains a read-only `flowPath` (also used for the followed vehicle's loaded leg).
+  Step 3's group-colour helper moves to `src/lib/groupColor.ts` so the simulation shares it. *No calculation
+  or exported output changes.*
+
 ## 2026-12-07 — Walkthrough only from the Help menu
 
 - Owner: eliminate the walkthrough except from **?**. The Help button opens a menu — *Walkthrough* or

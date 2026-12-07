@@ -5285,11 +5285,17 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 .sim-states i, .sim-splitleg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .st-travel { --st: var(--good); } .st-handle { --st: var(--warn); } .st-wait { --st: var(--bad); } .st-charge { --st: var(--info); } .st-idle { --st: var(--text-tertiary); }
 .sim-states i, .sim-splitleg i, .sim-split span { background: var(--st); }
+.sim-states b { margin-left: 5px; font-weight: 600; color: var(--text-primary); }
+.sim-states-q { padding-left: 12px; border-left: 1px solid var(--border); }
 .sim-run .sim-legend, .sim-run .sim-zoom { display: none; }
 .sim-run .sim-zoomctl { bottom: 62px; }
 .sim-veh-body { fill: var(--bg-surface); stroke: var(--text-primary); stroke-width: 0.15; }
 .sim-veh-forks { stroke: var(--text-secondary); stroke-width: 0.35; stroke-linecap: round; }
 .sim-veh-pallet { fill: #b08850; stroke: #d9cfb5; stroke-width: 0.2; }
+.sim-veh-tint { fill: none; stroke-width: 0.5; }
+/* The highlighted flow (FlowList): its route under the vehicles; vehicles on other work dim. */
+.sim-flow-route { fill: none; stroke-width: 5; stroke-opacity: 0.55; stroke-linecap: round; stroke-linejoin: round; }
+.sim-veh.is-dim { opacity: 0.18; }
 .sim-veh-dot { fill: var(--st); stroke: #111; stroke-width: 0.12; }
 .sim-veh-follow { fill: none; stroke: var(--sim-sel); stroke-width: 0.3; }
 .sim-veh-label { font: 700 11px var(--tal-font-numeric); text-anchor: middle; fill: var(--text-primary); paint-order: stroke; stroke: var(--scene-bg); stroke-width: 3px; }
@@ -5876,6 +5882,22 @@ a.fv-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .sim-row-link > span.is-changed { color: var(--warn); }
 .sim-row-link::after { content: "›"; font-size: 16px; line-height: 1; color: var(--text-tertiary); }
 .sim-examples { margin: 8px 0 0; font-size: 12px; color: var(--text-tertiary); }
+/* The run's flows, live (FlowList): colour · route · moves over the last hour vs rate; tap to highlight. */
+.sim-flows { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.sim-flows-head { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 12px 6px; font: 600 13px var(--tal-font-family); color: var(--text-primary); }
+.sim-flows-head .num { font: 500 11px var(--tal-font-numeric); color: var(--text-tertiary); }
+.sim-flows ul { list-style: none; margin: 0; padding: 0 4px 6px; max-height: 220px; overflow-y: auto; }
+.sim-flow { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; grid-template-rows: auto 3px; gap: 3px 8px; align-items: center; width: 100%;
+  padding: 5px 8px; border: 0; border-radius: 8px; background: none; cursor: pointer; text-align: left; font: 500 12px var(--tal-font-family); color: var(--text-primary); }
+.sim-flow:hover { background: var(--bg-hover); }
+.sim-flow.is-on { background: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.sim-flow.is-off { opacity: 0.5; }
+.sim-flow > i { width: 9px; height: 9px; border-radius: 2px; }
+.sim-flow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sim-flow .num { font: 600 12px var(--tal-font-numeric); }
+.sim-flow .num em { font-style: normal; font-weight: 500; color: var(--text-tertiary); }
+.sim-flow .bar { grid-column: 2 / 4; height: 3px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.sim-flow .bar b { display: block; height: 100%; }
 /* Simulate's checks (owner, 2026-11-22): one line each, opening to the detail and the check's setting. */
 .sim-runchecks { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); overflow: hidden; }
 .sim-runchecks > .sim-why { margin: 8px 8px 0; }
