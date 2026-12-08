@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 — Later revisions recorded (simulation)
+
+- Spec gains *Later revisions — simulation* (not built): the simpler Sizing → verdict path (13 items),
+  jump-to-moment links after Verify, the 3D view and its performance approach, and five browser-only
+  exports in priority order. *No behavior or output changes.*
+
 ## 2026-12-07 — Simulation: flow colours, flow highlight, live fleet status, live flow rates
 
 - Owner picked four ideas from a reference visualization. **Loads in their flow's colour** (Step 3's

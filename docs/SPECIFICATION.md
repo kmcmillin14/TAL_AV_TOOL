@@ -1393,6 +1393,45 @@ step ribbon is unchanged.
 
 ---
 
+### Later revisions — simulation (owner, 2026-12-08; not built)
+
+Agreed direction, parked for a later revision. Nothing here changes a figure the tool quotes today.
+
+**Simpler path (Sizing → verdict in about 8 actions, no feature removed):**
+1. *Optional* on 04 Simulation in the ribbon.
+2. Pallet sizes confirm themselves when Step 1's loads are unchanged (a chip, not a step).
+3. Sizing's lift height filled from Step 1's pick/drop heights (still editable).
+4. Simulate's Flows list shows only flows falling short; *Show all* opens the rest.
+5. After a run, one red **Use N in Pricing** on the fleet card.
+6. **Verify** — one click runs a week off-screen and shows the verdict; playback becomes **Watch**.
+7. Six sidebar steps become three — **Layout → Verify → Results**; Pallets & vehicles a head chip,
+   the Flows check inline.
+8. Flow problems on the map (an unlinked station's chip turns red where it sits).
+9. **Use layout distances** sends measured distances back to Sizing (one source for distance).
+10. Sizing's Charging and Buffer fold to one line each ("+1 for charging"), open to edit.
+11. Drawing-first layout: aisles traced over the scaled site drawing, stations dropped along them.
+12. An Example Project with a finished layout.
+13. ? → Walkthrough starts at the open step.
+
+**"Here's why" after Verify:** jump-to-moment links — busiest hour, longest queue, gridlock, lowest
+battery — each fast-forwarding the same seeded run to that time and place, in 2D or 3D.
+
+**3D view:** an optional 2D/3D switch on the Run map; 2D stays the working view. Built from the data
+(vehicle JSON sizes and lift height, Step 1 loads, rack levels and bays); three.js loaded only when
+3D opens; one instanced draw per part (10–25 draw calls whatever the fleet); per frame only vehicle
+matrices; labels as HTML in Toyota Type; WebGL missing → 2D. Real vehicle models later as compressed
+glTF (`display.model` in the vehicle JSON, scaled to its sizes, LODs, moving mast/forks), with the
+dimension-built model as the fallback. Rack stock drawn at a fixed fill (not simulated). A presentation
+mode: panels hidden, an auto-tour of the key moments. Prototype: artifact *Fleet Sim 3D*.
+
+**Exports (all in the browser):** in this order —
+1. Deck: a verdict slide (fleet, the three checks on their scales, moves/h vs target) and a layout
+   slide (map + 3D still); detail in the appendix.
+2. Workbook: a *Simulation* sheet — per flow (simulated vs Sizing), per vehicle, hour by hour, assumptions.
+3. Save image (2D or 3D, high resolution).
+4. Video clip of playback (`MediaRecorder`; .webm, .mp4 where supported).
+5. Interactive 3D file (.html, offline, about 1 MB: engine + layout + viewer).
+
 ## Step 05 — Pricing (was Step 4 — ROM Configuration)
 
 > **2026-11-18:** now ribbon step **05** at `step5`, and it gains the Dashboard's financial tiles
