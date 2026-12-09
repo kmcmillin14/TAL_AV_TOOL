@@ -4,6 +4,7 @@
 // native content, and download. S19 is dropped when no vehicles are assigned —
 // the tool never picks a vehicle. This is the only fetch/DOM site in the pptx
 // pipeline; src/lib/pptx/* is pure and never fetches. Client-side only.
+import { simulationEnabled } from '@/src/lib/features'
 import PizZip from 'pizzip'
 import type { StoredProject } from '@/src/lib/storage'
 import { computeFleetModel } from '@/src/lib/fleetModel'
@@ -135,7 +136,7 @@ export async function exportBrandedRomPptx(
   // ── Body slides (each filler no-ops on a removed slide).
   fillRequirements(zip, project)                       // S18
   fillVehicleCards(zip, project, vehicles, photos)     // S19
-  fillFleetSizing(zip, model, names, projectFleetChecks(project, vehicleById, model.fleet).state === 'verified') // S21
+  fillFleetSizing(zip, model, names, simulationEnabled() && projectFleetChecks(project, vehicleById, model.fleet).state === 'verified') // S21
   fillFinancials(zip, model)                           // S25
   fillInvestment(zip, model, names)                    // S27
 

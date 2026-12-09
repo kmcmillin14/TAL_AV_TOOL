@@ -1,5 +1,6 @@
 'use client'
 
+import { visibleSteps } from '@/src/lib/features'
 import type { HelpFigure, MockId } from '@/src/content/help'
 
 /** Illustrative, on-brand mockups for the Help guide. Each is a lightweight CSS
@@ -26,7 +27,7 @@ function Mock({ id }: { id: MockId }) {
     case 'app-flow':
       return (
         <div className="hm-flowrow">
-          {['Start', 'Intake', 'Compatibility', 'Sizing', 'Simulation', 'Pricing', 'Export'].map((s, i, all) => (
+          {['Start', 'Intake', 'Compatibility', 'Sizing', 'Simulation', 'Pricing', 'Export'].filter((_, id) => visibleSteps().includes(id)).map((s, i, all) => (
             <div className="hm-flowstep" key={s}>
               <span className="hm-chip">{`0${i}`}</span>
               <span className="hm-flowlbl">{s}</span>

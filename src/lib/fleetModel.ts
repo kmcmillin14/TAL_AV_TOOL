@@ -1,5 +1,6 @@
 // Shared project → fleet/ROM computation for the exporters (PPTX/XLSX) — the
 // same derivation chain useFleetData runs in React, as one pure call.
+import { simulationEnabled } from './features'
 import type { StoredProject } from './storage'
 import type { Vehicle } from './vehicleLibrary'
 import { DEFAULT_TARGET_UTILIZATION, type FleetSettings, type Flow, type FlowDerived, type FleetSummary } from '../calc/types'
@@ -31,7 +32,8 @@ export interface FleetModel {
  */
 export function projectFleetSettings(project: Pick<StoredProject, 'shiftsPerDay' | 'hoursPerShift' | 'chargeRegime' | 'targetUtilization' | 'chargeMethods' | 'simSettings'>): FleetSettings {
   const dailyOpHr = Math.min(24, (project.shiftsPerDay ?? 1) * (project.hoursPerShift ?? 8))
-  const applied = project.simSettings?.appliedFleet
+  // While Simulation is switched off, a simulated fleet saved in the project is kept but not applied.
+  const applied = simulationEnabled() ? project.simSettings?.appliedFleet : undefined
   return {
     regime: project.chargeRegime ?? defaultChargeRegime(dailyOpHr),
     targetUtilization: project.targetUtilization ?? DEFAULT_TARGET_UTILIZATION,

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-09 — Beta 1: Simulation switch, no prices on the public endpoint
+
+- **Simulation switch** (`NEXT_PUBLIC_SIMULATION`, build time; off unless `1`). Off — the beta — the
+  workflow is six steps (Pricing reads 04, Export 05), `/step4` leads to Sizing, Sizing's section 04 is
+  **Operations** (the operation map, utilization, battery, redundancy) instead of Verification, and the
+  help, figure and walkthrough follow. **Output change while off:** a simulated fleet saved with
+  *Use N in Pricing* is no longer applied — Pricing, the workbook and the deck use Sizing's figure, and the
+  deck drops *verified by a simulation*. The saved data is kept and returns when the switch is on.
+- **Security:** the questionnaire-only deployment's anonymous `/api/vehicles` no longer includes prices
+  (chassis range, ROM inputs, accessory amounts). The signed-in app is unchanged.
+- App version **v1.0 Beta 1** in the header and its release notes. `.github/copilot-instructions.md`
+  points Copilot at CLAUDE.md's rules.
+
 ## 2026-12-08 — Later revisions recorded (simulation)
 
 - Spec gains *Later revisions — simulation* (not built): the simpler Sizing → verdict path (13 items),

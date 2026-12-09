@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from '@/src/design-system/components/Icon'
+import { visibleSteps } from '@/src/lib/features'
 
 // The walkthrough: opened only from the header's Help (?) menu → Walkthrough. It never
 // opens on its own (owner, 2026-12-07).
@@ -10,6 +11,8 @@ import Icon from '@/src/design-system/components/Icon'
 interface GuideStep {
   /** CSS selector for the element to highlight with `.tour-highlight`. */
   target: string
+  /** The workflow step this card introduces (its tab is found by position, so a hidden step shifts the rest). */
+  step?: number
   title: string
   body: string
 }
@@ -17,44 +20,58 @@ interface GuideStep {
 // Anchored to the always-present header step bar. The intro spotlights the whole
 // nav; each following step highlights one tab. Framed by the Cut → Connect → Add
 // engineering discipline the tool is built around.
-const STEPS: GuideStep[] = [
+const ALL_STEPS: (Omit<GuideStep, 'target'> & { target?: string })[] = [
   {
     target: '.hero-nav .step-dots',
     title: 'Seven steps, one flow',
     body: 'This tool sizes, verifies and prices an AGV/AMR fleet in seven steps. The engineering discipline behind it: Cut waste → Connect the moves → Add the economics. Here is where each step lives.',
   },
   {
-    target: '.hero-nav .step-dot:nth-child(2)',
-    title: '① Requirements',
+    step: 1,
+    title: 'Requirements',
     body: 'Capture what you move, how it transfers, and the environment. These answers qualify vehicles — nothing here is required to move on.',
   },
   {
-    target: '.hero-nav .step-dot:nth-child(3)',
-    title: '② Vehicles',
+    step: 2,
+    title: 'Vehicles',
     body: 'See which vehicles pass your requirements (green / yellow / red). Informational — you never pick a vehicle here; you just learn the candidates.',
   },
   {
-    target: '.hero-nav .step-dot:nth-child(4)',
-    title: '③ Fleet Engine',
+    step: 3,
+    title: 'Fleet Engine',
     body: 'Define your material flows and assign a vehicle to each. This is the heart of the tool — cycle times and raw demand compute live as you go.',
   },
   {
-    target: '.hero-nav .step-dot:nth-child(5)',
-    title: '④ Simulation',
+    step: 4,
+    title: 'Simulation',
     body: 'Optional: see how the fleet operates, and check it on the site layout — the fleet reads Verified, or a new count is suggested.',
   },
   {
-    target: '.hero-nav .step-dot:nth-child(6)',
-    title: '⑤ Pricing',
+    step: 5,
+    title: 'Pricing',
     body: 'The quotation — hardware, software, professional services and adders — then the return: CAPEX, payback and cost of ownership.',
   },
   {
-    target: '.hero-nav .step-dot:nth-child(7)',
-    title: '⑥ Export',
+    step: 6,
+    title: 'Export',
     body: 'Choose the presentation’s sections and download it, with the internal workbook and the project file.',
   },
 ]
 
+
+const CIRCLED = '⓪①②③④⑤⑥'
+/** The cards for the visible workflow: a hidden step's card drops out; the others point at their tab by
+ *  position and take its number. */
+function tourSteps(): GuideStep[] {
+  const shown = visibleSteps()
+  const words = shown.length === 7 ? 'Seven' : 'Six'
+  return ALL_STEPS.filter(g => g.step == null || shown.includes(g.step)).map(g => {
+    if (g.step == null) return { ...g, target: g.target ?? '', title: g.title.replace('Seven', words), body: g.body.replace('seven', words.toLowerCase()) }
+    const pos = shown.indexOf(g.step)
+    return { ...g, target: `.hero-nav .step-dot:nth-child(${pos + 1})`, title: `${CIRCLED[pos]} ${g.title}` }
+  })
+}
+const STEPS = tourSteps()
 
 // ─── Highlight helpers ────────────────────────────────────────────────────────
 

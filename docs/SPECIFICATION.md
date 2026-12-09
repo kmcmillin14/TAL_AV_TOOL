@@ -59,6 +59,32 @@ so a verified fleet says so to the customer.
 
 ---
 
+### Beta: the Simulation switch (owner, 2026-12-09)
+
+The beta ships **without Simulation**; it continues as the next revision on its own branch. One build-time
+switch, `NEXT_PUBLIC_SIMULATION` (`src/lib/features.ts`), decides — `1` shows it, anything else hides it.
+`NEXT_PUBLIC_*` values are baked in when the app is built, so the switch is set in the build pipeline
+(or `.env.local` for development), not only in the host's runtime settings. The test suite runs with it on.
+
+Off:
+
+- **Six steps.** The ribbon skips Simulation and numbers by position: Start 00, Intake 01, Compatibility 02,
+  Sizing 03, **Pricing 04, Export 05** (routes keep their ids — Pricing is still `step5`). Pricing and Export
+  eyebrows read *Step 04 / 05* and *05 / 05*; the help rail, help overview, its step figure and the
+  walkthrough follow the same numbering and drop Simulation's card.
+- `/step4` (and `/simulate`) lead to **Sizing**. Sizing's *Continue* goes to Pricing; Pricing's *Back* to Sizing.
+- **Sizing section 04 is *Operations*** — the operation map, utilization, battery and redundancy (the
+  Simulation Overview's content) — in place of *Verification*. The total's verification chip is hidden.
+- A simulated fleet saved in a project (*Use N in Pricing*) is **kept but not applied**: Pricing, the
+  workbook and the deck use Sizing's figure, and the deck never says *verified by a simulation*. The
+  project's layout, settings and last run load, save and export unchanged; switching on brings them back.
+
+### Public vehicle data carries no prices
+
+The questionnaire-only deployment (`QUESTIONNAIRE_ONLY`, served without sign-in) answers `/api/vehicles`
+with every price removed — `calc.priceRange`, `romInputs` and accessory amounts (`withoutPricing`,
+`src/lib/vehicleLibrary.ts`). The signed-in app keeps the full records (Pricing needs them).
+
 ## Step 00 — Project Setup / Entry
 
 The entry screen (`app/projects/[id]/step0/page.tsx`), reached when the root route

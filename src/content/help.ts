@@ -7,6 +7,8 @@
 // on-brand mockups today; a real screenshot can replace each one later by adding
 // `figure.shot` (an image path) — HelpMock prefers the screenshot when present.
 
+import { stepNumber, visibleSteps } from '@/src/lib/features'
+
 export type MockId =
   | 'app-flow' | 'entry' | 'form' | 'matrix' | 'engine'
 
@@ -36,21 +38,25 @@ export interface HelpSection {
   tips?: string[]
 }
 
+// The overview's step list, numbered by the visible workflow (Simulation can be switched off).
+const OVERVIEW_STEPS: [number, string, string][] = [
+  [0, 'Start', 'begin a new project, or import a questionnaire / a previous revision.'],
+  [1, 'Application', 'answer the questionnaire: what you move, how, the site, the schedule, and throughput.'],
+  [2, 'Vehicles', 'see which vehicles qualify, shown as traffic lights. This step is just information — you don’t pick a vehicle here.'],
+  [3, 'Fleet Engine', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
+  [4, 'Simulation', 'optional: check the fleet on the site layout and how it operates; the fleet reads Verified, or a new count is suggested.'],
+  [5, 'Pricing', 'the quotation, then the return: CAPEX, payback, net benefit and cost of ownership.'],
+  [6, 'Export', 'choose the presentation’s sections and download it, with the internal workbook and the project file.'],
+]
+const STEP_COUNT = visibleSteps().length === 7 ? 'seven' : 'six'
+
 export const HELP: HelpSection[] = [
   {
     id: 'app',
     title: 'How this tool works',
     summary:
-      'The Fleet Calculator turns your application requirements into a sized AGV/AMR fleet and a rough-order (ROM) proposal you can hand to a customer. You move left-to-right through seven steps in the top ribbon. Nothing is required — fill in what you know and come back later; everything auto-saves to this browser.',
-    howTo: [
-      'Start (00) — begin a new project, or import a questionnaire / a previous revision.',
-      'Application (01) — answer the questionnaire: what you move, how, the site, the schedule, and throughput.',
-      'Vehicles (02) — see which vehicles qualify, shown as traffic lights. This step is just information — you don’t pick a vehicle here.',
-      'Fleet Engine (03) — lay out each material flow and assign a vehicle; the tool sizes the fleet live.',
-      'Simulation (04) — optional: check the fleet on the site layout and how it operates; the fleet reads Verified, or a new count is suggested.',
-      'Pricing (05) — the quotation, then the return: CAPEX, payback, net benefit and cost of ownership.',
-      'Export (06) — choose the presentation’s sections and download it, with the internal workbook and the project file.',
-    ],
+      `The Fleet Calculator turns your application requirements into a sized AGV/AMR fleet and a rough-order (ROM) proposal you can hand to a customer. You move left-to-right through ${STEP_COUNT} steps in the top ribbon. Nothing is required — fill in what you know and come back later; everything auto-saves to this browser.`,
+    howTo: OVERVIEW_STEPS.filter(([id]) => visibleSteps().includes(id)).map(([id, name, text]) => `${name} (${stepNumber(id)}) — ${text}`),
     example: {
       title: 'The big picture, in one line',
       lines: [
@@ -59,7 +65,7 @@ export const HELP: HelpSection[] = [
         'a CAPEX range, payback, and a PowerPoint proposal out.',
       ],
     },
-    figure: { mock: 'app-flow', caption: 'The seven steps, left to right — each feeds the next.' },
+    figure: { mock: 'app-flow', caption: `The ${STEP_COUNT} steps, left to right — each feeds the next.` },
     tips: [
       'The Imperial / Metric toggle (top-right) only changes what’s displayed — every value is stored in imperial.',
       'Use the accent Export button (top-right) any time to download the PowerPoint proposal, an Excel workbook, or a .json save file.',

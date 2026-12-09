@@ -26,6 +26,8 @@ import { pricingGate } from '@/src/lib/romComplexityFromProject'
 import { projectFleetSettings } from '@/src/lib/fleetModel'
 import { FleetCheckBadge, useFleetChecks } from '@/src/components/FleetCheckBadge'
 import { VerificationSection } from '@/src/components/step3/FleetVerification'
+import { RomOperations } from '@/src/components/rom/RomView'
+import { simulationEnabled } from '@/src/lib/features'
 
 export default function FleetEnginePage() {
   const params = useParams()
@@ -113,7 +115,7 @@ export default function FleetEnginePage() {
               { id: 'engine-raw', num: '01', label: 'Raw Fleet' },
               { id: 'engine-charging', num: '02', label: 'Charging' },
               { id: 'engine-buffer', num: '03', label: 'Utilization' },
-              { id: 'engine-verify', num: '04', label: 'Verification' },
+              simulationEnabled() ? { id: 'engine-verify', num: '04', label: 'Verification' } : { id: 'engine-ops', num: '04', label: 'Operations' },
             ]}
             topSlot={
               <div className="section-nav-progress">
@@ -135,7 +137,7 @@ export default function FleetEnginePage() {
                   <span className="er-num mono">{fleet.totalFleetSold}</span>
                   <span className="er-num-unit">vehicles</span>
                   {simulatedNote(fleet) && <span className="er-sim-note">{simulatedNote(fleet)}</span>}
-                  <FleetCheckBadge checks={verify.checks} href="#engine-verify" />
+                  {simulationEnabled() && <FleetCheckBadge checks={verify.checks} href="#engine-verify" />}
                 </div>
                 <div className="er-pipeline" aria-label="Fleet build-up">
                   <div className="ep-seg on">
@@ -259,7 +261,14 @@ export default function FleetEnginePage() {
               />
             </ScrollSection>
 
-            {project && (
+            {project && !simulationEnabled() && (
+              // Simulation switched off (the beta): its Overview — how the fleet operates — lives here.
+              <ScrollSection id="engine-ops" num="04" title="Operations" sub="How this fleet works through the day: the operation map, utilization, battery and redundancy.">
+                <RomOperations project={project} vehicleById={vehicleById} />
+              </ScrollSection>
+            )}
+
+            {project && simulationEnabled() && (
               <ScrollSection
                 id="engine-verify"
                 num="04"
@@ -296,8 +305,8 @@ export default function FleetEnginePage() {
                 ? 'Assign a vehicle to a material flow to size the fleet'
                 : `${fleet.totalFleetSold} ${fleet.totalFleetSold === 1 ? 'vehicle' : 'vehicles'} total`}
             </span>
-            <Link href={`/projects/${id}/step4`} className="btn primary">
-              Continue to Simulation <Icon name="arrowR" size={13} />
+            <Link href={`/projects/${id}/${simulationEnabled() ? 'step4' : 'step5'}`} className="btn primary">
+              Continue to {simulationEnabled() ? 'Simulation' : 'Pricing'} <Icon name="arrowR" size={13} />
             </Link>
           </div>
         </div>

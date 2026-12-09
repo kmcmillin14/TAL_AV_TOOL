@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '@/src/design-system/components/Icon'
 import { HELP } from '@/src/content/help'
+import { simulationEnabled, stepNumber } from '@/src/lib/features'
 import HelpMock from './HelpMock'
 
 interface Props {
@@ -34,7 +35,10 @@ export default function HelpDrawer({ open, onClose, currentStep }: Props) {
 
   if (!open) return null
 
-  const active = HELP.find(s => s.id === activeId) ?? HELP[0]
+  // Simulation's help leaves with the step; step eyebrows follow the visible numbering.
+  const sections = HELP.filter(s => simulationEnabled() || s.id !== 'step4')
+    .map(s => /^step\d$/.test(s.id) ? { ...s, eyebrow: `Step ${stepNumber(+s.id.slice(4))}` } : s)
+  const active = sections.find(s => s.id === activeId) ?? sections[0]
 
   return (
     <div className="help-overlay" onMouseDown={onClose}>
@@ -56,7 +60,7 @@ export default function HelpDrawer({ open, onClose, currentStep }: Props) {
 
         <div className="help-panel-body">
           <nav className="help-rail" aria-label="Help sections">
-            {HELP.map(s => (
+            {sections.map(s => (
               <button
                 key={s.id}
                 type="button"

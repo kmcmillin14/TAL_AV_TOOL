@@ -1,5 +1,6 @@
 'use client'
 
+import { lastStepNumber, stepNumber } from '@/src/lib/features'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
@@ -22,7 +23,7 @@ export default function ExportPage() {
       <PersistentHeader project={headerFromProject(project)} currentStep={6} unitSystem={unitSystem} onUnitToggle={toggleUnitSystem} />
       <div className="workspace">
         <div className="engine-head">
-          <span className="eh-eyebrow mono">Step 06 / 06</span>
+          <span className="eh-eyebrow mono">Step {stepNumber(6)} / {lastStepNumber()}</span>
           <h1 className="eh-title">Export</h1>
         </div>
 

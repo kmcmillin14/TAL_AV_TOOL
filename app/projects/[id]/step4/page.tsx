@@ -6,7 +6,7 @@
 // the Fleet Engine come from the same hook Sizing uses, so the figures are Sizing's. The strip's Next is the
 // way on (after Results, to Pricing); there is no second bottom bar.
 
-import { useParams } from 'next/navigation'
+import { redirect, useParams } from 'next/navigation'
 import { useFleetChecks } from '@/src/components/FleetCheckBadge'
 import { RomOperations } from '@/src/components/rom/RomView'
 import PersistentHeader from '@/src/components/PersistentHeader'
@@ -16,8 +16,16 @@ import SimulateShell from '@/src/components/simulate/SimulateShell'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import { useFleetData } from '@/src/lib/useFleetData'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
+import { simulationEnabled } from '@/src/lib/features'
 
-export default function SimulatePage() {
+export default function SimulateRoute() {
+  const { id } = useParams<{ id: string }>()
+  // Simulation switched off (the beta): the step's address leads to Sizing.
+  if (!simulationEnabled()) redirect(`/projects/${id}/step3`)
+  return <SimulatePage />
+}
+
+function SimulatePage() {
   const { id } = useParams<{ id: string }>()
   const data = useFleetData(id)
   const [unitSystem, toggleUnitSystem] = useUnitSystem()

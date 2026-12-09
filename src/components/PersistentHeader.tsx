@@ -12,6 +12,7 @@ import GuidedTour from './GuidedTour'
 import AppVersionLog from './AppVersionLog'
 import { APP_VERSION } from '@/src/content/appVersions'
 import { prefetchVehicles } from '@/src/lib/vehicleCache'
+import { stepNumber, visibleSteps } from '@/src/lib/features'
 import PptxSectionPicker from './rom/PptxSectionPicker'
 import { downloadXlsx } from '@/src/lib/downloadXlsx'
 import type { HeaderData } from '@/src/lib/projectHeader'
@@ -47,6 +48,7 @@ export default function PersistentHeader({
   onUnitToggle,
 }: PersistentHeaderProps) {
   const router = useRouter()
+  const steps = STEPS.filter(s => visibleSteps().includes(s.id))
   const [editing, setEditing] = useState<EditField | null>(null)
   const [editValues, setEditValues] = useState({
     projectName: project.projectName,
@@ -184,7 +186,7 @@ export default function PersistentHeader({
   // compile + RSC-fetch that page in the background; vehicle prefetch
   // means Step 2 lands with the grid populated instead of a "Loading" flash.
   useEffect(() => {
-    for (const s of STEPS) {
+    for (const s of steps) {
       if (s.id !== currentStep) router.prefetch(`/projects/${project.id}/step${s.id}`)
     }
     prefetchVehicles()
@@ -509,7 +511,7 @@ export default function PersistentHeader({
 
       <nav className="hero-nav">
         <div className="step-dots" ref={stepDotsRef}>
-          {STEPS.map(s => (
+          {steps.map(s => (
             <button
               key={s.id}
               className={`step-dot ${stepClass(s.id)}`}
@@ -517,7 +519,7 @@ export default function PersistentHeader({
             >
               <div className="bar" />
               <div className="label">
-                <span className="num">0{s.id}</span>
+                <span className="num">{stepNumber(s.id)}</span>
                 <span className="name">{s.label}</span>
                 <span className="desc">{s.desc}</span>
               </div>

@@ -227,6 +227,20 @@ export async function loadVehicleLibrary(): Promise<Vehicle[]> {
     })
 }
 
+/** A vehicle with every price removed (chassis price range, ROM sell-price inputs,
+ *  accessory amounts) — what an anonymous caller may see. The questionnaire-only
+ *  deployment serves `/api/vehicles` without sign-in, and its vehicle picker needs
+ *  names, photos and specs, never prices. */
+export type PublicVehicle = Omit<Vehicle, 'romInputs' | 'accessories' | 'calc'> & { calc: Omit<VehicleCalc, 'priceRange'> }
+
+export function withoutPricing(v: Vehicle): PublicVehicle {
+  const pub: Omit<Vehicle, 'calc'> & { calc: Partial<VehicleCalc> } = structuredClone(v)
+  delete pub.romInputs
+  delete pub.accessories
+  delete pub.calc.priceRange
+  return pub as PublicVehicle
+}
+
 export async function getVehicleById(id: string): Promise<Vehicle | null> {
   const vehicles = await loadVehicleLibrary()
   return vehicles.find(v => v.id === id) || null
