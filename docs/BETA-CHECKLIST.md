@@ -23,22 +23,22 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 ## 1. Branches and release
 
 - [ ] Push `dce0589` (docs) to `feature/fleet-simulation`.
-- [ ] Create `feature/simulation-v2` from `feature/fleet-simulation` — Simulation work continues there
+- [x] Create `feature/simulation-v2` from `feature/fleet-simulation` — Simulation work continues there
       (the *Later revisions — simulation* section of `docs/SPECIFICATION.md`: simpler path, 3D, exports).
 - [ ] Beta work (sections 2–5) on `feature/fleet-simulation`; then merge to `main`, tag `v1.0.0-beta.1`.
 - [ ] Keep `feature/simulation-v2` current by merging `main` into it after each beta fix.
 
 ## 2. Hide Simulation for beta (code)
 
-- [ ] One switch, `NEXT_PUBLIC_SIMULATION` (unset/`0` = hidden, `1` = shown). **Note:** `NEXT_PUBLIC_*`
+- [x] One switch, `NEXT_PUBLIC_SIMULATION` (unset/`0` = hidden, `1` = shown). **Note:** `NEXT_PUBLIC_*`
       values are baked in at **build** time — set it in the build pipeline, not only in App Service settings.
-- [ ] Hidden: the ribbon skips 04 and renumbers; `/step4` redirects to Sizing; *Verified* / *Use N in
+- [x] Hidden: the ribbon skips 04 and renumbers; `/step4` redirects to Sizing; *Verified* / *Use N in
       Pricing* / the verdict chip disappear from Sizing and Pricing.
-- [ ] Operations view moves to its decided home (decision 0.1).
-- [ ] Pricing and the deck use Sizing's estimate (*Estimated*) and never mention a simulation.
-- [ ] Walkthrough and FAQ skip Simulation when hidden.
-- [ ] Projects that carry simulation data still load, save and export unchanged (data kept, not shown).
-- [ ] Spec + changelog updated (docs first).
+- [x] Operations view moves to its decided home (decision 0.1) — placed under Sizing as section 04 (the recommendation); move it if you decide otherwise.
+- [x] Pricing and the deck use Sizing's estimate (*Estimated*) and never mention a simulation.
+- [x] Walkthrough and FAQ skip Simulation when hidden.
+- [x] Projects that carry simulation data still load, save and export unchanged (data kept, not shown).
+- [x] Spec + changelog updated (docs first).
 
 ## 3. Real pricing (owner supplies the numbers; data only — no code change)
 
@@ -52,7 +52,7 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 - [ ] Remove both `_placeholderWarning` notes once real.
 - [ ] **Regression tests:** 2–3 past quotes the tool must reproduce within the band.
 - [ ] Exports stamp *Price book rev X, dated …* (deck + workbook).
-- [ ] **Security:** strip pricing from the public `/api/vehicles` response (the questionnaire deployment
+- [x] **Security:** strip pricing from the public `/api/vehicles` response (the questionnaire deployment
       serves it anonymously and it includes `priceRange` today).
 - [ ] Ownership: who updates prices, how often, with what sign-off (each revision in the changelog).
 
@@ -70,11 +70,11 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 
 ## 5. Beta presentation
 
-- [ ] Version label **Beta** (reads *App v1.0* today) + release notes from the changelog.
+- [x] Version label **Beta** (reads *App v1.0* today) + release notes from the changelog.
 - [ ] **Send feedback** in the **?** menu (decision 0.3).
 - [ ] Known-issues list.
 - [ ] Deck wording: *ROM, not a quote* and a validity period.
-- [ ] `.github/copilot-instructions.md` — the CLAUDE.md rules, so Copilot follows them.
+- [x] `.github/copilot-instructions.md` — the CLAUDE.md rules, so Copilot follows them.
 - [ ] Font licence: confirm Toyota Type may be served from an internal site.
 
 ---
