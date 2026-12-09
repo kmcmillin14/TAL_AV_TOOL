@@ -1,0 +1,140 @@
+# Beta checklist — and the move to company Azure
+
+Owner decision (2026-12-09): **Option A** — beta ships from `feature/fleet-simulation` with Simulation
+**hidden**; Simulation continues as a second revision on its own branch. Hosting is **internal**
+(company Azure). Editing continues in VS Code with GitHub Copilot (Claude Opus) and/or Claude Code.
+
+Tick items as they land. **Owner** = decision or data only the owner can give. Risks and rationale for
+hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
+
+---
+
+## 0. Decisions (owner)
+
+- [ ] Operations view (the former Dashboard's operation map, utilization, battery, redundancy) while
+      Simulation is hidden: **under Sizing** (recommended) or Pricing?
+- [ ] Lint's 84 pre-existing errors: fix, or accept for beta?
+- [ ] Feedback route in the **?** menu: an email address or a form?
+- [ ] May everyone with app access see the price book? (The app runs in the browser — anyone who can
+      open it can read the prices. Internal hosting + SSO limits that to staff.)
+- [ ] Hosting: **App Service (Linux, Node 20+) + Easy Auth** (recommended) vs Container Apps vs SWA.
+- [ ] Are any beta users on VDI / non-persistent desktops? (Projects live in browser storage; VDI wipes it.)
+
+## 1. Branches and release
+
+- [ ] Push `dce0589` (docs) to `feature/fleet-simulation`.
+- [ ] Create `feature/simulation-v2` from `feature/fleet-simulation` — Simulation work continues there
+      (the *Later revisions — simulation* section of `docs/SPECIFICATION.md`: simpler path, 3D, exports).
+- [ ] Beta work (sections 2–5) on `feature/fleet-simulation`; then merge to `main`, tag `v1.0.0-beta.1`.
+- [ ] Keep `feature/simulation-v2` current by merging `main` into it after each beta fix.
+
+## 2. Hide Simulation for beta (code)
+
+- [ ] One switch, `NEXT_PUBLIC_SIMULATION` (unset/`0` = hidden, `1` = shown). **Note:** `NEXT_PUBLIC_*`
+      values are baked in at **build** time — set it in the build pipeline, not only in App Service settings.
+- [ ] Hidden: the ribbon skips 04 and renumbers; `/step4` redirects to Sizing; *Verified* / *Use N in
+      Pricing* / the verdict chip disappear from Sizing and Pricing.
+- [ ] Operations view moves to its decided home (decision 0.1).
+- [ ] Pricing and the deck use Sizing's estimate (*Estimated*) and never mention a simulation.
+- [ ] Walkthrough and FAQ skip Simulation when hidden.
+- [ ] Projects that carry simulation data still load, save and export unchanged (data kept, not shown).
+- [ ] Spec + changelog updated (docs first).
+
+## 3. Real pricing (owner supplies the numbers; data only — no code change)
+
+- [ ] **Price book** into the JSON files:
+  - [ ] each vehicle's `calc.priceRange` (min/max USD) — `src/content/vehicles/*.json`
+  - [ ] integration and software base prices, tier multipliers (1/2/3) and point thresholds —
+        `src/content/pricing/global-assumptions.json`
+  - [ ] adder amounts (warranty 2/3 yr, 2nd-shift, 24×7, remote support+, training) —
+        `src/content/pricing/adders.json`
+  - [ ] services / labour rates, ROM band (±20% today), unknown-input widening, rounding ($5k today)
+- [ ] Remove both `_placeholderWarning` notes once real.
+- [ ] **Regression tests:** 2–3 past quotes the tool must reproduce within the band.
+- [ ] Exports stamp *Price book rev X, dated …* (deck + workbook).
+- [ ] **Security:** strip pricing from the public `/api/vehicles` response (the questionnaire deployment
+      serves it anonymously and it includes `priceRange` today).
+- [ ] Ownership: who updates prices, how often, with what sign-off (each revision in the changelog).
+
+## 4. Quality gates
+
+- [ ] `npx tsc --noEmit` · `npx vitest run` (812 green today) · `npm run check:arch` — clean.
+- [ ] Lint per decision 0.2.
+- [ ] Full run-through on a real project, Start → Export, light and dark.
+- [ ] Exports: deck (.pptx), workbook (.xlsx), project file (.json) save + re-import, questionnaire PDF.
+- [ ] Sizing regression (`docs/analysis/sizing-regression.md`) re-run against known projects.
+- [ ] Browsers: Edge, Chrome, Safari; desktop + phone.
+- [ ] A project saved on today's `main` opens on the beta.
+- [ ] Vehicle specs checked against current cut-sheets (`docs/VEHICLE-DATA-PROVENANCE.md`).
+- [ ] Help / FAQ text reread against the beta flow.
+
+## 5. Beta presentation
+
+- [ ] Version label **Beta** (reads *App v1.0* today) + release notes from the changelog.
+- [ ] **Send feedback** in the **?** menu (decision 0.3).
+- [ ] Known-issues list.
+- [ ] Deck wording: *ROM, not a quote* and a validity period.
+- [ ] `.github/copilot-instructions.md` — the CLAUDE.md rules, so Copilot follows them.
+- [ ] Font licence: confirm Toyota Type may be served from an internal site.
+
+---
+
+## 6. Move to company Azure
+
+### 6a. The code (repository)
+
+- [ ] IT creates the destination: a repo in the **company GitHub organization** (GitHub Enterprise) —
+      keeps Copilot and PRs as today — or **Azure DevOps Repos**.
+- [ ] Mirror everything (all branches and tags, full history):
+  ```bash
+  git clone --mirror https://github.com/kmcmillin14/TAL_AV_TOOL.git
+  cd TAL_AV_TOOL.git
+  git push --mirror <company-repo-url>
+  ```
+- [ ] Set the company repo's default branch to `main`; protect `main` (PR + review required).
+- [ ] Each developer re-clones from the company repo, then runs once:
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+- [ ] Confirm the company **Copilot Business/Enterprise** licence covers the repo and an admin has
+      **Claude Opus** enabled in the Copilot model policy (billed per use — agree a budget).
+- [ ] Archive the personal repo (read-only) once the company repo is the source of truth.
+
+### 6b. Hosting (App Service — the recommended path)
+
+- [ ] **App Service plan**: Linux, **Node 20 LTS or newer** (Next 16 / React 19 need ≥ 20).
+- [ ] **Two web apps** from the same repo:
+  | App | Build-time env | Serves |
+  |---|---|---|
+  | Main (internal, SSO) | `NEXT_PUBLIC_SIMULATION=0` | the full app, Simulation hidden |
+  | Questionnaire (optional, public) | `QUESTIONNAIRE_ONLY=1` | only `/questionnaire` (+ `/api/vehicles` without prices, assets) |
+- [ ] **Build pipeline** (GitHub Actions or Azure Pipelines): `npm ci` → `npm run build` (runs
+      `prebuild`, which copies the PDF worker — skipping it breaks PDF import) → deploy. Startup command
+      `npm run start` (Next honours App Service's `PORT`).
+- [ ] **Deployment slots**: `staging` for each beta build; swap to production after a check.
+- [ ] **Easy Auth (Entra ID)** on the main app: require sign-in; set the redirect so a deep link
+      (`/projects/<id>/step3`) returns there after login.
+- [ ] Optional: `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (referrer-restricted) for address autocomplete, or leave
+      it unset (free-text address).
+- [ ] **Application Insights** (web SDK): page views, JS errors, export failures.
+- [ ] Custom domain + TLS (e.g. `fleet.<company>.com`); Front Door only if IT wants WAF.
+- [ ] Verify on staging: fonts and images load behind sign-in; `/api/vehicles` works; PDF import; all
+      three exports; a deep link through login; export after the session token expires.
+
+### 6c. Users' projects (no server data to migrate — but a new address)
+
+Projects live in each browser's storage **per web address**. Moving from a Vercel URL to the Azure URL
+means projects saved on the old address **do not appear** on the new one.
+
+- [ ] Before switching, tell beta users: **open each project on the old address → Save revision (.json)**,
+      then **Import** it on the new address.
+- [ ] Keep the old deployment read-only for a few weeks, then retire it (Vercel projects / previews).
+- [ ] On the new address: ask the browser to keep storage (`navigator.storage.persist()`), a storage-health
+      note, and a reminder to save a .json after each session (VDI users especially).
+
+### 6d. What IT needs to answer (copy from `docs/DEPLOYMENT-AZURE.md` §7)
+
+- [ ] Hosting choice and who owns the subscription / resource group.
+- [ ] VDI / non-persistent desktop users in the beta group?
+- [ ] Standalone browser, or embedded in Teams?
+- [ ] Is the public questionnaire wanted on Azure too, and on which domain?
