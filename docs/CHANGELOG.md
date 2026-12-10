@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Rule: configure-to-order, not custom
+
+- New owner rule in `CLAUDE.md`: the tool configures TAL's standard solutions (library vehicles,
+  catalogue software and services, priced by tier); it never designs or prices custom ones. Anything
+  outside the catalogue is flagged for engineering review. No behaviour change yet.
+
 ## 2026-12-10 — Complexity card: no driver sentence
 
 - The "Driven by …" sentence under the gauge is gone (owner); the scoring rows' point chips already show

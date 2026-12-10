@@ -19,6 +19,7 @@ single, version-controlled source of Claude Code instructions for the project
 - All calculations in `src/calc/` must be pure functions (no React, no I/O)
 - No backend database — project state lives in browser `localStorage` (`src/lib/storage.ts`);
   cross-session/device persistence is JSON import/export only
+- Configure-to-order, not custom: quotes are built only from TAL's standard options (see below)
 - Each step is independent and modular — a step page never imports another step's internals
   (see `ARCHITECTURE.md` §4 module boundaries; the Fleet Engine sub-tab exception is noted there)
 - Gates: see `ARCHITECTURE.md` §3 for the authoritative HARD (→ RED) vs SOFT (→ YELLOW) split.
@@ -31,6 +32,21 @@ single, version-controlled source of Claude Code instructions for the project
 - Typography: Toyota Type is the ONLY font — `public/fonts/ToyotaType-*.otf`, via `@font-face`
   in `globals.css`, referenced as `var(--tal-font-family)` (body) / `var(--tal-font-numeric)`
   (numeric/labels). Never use Inter, Roboto, Arial, or system fonts as primary `font-family`.
+
+## Configure-to-Order, Not Custom (owner rule, 2026-12-10)
+
+**The tool configures TAL's own standard solutions; it does not design custom ones.** Every quote is
+assembled from what TAL already sells: vehicles from the library (`src/content/vehicles/`), and
+software and professional services from their fixed option catalogue, priced by tier.
+
+1. **The user picks; the tool does not invent.** Inputs are choices among standard options (a vehicle,
+   a software module, a service package, a Yes/No driver) — not free-text scope or bespoke line items.
+2. **Site facts qualify, they don't customize.** Intake answers decide *which standard option fits*
+   and *which complexity tier applies* — never a one-off build.
+3. **Outside the catalogue is flagged, not priced.** A need no standard option covers (e.g. a custom
+   load) shows as a review item for TAL engineering; the tool never prices a custom solution.
+4. **Name things as configuration.** UI copy says *configure*, *choose*, *options* — not *design*,
+   *custom*, *build your own*.
 
 ## Simplicity Is the Default (owner rule, 2026-10-03)
 
