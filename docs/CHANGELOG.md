@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Example project: every flow on a vehicle that fits
+
+- The Company A sample's four flows on the M10 and 8HBC40A (both RED at its site: forklift transfer of
+  standard pallets) now use the CB18 AGF, the one vehicle that fits. The demo opens with no fit note.
+  Its fleet size, price and deck change accordingly; existing user projects are untouched.
+
 ## 2026-12-10 — Start routes, library without verdicts until Intake, Sizing fit note
 
 - **Start:** *Check compatibility* → Intake; *Import intake form* → library with fit markers; *Size a

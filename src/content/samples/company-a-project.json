@@ -95,8 +95,7 @@
         "thruPerHr": 12,
         "routeLayout": "high",
         "liftHeightFt": 0,
-        "vehicleId": "m10",
-        "transferMethodIdx": 0
+        "vehicleId": "cb18"
       },
       {
         "id": "f_ca4",
@@ -107,8 +106,7 @@
         "thruPerHr": 10,
         "routeLayout": "high",
         "liftHeightFt": 0,
-        "vehicleId": "m10",
-        "transferMethodIdx": 0
+        "vehicleId": "cb18"
       },
       {
         "id": "f_ca5",
@@ -119,7 +117,7 @@
         "thruPerHr": 25,
         "routeLayout": "medium",
         "liftHeightFt": 0,
-        "vehicleId": "8hbc40a"
+        "vehicleId": "cb18"
       },
       {
         "id": "f_ca6",
@@ -130,7 +128,7 @@
         "thruPerHr": 25,
         "routeLayout": "low",
         "liftHeightFt": 0,
-        "vehicleId": "8hbc40a"
+        "vehicleId": "cb18"
       }
     ],
     "certifications": [

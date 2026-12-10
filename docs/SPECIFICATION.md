@@ -121,7 +121,9 @@ Below 880 px the cards stack.
 
 **Example project** — a secondary pill under the cards creates a NEW project from the bundled Company A
 DC sample (`src/content/samples/company-a-project.json`, same `{schemaVersion, project}` envelope as
-JSON import) via the normal Zod/storage path and opens the vehicle library. Never touches the current
+JSON import) via the normal Zod/storage path and opens the vehicle library. Every flow runs on the CB18 AGF
+— the one vehicle that fits the sample site — so the demo opens with no fit note (owner, 2026-12-10;
+it used to mix in the M10 and 8HBC40A, which fail its transfer and lift answers). Never touches the current
 project; no walkthrough starts (see Walkthrough).
 
 Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped accepted); every import
