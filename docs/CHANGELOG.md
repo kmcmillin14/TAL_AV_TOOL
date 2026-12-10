@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-10 — ROM Presentation: template slides as pictures; more of the appendix
+
+- The template's own slides (Cover, Company & Approach, product overviews, Services, Why TAL, Thank you)
+  preview as pictures, rendered from the .pptx with LibreOffice in Toyota Type
+  (`npm run render:template` → `public/templates/slides/`, ~2 MB). Paging steps through a section's
+  slides; the PDF now prints them too.
+- The Methodology and ROM sell price appendix slides are previewed; their content moved into the shared
+  slide builders (no change to the exported deck).
+
 ## 2026-12-10 — ROM Presentation: page through slides; preview the sizing appendix
 
 - **Previous / Next** under the slide preview, and the ← / → keys, page through the deck.

@@ -15,7 +15,7 @@ import { downloadXlsx } from '@/src/lib/downloadXlsx'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { computeFleetModel, type FleetModel } from '@/src/lib/fleetModel'
-import { PPTX_SECTIONS } from '@/src/lib/pptx/sections'
+import { PPTX_SECTIONS, VEHICLE_SLIDE } from '@/src/lib/pptx/sections'
 import { exportBrandedRomPptx, fleetVehicleIds, defaultSelection } from '@/src/lib/pptxTemplateExport'
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
@@ -25,6 +25,7 @@ import { RomFinanceDetail } from './RomView'
 import {
   requirementsSlide, vehiclesSlide, fleetSizingSlide, materialFlowSlide, financialsSlide,
   investmentSlide, roiSlide, slideTitle, buildTierDerivations, derivationSlide, flowMathPages, flowMathSlide,
+  methodologySlide, romSellPriceSlide,
   type SlideContent,
 } from '@/src/lib/pptx/slideContent'
 
@@ -33,13 +34,16 @@ interface Item {
   label: string
   always?: boolean
   vehicleId?: string
+  /** TAL template slides used as is — shown as pictures rendered from the template (npm run render:template). */
+  native?: number[]
 }
 
 /** What the engineer must fix before a slide reads right, and where. */
 interface Fix { why: string; href: string; where: string }
 
-/** Template sections that carry no project data — shown as such, not drawn. */
-const STANDARD = new Set(['company', 'services', 'whyTal'])
+/** Template sections the deck uses as is (with the cover's fields filled) — previewed as pictures. */
+const NATIVE = new Set(['cover', 'company', 'services', 'whyTal', 'contact'])
+const nativeSrc = (n: number) => `/templates/slides/${String(n).padStart(2, '0')}.jpg`
 
 /** Slides whose numbers rest on the economic assumptions — their inputs sit on the slide (owner, 2026-12-10). */
 const ROI_SLIDES = new Set(['kpis', 'roi'])
@@ -52,6 +56,9 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [sel, setSel] = useState(() => defaultSelection(project))
   const [current, setCurrent] = useState('cover')
+  /** Which of a multi-slide template section's pictures is showing (Company & Approach has nine). */
+  const [sub, setSub] = useState(0)
+  const select = (key: string, at = 0) => { setCurrent(key); setSub(at) }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState(false)
@@ -87,11 +94,15 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   // The appendix's worked sizing — the fleet's formulas with this project's numbers, as the deck prints them.
   const appendix = useMemo(() => {
     const out = new Map<string, SlideContent>()
+    // The deck's appendix order: sizing derivations · methodology · cycle math · sell price.
     for (const tier of buildTierDerivations(model, vehicles, names)) {
       if (tier.deriv) out.set(`app:${tier.name}`, derivationSlide(tier))
     }
+    out.set('app:method', methodologySlide())
     const pages = flowMathPages(model)
     pages.forEach((flows, i) => out.set(`app:math${i}`, flowMathSlide(model, vehicles, names, flows, pages.length > 1 ? ` (${i + 1}/${pages.length})` : '')))
+    const sell = romSellPriceSlide(model.quote.lines, model.quote.total, model.gate)
+    if (sell) out.set('app:sell', sell)
     return out
   }, [model, vehicles, names])
 
@@ -99,9 +110,12 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const items = useMemo<Item[]>(() => {
     const out: Item[] = []
     for (const s of PPTX_SECTIONS) {
-      out.push({ key: s.key, label: s.label, always: s.always })
+      out.push({ key: s.key, label: s.label, always: s.always, native: NATIVE.has(s.key) ? s.slides : undefined })
       if (s.key === 'company') {
-        for (const id of fleetVehicleIds(project)) out.push({ key: `veh:${id}`, label: `Product overview — ${names[id] ?? id}`, vehicleId: id })
+        for (const id of fleetVehicleIds(project)) {
+          const n = VEHICLE_SLIDE[id]
+          out.push({ key: `veh:${id}`, label: `Product overview — ${names[id] ?? id}`, vehicleId: id, native: n ? [n] : undefined })
+        }
       }
     }
     for (const [key, c] of appendix) out.push({ key, label: `Appendix — ${slideTitle(c)}`, always: true })
@@ -129,7 +143,15 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const pending = shown.filter(it => fixFor(it.key)).length
   const index = Math.max(0, items.findIndex(i => i.key === current))
   const currentItem = items[index]
-  const go = (step: number) => setCurrent(items[Math.min(items.length - 1, Math.max(0, index + step))].key)
+  const pics = currentItem.native?.length ?? 1
+  /** One step: through a section's template pictures first, then to the next / previous section. */
+  const go = (step: number) => {
+    if (sub + step >= 0 && sub + step < pics) { setSub(sub + step); return }
+    const next = items[index + step]
+    if (next) select(next.key, step < 0 ? (next.native?.length ?? 1) - 1 : 0)
+  }
+  const atStart = index === 0 && sub === 0
+  const atEnd = index === items.length - 1 && sub === pics - 1
 
   // Keep the current slide visible in the list as you page.
   useEffect(() => {
@@ -156,7 +178,8 @@ export default function PresentationReview({ project, onPatch, backHref }: {
     finally { setBusy(false) }
   }
 
-  const slide = (it: Item) => <Slide item={it} project={project} model={model} content={content} appendix={appendix} names={names} />
+  const coverTokens = useMemo(() => buildCoverTokens(project), [project])
+  const slide = (it: Item, at = 0) => <Slide item={it} at={at} model={model} content={content} appendix={appendix} names={names} />
 
   return (
     <div className="pres" ref={root}>
@@ -172,7 +195,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
                   type="checkbox" checked={on} disabled={it.always} onChange={() => toggle(it)}
                   aria-label={`Include ${it.label}`} title={it.always ? 'Always included' : undefined}
                 />
-                <button type="button" onClick={() => setCurrent(it.key)} aria-current={it.key === current ? 'true' : undefined}>
+                <button type="button" onClick={() => select(it.key)} aria-current={it.key === current ? 'true' : undefined}>
                   <span className="pres-item-name">{it.label}</span>
                   <span className={`pres-status ${fix ? 'is-warn' : 'is-ok'}`}>{fix ? 'Needs input' : 'Ready'}</span>
                 </button>
@@ -195,15 +218,25 @@ export default function PresentationReview({ project, onPatch, backHref }: {
             )
           })()}
           {!included(currentItem) && <p className="pres-off-note">Not included in the export.</p>}
+          {(currentItem.key === 'cover' || currentItem.key === 'contact') && (
+            <p className="pres-off-note">
+              {coverTokens.length
+                ? <>Filled from the project: {coverTokens.map(([k, v]) => `${k.replace(/[[\]]/g, '')} — ${v}`).join(' · ')}</>
+                : 'No project details yet (Start) — the template’s placeholders stay as shown.'}
+            </p>
+          )}
         </div>
         {/* The slide scales to the room it has — width or height, whichever runs out first. */}
-        <div className="pres-fit">{slide(currentItem)}</div>
+        <div className="pres-fit">{slide(currentItem, sub)}</div>
         <div className="pres-pager">
-          <button type="button" className="btn sm ghost" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous slide">
+          <button type="button" className="btn sm ghost" onClick={() => go(-1)} disabled={atStart} aria-label="Previous slide">
             <Icon name="arrowL" size={13} /> Previous
           </button>
-          <span className="pres-pager-count">{index + 1} / {items.length}</span>
-          <button type="button" className="btn sm ghost" onClick={() => go(1)} disabled={index === items.length - 1} aria-label="Next slide">
+          <span className="pres-pager-count">
+            {index + 1} / {items.length}
+            {pics > 1 && <small> · slide {sub + 1} of {pics}</small>}
+          </span>
+          <button type="button" className="btn sm ghost" onClick={() => go(1)} disabled={atEnd} aria-label="Next slide">
             Next <Icon name="arrowR" size={13} />
           </button>
         </div>
@@ -254,7 +287,9 @@ export default function PresentationReview({ project, onPatch, backHref }: {
 
       {/* Print only: every included slide, one per page — the PDF. */}
       <div className="pres-print" aria-hidden="true">
-        {shown.map(it => <div key={it.key} className="pres-print-page">{slide(it)}</div>)}
+        {shown.flatMap(it => Array.from({ length: it.native?.length ?? 1 }, (_, i) => (
+          <div key={`${it.key}:${i}`} className="pres-print-page">{slide(it, i)}</div>
+        )))}
       </div>
     </div>
   )
@@ -275,34 +310,28 @@ function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle
   }
 }
 
-/** One slide, drawn in the deck's anatomy on a 16:9 sheet. */
-function Slide({ item, project, model, content, appendix, names }: {
-  item: Item; project: StoredProject; model: FleetModel; content: Contents; appendix: Map<string, SlideContent>; names: Record<string, string>
+/** One slide, drawn in the deck's anatomy on a 16:9 sheet — or, for a template slide used as is,
+ *  the picture rendered from the template. `at` picks which of a section's pictures. */
+function Slide({ item, at, model, content, appendix, names }: {
+  item: Item; at: number; model: FleetModel; content: Contents; appendix: Map<string, SlideContent>; names: Record<string, string>
 }) {
   if (item.key in content) return <DataSlide c={content[item.key as DataKey]} model={model} />
   const app = appendix.get(item.key)
   if (app) return <DataSlide c={app} model={model} />
-  if (item.key === 'cover' || item.key === 'contact') {
-    const tokens = buildCoverTokens(project)
+  const n = item.native?.[at]
+  if (n != null) {
     return (
-      <div className="pres-sheet pres-sheet-std">
-        <h3>{item.key === 'cover' ? 'Cover' : 'Thank you / contact'}</h3>
-        <p className="pres-std-note">TAL template slide, with these fields filled from the project:</p>
-        {tokens.length ? (
-          <dl className="pres-tokens">
-            {tokens.map(([k, v]) => <div key={k}><dt>{k.replace(/[[\]]/g, '')}</dt><dd>{v}</dd></div>)}
-          </dl>
-        ) : <p className="pres-std-note">No project details yet (Start).</p>}
+      <div className="pres-sheet is-native">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a static picture of a template slide */}
+        <img src={nativeSrc(n)} alt={`${item.label} — template slide ${n}`} />
       </div>
     )
   }
   const label = item.vehicleId ? (names[item.vehicleId] ?? item.vehicleId) : item.label
   return (
     <div className="pres-sheet pres-sheet-std">
-      <h3>{item.vehicleId ? `${label}` : label}</h3>
-      <p className="pres-std-note">
-        {item.vehicleId ? 'TAL product slide for this vehicle, used as is.' : STANDARD.has(item.key) ? 'TAL standard slides, used as is.' : 'TAL template slide.'}
-      </p>
+      <h3>{label}</h3>
+      <p className="pres-std-note">TAL template slide, used as is.</p>
     </div>
   )
 }

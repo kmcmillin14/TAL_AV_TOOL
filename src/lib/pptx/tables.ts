@@ -14,7 +14,6 @@ import type { FleetModel } from '@/src/lib/fleetModel'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
 import { appRequirementsFromProject } from '@/src/lib/appRequirements'
-import { METHODOLOGY } from '@/src/content/methodology'
 import { VEHICLE_SLIDE, ROM_SLIDE } from './sections'
 import {
   type TableCell,
@@ -24,7 +23,7 @@ import {
 import { frame, setTitle, BODY, GAP, GRAY, type Frame } from './layout'
 import {
   requirementsSlide, vehiclesSlide, fleetSizingSlide, materialFlowSlide, investmentSlide, roiSlide,
-  derivationSlide, flowMathSlide, assignedVehicleIds, type SlideContent, type TierDerivation,
+  derivationSlide, flowMathSlide, methodologySlide, assignedVehicleIds, type SlideContent, type TierDerivation,
 } from './slideContent'
 
 export { buildTierDerivations, type TierDerivation } from './slideContent'
@@ -40,7 +39,7 @@ const STATUS_COLOR = { GREEN: '2E7D32', YELLOW: 'C77700', RED: 'C62828', INCOMPL
 
 /** Draws a slide's shared content (slideContent.ts) through the layout frame: eyebrow → rule →
  *  tiles / image / table → caption. The cards slide draws its own body between rule and caption. */
-function renderSlide(zip: PizZip, slide: number, c: SlideContent, body?: (f: Frame) => void): void {
+export function renderSlide(zip: PizZip, slide: number, c: SlideContent, body?: (f: Frame) => void): void {
   setTitle(zip, slide, c.claim, c.fallback)
   const f = frame(zip, slide)
   f.eyebrow(c.eyebrow)
@@ -210,21 +209,7 @@ export function fillInvestment(zip: PizZip, model: FleetModel): void {
  *  formula · variables (symbol = name) · why. Content from the shared
  *  src/content/methodology.ts (same source as the web Methodology panel). */
 export function fillMethodology(zip: PizZip, slide: number): void {
-  const firstSentence = (s: string) => { const i = s.indexOf('. '); return i < 0 ? s : s.slice(0, i + 1) }
-  const rows: TableCell[][] = [[
-    { t: 'Stage' }, { t: 'Formula' }, { t: 'Variables' }, { t: 'Why' },
-  ]]
-  for (const t of METHODOLOGY) {
-    rows.push([
-      { t: `${t.num}  ${t.title}`, bold: true },
-      { t: t.formula },
-      { t: t.variables.map(v => `${v.sym} = ${v.name}`).join('  \xb7  ') },
-      { t: firstSentence(t.why) },
-    ])
-  }
-  const f = frame(zip, slide)
-  f.eyebrow('APPENDIX — METHODOLOGY')
-  f.table([1700000, 3300000, 3300000, 2520400], rows)
+  renderSlide(zip, slide, methodologySlide())
 }
 
 /** Appendix — the per-flow cycle math, one page of flows (content: slideContent.flowMathSlide). */

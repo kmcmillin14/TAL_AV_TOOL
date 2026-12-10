@@ -7,9 +7,13 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { FleetModel } from '@/src/lib/fleetModel'
 import type { RouteLayout } from '@/src/calc/types'
 import { money } from '@/src/lib/vehicleDisplay'
+import { METHODOLOGY } from '@/src/content/methodology'
+import type { RomSellPriceLine } from '@/src/lib/romSellPriceLine'
+import type { FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
+import type { PricingGate } from '@/src/lib/romComplexityFromProject'
 import { cycleDerivation, chargingDerivation, bufferDerivation, type Derivation } from '@/src/lib/derivation'
 import { TAL_RED, type TableCell } from './ooxml'
-import { usd, usdRange, priced, type TileSpec } from './layout'
+import { usd, usdRange, priced, NOT_PRICED, type TileSpec } from './layout'
 import {
   requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, financialsTitle,
   investmentTitle, roiTitle, FALLBACK_TITLE,
@@ -416,5 +420,65 @@ export function flowMathSlide(
   return {
     claim: null, fallback: `Cycle math — per flow${page}`, eyebrow: 'APPENDIX — CYCLE MATH', rule: false,
     table: { colW: [3000000, 4000000, 1000000, 2820400], rows, rowH: 360000 },
+  }
+}
+
+/** Appendix — every calc stage: formula · variables · why (from src/content/methodology.ts). */
+export function methodologySlide(): SlideContent {
+  const firstSentence = (s: string) => { const i = s.indexOf('. '); return i < 0 ? s : s.slice(0, i + 1) }
+  const rows: TableCell[][] = [[{ t: 'Stage' }, { t: 'Formula' }, { t: 'Variables' }, { t: 'Why' }]]
+  for (const t of METHODOLOGY) {
+    rows.push([
+      { t: `${t.num}  ${t.title}`, bold: true },
+      { t: t.formula },
+      { t: t.variables.map(v => `${v.sym} = ${v.name}`).join('  \xb7  ') },
+      { t: firstSentence(t.why) },
+    ])
+  }
+  return {
+    claim: null, fallback: 'Methodology — how the fleet is calculated', eyebrow: 'APPENDIX — METHODOLOGY', rule: false,
+    table: { colW: [1700000, 3300000, 3300000, 2520400], rows },
+  }
+}
+
+/** Appendix — the internal ROM sell price: Vehicle · Qty · Hardware · Integration · Software · Subtotal
+ *  per chassis, one fleet-wide Options row and a red TOTAL. Null when no chassis is priced. A withheld
+ *  category prints $0 (the column stays money) and the caption says why; no total while withheld. */
+export function romSellPriceSlide(lines: RomSellPriceLine[], fleetTotal: FleetSellPriceTotal, gate?: PricingGate): SlideContent | null {
+  if (lines.length === 0) return null
+  const rows: TableCell[][] = [[
+    { t: 'Vehicle' }, { t: 'Qty', align: 'r' }, { t: 'Hardware', align: 'r' },
+    { t: 'Integration', align: 'r' }, { t: 'Software', align: 'r' }, { t: 'Subtotal', align: 'r' },
+  ]]
+  const intOk = !gate || gate.integrationReady
+  const swOk = !gate || gate.softwareReady
+  for (const l of lines) {
+    const { hardwareSellTotal, integrationSellTotal, softwareSellTotal, lineSubtotal } = l.pricing
+    const subtotal = hardwareSellTotal + (intOk ? integrationSellTotal : 0) + (swOk ? softwareSellTotal : 0)
+    rows.push([
+      { t: l.vehicleName }, { t: String(l.qty), align: 'r' },
+      { t: usd(hardwareSellTotal), align: 'r' },
+      { t: usd(intOk ? integrationSellTotal : 0), align: 'r' },
+      { t: usd(swOk ? softwareSellTotal : 0), align: 'r' },
+      { t: usd(gate?.blocked ? subtotal : lineSubtotal), align: 'r' },
+    ])
+  }
+  rows.push([{ t: 'Options (fleet-wide)' }, { t: '' }, { t: '' }, { t: '' }, { t: '' }, { t: usd(fleetTotal.optionsTotal), align: 'r' }])
+  rows.push([
+    redCell(gate?.blocked ? 'HARDWARE SUBTOTAL' : 'TOTAL', 'l'),
+    redCell(String(fleetTotal.totalQty)),
+    redCell(usd(fleetTotal.hardwareTotal)),
+    redCell(usd(intOk ? fleetTotal.integrationTotal : 0)),
+    redCell(usd(swOk ? fleetTotal.softwareTotal : 0)),
+    // No project total while a category is withheld — a total that quietly omits services reads as the whole job.
+    redCell(gate?.blocked ? NOT_PRICED : usd(fleetTotal.sellTotal)),
+  ])
+  const tierNote = lines.map(l => `${l.vehicleName}: Integration T${l.integrationResult.tier} \xb7 Software T${l.softwareResult.tier}`).join(' \xb7 ')
+  return {
+    claim: null, fallback: 'ROM sell price — internal detail', eyebrow: 'APPENDIX — ROM SELL PRICE', rule: false,
+    table: { colW: [1900000, 700000, 1300000, 1300000, 1200000, 1400000], rows, rowH: 340000 },
+    caption: gate?.blocked
+      ? `Not priced — ${gate.blockedLabels.join(' and ')} show $0 until these are answered on Step 1: ${gate.missingAll.join(', ')}`
+      : `ROM — budgetary estimate, placeholder pricing pending Kyle \xb7 ${tierNote}`,
   }
 }

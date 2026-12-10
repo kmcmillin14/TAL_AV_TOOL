@@ -4736,12 +4736,11 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-table .is-bold { font-weight: 700; }
 .pres-table td.is-total { background: var(--s-red); color: #fff; font-weight: 700; }
 .pres-caption { margin: 1.4cqw 0 0; font-size: max(10px, 1.1cqw); color: var(--s-gray); }
+.pres-sheet.is-native { padding: 0; overflow: hidden; }
+.pres-sheet.is-native img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pres-pager-count small { font-weight: 400; color: var(--text-tertiary); }
 .pres-sheet-std h3 { margin: 0 0 1cqw; font-size: max(22px, 2.6cqw); font-weight: 700; color: var(--s-ink); }
 .pres-std-note { margin: 0 0 1.2cqw; font-size: max(12px, 1.4cqw); color: var(--s-gray); }
-.pres-tokens { display: grid; gap: 0.8cqw; margin: 0; font-size: max(13px, 1.5cqw); }
-.pres-tokens div { display: grid; grid-template-columns: 22cqw 1fr; gap: 1.6cqw; padding-bottom: 0.8cqw; border-bottom: 1px solid var(--s-line); }
-.pres-tokens dt { color: var(--s-gray); }
-.pres-tokens dd { margin: 0; font-weight: 700; }
 .pres-bar {
   grid-area: bar; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px;
   padding: 12px 0; border-top: 1px solid var(--border); background: var(--bg-base);

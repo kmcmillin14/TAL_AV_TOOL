@@ -142,10 +142,19 @@ exports it**. Pricing stays Step 05; this step follows it.
   PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**.
 - **Page through the slides** (owner, 2026-12-10): *Previous · n / N · Next* under the preview, and
   the ← / → (Page Up / Down) keys when not typing in a field; the list keeps the current slide in view.
-- **The appendix's sizing math is previewed** (owner, 2026-12-10): after Thank you, one item per worked
-  derivation — *Fleet sizing — raw fleet / charging / fleet build-up* — and *Cycle math — per flow*
-  (one per page of 9 flows), with this project's numbers. Always exported (no checkbox), drawn from the
-  same builders as the PowerPoint appendix (`derivationSlide`, `flowMathSlide` in `slideContent.ts`).
+- **The appendix is previewed** (owner, 2026-12-10): after Thank you, in deck order — *Fleet sizing —
+  raw fleet / charging / fleet build-up* (worked with this project's numbers), *Methodology*, *Cycle
+  math — per flow* (one per page of 9 flows) and, when a chassis is priced, *ROM sell price — internal
+  detail*. Always exported (no checkbox); drawn from the same builders as the PowerPoint appendix
+  (`derivationSlide`, `methodologySlide`, `flowMathSlide`, `romSellPriceSlide` in `slideContent.ts`).
+  The screening verdicts, gate grid and cost detail are exported but not previewed.
+- **Template slides show as pictures** (owner, 2026-12-10): Cover, Company & Approach, the product
+  overviews, Services & Support, Why TAL and Thank you are pictures of the TAL template's own slides,
+  rendered with LibreOffice in Toyota Type by `npm run render:template` (→ `public/templates/slides/`).
+  Re-run it whenever the template changes. A multi-slide section pages through its slides (*slide n of
+  N*) before Next moves on; the Cover and Thank you list the fields filled from the project. The PDF
+  prints every picture. (Rendered ahead of time because the app has no server: LibreOffice can't run
+  in the browser.)
 - **Fits the window** (owner, 2026-12-10): on desktop the step needs no page scroll — the slide
   list scrolls inside itself, the slide scales to the room it has (width or height, whichever runs
   out first, kept 16:9), and one bottom bar holds *Back to Pricing* and the four exports. A phone

@@ -157,7 +157,6 @@ export async function exportBrandedRomPptx(
     if (slide != null) fillDerivation(zip, slide, tier)
   })
   if (methodSlide != null) {
-    setSlideTitle(zip, methodSlide, 'Methodology — how the fleet is calculated')
     fillMethodology(zip, methodSlide)
   }
   mathPages.forEach((page, i) => {
@@ -169,7 +168,6 @@ export async function exportBrandedRomPptx(
     fillCostDetail(zip, costSlide, model, serviceLifeYears)
   }
   if (sellPriceSlide != null && sellPriceFleetTotal != null) {
-    setSlideTitle(zip, sellPriceSlide, 'ROM sell price — internal detail')
     fillRomSellPriceAppendix(zip, sellPriceSlide, sellPriceLines, sellPriceFleetTotal, model.gate)
   }
 
