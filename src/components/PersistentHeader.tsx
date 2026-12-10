@@ -79,7 +79,7 @@ export default function PersistentHeader({
     }
   }, [editing])
 
-  // Mirror external edits (e.g. the Step 00 Project Details panel writes the same
+  // Mirror external edits (e.g. the Step 00 title block writes the same
   // fields) into local state — but never clobber a field the user is editing here.
   // Keyed on the project field values, not `editing`, so blurring a header field
   // doesn't momentarily revert it before its debounced save lands. Adjusted while
@@ -342,7 +342,9 @@ export default function PersistentHeader({
           </div>
         </div>
 
+        {/* Step 00 shows these fields once, in its title block; the empty line keeps the grid's centre. */}
         <div className="hero-meta-line">
+          {currentStep !== 0 && <>
           <div className="hero-meta-half hero-meta-left">
           {renderInlineItem('versionNumber', 'REV', editValues.versionNumber, 'v1.0')}
           <span className="hero-meta-sep" aria-hidden />
@@ -404,6 +406,7 @@ export default function PersistentHeader({
           <span className="hero-meta-sep" aria-hidden />
           {renderInlineItem('bastianRep',   'TAL ENGINEER', editValues.bastianRep)}
           </div>
+          </>}
         </div>
 
         <div className="hero-actions">

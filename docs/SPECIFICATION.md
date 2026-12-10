@@ -88,18 +88,19 @@ with every price removed — `calc.priceRange`, `romInputs` and accessory amount
 
 The entry screen (`app/projects/[id]/step0/page.tsx`), reached when the root route
 finds-or-creates an entry project and redirects. The page fills the viewport
-(`.step0-fill`) and has two parts: a **Project Details** panel and the **entry route**.
+(`.step0-fill`) and has two parts: a **project title block** and the **three entry cards**.
 
-**Project Details panel** — inline-editable fields (Rev, Opp + OPP/LEAD prefix,
-Customer, Project, TAL Engineer) so the project header can be filled in up front.
-These are the same fields shown in the persistent header bar's meta line; the two are
-**synced live in both directions** (each saves on change via `updateProject`, and both
-the panel and the header subscribe to `subscribeProjects` to mirror the latest value —
-the field being actively typed is never overwritten). `versionNumber` is saved as
-project metadata; the rest as form fields. The header meta line is page-centered (via
+**Project title block (owner, 2026-12-10)** — the project details shown once, laid out like an
+engineering drawing's title block: the **project name** as the headline and the **customer** under it,
+both typed in place (no box until hover or focus), over a ruled strip of three cells — **Revision**,
+**Opportunity** (with the OPP/LEAD prefix) and **TAL engineer**. Empty fields show their placeholder.
+Each field saves on change via `updateProject`; `versionNumber` is saved as project metadata, the rest as
+form fields. **On Step 00 the persistent header hides its meta line** (Rev / Opp / Customer / Project /
+TAL Engineer) so the details appear once; every other step shows and edits them in the header, which
+mirrors the same saved values (`subscribeProjects`). The header meta line is page-centered (via
 `hero-top`'s equal `1fr` side columns) so it aligns with the centered page title.
 
-**Three ways in (owner, 2026-12-10).** Below the details panel, three cards side by side, each filling
+**Three ways in (owner, 2026-12-10).** Below the title block, three cards side by side, each filling
 the available height and each opening its own step directly:
 
 1. **Import Intake Form** — a completed customer questionnaire or a saved project (`.pdf` with embedded

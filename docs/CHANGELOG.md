@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Start screen: project title block
+
+- The project details on the Start screen become a **title block**: the project name as the headline, the
+  customer under it, and Revision / Opportunity / TAL engineer on one ruled strip.
+- The header bar **hides its project fields on the Start screen only**, so the details show once. Every
+  other step is unchanged.
+- **Output:** none — same fields, same storage.
+
 ## 2026-12-10 — Complexity questions move to Pricing
 
 - Step 1 drops **Automation interlocks** and **Software & integration**. Their questions are answered

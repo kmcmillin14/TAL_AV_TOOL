@@ -52,7 +52,7 @@ export default function Step0Page() {
     saveMeta(field, value)
   }
 
-  // Shared props for the inline text inputs in the Project Details panel — keeps
+  // Shared props for the inline text inputs in the title block — keeps
   // the value/change/focus/blur/Enter behavior single-sourced across all fields.
   const fieldProps = (field: MetaField) => ({
     value: metaValue(field),
@@ -137,68 +137,40 @@ export default function Step0Page() {
             </div>
           </div>
 
-          <div className="setup-details">
-            <div className="setup-details-head">Project details</div>
-            <div className="setup-meta">
-              <div className="setup-meta-item">
-                <label htmlFor="sm-rev">Rev</label>
-                <input
-                  id="sm-rev"
-                  type="text"
-                  placeholder="v1.0"
-                  {...fieldProps('versionNumber')}
-                />
+          <section className="title-block" aria-label="Project details">
+            <input
+              className="tb-project" type="text" placeholder="Project name" aria-label="Project name"
+              {...fieldProps('projectName')}
+            />
+            <input
+              className="tb-customer" type="text" placeholder="Customer name" aria-label="Customer"
+              {...fieldProps('customerName')}
+            />
+            <div className="tb-strip">
+              <div className="tb-cell">
+                <label htmlFor="tb-rev">Revision</label>
+                <input id="tb-rev" type="text" placeholder="v1.0" {...fieldProps('versionNumber')} />
               </div>
-
-              <div className="setup-meta-item setup-meta-opp">
-                <select
-                  className="setup-opp-prefix"
-                  value={metaValue('opportunityType')}
-                  onChange={e => saveMeta('opportunityType', e.target.value)}
-                  aria-label="Opportunity prefix"
-                >
-                  <option value="opp">OPP</option>
-                  <option value="lead">LEAD</option>
-                </select>
-                <input
-                  id="sm-opp"
-                  type="text"
-                  placeholder="XXXXXXX"
-                  {...fieldProps('opportunityNumber')}
-                />
+              <div className="tb-cell">
+                <label htmlFor="tb-opp">Opportunity</label>
+                <span className="tb-opp">
+                  <select
+                    value={metaValue('opportunityType')}
+                    onChange={e => saveMeta('opportunityType', e.target.value)}
+                    aria-label="Opportunity prefix"
+                  >
+                    <option value="opp">OPP</option>
+                    <option value="lead">LEAD</option>
+                  </select>
+                  <input id="tb-opp" type="text" placeholder="Number" {...fieldProps('opportunityNumber')} />
+                </span>
               </div>
-
-              <div className="setup-meta-item">
-                <label htmlFor="sm-cust">Customer</label>
-                <input
-                  id="sm-cust"
-                  type="text"
-                  placeholder="Customer name"
-                  {...fieldProps('customerName')}
-                />
-              </div>
-
-              <div className="setup-meta-item">
-                <label htmlFor="sm-proj">Project</label>
-                <input
-                  id="sm-proj"
-                  type="text"
-                  placeholder="Project name"
-                  {...fieldProps('projectName')}
-                />
-              </div>
-
-              <div className="setup-meta-item">
-                <label htmlFor="sm-eng">TAL Engineer</label>
-                <input
-                  id="sm-eng"
-                  type="text"
-                  placeholder="Engineer name"
-                  {...fieldProps('bastianRep')}
-                />
+              <div className="tb-cell">
+                <label htmlFor="tb-eng">TAL engineer</label>
+                <input id="tb-eng" type="text" placeholder="Name" {...fieldProps('bastianRep')} />
               </div>
             </div>
-          </div>
+          </section>
 
           <EntryCards
             onImport={openPicker}
