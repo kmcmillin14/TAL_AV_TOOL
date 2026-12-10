@@ -1543,7 +1543,9 @@ screens use the full width).
   - **Options** — only what has been added, each with a **Qty** pill like every other line (a
     years option reads *Qty 1* with *3 years* beneath it) and its set price. **+ Add option** opens
     a pop-up listing every option with its price and quantity (or years) chips; picking a chip adds,
-    changes or removes it. No bucket amount when nothing is added.
+    changes or removes it. Until an option is added, **+ Add option** is the red button in the Amount
+    column, the same place and colour as *+ Inputs for pricing*; once one is added the options total
+    takes that spot and *+ Add option* sits beside the header, like *Edit answers*.
 - **Totals block** (bottom right): Hardware, Software and services, Options, then **Total
   investment** as a range. Footnote: budgetary estimate from TAL standard options; final pricing
   follows a site survey.

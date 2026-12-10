@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Pricing: Add option sits where the other adders do
+
+- **+ Add option** is the red button in the Options header's Amount column, matching *+ Inputs for
+  pricing*; once an option is added the total takes that spot and *Add option* moves beside the
+  header. No numbers move.
+
 ## 2026-12-10 — ROM Presentation fits the window
 
 - On desktop the step needs no page scroll: the slide list scrolls inside itself, the slide scales to

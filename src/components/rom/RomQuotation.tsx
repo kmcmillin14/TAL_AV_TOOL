@@ -40,7 +40,6 @@ const multiplierFor = (axis: GateAxis, tier: number) =>
 /** One table row. `amount` is the line's set price; a line covered by its bucket's amount reads Included. */
 interface Row { key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void }
 
-const ROW_COLS = 5
 
 function Rows({ rows }: { rows: Row[] }) {
   return rows.map(r => (
@@ -205,15 +204,24 @@ export default function RomQuotation({
           {ready.integration && <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />}
         </Bucket>
 
-        <Bucket name="Options" amount={fleetTotal.optionsTotal > 0 ? fullUsd(fleetTotal.optionsTotal) : ''}>
-          <Rows rows={optionRows} />
-          <tr className="inv-row inv-add-row">
-            <td colSpan={ROW_COLS}>
+        {/* Same place as the other adders (owner, 2026-12-10): the button sits in the Amount column until an
+            option is chosen; then the total takes that spot and Add option moves beside the header. */}
+        <Bucket
+          name="Options"
+          amount={optionRows.length > 0 ? fullUsd(fleetTotal.optionsTotal) : (
+            <button type="button" className="btn sm primary" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+              <Icon name="plus" size={13} /> Add option
+            </button>
+          )}
+          sub={optionRows.length > 0 && (
+            <span className="inv-group-sub">
               <button type="button" className="inv-link" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
                 <Icon name="plus" size={13} /> Add option
               </button>
-            </td>
-          </tr>
+            </span>
+          )}
+        >
+          <Rows rows={optionRows} />
         </Bucket>
 
         <tfoot>
