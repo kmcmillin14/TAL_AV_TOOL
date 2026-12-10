@@ -66,6 +66,19 @@ The features the beta needs. Each starts with the owner's answer to its question
         writes the same project field (no second copy to keep in step).
   - **Decided (2026-12-10):** editable even when a form was uploaded — ticking changes the same field
     Step 1 shows.
+- [x] **Complexity questions with follow-ups** (owner, 2026-12-10): one editable list,
+      `src/content/pricing/complexity-questions.json`, mirroring the owner's *Pricing complexity
+      questions* sheet (https://claude.ai/artifact/HSmAujad7mG31ex5vaCxv5). Follow-ups under each Yes,
+      sizes picked as bands, every question asked in the positive, *Engineering review* and *Not
+      currently available* flags.
+- [ ] **Beta review — complexity points and tiers** (kept as-is for iteration): reviewers work through
+      real projects in the Configure cards and note where the tier feels wrong.
+  - [ ] Point value for every question, follow-up and band (all *Proposed* rows in the sheet are
+        placeholders). *Owner:* set them in the sheet, mark rows Approved or Dropped.
+  - [ ] Tier cut-offs: Software max is now 33 and Professional services 62, but the cut-offs are still
+        4 / 9 and 5 / 11, so most real sites land in *Complex*. *Owner:* new cut-offs.
+  - [ ] Number of tiers: keep three (each has a multiplier) unless the review says otherwise.
+  - [ ] Pushback rack: the sheet row has no option name, so it is not in the app.
 
 ## 1. Branches and release
 
