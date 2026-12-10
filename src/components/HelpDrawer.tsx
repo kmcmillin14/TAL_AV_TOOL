@@ -22,9 +22,9 @@ export default function HelpDrawer({ open, onClose, currentStep }: Props) {
   const [activeId, setActiveId] = useState<string>('app')
 
   // Open to the current step each time the guide is opened.
-  useEffect(() => {
-    if (open) setActiveId(`step${currentStep}`)
-  }, [open, currentStep])
+  const openedAt = open ? currentStep : null
+  const [lastOpenedAt, setLastOpenedAt] = useState(openedAt)
+  if (lastOpenedAt !== openedAt) { setLastOpenedAt(openedAt); if (openedAt != null) setActiveId(`step${openedAt}`) }
 
   useEffect(() => {
     if (!open) return

@@ -10,7 +10,7 @@
 // direction; arrows nudge; Tab steps through stations; ⌘C / ⌘V copy points. The Endpoint palette's Object
 // draws walls and columns; "B56.5" shows the clearance path (§5.9).
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { linkedFlows } from '@/src/calc/sim/readiness'
 import { pathPoints } from '@/src/calc/sim/engine'
 import { buildGraph } from '@/src/calc/sim/graph'
@@ -441,15 +441,13 @@ export default function LayoutEditor({ project, vehicles, vehicleById, simVehicl
   }
 
   // Each step sets up the map (owner, 2026-11-22): Routes opens with the Path tool, the others with Lasso.
-  const lastStage = useRef(stage)
-  useEffect(() => {
-    if (lastStage.current === stage) return
-    lastStage.current = stage
+  // Only a change of step re-arms the tool (adjusted while rendering); the user's own choice within a step stands.
+  const [armedFor, setArmedFor] = useState(stage)
+  if (armedFor !== stage) {
+    setArmedFor(stage)
     if (stage === 'routes') chooseTool('highway')
     else if (tool === 'highway') chooseTool('lasso')
-    // Only a change of step re-arms the tool; the user's own choice within a step stands.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage])
+  }
 
   /** Place the armed point type at `at` — the same snap as routes: onto a route within reach (it joins).
    *  An existing point there is selected instead (and the tool goes back to Lasso). Armed from the station
@@ -640,7 +638,7 @@ export default function LayoutEditor({ project, vehicles, vehicleById, simVehicl
   /** Space held: pan in any tool (as in most drawing apps). */
   const [spaceHeld, setSpaceHeld] = useState(false)
   const onKey = useRef<(e: KeyboardEvent) => void>(() => {})
-  onKey.current = (e: KeyboardEvent) => {
+  const handleKey = (e: KeyboardEvent) => {
     // Only keys aimed at the editor (or nowhere in particular) — never a field, dialog or the tour.
     const target = e.target as HTMLElement | null
     if (isTyping(target) || (target && target !== document.body && !target.closest('.sim-editor'))) return
@@ -681,6 +679,7 @@ export default function LayoutEditor({ project, vehicles, vehicleById, simVehicl
     }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelection() }
   }
+  useLayoutEffect(() => { onKey.current = handleKey })
   useEffect(() => {
     const listener = (e: KeyboardEvent) => onKey.current(e)
     const release = (e: KeyboardEvent) => { if (e.key === ' ') setSpaceHeld(false) }
@@ -736,7 +735,7 @@ export default function LayoutEditor({ project, vehicles, vehicleById, simVehicl
     ? setCurve(layout, drag.segId, drag.which === 'mid' ? { kind: 'arc', mid: drag.at }
       : (() => { const s = layout.segments.find(q => q.id === drag.segId); return s?.curve?.kind === 'bezier' ? { ...s.curve, [drag.which]: drag.at } : s?.curve })())
     : drag?.kind === 'object'
-      ? updateObject(layout, drag.id, (() => { const o = layout.objects?.find(q => q.id === drag.id)!; return { x: o.x + drag.at.x - drag.from.x, y: o.y + drag.at.y - drag.from.y } })())
+      ? updateObject(layout, drag.id, (() => { const o = (layout.objects ?? []).find(q => q.id === drag.id)!; return { x: o.x + drag.at.x - drag.from.x, y: o.y + drag.at.y - drag.from.y } })())
       : drag?.kind === 'highway' || drag?.kind === 'hwEnd'
         ? draggedHighway(drag)
         : drag?.kind === 'rackEnd'

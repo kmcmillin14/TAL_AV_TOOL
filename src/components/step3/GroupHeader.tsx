@@ -50,7 +50,9 @@ export default function GroupHeader({
   const [pickerOpen, setPickerOpen] = useState(false)
   const swatchRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => setDraft(name), [name])
+  // A rename from elsewhere replaces the draft (adjusted while rendering, not in an effect).
+  const [draftOf, setDraftOf] = useState(name)
+  if (draftOf !== name) { setDraftOf(name); setDraft(name) }
   useEffect(() => {
     if (autoFocus && inputRef.current) {
       inputRef.current.focus()

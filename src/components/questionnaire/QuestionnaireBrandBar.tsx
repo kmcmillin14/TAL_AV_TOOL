@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useHydrated } from '@/src/lib/useHydrated'
 import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import { useTheme } from '@/src/lib/uiPrefs'
@@ -13,10 +13,8 @@ import { useQUnit } from '@/src/lib/questionnaire/useQUnit'
 export default function QuestionnaireBrandBar() {
   const [theme, setTheme] = useTheme()
   const { unit, setUnit } = useQUnit()
-  const [today, setToday] = useState('')
-  useEffect(() => {
-    setToday(new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))
-  }, [])
+  // The browser's date, in its locale — after hydration, so the server's render never disagrees.
+  const today = useHydrated() ? new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : ''
 
   const fire = (name: string) => window.dispatchEvent(new Event(name))
 

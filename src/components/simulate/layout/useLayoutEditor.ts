@@ -5,7 +5,7 @@
 // session's undo/redo history: each step holds the layout before/after and only the flow fields it
 // changed (src/lib/editHistory.ts), so undo never reverts a Sizing edit made meanwhile.
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { emptyLayout, measureFlows } from '@/src/calc/sim/layoutEdit'
 import { applyRows, diffRows, joinSteps, type EditStep } from '@/src/lib/editHistory'
 import { updateProject, type StoredProject } from '@/src/lib/storage'
@@ -24,12 +24,12 @@ const MERGE_MS = 1500
 export function useLayoutEditor(project: StoredProject, radiusFor: (vehicleId?: string) => number) {
   const doc: LayoutDoc = { layout: project.simLayout ?? emptyLayout(), flows: project.flows ?? [] }
   const docRef = useRef(doc)
-  docRef.current = doc
-  // History lives in refs (read and written outside render); `bump` re-renders for the buttons.
+  useLayoutEffect(() => { docRef.current = doc })
+  // History lives in refs (read and written outside render); `sizes` mirrors their lengths for the buttons.
   const past = useRef<Step[]>([])
   const future = useRef<Step[]>([])
   const lastMerge = useRef<{ key: string; at: number } | null>(null)
-  const [, bump] = useState(0)
+  const [sizes, setSizes] = useState({ past: 0, future: 0 })
 
   /** Write a document. Linked flows are re-measured on the layout (distance and lift height) —
    *  only when the layout, a link or a flow's vehicle changed; a moves/h edit needs no measuring. */
@@ -41,7 +41,7 @@ export function useLayoutEditor(project: StoredProject, radiusFor: (vehicleId?: 
         return f.fromPointId === o.fromPointId && f.toPointId === o.toPointId && f.vehicleId === o.vehicleId
       })
     updateProject(project.id, { simLayout: next.layout, flows: sameLinks ? next.flows : measureFlows(next.layout, next.flows, radiusFor, project.loads ?? []) })
-    bump(n => n + 1)
+    setSizes({ past: past.current.length, future: future.current.length })
   }, [project.id, radiusFor])
 
   /** Apply an edit as one undo step. Edits with the same `merge` key within a moment (typing in
@@ -79,5 +79,5 @@ export function useLayoutEditor(project: StoredProject, radiusFor: (vehicleId?: 
 
   /** The latest stored layout and flows — for edits that finish after an await (a drawing loading). */
   const latest = useCallback(() => docRef.current, [])
-  return { doc, latest, commit, undo, redo, canUndo: past.current.length > 0, canRedo: future.current.length > 0 }
+  return { doc, latest, commit, undo, redo, canUndo: sizes.past > 0, canRedo: sizes.future > 0 }
 }

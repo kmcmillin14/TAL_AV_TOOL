@@ -7,7 +7,7 @@
 //   flow      — the highlighted flow's route; vehicles on other work dim
 //   gridlock  — a pulsing red ring where the run stopped
 
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { flowPath, jobLegs, type SimState } from '@/src/calc/sim/engine'
 
 type VehicleState = 'travel' | 'handle' | 'wait' | 'charge' | 'idle'
@@ -25,12 +25,20 @@ export function vehicleState(v: V): VehicleState {
 /** Two-way aisles: a moving vehicle keeps to the right-hand side, eased so it does not jump. */
 const LANE_OFFSET_FT = 2.6
 
+/** Display-only easing per vehicle (heading and lane offset), kept out of the engine's state — one
+ *  store per run, so a restart starts from the new run's headings. Advanced as each frame draws. */
+const easing = new WeakMap<SimState, Map<number, { off: number; h: number }>>()
+function easeOf(S: SimState) {
+  let m = easing.get(S)
+  if (!m) easing.set(S, m = new Map())
+  return m
+}
+
 /** `colors`: flow id → its colour (the load); `hi`: the highlighted flow, if any. */
 export function RunScene({ S, follow, labels, px, colors, hi }: {
   S: SimState; follow: number; labels: boolean; px: number; colors: Record<string, string>; hi: string | null
 }) {
-  // Display-only easing per vehicle (heading and lane offset), kept out of the engine's state.
-  const ease = useRef(new Map<number, { off: number; h: number }>())
+  const ease = easeOf(S)
   const pts = S.G.points
   // Heat changes slowly: rebuild the halos once per simulated minute, not every frame.
   const minute = Math.floor(S.t / 60)
@@ -58,11 +66,11 @@ export function RunScene({ S, follow, labels, px, colors, hi }: {
       {hiPath && <path d={hiPath} className="sim-flow-route" style={{ stroke: colors[hi!] }} vectorEffect="non-scaling-stroke" />}
       {halos.map(({ i, k }) => <circle key={i} cx={pts[i].x} cy={pts[i].y} r={14 * (0.4 + k)} fill="url(#sim-heat)" opacity={0.25 + 0.75 * k} />)}
       {S.veh.map(v => {
-        const e = ease.current.get(v.i) ?? { off: 0, h: v.h }
+        const e = ease.get(v.i) ?? { off: 0, h: v.h }
         const moving = (v.mode === 'toPick' || v.mode === 'toDrop' || v.mode === 'toHome' || v.mode === 'toCharge') && !v.atNode
         e.off += ((moving ? LANE_OFFSET_FT : 0) - e.off) * 0.2
         e.h += Math.atan2(Math.sin(v.h - e.h), Math.cos(v.h - e.h)) * 0.35
-        ease.current.set(v.i, e)
+        ease.set(v.i, e)
         const L = v.prof.lengthFt, W = v.prof.vehicle.calc.widthFt, sprite = v.prof.vehicle.display.topImage
         const x = v.x - Math.sin(e.h) * e.off, y = v.y + Math.cos(e.h) * e.off
         const deg = (e.h * 180) / Math.PI
@@ -91,7 +99,7 @@ export function RunScene({ S, follow, labels, px, colors, hi }: {
           </g>
         )
       })}
-      {gl && <g transform={`translate(${gl.x} ${gl.y}) scale(${px})`}><circle r={16 + 6 * Math.sin(performance.now() / 200)} className="sim-gridlock" /></g>}
+      {gl && <g transform={`translate(${gl.x} ${gl.y}) scale(${px})`}><circle r={16} className="sim-gridlock"><animate attributeName="r" values="16;22;16;10;16" dur="1.26s" repeatCount="indefinite" /></circle></g>}
     </g>
   )
 }

@@ -112,6 +112,7 @@ function runInSlices(S: SimState, endT: number, onDone: () => void, alive: () =>
 
 /** Fit margins for the run map: name pills above, the playback bar below — no tool column. */
 const NO_LOADS: NonNullable<StoredProject['loads']> = []
+const NO_SIZES: Record<string, never> = {}
 const RUN_INSET = { top: 40, right: 24, bottom: 64, left: 24 }
 
 export default function RunView({ onAssumptions, changed, project, vehicles, simVehicles, vehicleById, settings, fleet, unitSystem, inputs, payloads, differs, onFleet: setFleet, onResetFleet, engineFleet, fleetBy, view, estimate, steps }: Props) {
@@ -147,20 +148,24 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
 
 
   // ---- the verdict: one full shift off-screen; restarted whenever an input changes ----
-  const [R, setR] = useState<{ res: SimResults; S: SimState } | null>(null)
-  const token = useRef(0)
+  // A fresh tag whenever the run's inputs change: a finished run counts only for the inputs it ran on,
+  // so a change shows "Running…" again without clearing state in an effect.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const runFor = useMemo(() => ({}), [inputs, simVehicles, simConfig, assume.seed, runSec])
+  const [run, setRun] = useState<{ for: object; R: { res: SimResults; S: SimState } | null } | null>(null)
+  const current = run?.for === runFor ? run : null
+  const R = current?.R ?? null
   // Nothing the run can place or drive (e.g. every route blocked): say so instead of "Simulating…".
-  const [unrunnable, setUnrunnable] = useState(false)
+  const unrunnable = !!current && !current.R
+  const token = useRef(0)
   // Leaving Run mode stops every off-screen run (verdict, one-fewer checks, variability).
   useEffect(() => () => { token.current++ }, [])
   useEffect(() => {
     const tok = ++token.current
-    setR(null)
     const S = createSim(inputs.layout, inputs.flows, simVehicles, simConfig(assume.seed))
-    setUnrunnable(!S)
-    if (!S) return
-    runInSlices(S, runSec, () => setR({ res: results(S), S }), () => tok === token.current)
-  }, [inputs, simVehicles, simConfig, assume.seed, runSec])
+    if (!S) { setTimeout(() => { if (tok === token.current) setRun({ for: runFor, R: null }) }, 0); return }
+    runInSlices(S, runSec, () => setRun({ for: runFor, R: { res: results(S), S } }), () => tok === token.current)
+  }, [runFor, inputs, simVehicles, simConfig, assume.seed, runSec])
 
   // ---- "Use N" needs the smallest fleet that Meets (the right-size search below finds it) ----
   /** Could one vehicle fewer still reach the target utilization? If not, it is not worth running. */
@@ -197,10 +202,13 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
   // ---- the right size (owner, 2026-11-22): per type, the smallest count that passes all three checks ----
   // Down from a count that passes, up from one that does not (the other types held); `nextRightSize` picks
   // each count to try. Its answer is also the "one fewer" pricing and the verdict read (`lower`).
-  const [sizes, setSizes] = useState<Record<string, RightSize>>({})
+  // Kept with the run it searched for, so a new run starts from none without clearing state in an effect.
+  const [sized, setSized] = useState<{ for: object | null; m: Record<string, RightSize> }>({ for: null, m: {} })
+  const sizes = sized.for === R ? sized.m : NO_SIZES
   useEffect(() => {
-    setSizes({})
     if (!R) return
+    const setSizes = (f: (m: Record<string, RightSize>) => Record<string, RightSize>) =>
+      setSized(z => ({ for: R, m: f(z.for === R ? z.m : {}) }))
     const tok = token.current
     // Only what the search needs from the run (the closure would otherwise keep the whole run alive).
     const gridlock = !!R.res.gridlock
@@ -248,10 +256,13 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
   })), [sizes, fleetBy])
 
   // ---- variability: 10 seeds, ranges and "met in k/10" ----
-  const [vari, setVari] = useState<{ k: number; out: SimResults[] } | null>(null)
-  useEffect(() => setVari(null), [inputs, simConfig])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const variFor = useMemo(() => ({}), [inputs, simConfig])
+  const [variRun, setVariRun] = useState<{ for: object; k: number; out: SimResults[] } | null>(null)
+  const vari = variRun?.for === variFor ? variRun : null
   const runVariability = () => {
-    const tok = token.current, out: SimResults[] = []
+    const tok = token.current, out: SimResults[] = [], forNow = variFor
+    const setVari = (v: { k: number; out: SimResults[] }) => setVariRun({ for: forNow, ...v })
     const next = (k: number) => {
       if (k >= VARIABILITY_RUNS || tok !== token.current) return
       const S = createSim(inputs.layout, inputs.flows, simVehicles, simConfig(assume.seed + k))
@@ -262,7 +273,10 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
   }
 
   // ---- live playback ----
-  const live = useRef<SimState | null>(null)
+  // The playback copy: made afresh when the inputs change or on Restart, then stepped in place each frame.
+  const [restarts, setRestarts] = useState(0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const live = useMemo(() => createSim(inputs.layout, inputs.flows, simVehicles, simConfig(assume.seed)), [inputs, simVehicles, simConfig, assume.seed, restarts])
   const [, frame] = useState(0)
   const [running, setRunning] = useState(true)
   const [speed, setSpeed] = useState(10)
@@ -277,14 +291,16 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
   }, [project.flows, project.flowGroups, project.flowGroupColors])
   const [busyFF, setBusyFF] = useState(false)
   const ffToken = useRef(0)
-  useEffect(() => () => { ffToken.current++ }, [])
-  const restart = useCallback(() => { ffToken.current++; setBusyFF(false); live.current = createSim(inputs.layout, inputs.flows, simVehicles, simConfig(assume.seed)); setRunning(true); frame(n => n + 1) }, [inputs, simVehicles, simConfig, assume.seed])
-  useEffect(() => { restart() }, [restart])
+  // A new playback copy plays from the start, and any fast-forward on the old one stops.
+  const [playing, setPlaying] = useState(live)
+  if (playing !== live) { setPlaying(live); setRunning(true); setBusyFF(false) }
+  useEffect(() => () => { ffToken.current++ }, [live])
+  const restart = () => setRestarts(n => n + 1)
   useEffect(() => {
     let raf = 0, last = performance.now(), acc = 0
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000); last = now
-      const S = live.current
+      const S = live
       if (S && running && !busyFF && !S.gridlock) {
         acc += dt * speed
         let n = 0
@@ -296,9 +312,9 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [running, speed, busyFF])
+  }, [running, speed, busyFF, live])
   const fastForward = (endT: number) => {
-    const S = live.current
+    const S = live
     if (!S || busyFF) return
     setBusyFF(true)
     const tok = ++ffToken.current
@@ -324,7 +340,7 @@ export default function RunView({ onAssumptions, changed, project, vehicles, sim
     : headline.notRun ? (R?.res.excluded.map(x => x.why).filter((w, i, a) => a.indexOf(w) === i).join(' · ') || 'Nothing the run can place or drive — check Validation in Edit layout')
     : !R ? 'Running a full week…' : null
 
-  const S = live.current
+  const S = live
   const followed = S && follow >= 0 ? S.veh[follow] : null
   const stateCount: Record<string, number> = {}
   for (const [k] of STATES) stateCount[k] = 0

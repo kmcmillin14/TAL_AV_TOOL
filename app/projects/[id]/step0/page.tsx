@@ -1,13 +1,17 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
-import { getProject, importProjectFromJson, updateProject, subscribeProjects, type StoredProject } from '@/src/lib/storage'
+import { importProjectFromJson, updateProject, type StoredProject } from '@/src/lib/storage'
+import { useStoredProject } from '@/src/lib/useProjectState'
+import { lastStepNumber } from '@/src/lib/features'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import sampleProject from '@/src/content/samples/company-a-project.json'
+
+type MetaField = 'versionNumber' | 'opportunityType' | 'opportunityNumber' | 'customerName' | 'projectName' | 'bastianRep'
 
 export default function Step0Page() {
   const params = useParams()
@@ -15,58 +19,23 @@ export default function Step0Page() {
   const id = params.id as string
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const [project, setProject] = useState<StoredProject | null>(null)
-  const [loaded, setLoaded] = useState(false)
+  const project = useStoredProject(id)   // live: the header bar, undo and other tabs all show here
+  const loaded = project !== undefined
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
   const [importError, setImportError] = useState<string | null>(null)
   // Import progress: idle → loading (parsing) → success (loaded ✓, brief pause, then navigate).
   const [importState, setImportState] = useState<'idle' | 'loading' | 'success'>('idle')
   const [importedName, setImportedName] = useState<string>('')
-  // Project header fields, fillable here and (live) in the bar above.
-  const [meta, setMeta] = useState({
-    versionNumber: '',
-    opportunityType: 'opp' as 'opp' | 'lead',
-    opportunityNumber: '',
-    customerName: '',
-    projectName: '',
-    bastianRep: '',
-  })
-  // Field the user is actively editing here — never overwrite it from an
-  // external (header) update mid-keystroke. Ref so the subscription closure
-  // always sees the current value without re-subscribing.
-  const focusedRef = useRef<keyof typeof meta | null>(null)
-
-  const syncMetaFrom = (p: StoredProject) =>
-    setMeta(m => ({
-      versionNumber:     focusedRef.current === 'versionNumber'     ? m.versionNumber     : (p.versionNumber ?? ''),
-      opportunityType:   focusedRef.current === 'opportunityType'   ? m.opportunityType   : (p.opportunityType ?? 'opp'),
-      opportunityNumber: focusedRef.current === 'opportunityNumber' ? m.opportunityNumber : (p.opportunityNumber ?? ''),
-      customerName:      focusedRef.current === 'customerName'      ? m.customerName      : (p.customerName ?? ''),
-      projectName:       focusedRef.current === 'projectName'       ? m.projectName       : (p.projectName ?? ''),
-      bastianRep:        focusedRef.current === 'bastianRep'        ? m.bastianRep        : (p.bastianRep ?? ''),
-    }))
-
-  useEffect(() => {
-    const p = getProject(id)
-    setProject(p)
-    if (p) syncMetaFrom(p)
-    setLoaded(true)
-  }, [id])
-
-  // Mirror live: any change to this project (from the header bar, undo, or
-  // another tab) re-reads it so the panel + the header prop stay in sync.
-  useEffect(() => {
-    return subscribeProjects(() => {
-      const p = getProject(id)
-      if (!p) return
-      setProject(p)
-      syncMetaFrom(p)
-    })
-  }, [id])
+  // Project header fields, fillable here and (live) in the bar above. Shown from the stored project,
+  // except the field being typed in: its draft holds until blur, so an external update never clobbers
+  // a keystroke.
+  const [draft, setDraft] = useState<{ field: MetaField; value: string } | null>(null)
+  const metaValue = (field: MetaField): string =>
+    draft?.field === field ? draft.value : field === 'opportunityType' ? (project?.opportunityType ?? 'opp') : (project?.[field] ?? '')
 
   // Save a single field live (so the header mirrors it as you type).
   // versionNumber is project metadata; the rest are form fields.
-  const saveMeta = (field: keyof typeof meta, value: string) => {
+  const saveMeta = (field: MetaField, value: string) => {
     switch (field) {
       case 'versionNumber':     updateProject(id, {}, { versionNumber: value }); break
       case 'opportunityType':   updateProject(id, { opportunityType: value as 'opp' | 'lead' }); break
@@ -77,18 +46,17 @@ export default function Step0Page() {
     }
   }
 
-  const onMetaChange = (field: keyof typeof meta, value: string) => {
-    setMeta(m => ({ ...m, [field]: value }) as typeof m)
+  const onMetaChange = (field: MetaField, value: string) => {
+    setDraft({ field, value })
     saveMeta(field, value)
   }
 
   // Shared props for the inline text inputs in the Project Details panel — keeps
   // the value/change/focus/blur/Enter behavior single-sourced across all fields.
-  const fieldProps = (field: keyof typeof meta) => ({
-    value: meta[field],
+  const fieldProps = (field: MetaField) => ({
+    value: metaValue(field),
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => onMetaChange(field, e.target.value),
-    onFocus: () => { focusedRef.current = field },
-    onBlur: () => { focusedRef.current = null },
+    onBlur: () => setDraft(null),
     onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
     },
@@ -160,7 +128,7 @@ export default function Step0Page() {
         <div className="entry-wrap">
           <div className="page-header">
             <div className="page-title">
-              <span className="step-num">Step 00 / 06</span>
+              <span className="step-num">Step 00 / {lastStepNumber()}</span>
               <h1>Project Setup</h1>
               <div className="desc">
                 Add the project details, then choose how to begin. These fields are also
@@ -185,8 +153,8 @@ export default function Step0Page() {
               <div className="setup-meta-item setup-meta-opp">
                 <select
                   className="setup-opp-prefix"
-                  value={meta.opportunityType}
-                  onChange={e => onMetaChange('opportunityType', e.target.value)}
+                  value={metaValue('opportunityType')}
+                  onChange={e => saveMeta('opportunityType', e.target.value)}
                   aria-label="Opportunity prefix"
                 >
                   <option value="opp">OPP</option>

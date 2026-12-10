@@ -46,11 +46,13 @@ export default function AddressInput({ value, onChange, placeholder }: Props) {
   const [open, setOpen] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
   const justPicked = useRef(false)
+  // Suggestions only for a query long enough to look up; a shorter one shows none (derived, not reset).
+  const shown = value.trim().length >= 4 ? suggestions : []
 
   useEffect(() => {
     if (justPicked.current) { justPicked.current = false; return }
     const q = value.trim()
-    if (q.length < 4) { setSuggestions([]); return }
+    if (q.length < 4) return
     const ctrl = new AbortController()
     const t = setTimeout(async () => {
       try {
@@ -86,12 +88,12 @@ export default function AddressInput({ value, onChange, placeholder }: Props) {
         value={value}
         placeholder={placeholder ?? 'Start typing an address…'}
         onChange={e => onChange(e.target.value)}
-        onFocus={() => { if (suggestions.length) setOpen(true) }}
+        onFocus={() => { if (shown.length) setOpen(true) }}
         autoComplete="off"
       />
-      {open && suggestions.length > 0 && (
+      {open && shown.length > 0 && (
         <ul className="addr-finder-list">
-          {suggestions.map((s, i) => (
+          {shown.map((s, i) => (
             <li key={i}>
               <button type="button" onClick={() => pick(s)}>{s}</button>
             </li>

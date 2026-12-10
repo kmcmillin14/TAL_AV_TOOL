@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-10 — Lint clean (0 errors), step counts in every eyebrow
+
+- `npx eslint .` reports **0 errors** (was 84) — a beta-checklist item. Most were React Compiler rules:
+  state set inside effects and refs read during render. Fixed in the code, not silenced:
+  - **Stored project:** pages read it through `useSyncExternalStore` (`src/lib/useProjectState.ts`,
+    `useStoredProject`), so another tab's or the header's undo shows without a reload effect; the vehicle
+    library loads in one shared hook. Unit and theme preferences (`uiPrefs.ts`) work the same way.
+  - **Derived instead of reset:** state that used to be cleared in an effect is now adjusted while rendering
+    or tagged with what it was computed for (the run verdict, the right-size search and the variability check
+    in Run mode; the map's fit, centre and follow; the editor's tool on a step change).
+  - **Run mode:** the playback copy is made from the run's inputs (and Restart); the per-vehicle easing is
+    kept per run, so a restart no longer carries headings over; the gridlock ring pulses with SVG `<animate>`.
+  - The generated `public/pdf.worker.min.mjs` is no longer linted.
+- Step 0–3 eyebrows and the Intake form now count against the visible steps (`Step 02 / 05` with Simulation
+  off), as Pricing and Export already did.
+- *No calculation, gate or exported output changes.*
+
 ## 2026-12-09 — Beta 1: Simulation switch, no prices on the public endpoint
 
 - **Simulation switch** (`NEXT_PUBLIC_SIMULATION`, build time; off unless `1`). Off — the beta — the

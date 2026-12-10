@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { lastStepNumber } from '@/src/lib/features'
+import { useProjectState, useVehicleLibrary } from '@/src/lib/useProjectState'
+import { useState, useMemo } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import PersistentHeader from '@/src/components/PersistentHeader'
@@ -38,8 +40,7 @@ const REQ_SHORT: Record<string, string> = {
 import type { ApplicationRequirements } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
-import { getProject, type StoredProject } from '@/src/lib/storage'
-import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
+import { type StoredProject } from '@/src/lib/storage'
 import { useProjectSync } from '@/src/lib/useProjectSync'
 import { projectFleetSettings } from '@/src/lib/fleetModel'
 import { fleetFromFlows } from '@/src/calc/fleet'
@@ -51,10 +52,11 @@ export default function Step2Page() {
   const params = useParams()
   const id = params.id as string
 
-  const [project, setProject] = useState<ProjectData | null>(null)
-  const [vehicles, setVehicles] = useState<Vehicle[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { project, setProject, loaded } = useProjectState<ProjectData>(id)
+  const library = useVehicleLibrary()
+  const vehicles = library.vehicles
+  const loading = !loaded || (!!project && library.loading)
+  const error = loaded && !project ? 'Project not found.' : library.error
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
   const [search, setSearch] = useState('')
@@ -65,35 +67,14 @@ export default function Step2Page() {
   const narrow = useIsNarrow()
 
   const MAX_COMPARE = 4
-  const toggleCompare = (id: string) => setCompareIds(prev =>
-    prev.includes(id)
-      ? prev.filter(x => x !== id)
-      : prev.length >= MAX_COMPARE ? prev : [...prev, id]
+  // The modal closes when the selection drops below the 2-vehicle minimum.
+  const setCompare = (next: string[]) => { setCompareIds(next); if (next.length < 2) setCompareOpen(false) }
+  const toggleCompare = (id: string) => setCompare(
+    compareIds.includes(id)
+      ? compareIds.filter(x => x !== id)
+      : compareIds.length >= MAX_COMPARE ? compareIds : [...compareIds, id]
   )
 
-  // Close the modal if the selection drops below the 2-vehicle minimum.
-  useEffect(() => {
-    if (compareIds.length < 2) setCompareOpen(false)
-  }, [compareIds])
-
-  useEffect(() => {
-    const proj = getProject(id)
-    if (!proj) {
-      setError('Project not found.')
-      setLoading(false)
-      return
-    }
-    setProject(proj)
-    fetchVehiclesCached()
-      .then(vehs => {
-        setVehicles(vehs)
-        setLoading(false)
-      })
-      .catch(() => {
-        setError('Failed to load vehicle library.')
-        setLoading(false)
-      })
-  }, [id])
 
   // Re-read storage on same-tab mutations (undo, header meta edits), other tabs and focus return.
   useProjectSync(id, setProject)
@@ -206,7 +187,7 @@ export default function Step2Page() {
         {/* Page header */}
         <div className="page-header">
           <div className="page-title">
-            <span className="step-num">Step 02 / 06</span>
+            <span className="step-num">Step 02 / {lastStepNumber()}</span>
             <h1>Vehicle Compatibility</h1>
             <div className="desc">Every vehicle, checked against your requirements.</div>
           </div>
@@ -288,7 +269,7 @@ export default function Step2Page() {
             maxCompare={MAX_COMPARE}
             onToggleCompare={toggleCompare}
             onOpenCompare={() => setCompareOpen(true)}
-            onClearCompare={() => setCompareIds([])}
+            onClearCompare={() => setCompare([])}
           />
         ) : (
           <>
@@ -306,7 +287,7 @@ export default function Step2Page() {
               compareIds={compareIds}
               maxCompare={MAX_COMPARE}
               onToggleCompare={toggleCompare}
-              onClearCompare={() => setCompareIds([])}
+              onClearCompare={() => setCompare([])}
               onOpenCompare={() => setCompareOpen(true)}
             />
 

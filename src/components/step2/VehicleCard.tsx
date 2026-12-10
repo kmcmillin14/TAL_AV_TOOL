@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import TrafficLight from '@/src/design-system/components/TrafficLight'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
@@ -34,9 +34,8 @@ export default function VehicleCard({ vehicle, result, unitSystem, filterKey }: 
 
   // Reset to front face whenever the filter signature changes,
   // so a card doesn't stay on the back after filter narrows the visible set.
-  useEffect(() => {
-    setFace('front')
-  }, [filterKey])
+  const [faceFor, setFaceFor] = useState(filterKey)
+  if (faceFor !== filterKey) { setFaceFor(filterKey); setFace('front') }
 
   const isBack = face === 'back'
 

@@ -1,8 +1,9 @@
 'use client'
 
+import { lastStepNumber } from '@/src/lib/features'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { reportError } from '@/src/lib/notify'
-import { useForm, useFieldArray, Controller, type SubmitHandler } from 'react-hook-form'
+import { useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import FormSection from './FormSection'
@@ -175,9 +176,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const [proposalDate, setProposalDate] = useState(initialData?.createdAt || new Date().toISOString())
   const isNew = !projectId
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { register, handleSubmit, watch, setValue, control, getValues, setError, clearErrors, formState: { errors } } = useForm<ProjectFormData, any, ProjectFormData>({
-    resolver: zodResolver(projectSchema) as any,
+  const { register, handleSubmit, watch, setValue, control, getValues, setError, clearErrors, formState: { errors } } = useForm<ProjectFormData, unknown, ProjectFormData>({
+    resolver: zodResolver(projectSchema) as unknown as Resolver<ProjectFormData, unknown, ProjectFormData>,
     mode: 'onBlur',
     defaultValues: {
       ...initialData,
@@ -422,7 +422,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     <form onSubmit={handleSubmit(onSubmit)}>
       <div className="page-header">
         <div className="page-title">
-          <span className="step-num">Step 01 / 06</span>
+          <span className="step-num">Step 01 / {lastStepNumber()}</span>
           <h1>Application Requirements</h1>
           <div className="desc">What you&rsquo;re moving, how, and where.</div>
         </div>

@@ -1,20 +1,19 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useProjectState, useVehicleLibrary } from '@/src/lib/useProjectState'
+import { useMemo } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
-import { getProject, updateProject, type StoredProject } from '@/src/lib/storage'
-import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
+import { updateProject } from '@/src/lib/storage'
 import { useProjectSync } from '@/src/lib/useProjectSync'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
-import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { type FleetSettings, type Flow } from '@/src/calc/types'
 import { fleetFromFlows, simulatedDelta, simulatedNote } from '@/src/calc/fleet'
-import { consecutiveOperatingDays, defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
+import { defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
 import type { EnginePatch } from '@/src/components/engine/types'
 import { VehicleDot } from '@/src/components/step3/VehicleSelect'
 import ScrollSpyNav from '@/src/components/ScrollSpyNav'
@@ -27,30 +26,19 @@ import { projectFleetSettings } from '@/src/lib/fleetModel'
 import { FleetCheckBadge, useFleetChecks } from '@/src/components/FleetCheckBadge'
 import { VerificationSection } from '@/src/components/step3/FleetVerification'
 import { RomOperations } from '@/src/components/rom/RomView'
-import { simulationEnabled } from '@/src/lib/features'
+import { lastStepNumber, simulationEnabled } from '@/src/lib/features'
 
 export default function FleetEnginePage() {
   const params = useParams()
   const id = params.id as string
 
-  const [project, setProject] = useState<StoredProject | null>(null)
-  const [vehicles, setVehicles] = useState<Vehicle[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { project, setProject, loaded } = useProjectState(id)
+  const library = useVehicleLibrary()
+  const vehicles = library.vehicles
+  const loading = !loaded || (!!project && library.loading)
+  const error = loaded && !project ? 'Project not found.' : library.error
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
 
-  useEffect(() => {
-    const proj = getProject(id)
-    if (!proj) {
-      setError('Project not found.')
-      setLoading(false)
-      return
-    }
-    setProject(proj)
-    fetchVehiclesCached()
-      .then(vehs => { setVehicles(vehs); setLoading(false) })
-      .catch(() => { setError('Failed to load vehicle library.'); setLoading(false) })
-  }, [id])
 
   // Same-tab mutations (header Undo/Cmd+Z, meta edits), other tabs and focus return.
   useProjectSync(id, setProject)
@@ -102,7 +90,7 @@ export default function FleetEnginePage() {
       <div className="workspace">
         <div className="engine-head">
           <div className="eh-text">
-            <span className="eh-eyebrow mono">Step 03 / 06</span>
+            <span className="eh-eyebrow mono">Step 03 / {lastStepNumber()}</span>
             <h1 className="eh-title">Fleet Engine</h1>
           </div>
         </div>

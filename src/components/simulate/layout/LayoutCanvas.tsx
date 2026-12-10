@@ -141,6 +141,7 @@ interface Props {
 }
 
 const NONE = new Set<string>()
+const NO_LOADS: NonNullable<Props['loads']> = []
 const noop = () => {}
 
 /** Hit radii, screen px — the editor's Flow-tool hover uses the same point radius. */
@@ -175,28 +176,34 @@ export default function LayoutCanvas(props: Props) {
     return () => ro.disconnect()
   }, [])
 
-  // Fit to what is drawn (and the drawing) whenever asked.
-  useEffect(() => {
+  // Fit to what is drawn (and the drawing) whenever asked — adjusted while rendering, when the request changes.
+  const fitReq = `${fitKey}|${fitTick}|${image?.href ?? ''}|${measured}`
+  const [fitDone, setFitDone] = useState<string | null>(null)
+  if (fitDone !== fitReq) {
+    setFitDone(fitReq)
     const xs = layout.points.map(p => p.x), ys = layout.points.map(p => p.y)
     for (const o of layout.objects ?? []) for (const c of objectCorners(o)) { xs.push(c.x); ys.push(c.y) }
     for (const h of layout.highways ?? []) for (const c of highwayCorners(h)) { xs.push(c.x); ys.push(c.y) }
     if (image) { xs.push(0, image.widthFt); ys.push(0, image.heightFt) }
-    if (!xs.length) { setView({ x: -20, y: -20, ppf: 4 }); return }
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-    // Leave room for the floating controls: the tool column (left), the options bar and name pills
-    // (top), the hint (bottom).
-    const { top, right, bottom, left } = props.fitInset ?? EDITOR_INSET
-    const ppf = Math.min((size.w - left - right) / Math.max(x1 - x0, 20), (size.h - top - bottom) / Math.max(y1 - y0, 20)) * 0.95
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
-    setView({ x: cx - (left + (size.w - left - right) / 2) / ppf, y: cy - (top + (size.h - top - bottom) / 2) / ppf, ppf })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, fitTick, image?.href, measured])
+    if (!xs.length) setView({ x: -20, y: -20, ppf: 4 })
+    else {
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+      // Leave room for the floating controls: the tool column (left), the options bar and name pills
+      // (top), the hint (bottom).
+      const { top, right, bottom, left } = props.fitInset ?? EDITOR_INSET
+      const ppf = Math.min((size.w - left - right) / Math.max(x1 - x0, 20), (size.h - top - bottom) / Math.max(y1 - y0, 20)) * 0.95
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
+      setView({ x: cx - (left + (size.w - left - right) / 2) / ppf, y: cy - (top + (size.h - top - bottom) / 2) / ppf, ppf })
+    }
+  }
   // Centre on a spot when asked (navigator, Tab), keeping the zoom.
-  useEffect(() => {
+  const centerKey = props.centerOn?.key
+  const [centeredKey, setCenteredKey] = useState<typeof centerKey>(undefined)
+  if (centeredKey !== centerKey) {
+    setCenteredKey(centerKey)
     const c = props.centerOn
     if (c) setView(v => ({ ...v, x: c.at.x - size.w / 2 / v.ppf, y: c.at.y - size.h / 2 / v.ppf }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.centerOn?.key])
+  }
   /** Zoom about the middle of the canvas (the zoom control's − and +). */
   const zoomBy = (f: number) => setView(v => {
     const ppf = clampPpf(v.ppf * f)
@@ -205,15 +212,16 @@ export default function LayoutCanvas(props: Props) {
   })
   const fmtLen = props.fmtLen ?? FEET
 
-  // Run mode: ease the view toward a followed vehicle.
-  useEffect(() => {
+  // Run mode: ease the view toward a followed vehicle (each new position moves it 15% closer).
+  const [followed, setFollowed] = useState(props.follow)
+  if (followed !== props.follow) {
+    setFollowed(props.follow)
     const f = props.follow
-    if (!f) return
-    setView(v => {
+    if (f) setView(v => {
       const cx = v.x + size.w / 2 / v.ppf, cy = v.y + size.h / 2 / v.ppf
       return { ...v, x: v.x + (f.x - cx) * 0.15, y: v.y + (f.y - cy) * 0.15 }
     })
-  }, [props.follow, size.w, size.h])
+  }
 
   // Wheel zoom about the cursor (non-passive so the page does not scroll).
   useEffect(() => {
@@ -238,6 +246,10 @@ export default function LayoutCanvas(props: Props) {
     const m = localPx(box.current!, e.clientX, e.clientY)
     return { x: view.x + m.x / view.ppf, y: view.y + m.y / view.ppf, px: 1 / (view.ppf * m.k) }
   }
+  const loads = props.loads ?? NO_LOADS
+  // Each rack's sizes and body (from its pallet), worked out when the layout or the loads change.
+  const points = layout.points
+  const rackGeo = useMemo(() => rackGeometries(points, loads), [points, loads])
   const hitAt = (at: XY, px: number, target: EventTarget): Hit => {
     const h = (target as Element).closest?.('[data-handle]')
     if (h) return { kind: 'handle', id: h.getAttribute('data-seg')!, which: h.getAttribute('data-handle') as Handle }
@@ -291,8 +303,6 @@ export default function LayoutCanvas(props: Props) {
   const dpts = new Map(driven.points.map(p => [p.id, pts.get(p.id) ?? p]))
   // Where highways connect (junctions) and the ends that join nothing — from the stored layout.
   const conn = useMemo(() => highwayConnections(layout), [layout])
-  // Each rack's sizes and body (from its pallet), worked out when the layout or the loads change.
-  const rackGeo = useMemo(() => new Map(layout.points.filter(p => p.rack).map(p => [p.id, rackGeometry(p, props.loads ?? [])] as const)), [layout.points, props.loads])
   /** Near-miss ends: their amber cap takes the click (Join), so no hover handle covers it. */
   const nearEnds = useMemo(() => new Set(conn.loose.filter(e => e.near).map(e => `${e.id}:${e.end}`)), [conn])
   /** Routes drawn as lanes (a highway's derived routes are drawn by the highway). */
@@ -563,6 +573,10 @@ const RackShape = memo(function RackShape({ p, g, px, selected, draft }: { p: Si
 })
 
 /** A rack's live count — for the label while it is drawn or stretched. */
+/** Each rack point's geometry, by id. */
+const rackGeometries = (points: SimPoint[], loads: RackLoad[]) =>
+  new Map(points.filter(p => p.rack).map(p => [p.id, rackGeometry(p, loads)] as const))
+
 export const rackLabel = (p: SimPoint, loads: RackLoad[]) => { const g = rackGeometry(p, loads); return g ? (g.pallet ? rackCount(g, p.rack!.levels) : 'Choose the pallet') : '' }
 
 /** A grid step (ft) that lands 30–150 px apart on screen. */

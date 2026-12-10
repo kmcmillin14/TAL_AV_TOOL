@@ -82,7 +82,17 @@ export default function PersistentHeader({
 
   // Mirror external edits (e.g. the Step 00 Project Details panel writes the same
   // fields) into local state — but never clobber a field the user is editing here.
-  useEffect(() => {
+  // Keyed on the project field values, not `editing`, so blurring a header field
+  // doesn't momentarily revert it before its debounced save lands. Adjusted while
+  // rendering (React's "update state when an input changes"), not in an effect.
+  const externalKey = JSON.stringify([
+    project.projectName, project.customerName, project.facilityLocation,
+    project.bastianRep, project.opportunityNumber, project.opportunityType,
+    project.versionNumber,
+  ])
+  const [mirroredKey, setMirroredKey] = useState(externalKey)
+  if (mirroredKey !== externalKey) {
+    setMirroredKey(externalKey)
     setEditValues(v => ({
       ...v,
       projectName:       editing === 'projectName'       ? v.projectName       : project.projectName,
@@ -93,14 +103,8 @@ export default function PersistentHeader({
       opportunityType:   project.opportunityType ?? v.opportunityType,
       versionNumber:     editing === 'versionNumber'     ? v.versionNumber     : project.versionNumber,
     }))
-    // Intentionally keyed on the project field values, not `editing`, so blurring
-    // a header field doesn't momentarily revert it before its debounced save lands.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    project.projectName, project.customerName, project.facilityLocation,
-    project.bastianRep, project.opportunityNumber, project.opportunityType,
-    project.versionNumber,
-  ])
+  }
+
 
   useEffect(() => () => {
     if (saveTimer.current) clearTimeout(saveTimer.current)
