@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Pricing: investment summary as a table, quick remove, Tier 1/2/3
+
+- The investment summary is one table with clear columns (Item · Qty · Unit price · Amount); bucket
+  subtotals and the total line up in the Amount column; rows are tighter.
+- Selected options have a **×** to remove them in one click.
+- Complexity tiers are renamed **Tier 1 / Tier 2 / Tier 3** (matrix, tier dropdowns, the quote).
+  No numbers move.
+
 ## 2026-12-10 — Pricing: investment summary, set-price hardware, short ROM options list
 
 - **Step 05 reads as a quote's investment summary:** Hardware, Software, Professional services and

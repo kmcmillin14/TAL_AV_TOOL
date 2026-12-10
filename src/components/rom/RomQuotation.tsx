@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import type { FleetSellPriceTotal, PriceRange, RomOptionItem, SelectedRomOption } from '@/src/calc/fleetSellPrice'
+import type { FleetSellPriceTotal, PriceRange, RomOptionItem } from '@/src/calc/fleetSellPrice'
 import type { RomSellPriceLine, FleetComplexityBaseline } from '@/src/lib/romSellPriceLine'
 import type { GateAxis, PricingInputConfidence, PricingGate } from '@/src/lib/romComplexityFromProject'
 import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
@@ -32,40 +32,49 @@ const range = (r: PriceRange) => `${fullUsd(r.low)} – ${fullUsd(r.high)}`
 const multiplierFor = (axis: GateAxis, tier: number) =>
   (axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers)[String(tier) as '1' | '2' | '3']
 
-function Items({ items }: { items: QuoteItem[] }) {
-  return (
-    <ul className="inv-items">
-      {items.map(i => (
-        <li key={i.label}>
-          <span className="inv-item">{i.label}{i.detail && <span className="inv-item-detail">{i.detail}</span>}</span>
-          <span className="inv-qty">Qty {i.qty}</span>
-          <span className="inv-item-amt">{i.amount != null ? fullUsd(i.amount) : ''}</span>
-        </li>
-      ))}
-    </ul>
-  )
+/** One table row. `amount` is the line's set price; a line covered by its bucket's amount reads Included. */
+interface Row { key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void }
+
+const ROW_COLS = 5
+
+function Rows({ rows }: { rows: Row[] }) {
+  return rows.map(r => (
+    <tr key={r.key} className="inv-row">
+      <td className="inv-c-item">{r.label}{r.detail && <span className="inv-item-detail">{r.detail}</span>}</td>
+      <td className="inv-c-qty"><span className="inv-qty">{r.qty}</span></td>
+      <td className="inv-c-num inv-c-unit">{r.unit ?? ''}</td>
+      <td className="inv-c-num">{r.amount != null ? fullUsd(r.amount) : <span className="inv-incl">Included</span>}</td>
+      <td className="inv-c-act">
+        {r.onRemove && (
+          <button type="button" className="inv-remove" onClick={r.onRemove} aria-label={`Remove ${r.label}`} title="Remove">
+            <Icon name="x" size={13} />
+          </button>
+        )}
+      </td>
+    </tr>
+  ))
 }
 
-function Bucket({ name, amount, tier, children }: { name: string; amount: ReactNode; tier?: ReactNode; children: ReactNode }) {
+/** A bucket: a tinted header row spanning the table (name, tier, its action) with the subtotal in the
+ *  Amount column, then its item rows. */
+function Bucket({ name, amount, sub, children }: { name: string; amount: ReactNode; sub?: ReactNode; children: ReactNode }) {
   return (
-    <section className="inv-bucket" aria-label={name}>
-      <div className="inv-bucket-head">
-        <h3>{name}</h3>
-        <span className="inv-bucket-amt">{amount}</span>
-        {tier}
-      </div>
+    <tbody>
+      <tr className="inv-group">
+        <th scope="rowgroup" colSpan={3}>
+          <span className="inv-group-name">{name}</span>
+          {sub}
+        </th>
+        <td className="inv-c-num inv-group-amt">{amount}</td>
+        <td />
+      </tr>
       {children}
-    </section>
+    </tbody>
   )
 }
 
-/** An added option as a quote line: a years option is one item covering n years; anything else is
- *  n items at the unit price. */
-function optionItem(o: SelectedRomOption): QuoteItem {
-  return o.unit === 'year'
-    ? { label: o.label, detail: `${o.qty} years`, qty: 1, amount: o.total }
-    : { label: o.label, detail: o.qty > 1 ? `${fullUsd(o.total / o.qty)} each` : undefined, qty: o.qty, amount: o.total }
-}
+const asRows = (items: QuoteItem[], unitOf?: (i: QuoteItem) => string | undefined): Row[] =>
+  items.map(i => ({ key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount, unit: unitOf?.(i) }))
 
 /** The Add option pop-up: each option with its price and the quantities (or years) it offers. */
 function OptionDialog({ options, selections, onSelect, onClose }: Pick<Props, 'options' | 'selections' | 'onSelect'> & { onClose: () => void }) {
@@ -123,24 +132,34 @@ export default function RomQuotation({
   }
   const title = [project.projectName, project.customerName].filter(Boolean).join(' · ')
 
-  /** A configured bucket's range, or the button that configures it — the first pending one leads. */
-  const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis]
-    ? range(r)
-    : (
-      <button type="button" className={`btn sm ${axis === pending[0] ? 'primary' : 'ghost'}`}
-        onClick={() => onConfigure(axis)} aria-haspopup="dialog">
-        Answer questions to price
-      </button>
-    )
-  // Until configured, the Configure button in the amount column is the bucket's one action.
-  const axisTier = (axis: GateAxis) => ready[axis] && (
-    <span className="inv-bucket-sub">
-      <AxisTier axis={axis} result={baseline[axis]} multiplier={multiplierFor(axis, baseline[axis].tier)} project={project} />
-      <button type="button" className="inv-link" onClick={() => onConfigure(axis)} aria-haspopup="dialog">
-        <Icon name="edit" size={13} /> Edit answers
-      </button>
+  /** A configured bucket's range; until then the header carries the button that prices it. */
+  const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? range(r) : <span className="inv-incl">Not priced</span>
+  const axisSub = (axis: GateAxis) => (
+    <span className="inv-group-sub">
+      {ready[axis] ? (
+        <>
+          <AxisTier axis={axis} result={baseline[axis]} multiplier={multiplierFor(axis, baseline[axis].tier)} project={project} />
+          <button type="button" className="inv-link" onClick={() => onConfigure(axis)} aria-haspopup="dialog">
+            <Icon name="edit" size={13} /> Edit answers
+          </button>
+        </>
+      ) : (
+        <button type="button" className={`btn sm ${axis === pending[0] ? 'primary' : 'ghost'}`}
+          onClick={() => onConfigure(axis)} aria-haspopup="dialog">
+          Answer questions to price
+        </button>
+      )}
     </span>
   )
+  const optionRows: Row[] = fleetTotal.selectedOptions.map(o => ({
+    key: o.id,
+    label: o.label,
+    detail: o.unit === 'year' ? `${o.qty} years` : undefined,
+    qty: o.unit === 'year' ? 1 : o.qty,
+    unit: o.unit === 'year' ? `${fullUsd(o.total / o.qty)} / yr` : fullUsd(o.total / o.qty),
+    amount: o.total,
+    onRemove: () => onSelect(o.id, 0),
+  }))
 
   return (
     <article className="inv">
@@ -157,37 +176,60 @@ export default function RomQuotation({
         </dl>
       </header>
 
-      <Bucket name="Hardware" amount={fullUsd(fleetTotal.hardwareTotal)}>
-        <Items items={hardwareItems(lines)} />
-      </Bucket>
+      <table className="inv-table">
+        <colgroup>
+          <col /><col className="inv-col-qty" /><col className="inv-col-unit" /><col className="inv-col-amt" /><col className="inv-col-act" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col" className="inv-c-qty">Qty</th>
+            <th scope="col" className="inv-c-num inv-c-unit">Unit price</th>
+            <th scope="col" className="inv-c-num">Amount</th>
+            <th scope="col" aria-label="Remove" />
+          </tr>
+        </thead>
 
-      <Bucket name="Software" amount={axisAmount('software', fleetTotal.softwareRange)} tier={axisTier('software')}>
-        <Items items={softwareItems(lines, project)} />
-      </Bucket>
+        <Bucket name="Hardware" amount={fullUsd(fleetTotal.hardwareTotal)}>
+          <Rows rows={asRows(hardwareItems(lines), i => i.amount != null && i.qty > 0 ? fullUsd(i.amount / i.qty) : undefined)} />
+        </Bucket>
 
-      <Bucket name="Professional services" amount={axisAmount('integration', fleetTotal.integrationRange)} tier={axisTier('integration')}>
-        <Items items={serviceItems(fleetTotal.totalQty)} />
-      </Bucket>
+        <Bucket name="Software" amount={axisAmount('software', fleetTotal.softwareRange)} sub={axisSub('software')}>
+          <Rows rows={asRows(softwareItems(lines, project))} />
+        </Bucket>
 
-      <Bucket name="Options" amount={fleetTotal.optionsTotal > 0 ? fullUsd(fleetTotal.optionsTotal) : ''}>
-        {fleetTotal.selectedOptions.length > 0 && <Items items={fleetTotal.selectedOptions.map(optionItem)} />}
-        <button type="button" className="inv-link inv-bucket-action" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-          <Icon name="plus" size={13} /> Add option
-        </button>
-        {choosing && <OptionDialog options={options} selections={selections} onSelect={onSelect} onClose={() => setChoosing(false)} />}
-      </Bucket>
+        <Bucket name="Professional services" amount={axisAmount('integration', fleetTotal.integrationRange)} sub={axisSub('integration')}>
+          <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />
+        </Bucket>
 
-      <div className="inv-totals">
-        <div><span>Hardware</span><span>{fullUsd(fleetTotal.hardwareTotal)}</span></div>
-        <div><span>Software and services</span><span>{pending.length > 0 ? 'Not priced' : range(softwareAndServices)}</span></div>
-        {fleetTotal.optionsTotal > 0 && <div><span>Options</span><span>{fullUsd(fleetTotal.optionsTotal)}</span></div>}
-        <div className="inv-grand">
-          <span>Total investment</span>
-          {pending.length > 0
-            ? <span className="inv-grand-wait">After {pending.map(a => AXIS_NAME[a]).join(' and ')} {pending.length > 1 ? 'are' : 'is'} configured</span>
-            : <b>{fullUsd(fleetTotal.band.lowTotal)} – {fullUsd(fleetTotal.band.highTotal)}</b>}
-        </div>
-      </div>
+        <Bucket name="Options" amount={fleetTotal.optionsTotal > 0 ? fullUsd(fleetTotal.optionsTotal) : ''}>
+          <Rows rows={optionRows} />
+          <tr className="inv-row inv-add-row">
+            <td colSpan={ROW_COLS}>
+              <button type="button" className="inv-link" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+                <Icon name="plus" size={13} /> Add option
+              </button>
+            </td>
+          </tr>
+        </Bucket>
+
+        <tfoot>
+          <tr><th scope="row" colSpan={3}>Hardware</th><td className="inv-c-num">{fullUsd(fleetTotal.hardwareTotal)}</td><td /></tr>
+          <tr><th scope="row" colSpan={3}>Software and services</th><td className="inv-c-num">{pending.length > 0 ? 'Not priced' : range(softwareAndServices)}</td><td /></tr>
+          {fleetTotal.optionsTotal > 0 && (
+            <tr><th scope="row" colSpan={3}>Options</th><td className="inv-c-num">{fullUsd(fleetTotal.optionsTotal)}</td><td /></tr>
+          )}
+          <tr className="inv-grand">
+            <th scope="row" colSpan={3}>Total investment</th>
+            <td className="inv-c-num" colSpan={2}>
+              {pending.length > 0
+                ? <span className="inv-grand-wait">After {pending.map(a => AXIS_NAME[a]).join(' and ')} {pending.length > 1 ? 'are' : 'is'} configured</span>
+                : <b>{fullUsd(fleetTotal.band.lowTotal)} – {fullUsd(fleetTotal.band.highTotal)}</b>}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+      {choosing && <OptionDialog options={options} selections={selections} onSelect={onSelect} onClose={() => setChoosing(false)} />}
 
       <p className="inv-note">
         Budgetary estimate built from TAL standard options; final pricing follows a site survey. Placeholder figures.

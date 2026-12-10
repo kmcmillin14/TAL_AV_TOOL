@@ -1,12 +1,11 @@
 // src/lib/romComplexityLabels.ts — plain-English tier names. Question and option labels live in
 // content/pricing/complexity-questions.json with the points.
-/** Plain-English name for a complexity tier — what an engineer or a customer
- *  reads instead of "Tier 2". The numeral stays available alongside it
- *  ("Standard · 2 of 3") for anyone who thinks in tiers. */
+/** Display name for a complexity tier — "Tier 1", "Tier 2", "Tier 3" (owner decision 2026-12-10;
+ *  was Straightforward / Standard / Complex). */
 const TIER_NAMES: Record<1 | 2 | 3, string> = {
-  1: 'Straightforward',
-  2: 'Standard',
-  3: 'Complex',
+  1: 'Tier 1',
+  2: 'Tier 2',
+  3: 'Tier 3',
 }
 export function tierName(tier: 1 | 2 | 3): string {
   return TIER_NAMES[tier]

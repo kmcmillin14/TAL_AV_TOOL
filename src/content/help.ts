@@ -180,7 +180,7 @@ export const HELP: HelpSection[] = [
     howTo: [
       'Read the quotation top to bottom — Hardware itemizes per vehicle type; Software and Professional services are single fleet-wide lines.',
       'Pick options (warranty, support, training) below the quote — each applies once to the project total, never per vehicle.',
-      'Check the scoring panel: each axis shows a named tier (Straightforward / Standard / Complex) and the plain-English reasons behind it. Open “Show scoring detail” for the point math.',
+      'Check the scoring panel: each axis shows its tier (Tier 1, 2 or 3) and the plain-English reasons behind it. Open “Show scoring detail” for the point math.',
       'Use “Adjust tiers per vehicle” only when one chassis genuinely differs — an override needs a reason and can never drop below that vehicle’s own minimum.',
       'Below the quote, read the return: CAPEX, payback and net benefit lead; labor offset, OPEX, TCO and cost per move fold under Cost detail. Maintenance and service life are set there too.',
     ],

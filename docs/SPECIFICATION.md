@@ -1477,6 +1477,14 @@ mode: panels hidden, an auto-tour of the key moments. Prototype: artifact *Fleet
 
 ### Investment summary (2026-12-10 — supersedes the ledger, Adders and Accessories notes below)
 
+**Layout (2026-12-10 revision):** the summary is **one table** with fixed columns — *Item · Qty ·
+Unit price · Amount · remove*. Each bucket is a tinted header row spanning the table with its
+subtotal in the Amount column; Software and Professional services lines read *Included* (their
+bucket carries the range). Selected options carry a **× remove** button (sets the quantity to 0).
+Subtotals and *Total investment* sit in the table foot, in the same Amount column. On narrow widths
+the Unit price column hides. Complexity tiers are named **Tier 1 / Tier 2 / Tier 3** everywhere
+(formerly Light / Standard / Complex). *Additional <vehicle>* options price hardware only.
+
 Step 05 reads as the **investment summary of a quote**: one white document, not a dashboard, using the
 full width of the workspace.
 
@@ -1491,7 +1499,7 @@ full width of the workspace.
   - **Software** — the fleet-management platform(s), T-One when the fleet runs it, and the WMS
     connection (with how it connects) when that question is Yes. Every item **Qty 1**; one amount
     for the bucket. Shows the complexity tier as the three-step scale with its name
-    (▮▮▯ *Standard complexity*) and an **Edit answers** link (the configure card).
+    (▮▮▯ *Tier 2 complexity*) and an **Edit answers** link (the configure card).
   - **Professional services** — Integration and commissioning (*All n vehicles*), Project
     management, Start-up support, Operator training. Every item **Qty 1**; one amount; tier scale
     and *Edit answers* as Software.
