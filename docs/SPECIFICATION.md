@@ -1475,6 +1475,59 @@ mode: panels hidden, an auto-tour of the key moments. Prototype: artifact *Fleet
 > and the two economic inputs only the drivers rail could edit (maintenance %, service life) —
 > see *Workflow — seven steps*.
 
+### Investment summary (2026-12-10 — supersedes the ledger, Adders and Accessories notes below)
+
+Step 05 reads as the **investment summary of a quote**: one white document, not a dashboard.
+
+- **Header:** *Investment summary*, the project name, and a details block (prepared date, fleet
+  size, *Budgetary*, inputs confirmed `n of m`). *Adjust a vehicle's tier* (the per-vehicle tier
+  overrides, formerly section `02 Adjustments`) is a link beside the page title that opens the
+  overrides panel under the document.
+- **Four buckets**, each a header with its amount, then its items **one per line** — a bullet, the
+  item name, an optional grey *Includes …* line, and a **Qty** pill:
+  - **Hardware** — one line per assigned vehicle type, Qty = units, its *set price*. *Includes*
+    comes from the vehicle's optional `display.includes` list (vehicle JSON).
+  - **Software** — the fleet-management platform(s), T-One when the fleet runs it, and the WMS
+    connection (with how it connects) when that question is Yes. Every item **Qty 1**; one amount
+    for the bucket. Shows the complexity tier as the three-step scale with its name
+    (▮▮▯ *Standard complexity*) and an **Edit answers** link (the configure card).
+  - **Professional services** — Integration and commissioning (*All n vehicles*), Project
+    management, Start-up support, Operator training. Every item **Qty 1**; one amount; tier scale
+    and *Edit answers* as Software.
+  - **Options** — only what has been added, each with Qty and its set price; an **Add or remove
+    options** control opens the option chooser. Hidden as a bucket amount when nothing is added.
+- **Totals block** (bottom right): Hardware, Software and services, Options, then **Total
+  investment** as a range. Footnote: budgetary estimate from TAL standard options; final pricing
+  follows a site survey.
+- **Not configured:** a Software / Professional services bucket whose questions are unanswered
+  shows a **Configure** button where its amount would be, and the total reads *Total after Software
+  and Professional services are configured* (no separate banner, pills or chips).
+
+**Set prices vs ranges.** Hardware and Options are **set prices** (no band). Only Software and
+Professional services carry the ROM band (`romBand`, widened on the high side by unanswered inputs),
+each banded and rounded on its own; the total range = Hardware + Options + Σ banded Software and
+Professional services. **Output moves:** the total range is narrower than before, which banded the
+whole sum.
+
+**ROM options** (`content/pricing/rom-options.json`, replaces `adders.json`). A short, fixed list —
+the configure-to-order menu for a ROM; anything else is flagged for the formal quote:
+
+| Option | Choice | Priced |
+|---|---|---|
+| Extended warranty | 2, 3, 4 or 5 years | per year |
+| Remote support | 2, 3, 4 or 5 years | per year |
+| 24-hour go-live support | Yes | once |
+| Additional vehicle | Qty 1–5 per vehicle type in the fleet | that vehicle's unit hardware price |
+| Additional training | Qty 1–5 sessions | per session |
+
+Vehicle accessories (`Vehicle.accessories`, e.g. ML2 conveyor interface) are **Options**, no longer
+folded into Hardware. Selections persist as **`romOptions`** (`{ [optionId]: qty-or-years }`;
+additional vehicles keyed `vehicle:<vehicleId>`), replacing `romSellPriceSelectedAdderIds` and
+`romSellPriceSelectedAccessoryIds`. On load, old selections migrate: 2-yr / 3-yr warranty →
+Extended warranty 2 / 3 years; Enhanced remote support → Remote support 2 years; Extended training →
+Additional training 1; accessory ids carry over as-is; 2nd-shift and 24x7 support have no
+equivalent and are dropped. Amounts are placeholders pending real pricing.
+
 The internal sell-price build-up — Hardware + Integration + Software + Adders — distinct
 from the customer-facing ROM economics on the Dashboard (`src/calc/rom.ts`, CAPEX/OPEX/
 payback). Lives in `src/calc/sellPriceRom.ts` (per-vehicle) + `src/calc/fleetSellPrice.ts`

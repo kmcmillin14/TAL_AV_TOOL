@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-10 — Pricing: investment summary, set-price hardware, short ROM options list
+
+- **Step 05 reads as a quote's investment summary:** Hardware, Software, Professional services and
+  Options, each item on its own line with a **Qty** pill (e.g. *CB18 AGF — Includes forks, battery,
+  charger — Qty 3*). Software and Professional services items are Qty 1 and show the complexity tier
+  as a three-step scale with its name. The banner, *Not priced* pills, numbered rows and the
+  *Adjustments* section are gone; *Adjust a vehicle's tier* is a link beside the title.
+- **Hardware and Options are set prices.** Only Software and Professional services carry the ROM
+  range. **Output moves:** the total range is much narrower (the range used to apply to the whole
+  sum, hardware included). Dashboard ROM CAPEX, payback and the PPTX appendix follow.
+- **Options list for a ROM** (`content/pricing/rom-options.json`, replaces `adders.json`): Extended
+  warranty (2–5 yr), Remote support (2–5 yr), 24-hour go-live support, Additional vehicle (Qty per
+  type), Additional training (Qty). Vehicle accessories move from Hardware to Options. Saved as
+  `romOptions`; old selections migrate on load (2nd-shift and 24x7 support are dropped).
+- Vehicle JSON gains optional `display.includes` (shown as *Includes …* on the quote); CB18 lists
+  forks, battery, charger.
+
 ## 2026-12-10 — Pricing: brownfield, install windows, sizes picked as bands
 
 - *Install while production runs* became **Brownfield site** (No = greenfield, +2) with a follow-up

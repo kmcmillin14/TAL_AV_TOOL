@@ -6,6 +6,7 @@
     "partnership": "TAL Integrated",
     "tOne": true,
     "fleetSoftware": "BlueBotics ANT",
+    "includes": ["forks", "battery", "charger"],
     "heroImage": "/images/vehicles/cb18.png",
     "topImage": "/images/sprites/cb18.png",
     "typicalLoad": "Standard Pallet",

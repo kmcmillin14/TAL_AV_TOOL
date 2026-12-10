@@ -1,6 +1,6 @@
 // src/lib/romSellPriceLine.ts — resolves ONE engineer-assigned chassis into a
 // priced ROM sell-price line (scoring + overrides + computeSellPriceRom), the
-// project-wide list of them, and the fleet-wide total (adders + ROM band,
+// project-wide list of them, the ROM option list for that fleet, and the fleet-wide total (options + ROM band,
 // computed once — see src/calc/fleetSellPrice.ts). Single source of truth for
 // this pipeline — both the ROM Configuration step UI
 // (RomFleetSellPrice.tsx) and the PPTX appendix (src/lib/pptx/romSellPrice.ts)
@@ -17,8 +17,8 @@ import { complexityAnswersFromProject, QUESTIONS, SCORING } from './complexityMa
 import { buildTriggers, type ComplexityAnswers } from '@/src/calc/complexityInputs'
 import { scoreTier, clampToFloor, type TierResult } from '@/src/calc/scoreTier'
 import { computeSellPriceRom, type RomPricingResult } from '@/src/calc/sellPriceRom'
-import { aggregateFleetSellPrice, type FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
-import { PRICING_ASSUMPTIONS, ADDERS_CONFIG } from './pricingContent'
+import { aggregateFleetSellPrice, type FleetSellPriceTotal, type RomOptionItem } from '@/src/calc/fleetSellPrice'
+import { PRICING_ASSUMPTIONS, ROM_OPTIONS } from './pricingContent'
 
 export type RomSellPriceOverride = NonNullable<StoredProject['romSellPriceOverrides']>[string]
 
@@ -150,13 +150,39 @@ export function resolveAllRomSellPriceLines(
   return lines
 }
 
+/** The options this fleet can add, in menu order: the ROM option list, with a `perVehicle` option
+ *  expanded to one entry per vehicle type (`<id>:<vehicleId>`, priced at that vehicle's unit
+ *  hardware price), then every accessory the fleet's vehicles declare (Qty 1). */
+export function romOptionCatalog(lines: RomSellPriceLine[]): RomOptionItem[] {
+  const out: RomOptionItem[] = []
+  for (const o of ROM_OPTIONS.options) {
+    if (o.perVehicle) {
+      for (const l of lines) {
+        out.push({
+          id: `${o.id}:${l.vehicleId}`, label: `${o.label} ${l.vehicleName}`, unit: o.unit, choices: o.choices,
+          amount: l.qty > 0 ? l.pricing.hardwareSellTotal / l.qty : 0,
+        })
+      }
+    } else {
+      out.push({ id: o.id, label: o.label, unit: o.unit, amount: o.amount ?? 0, choices: o.choices })
+    }
+  }
+  const seen = new Set(out.map(o => o.id))
+  for (const l of lines) {
+    for (const a of l.vehicle.accessories ?? []) {
+      if (seen.has(a.id)) continue
+      seen.add(a.id)
+      out.push({ id: a.id, label: a.label, unit: 'each', amount: a.amount, choices: [1], note: a.note })
+    }
+  }
+  return out
+}
+
 /** The fleet-wide total across every resolved line: Hardware/Integration/
- *  Software summed, the project's selected adders added ONCE, and the ROM
- *  band applied on that fleet aggregate. Both the ROM Configuration UI and
- *  the PPTX appendix call this — never sum `line.pricing` fields directly. */
+ *  Software summed, the project's selected options added ONCE, and the ROM
+ *  band applied to Software and Professional services. The Pricing step, the
+ *  Dashboard and the PPTX appendix all call this — never sum `line.pricing` fields directly. */
 export function resolveFleetSellPriceTotal(project: StoredProject, lines: RomSellPriceLine[]): FleetSellPriceTotal {
-  const selectedAdderIds = project.romSellPriceSelectedAdderIds ?? []
-  const selectedAccessoryIds = project.romSellPriceSelectedAccessoryIds ?? []
   const aggregatorLines = lines.map(l => ({
     vehicleId: l.vehicleId,
     pricing: l.pricing,
@@ -167,12 +193,11 @@ export function resolveFleetSellPriceTotal(project: StoredProject, lines: RomSel
     // groups with (and rides free on) a configured one.
     fleetManagerPlatform: l.vehicle.display.fleetSoftware ?? `unknown:${l.vehicleId}`,
     integrationTier: l.integrationResult.tier,
-    accessories: l.vehicle.accessories,
   }))
   // Unanswered pricing inputs widen the band's high side — see
   // pricingInputConfidence and aggregateFleetSellPrice's note.
   const { missing } = pricingInputConfidence(project)
   return aggregateFleetSellPrice(
-    aggregatorLines, selectedAdderIds, ADDERS_CONFIG, PRICING_ASSUMPTIONS, missing.length, selectedAccessoryIds
+    aggregatorLines, romOptionCatalog(lines), project.romOptions ?? {}, PRICING_ASSUMPTIONS, missing.length,
   )
 }

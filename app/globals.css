@@ -3712,279 +3712,92 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 /* Chevron shared with the Dashboard's ROM pricing drill-down. */
 .rom-sp-receipt-chevron { flex-shrink: 0; color: var(--text-disabled); transition: transform 0.15s ease; }
 
-/* ── Step 4 · ROM Configuration ──────────────────────────────────────────
-   Rebuilt 2026-10-09 onto the shared `.form-section` furniture the rest of the
-   app uses. The old bespoke cards defined 56 single-use classes and their own
-   header language (18px/800 over a 2px rule), which is why the step read as a
-   different product. Everything here sits INSIDE a ScrollSection, so the frame,
-   the heading and the numbering come from the house styles for free. */
-
-/* FOUR steps. There were nine, four of them within 1.5px of each other, which
-   is an accumulation rather than a scale. Declared here so the next edit picks
-   a step instead of inventing a tenth size. */
-.q-breakdown, .q-headline, .q-status {
-  --q-type-hero:   30px;   /* the grand total, once per page */
-  --q-type-figure: 17px;   /* a section's money */
-  --q-type-body:   13px;   /* item rows, prose */
-  --q-type-label:  11px;   /* tracked uppercase names, captions, chips */
+/* ── Step 05 · Pricing — investment summary (spec: Step 05, *Investment summary*) ──────────
+   One white document read like a quote: buckets with their items one per line, a Qty pill on each,
+   a totals block bottom right. Amounts are plain numerals in the text font; weight carries rank. */
+.inv-adjust { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: 880px; margin: 0 0 12px; }
+.inv-adjust .rom-cx-adjust { align-self: stretch; margin-top: 0; padding: 16px 20px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; }
+.inv-diverged { align-self: stretch; margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--warn); }
+.inv {
+  container-type: inline-size; max-width: 880px; padding: 40px 48px 32px;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px;
+  font-family: var(--tal-font-family); color: var(--text-primary); font-variant-numeric: tabular-nums;
+}
+.inv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 22px; border-bottom: 2px solid var(--text-primary); }
+.inv-head h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.inv-project { margin: 4px 0 0; font-size: 15px; color: var(--text-secondary); }
+.inv-meta { display: grid; grid-template-columns: auto auto; gap: 3px 18px; margin: 0; font-size: 13px; }
+.inv-meta dt { color: var(--text-tertiary); }
+.inv-meta dd { margin: 0; text-align: right; }
+.inv-bucket { padding: 22px 0 16px; border-bottom: 1px solid var(--border); }
+.inv-bucket-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; }
+.inv-bucket-head h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.inv-bucket-amt { justify-self: end; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.inv-bucket-sub { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 12.5px; color: var(--text-secondary); }
+.inv-tier { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.inv-tier b { color: var(--text-primary); font-weight: 700; }
+.inv-tier .cx-meter { gap: 3px; transform: none; }
+.inv-tier .cx-meter > span { width: 20px; height: 5px; border: 0; border-radius: 1px; background: var(--border); }
+.inv-tier .cx-meter > span.is-on { background: var(--text-primary); }
+.inv-items, .inv-choose { list-style: none; margin: 12px 0 0; padding: 0; }
+.inv-items li, .inv-choose li {
+  position: relative; display: grid; grid-template-columns: 1fr auto 190px; align-items: center; gap: 16px;
+  padding: 9px 0 9px 16px; border-top: 1px dashed var(--border);
+}
+.inv-items li::before { content: ''; position: absolute; left: 2px; top: 18px; width: 5px; height: 5px; border-radius: 50%; background: var(--text-tertiary); }
+.inv-item { font-size: 14px; }
+.inv-item-detail { display: block; margin-top: 1px; font-size: 12.5px; color: var(--text-tertiary); }
+.inv-qty {
+  justify-self: end; padding: 2px 10px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg-base); font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.inv-item-amt { text-align: right; font-size: 13.5px; color: var(--text-secondary); white-space: nowrap; }
+.inv-choose li { grid-template-columns: 1fr auto; padding-left: 0; }
+.inv-choose-opts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.inv-link {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: 700 12.5px var(--tal-font-family); color: var(--accent);
+}
+.inv-link:hover { color: var(--text-primary); }
+.inv-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.inv-bucket-action { margin: 10px 0 0 16px; }
+.inv-totals { width: min(400px, 100%); margin: 20px 0 0 auto; font-size: 14px; }
+.inv-totals > div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; color: var(--text-secondary); }
+.inv-totals > .inv-grand { align-items: baseline; flex-wrap: wrap; margin-top: 8px; padding-top: 14px; border-top: 2px solid var(--text-primary); color: var(--text-primary); font-weight: 700; }
+.inv-grand b { margin-left: auto; font-size: 24px; letter-spacing: -0.01em; white-space: nowrap; }
+.inv-grand > span:first-child { white-space: nowrap; }
+.inv-grand-wait { flex: 1 1 200px; font-weight: 400; color: var(--text-tertiary); text-align: right; }
+.inv-note { margin: 30px 0 0; max-width: 560px; font-size: 12px; color: var(--text-tertiary); }
+@container (max-width: 620px) {
+  .inv { padding: 24px 18px; }
+  .inv-head { flex-direction: column; gap: 14px; }
+  .inv-items li { grid-template-columns: 1fr auto; }
+  .inv-item-amt { grid-column: 1 / -1; text-align: left; }
+  .inv-item-amt:empty { display: none; }
+  .inv-choose li { grid-template-columns: 1fr; }
+  .inv-choose-opts { justify-content: flex-start; }
+  .inv-bucket-head { grid-template-columns: 1fr; }
+  .inv-bucket-amt { justify-self: start; }
+  .inv-totals > .inv-grand { flex-direction: column; align-items: flex-start; }
+  .inv-grand b { margin-left: 0; font-size: 20px; white-space: normal; }
+  .inv-grand-wait { text-align: left; }
 }
 
-/* The figure, first. It used to sit 762px down — below four categories and a
-   disclosure — styled identically to a category subtotal. */
-.q-headline {
-  display: flex; align-items: flex-end; justify-content: space-between;
-  gap: 24px; flex-wrap: wrap;
-  padding: 14px 0 16px; border-bottom: 1px solid var(--border);
-}
-.q-headline-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.q-headline-label {
-  font-family: var(--tal-font-numeric); font-size: var(--q-type-label); font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
-}
-.q-headline-amount-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.q-headline-amount {
-  font-size: var(--q-type-hero); font-weight: 800; line-height: 1.05; letter-spacing: -0.015em;
-  color: var(--accent); font-variant-numeric: tabular-nums;
-}
-.q-headline.is-blocked .q-headline-amount { color: var(--text-primary); }
-/* The band's spread, inline with the figure it qualifies rather than a
-   separate stat — "±20%" reads as one fact about the number beside it, not a
-   fourth thing to parse on its own (2026-11-03). */
-.q-headline-pct {
-  font-size: var(--q-type-body); font-weight: 600; color: var(--text-tertiary);
-}
-/* ONE stat now (the dollar range) — per-unit used to be a second, equal-weight
-   stat beside it; folded into a small trailing line instead (2026-11-03). */
-.q-headline-side { display: flex; flex-direction: column; gap: 3px; }
-.q-headline-side em {
-  font-style: normal;
-  font-family: var(--tal-font-numeric); font-size: var(--q-type-label); font-weight: 700;
-  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary);
-}
-.q-headline-side .mono { font-size: var(--q-type-body); font-weight: 600; color: var(--text-primary); }
-/* Own class rather than a nested ".mono" override — ".q-headline-side .mono"
-   above and a nested rule here would share specificity, so which one "wins"
-   would depend on source order alone (caught in review, 2026-11-03). */
-.q-headline-perunit { font-size: var(--q-type-label); color: var(--text-tertiary); }
-.q-headline-perunit-amt { font-size: var(--q-type-label); font-weight: 600; color: var(--text-tertiary); }
-
-/* ONE status line. Was three — a permanent banner above the card, a blocked
-   warning under the total, and a confidence strip at the bottom. */
-.q-status {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px;
-  margin: 0 0 16px; padding: 11px 14px; border-radius: 8px;
-  font-family: var(--tal-font-family); font-size: var(--q-type-label); line-height: 1.5;
-  color: var(--text-secondary); background: var(--bg-surface-2);
-  border: 1px solid var(--border);
-}
-.q-status svg { flex-shrink: 0; color: var(--text-tertiary); }
-.q-status strong { color: var(--text-primary); font-weight: 600; }
-.q-status.is-partial { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
-.q-status.is-partial svg, .q-status.is-partial strong { color: var(--warn); }
-.q-status.is-blocked { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
-.q-status.is-blocked svg, .q-status.is-blocked strong { color: var(--bad); }
-
-/* The investment ledger — four numbered sections on one continuous spine.
-   They were four bordered blocks with grey header bands, and the repetition was
-   the monotony: nothing said which section you were in, how far down you were,
-   or carried the eye from a name across to its money.
-
-   Three devices replace the card chrome: a NUMBERED SPINE in the left gutter
-   (one hairline, four nodes — the sections read as one document); a LEADER RULE
-   from each name across to its amount, as a printed quotation does; and WEIGHT
-   rather than colour for role, so Adders reads as elective before you read it.
-
-   ONE accent: red on the spine numbers and the grand total. Nothing else. */
-.q-breakdown {
-  position: relative;
-  margin-top: 6px;
-  padding-left: 38px;
-}
-/* The spine. Inset top and bottom so it starts and ends ON the first and last
-   node rather than floating past them. */
-.q-breakdown::before {
-  content: '';
-  position: absolute; left: 13px; top: 10px; bottom: 14px; width: 1px;
-  /* --border is ~1.1:1 on the surface — invisible, which fails the one job this
-     line has. Matched to the leader rules so spine and leaders read as one
-     drawing weight. */
-  background: var(--border-strong);
-}
-
-.q-sec { position: relative; padding-bottom: 26px; }
-.q-sec:last-child { padding-bottom: 0; }
-
-.q-sec-head {
-  display: flex; align-items: baseline; gap: 10px; width: 100%;
-  padding: 0; margin: 0; text-align: left;
-  background: none; border: none; font: inherit; color: inherit;
-}
-button.q-sec-head { cursor: pointer; }
-
-/* A node ON the spine: the number sits in the gutter over a surface-coloured
-   pad, so the hairline appears to pass behind it. */
-.q-sec-num {
-  position: absolute; left: -38px; top: -2px;
-  width: 27px; padding: 3px 0; text-align: center;
-  background: var(--bg-surface);
-  font-size: var(--q-type-label); font-weight: 700; letter-spacing: 0.02em;
-  color: var(--accent); font-variant-numeric: tabular-nums;
-}
-.q-sec.is-elective .q-sec-num { color: var(--text-tertiary); }
-
-.q-sec-name {
-  font-family: var(--tal-font-numeric); font-size: var(--q-type-label); font-weight: 700;
-  letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-primary);
-  white-space: nowrap;
-}
-.q-sec.is-elective .q-sec-name { color: var(--text-secondary); }
 /* ---- Complexity meter ----
-   Three segments in the ledger's section header: filled to the tier, hollow
-   above it. Drawn in type colours, never tinted — it sits inches from a dollar
-   figure, where a red or amber chip reads as a warning about the money. */
+   Three segments: filled to the tier, hollow above it. Drawn in type colours, never tinted — it sits
+   inches from a dollar figure, where a red or amber chip reads as a warning about the money. */
 .cx-meter { display: inline-flex; gap: 2px; align-items: center; flex-shrink: 0; transform: translateY(-1px); }
 .cx-meter > span {
   width: 9px; height: 7px;
   border: 1px solid var(--text-disabled); background: transparent;
 }
 .cx-meter > span.is-on { background: var(--text-secondary); border-color: var(--text-secondary); }
-button.q-sec-head:hover .cx-meter > span.is-on { background: var(--accent); border-color: var(--accent); }
-
-/* The leader. Dotted for committed money, dashed for elective — the rule
-   itself says which kind of section this is. */
-.q-sec-rule {
-  flex: 1 1 auto; min-width: 16px;
-  border-bottom: 1px dotted var(--border-strong);
-  transform: translateY(-4px);
-}
-.q-sec.is-elective .q-sec-rule { border-bottom-style: dashed; border-bottom-color: var(--border); }
-
-.q-sec-amount {
-  font-size: var(--q-type-figure); font-weight: 700; color: var(--text-primary);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-/* A refusal to price, said in words. It was $0 in --text-disabled (2.3:1 on
-   the light surface), which read as an amount that happened to be zero. */
-.q-sec-withheld-tag {
-  font-family: var(--tal-font-family);
-  font-size: var(--q-type-label); font-weight: 700;
-  letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--bad); background: var(--bad-soft);
-  border-radius: 5px; padding: 3px 9px; white-space: nowrap;
-}
-.q-sec.is-withheld .q-sec-amount,
-.q-sec.is-elective .q-sec-amount { color: var(--text-disabled); }
-.q-sec.is-elective.has-picks .q-sec-amount { color: var(--text-primary); }
-
-/* Share of the quote. A fixed width so the column aligns down the ledger even
-   when a section renders blank. */
-.q-sec-share {
-  width: 38px; text-align: right;
-  font-size: var(--q-type-label); font-weight: 600;
-  color: var(--text-tertiary); font-variant-numeric: tabular-nums;
-}
-.q-sec-head > svg { color: var(--text-disabled); transition: transform 0.15s ease; flex-shrink: 0; }
-.q-sec.is-open .q-sec-head > svg { transform: rotate(90deg); }
-button.q-sec-head:hover .q-sec-name { color: var(--accent); }
-button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
-
-.q-sec-body { padding-top: 10px; }
-
-/* Priced items — tabular, right-aligned on one edge all the way down. */
-.q-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.q-lines li {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  padding: 6px 0; font-size: var(--q-type-body); color: var(--text-secondary);
-}
-.q-lines .mono { font-variant-numeric: tabular-nums; color: var(--text-primary); }
-.q-qty { font-size: var(--q-type-label); color: var(--text-tertiary); }
-
-/* What a section covers, as a tracked inline list rather than pills — pills
-   read as interactive, and none of these are. */
-.q-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
-.q-chips li { font-size: var(--q-type-label); color: var(--text-secondary); }
-.q-chips li + li::before {
-  content: '·'; margin: 0 8px; color: var(--text-disabled);
-}
-
-/* ---- Adders ----
-   Selectable tags, not a checkbox grid. These are the only things on the whole
-   quotation a reader can change, so they are the only things drawn as controls
-   — and a tag that fills when picked shows the current selection at a glance,
-   which a column of ticks three abreast did not. The row wraps to its content
-   instead of holding a fixed three-column grid open over empty cells. */
-.q-adders { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
-/* Accessories reuse the Adders tag styling exactly (same interaction, same
-   visual language) — only a top gap is added, since they follow the Hardware
-   per-vehicle lines in the same detail panel rather than opening a fresh one. */
-.q-accessories { margin-top: 10px; }
-.q-adder {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 5px 12px 5px 10px; border-radius: 100px;
-  border: 1px solid var(--border-strong); background: none;
-  font-family: inherit; font-size: var(--q-type-body); color: var(--text-secondary);
-  cursor: pointer; transition: border-color 0.12s ease, color 0.12s ease;
-}
-.q-adder:hover { border-color: var(--text-tertiary); color: var(--text-primary); }
-.q-adder:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* The mark is the state. A "+" unpicked (reads as "add this"), a solid
-   accent disc picked — so selection reads from the shape, not only from the
-   border colour (2026-11-02: was a hollow ring unpicked). */
-.q-adder-mark {
-  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: transparent;
-}
-.q-adder-mark::before {
-  content: '+'; font-size: var(--q-type-label); line-height: 1; color: var(--text-disabled);
-}
-.q-adder-amt { font-variant-numeric: tabular-nums; font-size: var(--q-type-label); color: var(--text-tertiary); }
-.q-adder.is-on { border-color: var(--accent); color: var(--text-primary); }
-.q-adder.is-on .q-adder-mark { background: var(--accent); }
-.q-adder.is-on .q-adder-mark::before { content: ''; }
-.q-adder.is-on .q-adder-amt { color: var(--text-primary); }
-
-@media (max-width: 560px) {
-  .q-breakdown { padding-left: 30px; }
-  .q-breakdown::before { left: 9px; }
-  .q-sec-num { left: -30px; width: 21px; }
-  .q-sec-name { letter-spacing: 0.1em; }
-}
-
-/* Price drivers (section 02) */
-.q-diverged {
-  margin: 14px 0 0; font-family: var(--tal-font-family); font-size: 12.5px;
-  line-height: 1.55; color: var(--warn);
-}
-.q-adjust-toggle {
-  margin-top: 14px; background: none; border: none; padding: 0; cursor: pointer;
-  font-family: var(--tal-font-family); font-size: 12.5px; font-weight: 600;
-  color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
-}
-.q-adjust-toggle:hover { color: var(--text-primary); }
-
-@media (max-width: 640px) {
-  .q-headline { gap: 14px; }
-  .q-headline-amount { font-size: 25px; }
-  .q-headline-side { gap: 18px; }
-}
 
 /* Per-vehicle tier override editor — retained from the previous layout. */
 .cx-matrix { container-type: inline-size; --cx-ease: cubic-bezier(0.22, 0.8, 0.24, 1); }
-/* Configure row (spec: Pricing, *Configure rows*): the section's state on the left, its one action on
-   the right, under the section's included items. Pending reads as a task; configured stays quiet. */
-.cx-config { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 12px 0 2px; border-top: 1px solid var(--border); }
-.cx-config-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; font-size: 13px; color: var(--text-secondary); }
-.cx-config-state b { color: var(--text-primary); font-weight: 600; }
-.cx-config .btn { flex: none; }
 .cx-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: var(--bg-surface-2); color: var(--text-secondary); }
 .cx-chip.is-warn { background: var(--warn-soft); color: var(--warn); }
 .cx-chip.is-warn::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-/* Status line actions: each section still to configure, as a button that opens its card. */
-.q-status-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.q-status-btn { height: 26px; padding: 0 12px; border: 1px solid currentColor; border-radius: 13px; background: var(--bg-surface); color: inherit; font: 600 12px var(--tal-font-family); cursor: pointer; }
-.q-status-btn:hover { background: color-mix(in srgb, currentColor 12%, var(--bg-surface)); }
-.q-status-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The matrix's pop-up card: narrower than the comparison modal, one column of content. */
 .cx-modal { max-width: 720px; }
 .cx-modal-body { padding: 22px 28px 0; }

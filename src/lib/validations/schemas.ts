@@ -325,14 +325,11 @@ export const projectSchema = z.object({
   // ---- Internal ROM sell-price engine (2026-09-09 — additive) ----
   // Computed dollar amounts are NEVER persisted (recomputed live from vehicle
   // romInputs + pricing content); only the engineer's choices are stored.
-  /** Selected adder ids from content/pricing/adders.json, shared across the
-   *  project's ROM (not per-vehicle — adders are a program-level menu). */
-  romSellPriceSelectedAdderIds: z.array(z.string()).max(50).default([]),
-  /** Selected vehicle-accessory ids (e.g. "ml2-conveyor"), sourced from each
-   *  vehicle's own `accessories` list rather than a shared catalog — see
-   *  Vehicle.accessories in src/lib/vehicleLibrary.ts. Folded into the
-   *  Hardware subtotal, not a separate bucket. */
-  romSellPriceSelectedAccessoryIds: z.array(z.string()).max(50).default([]),
+  /** Selected ROM options (content/pricing/rom-options.json, `<id>:<vehicleId>` for an additional
+   *  vehicle, or a vehicle accessory id) → the quantity or years picked. Absent / 0 = not added.
+   *  Replaced `romSellPriceSelectedAdderIds` + `romSellPriceSelectedAccessoryIds` (2026-12-10;
+   *  migrated on load in src/lib/storage.ts). */
+  romOptions: z.record(z.string(), z.number().int().min(0).max(99)).optional(),
   /** Per-vehicleId tier overrides + reason, keyed by the vehicle id the
    *  engineer is viewing ROM sell-price for. Absent tier → the scored tier
    *  (floored by the vehicle's romInputs floor, and still clamped to that

@@ -1,11 +1,11 @@
 // src/lib/pptx/romSellPrice.ts — appendix slide for the internal ROM sell-price
-// engine (Hardware + Integration + Software + Adders). Extends the existing
+// engine (Hardware + Integration + Software + Options). Extends the existing
 // template-fill pipeline (per-vehicle table, same frame() convention as
 // fillCostDetail) rather than building a separate standalone deck — see
 // docs/CHANGELOG.md (2026-09-09 compatibility review) for why. Pure rendering:
 // all scoring/pricing is resolved once by src/lib/romSellPriceLine.ts, the
 // same resolver the ROM Configuration step UI uses, so the two surfaces can't
-// drift on a missing-romInputs vehicle, an override, or adders double-counting.
+// drift on a missing-romInputs vehicle, an override, or options double-counting.
 import type PizZip from 'pizzip'
 import type { RomSellPriceLine } from '@/src/lib/romSellPriceLine'
 import type { FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
@@ -16,8 +16,8 @@ import { TAL_RED, type TableCell } from './ooxml'
 const redCell = (t: string, align: TableCell['align'] = 'r'): TableCell => ({ t, align, fill: TAL_RED, color: 'FFFFFF', bold: true })
 
 /** Appendix slide: Vehicle · Qty · Hardware · Integration · Software · Subtotal
- *  per assigned chassis, closed by one fleet-wide "Adders" row and a red TOTAL
- *  row (adders are project-wide, not per-vehicle — see fleetSellPrice.ts),
+ *  per assigned chassis, closed by one fleet-wide "Options" row and a red TOTAL
+ *  row (options are project-wide, not per-vehicle — see fleetSellPrice.ts),
  *  plus a caption naming each vehicle's tiers. No-ops (renders nothing) when
  *  `lines` is empty — the caller is expected to only clone/keep this slide
  *  when {@link resolveAllRomSellPriceLines} returns a non-empty array. */
@@ -54,8 +54,8 @@ export function fillRomSellPriceAppendix(
     ])
   }
   rows.push([
-    { t: 'Adders (fleet-wide)' }, { t: '' }, { t: '' }, { t: '' }, { t: '' },
-    { t: usd(fleetTotal.addersTotal), align: 'r' },
+    { t: 'Options (fleet-wide)' }, { t: '' }, { t: '' }, { t: '' }, { t: '' },
+    { t: usd(fleetTotal.optionsTotal), align: 'r' },
   ])
   rows.push([
     redCell(gate?.blocked ? 'HARDWARE SUBTOTAL' : 'TOTAL', 'l'),

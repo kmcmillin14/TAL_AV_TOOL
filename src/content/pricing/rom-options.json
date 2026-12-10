@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "_placeholderWarning": "Amounts are PLACEHOLDERS pending real pricing input from Kyle — do not quote a customer from these numbers.",
+  "_note": "The short option list a ROM can add (configure-to-order: anything else is flagged for the formal quote). `amount` is per unit — per year for unit \"year\", per item/session for \"each\". `choices` are the quantities (or years) the user may pick; [1] is a yes/no option. `perVehicle` options are offered once per vehicle type in the fleet and priced at that vehicle's unit hardware price, so they carry no amount.",
+  "options": [
+    { "id": "extendedWarranty", "label": "Extended warranty", "unit": "year", "amount": 16000, "choices": [2, 3, 4, 5] },
+    { "id": "remoteSupport", "label": "Remote support", "unit": "year", "amount": 12000, "choices": [2, 3, 4, 5] },
+    { "id": "goLiveSupport24h", "label": "24-hour go-live support", "unit": "each", "amount": 36000, "choices": [1] },
+    { "id": "additionalVehicle", "label": "Additional", "unit": "each", "perVehicle": true, "choices": [1, 2, 3, 4, 5] },
+    { "id": "additionalTraining", "label": "Additional training", "unit": "each", "amount": 6000, "choices": [1, 2, 3, 4, 5] }
+  ]
+}

@@ -49,22 +49,29 @@ export const pricingAssumptionsSchema = z.object({
 })
 export type PricingAssumptions = z.infer<typeof pricingAssumptionsSchema>
 
-export const addersConfigSchema = z.object({
+/** content/pricing/rom-options.json — the short option list a ROM can add. */
+export const romOptionsConfigSchema = z.object({
   schemaVersion: z.number().int().positive(),
   _placeholderWarning: z.string().optional(),
-  adders: z
+  _note: z.string().optional(),
+  options: z
     .array(
       z.object({
         id: z.string().min(1),
         label: z.string().min(1),
-        amount: z.number().min(0),
-      })
+        unit: z.enum(['year', 'each']),
+        /** Per unit; absent only on a `perVehicle` option (priced from the vehicle). */
+        amount: z.number().min(0).optional(),
+        /** Offered once per vehicle type in the fleet, at that vehicle's unit hardware price. */
+        perVehicle: z.boolean().optional(),
+        choices: z.array(z.number().int().positive()).min(1),
+      }).refine(o => o.perVehicle === true || o.amount != null, { message: 'amount is required unless perVehicle' })
     )
-    .refine(adders => new Set(adders.map(a => a.id)).size === adders.length, {
-      message: 'adder ids must be unique — a duplicate id would be summed twice by aggregateFleetSellPrice\'s selection filter',
+    .refine(options => new Set(options.map(o => o.id)).size === options.length, {
+      message: 'option ids must be unique',
     }),
 })
-export type AddersConfig = z.infer<typeof addersConfigSchema>
+export type RomOptionsConfig = z.infer<typeof romOptionsConfigSchema>
 
 /** Vehicle JSON delta for the sell-price ROM engine — all four fields required.
  *  A vehicle missing this block (or `calc.priceRange`) is excluded from the ROM

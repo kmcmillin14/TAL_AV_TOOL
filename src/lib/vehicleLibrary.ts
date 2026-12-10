@@ -70,6 +70,9 @@ export interface VehicleDisplay {
    *  src/calc/__tests__/tOnePlatform.test.ts so the two cannot drift. */
   tOne: boolean
   fleetSoftware: string
+  /** What ships with each unit, lower case — shown on the quote as "Includes forks, battery, charger".
+   *  Optional — a vehicle without it shows no Includes line. */
+  includes?: string[]
   heroImage: string
   /** Top-down artwork for the Fleet Simulation map (Run mode), load end facing left (the forks /
    *  tow hitch trail). Drawn at the vehicle's true length × width; without it, a plain outline. */

@@ -109,7 +109,7 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [ ] integration and software base prices, tier multipliers (1/2/3) and point thresholds —
         `src/content/pricing/global-assumptions.json`
   - [ ] adder amounts (warranty 2/3 yr, 2nd-shift, 24×7, remote support+, training) —
-        `src/content/pricing/adders.json`
+        `src/content/pricing/rom-options.json`
   - [ ] services / labour rates, ROM band (±20% today), unknown-input widening, rounding ($5k today)
 - [ ] Remove both `_placeholderWarning` notes once real.
 - [ ] **Regression tests:** 2–3 past quotes the tool must reproduce within the band.

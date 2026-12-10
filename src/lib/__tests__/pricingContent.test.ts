@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { PRICING_ASSUMPTIONS, ADDERS_CONFIG } from '../pricingContent'
+import { PRICING_ASSUMPTIONS, ROM_OPTIONS } from '../pricingContent'
 
 describe('pricingContent', () => {
   it('loads and validates global-assumptions.json', () => {
@@ -8,10 +8,11 @@ describe('pricingContent', () => {
     expect(PRICING_ASSUMPTIONS.romBand.high).toBeGreaterThan(0)
   })
 
-  it('loads and validates adders.json', () => {
-    expect(ADDERS_CONFIG.adders.length).toBeGreaterThan(0)
-    for (const a of ADDERS_CONFIG.adders) {
-      expect(a.amount).toBeGreaterThanOrEqual(0)
-    }
+  it('loads the short ROM option list (2026-12-10)', () => {
+    expect(ROM_OPTIONS.options.map(o => o.id)).toEqual([
+      'extendedWarranty', 'remoteSupport', 'goLiveSupport24h', 'additionalVehicle', 'additionalTraining',
+    ])
+    const years = ROM_OPTIONS.options.filter(o => o.unit === 'year')
+    for (const o of years) expect(o.choices).toEqual([2, 3, 4, 5])
   })
 })

@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import type { FleetComplexityBaseline, RomSellPriceLine, RomSellPriceOverride } from '@/src/lib/romSellPriceLine'
 import { tierName } from '@/src/lib/romComplexityLabels'
-import ScrollSection from '@/src/components/ScrollSection'
 
 interface Props {
   baseline: FleetComplexityBaseline
@@ -13,24 +12,14 @@ interface Props {
 }
 
 /** Per-vehicle tier overrides — the authority to say the score is wrong for a
- *  particular chassis.
- *
- *  The complexity SCORING moved out 2026-10-09, into the disclosure of each
- *  section it multiplies. It had sat here, a full ledger's height from the tier
- *  chips it explains, in a card 23% the size of the one above it.
- *
- *  Rebuilt 2026-10-09. This used to be "Options & adjustments", which mixed two
- *  unlike things — warranty checkboxes (money you add) beside tier overrides
- *  (engineering judgement that re-multiplies a category). The adders moved into
- *  the Adders row of the quotation, where ticking one moves the subtotal it
- *  sits under; what is left here is the scoring and the authority to override
- *  it, which belong together.
+ *  particular chassis. One link above the investment summary (was the
+ *  *Adjustments* section until 2026-12-10); the complexity scoring itself sits
+ *  with the bucket it multiplies.
  *
  *  A vehicle only diverges from the fleet baseline when its own floor raises it
  *  or an engineer overrides it; those cases are called out by name. */
 export default function RomPriceDrivers({ baseline, lines, overrides, onOverride }: Props) {
   const [openAdjust, setOpenAdjust] = useState(false)
-
 
   const diverged = lines.filter(
     l => l.integrationResult.tier !== baseline.integration.tier
@@ -38,14 +27,18 @@ export default function RomPriceDrivers({ baseline, lines, overrides, onOverride
   )
 
   return (
-    <ScrollSection
-      id="rom-drivers"
-      num="02"
-      title="Adjustments"
-      sub="Override a vehicle's tier when the score does not reflect the job"
-    >
+    <div className="inv-adjust">
+      <button
+        type="button"
+        className="inv-link"
+        onClick={() => setOpenAdjust(o => !o)}
+        aria-expanded={openAdjust}
+      >
+        {openAdjust ? 'Done adjusting tiers' : 'Adjust a vehicle\u2019s tier'}
+      </button>
+
       {diverged.length > 0 && (
-        <p className="q-diverged">
+        <p className="inv-diverged">
           {diverged.map(l => {
             const parts: string[] = []
             if (l.integrationResult.tier !== baseline.integration.tier) {
@@ -58,15 +51,6 @@ export default function RomPriceDrivers({ baseline, lines, overrides, onOverride
           }).join(' ')}
         </p>
       )}
-
-      <button
-        type="button"
-        className="q-adjust-toggle"
-        onClick={() => setOpenAdjust(o => !o)}
-        aria-expanded={openAdjust}
-      >
-        {openAdjust ? 'Hide' : 'Adjust'} tiers per vehicle
-      </button>
 
       {openAdjust && (
         <div className="rom-cx-adjust">
@@ -130,6 +114,6 @@ export default function RomPriceDrivers({ baseline, lines, overrides, onOverride
           })}
         </div>
       )}
-    </ScrollSection>
+    </div>
   )
 }

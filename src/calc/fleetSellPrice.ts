@@ -1,10 +1,12 @@
 // src/calc/fleetSellPrice.ts — aggregates per-vehicle sell-price lines
-// (src/calc/sellPriceRom.ts) into ONE fleet-wide total. Adders are added here,
-// exactly once, regardless of fleet size — see the module note in
-// sellPriceRom.ts for why they were removed from the per-line calc. The ROM
-// band is applied ONCE on the fleet aggregate rather than summed from each
-// line's own rounded band, to avoid compounding rounding error across a
-// multi-chassis fleet.
+// (src/calc/sellPriceRom.ts) into ONE fleet-wide total. Options (the ROM option
+// list plus vehicle accessories) are added here, exactly once, regardless of
+// fleet size — see the module note in sellPriceRom.ts.
+//
+// Set prices vs ranges (2026-12-10, owner rule): Hardware and Options are SET
+// prices. Only Software and Professional services carry the ROM band — each
+// banded and rounded on its own, on the fleet aggregate (never summed from
+// per-line bands, which would compound rounding error).
 //
 // Integration (2026-09-10 — shared-fleet-manager rule, owner decision):
 // stand-up/bring-up integration work is done ONCE per distinct fleet-manager
@@ -24,39 +26,61 @@
 // role even on a shared fleet-manager platform.
 //
 // PURE. No React, no fetch, no localStorage, no fs.
-import type { AddersConfig, PricingAssumptions } from '@/src/lib/validations/pricingSchemas'
+import type { PricingAssumptions } from '@/src/lib/validations/pricingSchemas'
 import { roundTo, type RomPricingBand, type RomPricingResult } from './sellPriceRom'
 
 export interface FleetSellPriceTotal {
-  /** Includes accessoriesTotal — accessories ARE hardware, not a separate bucket. */
+  /** Σ every vehicle type's hardware — a set price, no band. */
   hardwareTotal: number
   integrationTotal: number
   softwareTotal: number
-  /** Selected vehicle-accessory amounts, already folded into hardwareTotal.
-   *  Broken out here so the UI can show "which part of Hardware is accessories"
-   *  without re-deriving it. */
-  accessoriesTotal: number
-  addersTotal: number
-  /** hardwareTotal + integrationTotal + softwareTotal + addersTotal. */
+  /** Σ selected options — a set price, no band. */
+  optionsTotal: number
+  /** The options actually selected, in catalogue order, each with its quantity and extended amount. */
+  selectedOptions: SelectedRomOption[]
+  /** hardwareTotal + integrationTotal + softwareTotal + optionsTotal. */
   sellTotal: number
   totalQty: number
-  /** sellTotal ÷ totalQty (blended across chassis types); 0 for an empty fleet. */
-  sellPerUnit: number
+  /** Total range: the set prices plus the banded Software and Professional services. */
   band: RomPricingBand
+  /** Software alone, banded and rounded. */
+  softwareRange: PriceRange
+  /** Professional services alone, banded and rounded. */
+  integrationRange: PriceRange
   /** Per-platform-group integration billing detail — which platform, which
    *  vehicle's line is the one actually charged, and its dollar amount. One
    *  entry per distinct `fleetManagerPlatform` among the input lines. */
   integrationByPlatform: IntegrationPlatformCharge[]
   /** The high-side band percentage actually used, AFTER widening for
    *  unanswered pricing inputs (equals `assumptions.romBand.high` when
-   *  nothing is unknown). Exposed so the UI can say why the range is wide.
-   *  The low side has no equivalent field: unknowns only ever widen the high
-   *  side (see module note), so it's always flat `assumptions.romBand.low`
-   *  — a caller that needs it can read that constant directly rather than
-   *  this type carrying a field that's just a passthrough. */
+   *  nothing is unknown). The low side is always flat `assumptions.romBand.low`. */
   bandHighPct: number
   /** How many unanswered pricing inputs widened the band. */
   unknownInputCount: number
+}
+
+export interface PriceRange { low: number; high: number }
+
+/** One option a ROM can add: a per-unit amount and the quantities (or years) that may be chosen. */
+export interface RomOptionItem {
+  id: string
+  label: string
+  /** What a quantity counts: years of cover, or units/sessions. */
+  unit: 'year' | 'each'
+  /** Price per unit (per year, per vehicle, per session). */
+  amount: number
+  /** The quantities that may be picked; a single [1] is a yes/no option. */
+  choices: number[]
+  note?: string
+}
+
+export interface SelectedRomOption {
+  id: string
+  label: string
+  unit: 'year' | 'each'
+  qty: number
+  /** amount × qty. */
+  total: number
 }
 
 export interface IntegrationPlatformCharge {
@@ -77,50 +101,44 @@ export interface FleetSellPriceLineInput {
   qty: number
   fleetManagerPlatform: string
   integrationTier: number
-  /** This vehicle's available accessories (Vehicle.accessories), if any —
-   *  not yet filtered by selection; aggregateFleetSellPrice does that. */
-  accessories?: { id: string; amount: number }[]
+}
+
+/** The selected options, in catalogue order. A quantity counts only when it is one of the option's
+ *  `choices` — a stale or hand-edited value never prices something the menu cannot offer. */
+export function selectRomOptions(options: RomOptionItem[], selections: Record<string, number>): SelectedRomOption[] {
+  const out: SelectedRomOption[] = []
+  for (const o of options) {
+    const qty = selections[o.id]
+    if (qty == null || !o.choices.includes(qty)) continue
+    out.push({ id: o.id, label: o.label, unit: o.unit, qty, total: o.amount * qty })
+  }
+  return out
 }
 
 /** Sums Hardware/Software across every line's own components, charges
  *  Integration once per shared fleet-manager-platform group (see module
- *  note), adds the project's selected adders ONCE, then applies the ROM band
- *  on that fleet-wide total.
+ *  note), adds the selected options ONCE, then bands Software and
+ *  Professional services.
  *
  *  `unknownInputCount` is how many pricing-relevant intake inputs are still
  *  unanswered (see `pricingInputConfidence` in
  *  src/lib/romComplexityFromProject.ts). Each one widens the HIGH side of the
  *  band per `assumptions.unknownInputPenalty`, because an unanswered input
  *  scores zero complexity points — indistinguishable from "this site is
- *  simple" — so a thin intake would otherwise quote like the easiest possible
- *  project. The widening is one-sided on purpose: an unknown can only mean
- *  MORE complexity than that default assumed, never less. Defaults to 0 so
- *  callers that genuinely have no project context keep the base band. */
-/** Sum of `amount` for every item in `catalog` whose `id` is in `selectedIds`
- *  — the one shape both Adders (one shared catalog) and Accessories (each
- *  vehicle's own list, flattened by the caller first) reduce to. */
-function sumSelected(catalog: { id: string; amount: number }[], selectedIds: string[]): number {
-  const selected = new Set(selectedIds)
-  return catalog.filter(item => selected.has(item.id)).reduce((sum, item) => sum + item.amount, 0)
-}
-
+ *  simple". The widening is one-sided on purpose: an unknown can only mean
+ *  MORE complexity than that default assumed, never less. */
 export function aggregateFleetSellPrice(
   lines: FleetSellPriceLineInput[],
-  selectedAdderIds: string[],
-  adders: AddersConfig,
+  options: RomOptionItem[],
+  selections: Record<string, number>,
   assumptions: PricingAssumptions,
   unknownInputCount = 0,
-  selectedAccessoryIds: string[] = []
 ): FleetSellPriceTotal {
   const totalQty = lines.reduce((s, l) => s + l.qty, 0)
-  const vehicleHardwareTotal = lines.reduce((s, l) => s + l.pricing.hardwareSellTotal, 0)
+  const hardwareTotal = lines.reduce((s, l) => s + l.pricing.hardwareSellTotal, 0)
   const softwareTotal = lines.reduce((s, l) => s + l.pricing.softwareSellTotal, 0)
-
-  // Each vehicle's own accessories, flattened into one catalog — then the
-  // same sumSelected() shape Adders uses below, just sourced from the fleet
-  // instead of one shared config file.
-  const accessoriesTotal = sumSelected(lines.flatMap(l => l.accessories ?? []), selectedAccessoryIds)
-  const hardwareTotal = vehicleHardwareTotal + accessoriesTotal
+  const selectedOptions = selectRomOptions(options, selections)
+  const optionsTotal = selectedOptions.reduce((s, o) => s + o.total, 0)
 
   const platformGroups = new Map<string, FleetSellPriceLineInput[]>()
   for (const line of lines) {
@@ -145,31 +163,34 @@ export function aggregateFleetSellPrice(
   )
   const integrationTotal = integrationByPlatform.reduce((s, g) => s + g.amount, 0)
 
-  const addersTotal = sumSelected(adders.adders, selectedAdderIds)
+  const sellTotal = hardwareTotal + integrationTotal + softwareTotal + optionsTotal
 
-  const sellTotal = hardwareTotal + integrationTotal + softwareTotal + addersTotal
-  const sellPerUnit = totalQty > 0 ? sellTotal / totalQty : 0
-
-  const { low, high } = assumptions.romBand
+  const { low } = assumptions.romBand
   const { highPctPerUnknown, maxHighPct } = assumptions.unknownInputPenalty
   // One-sided: unknowns push the ceiling up, never the floor down.
-  const bandHighPct = Math.min(high + unknownInputCount * highPctPerUnknown, maxHighPct)
-  const rounding = assumptions.rounding
-  const lowTotal = totalQty > 0 ? roundTo(sellTotal * (1 + low), rounding) : 0
-  const highTotal = totalQty > 0 ? roundTo(sellTotal * (1 + bandHighPct), rounding) : 0
-  const lowPerUnit = totalQty > 0 ? roundTo(lowTotal / totalQty, rounding) : 0
-  const highPerUnit = totalQty > 0 ? roundTo(highTotal / totalQty, rounding) : 0
+  const bandHighPct = Math.min(assumptions.romBand.high + unknownInputCount * highPctPerUnknown, maxHighPct)
+  const banded = (amount: number): PriceRange => totalQty > 0
+    ? { low: roundTo(amount * (1 + low), assumptions.rounding), high: roundTo(amount * (1 + bandHighPct), assumptions.rounding) }
+    : { low: 0, high: 0 }
+  const softwareRange = banded(softwareTotal)
+  const integrationRange = banded(integrationTotal)
+  const setPrices = totalQty > 0 ? hardwareTotal + optionsTotal : 0
+  const lowTotal = setPrices + softwareRange.low + integrationRange.low
+  const highTotal = setPrices + softwareRange.high + integrationRange.high
+  const lowPerUnit = totalQty > 0 ? roundTo(lowTotal / totalQty, assumptions.rounding) : 0
+  const highPerUnit = totalQty > 0 ? roundTo(highTotal / totalQty, assumptions.rounding) : 0
 
   return {
     hardwareTotal,
     integrationTotal,
     softwareTotal,
-    accessoriesTotal,
-    addersTotal,
+    optionsTotal,
+    selectedOptions,
     sellTotal,
     totalQty,
-    sellPerUnit,
     band: { lowTotal, highTotal, lowPerUnit, highPerUnit },
+    softwareRange,
+    integrationRange,
     integrationByPlatform,
     bandHighPct,
     unknownInputCount,

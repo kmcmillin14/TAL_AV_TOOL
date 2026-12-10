@@ -142,7 +142,8 @@ function readDisk(): StoredProject[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
+    // Saved projects are read without a parse, so carry old option selections forward here too.
+    return Array.isArray(parsed) ? parsed.map(p => migrateRomOptions(p) as StoredProject) : []
   } catch {
     return []
   }
@@ -275,12 +276,42 @@ export function findOrCreateEntryProject(): StoredProject {
  *  Runs before every parse — the schema has no `bufferPct` key, so an
  *  unmigrated project would otherwise silently fall back to the default. */
 function migrateLegacyFields(input: PartialProjectFormData): PartialProjectFormData {
+  return migrateRomOptions(migrateBufferPct(input))
+}
+
+function migrateBufferPct(input: PartialProjectFormData): PartialProjectFormData {
   const raw = input as Record<string, unknown>
   if (raw.targetUtilization != null) return input
   const legacy = raw.bufferPct
   if (typeof legacy !== 'number' || !Number.isFinite(legacy) || legacy < 0) return input
   const { bufferPct: _drop, ...rest } = raw
   return { ...rest, targetUtilization: 1 / (1 + legacy) } as PartialProjectFormData
+}
+
+/** Old adder ids → the 2026-12-10 ROM option and quantity they become. 2nd-shift and 24x7 support
+ *  have no equivalent on the short list and are dropped. */
+const LEGACY_ADDERS: Record<string, [string, number]> = {
+  warranty2yr: ['extendedWarranty', 2],
+  warranty3yr: ['extendedWarranty', 3],
+  remoteSupportPlus: ['remoteSupport', 2],
+  extendedTraining: ['additionalTraining', 1],
+}
+
+/** v-2026-12-10: adder ids and accessory ids (two lists) became one `romOptions` map. */
+function migrateRomOptions(input: PartialProjectFormData): PartialProjectFormData {
+  const raw = input as Record<string, unknown>
+  const adders = raw.romSellPriceSelectedAdderIds
+  const accessories = raw.romSellPriceSelectedAccessoryIds
+  if (adders === undefined && accessories === undefined) return input
+  const { romSellPriceSelectedAdderIds: _a, romSellPriceSelectedAccessoryIds: _b, ...rest } = raw
+  if (raw.romOptions != null) return rest as PartialProjectFormData
+  const romOptions: Record<string, number> = {}
+  for (const id of Array.isArray(adders) ? adders : []) {
+    const to = LEGACY_ADDERS[id as string]
+    if (to) romOptions[to[0]] = Math.max(romOptions[to[0]] ?? 0, to[1])
+  }
+  for (const id of Array.isArray(accessories) ? accessories : []) if (typeof id === 'string') romOptions[id] = 1
+  return { ...rest, ...(Object.keys(romOptions).length ? { romOptions } : {}) } as PartialProjectFormData
 }
 
 function salvageParse(inputRaw: PartialProjectFormData): { valid: Record<string, unknown>; drops: SaveDrop[] } {
