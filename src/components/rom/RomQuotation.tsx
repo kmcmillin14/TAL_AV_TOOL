@@ -9,6 +9,7 @@ import type { FleetComplexityBaseline } from '@/src/lib/romSellPriceLine'
 import { ADDERS_CONFIG, PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import Icon from '@/src/design-system/components/Icon'
 import ScrollSection from '@/src/components/ScrollSection'
+import type { StoredProject } from '@/src/lib/storage'
 import ComplexityAxis, { TierMeter } from './ComplexityAxis'
 
 import { fullUsd, TogglePill } from './RomSellPriceParts'
@@ -57,6 +58,9 @@ interface Props {
   onToggleAccessory: (id: string) => void
   baseline: FleetComplexityBaseline
   gate: PricingGate
+  /** The project and its writer — the complexity matrices answer Step 1's own fields. */
+  project: StoredProject
+  onPatch: (patch: Partial<StoredProject>) => void
 }
 
 /** A section's share of the quote, rounded hard. These are placeholder dollars,
@@ -210,7 +214,7 @@ export function RomPricingStatus(
         {blocked ? (
           <>
             <strong>Not priced</strong> — {gate.blockedLabels.join(' and ')} need{' '}
-            <strong><MissingList projectId={projectId} labels={gate.missingAll} /></strong> on Step 1.
+            <strong><MissingList projectId={projectId} labels={gate.missingAll} /></strong> — answer them below, or on Step 1.
           </>
         ) : partial ? (
           <>
@@ -230,6 +234,7 @@ export function RomPricingStatus(
 
 export default function RomQuotation({
   lines, fleetTotal, selectedAdderIds, onToggleAdder, selectedAccessoryIds, onToggleAccessory, baseline, gate,
+  project, onPatch,
 }: Props) {
   const selected = new Set(selectedAdderIds)
   const selectedAccessories = useMemo(() => new Set(selectedAccessoryIds), [selectedAccessoryIds])
@@ -319,28 +324,26 @@ export default function RomQuotation({
         } />
 
         <Category num="02" name="Software" amount={fleetTotal.softwareTotal}
-          tier={baseline.software.tier} withheld={!gate.softwareReady}
+          tier={baseline.software.tier} withheld={!gate.softwareReady} defaultOpen={!gate.softwareReady}
           share={shareOfTotal(gate.softwareReady ? fleetTotal.softwareTotal : 0, quoteTotal)} detail={
             <>
               <ul className="q-chips">
                 {softwareIncludes(lines).map(i => <li key={i}>{i}</li>)}
               </ul>
-              {gate.softwareReady && (
-                <ComplexityAxis axis="software" result={baseline.software} multiplier={swMultiplier} />
-              )}
+              <ComplexityAxis axis="software" result={baseline.software} multiplier={swMultiplier}
+                withheld={!gate.softwareReady} project={project} onPatch={onPatch} />
             </>
           } />
 
         <Category num="03" name="Professional services" amount={fleetTotal.integrationTotal}
-          tier={baseline.integration.tier} withheld={!gate.integrationReady}
+          tier={baseline.integration.tier} withheld={!gate.integrationReady} defaultOpen={!gate.integrationReady}
           share={shareOfTotal(gate.integrationReady ? fleetTotal.integrationTotal : 0, quoteTotal)} detail={
             <>
               <ul className="q-chips">
                 {PROFESSIONAL_SERVICES_INCLUDES.map(i => <li key={i}>{i}</li>)}
               </ul>
-              {gate.integrationReady && (
-                <ComplexityAxis axis="integration" result={baseline.integration} multiplier={intMultiplier} />
-              )}
+              <ComplexityAxis axis="integration" result={baseline.integration} multiplier={intMultiplier}
+                withheld={!gate.integrationReady} project={project} onPatch={onPatch} />
             </>
           } />
 

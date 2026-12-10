@@ -54,15 +54,15 @@ The features the beta needs. Each starts with the owner's answer to its question
       thresholds 5 / 11 and software 4 / 9 in `src/content/pricing/global-assumptions.json`).
       *Owner:* the rules — what counts as a point, and the thresholds.
 - [ ] **Real prices in every placeholder:** see section 3 (price book). *Owner:* the price book.
-- [ ] **Complexity matrix by checkboxes on Pricing** (owner, 2026-12-10): when no intake form was uploaded,
+- [x] **Complexity matrix by checkboxes on Pricing** (owner, 2026-12-10): when no intake form was uploaded,
       the engineer ticks the complexity drivers directly on the Pricing step and sees the scores live.
-  - [ ] One checkbox (or one choice, for the bands) per driver in `global-assumptions.json`:
+  - [x] One checkbox (or one choice, for the bands) per driver in `global-assumptions.json`:
         integration (pedestrian / forklift traffic, ramps, custom load, fleet size band, building size band,
         pick-and-drop count band, no AGV experience) and software (WMS, storage tracking, barcode
         scanning, other AGV traffic, automation interface).
-  - [ ] Each row shows its points; each matrix shows its total, the tier thresholds (5 / 11 and 4 / 9) and
+  - [x] Each row shows its points; each matrix shows its total, the tier thresholds (5 / 11 and 4 / 9) and
         the tier it lands in.
-  - [ ] One source per fact: a box ticks itself from the Step 1 answer when there is one, and ticking it
+  - [x] One source per fact: a box ticks itself from the Step 1 answer when there is one, and ticking it
         writes the same project field (no second copy to keep in step).
   - **Decided (2026-12-10):** editable even when a form was uploaded — ticking changes the same field
     Step 1 shows.

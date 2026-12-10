@@ -20,6 +20,11 @@ export default function RomConfigurationPage() {
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
 
   if (loading || error || !project) return <ProjectLoadState loading={loading} error={error} what="pricing" />
+  /** One writer for the page: save, then show the saved project. */
+  const patch = (p: Partial<StoredProject>) => {
+    const next = updateProject(id, p)
+    if (next) setProject(next)
+  }
 
   return (
     <div className="app-shell">
@@ -36,15 +41,12 @@ export default function RomConfigurationPage() {
           <h1 className="eh-title">Pricing</h1>
         </div>
 
-        <RomFleetSellPrice project={project} fleet={fleet} vehicleById={vehicleById} />
+        <RomFleetSellPrice project={project} fleet={fleet} vehicleById={vehicleById} onPatch={patch} />
 
         {/* The return on that investment — the Dashboard's financials (2026-11-18). */}
         <section className="pricing-return" aria-labelledby="pricing-return-h">
           <h2 id="pricing-return-h" className="step-section-h">Return on investment</h2>
-          <RomFinance project={project} vehicleById={vehicleById} onPatch={(patch: Partial<StoredProject>) => {
-            const next = updateProject(id, patch)
-            if (next) setProject(next)
-          }} />
+          <RomFinance project={project} vehicleById={vehicleById} onPatch={patch} />
         </section>
 
         <div className="step-nav">

@@ -17,6 +17,8 @@ interface Props {
   project: StoredProject
   fleet: FleetSummary
   vehicleById: Map<string, Vehicle>
+  /** Writes the project and refreshes the page (the complexity matrices answer Step 1's fields). */
+  onPatch: (patch: Partial<StoredProject>) => void
 }
 
 /** Adders and Accessories are both "a selected-id list the engineer toggles" —
@@ -40,7 +42,7 @@ function toggleId(ids: string[], id: string): string[] {
  *  call, so the three surfaces can't drift. Adders are a project-wide,
  *  once-only cost and professional services is charged once per fleet-manager
  *  platform — both handled in src/calc/fleetSellPrice.ts, never per vehicle. */
-export default function RomFleetSellPrice({ project, fleet, vehicleById }: Props) {
+export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch }: Props) {
   const assignedGroups = useMemo(() => fleet.groups.filter(g => g.fleetSold > 0), [fleet.groups])
   const [selectedAdderIds, setSelectedAdderIds] = useState<string[]>(project.romSellPriceSelectedAdderIds ?? [])
   const [selectedAccessoryIds, setSelectedAccessoryIds] = useState<string[]>(project.romSellPriceSelectedAccessoryIds ?? [])
@@ -131,6 +133,8 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById }: Props
             onToggleAccessory={toggleAccessory}
             baseline={baseline}
             gate={gate}
+            project={project}
+            onPatch={onPatch}
           />
 
           <RomPriceDrivers

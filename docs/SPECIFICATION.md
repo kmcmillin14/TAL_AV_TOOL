@@ -1779,6 +1779,29 @@ defined once in `PRICING_GATE_INPUTS` (`src/lib/romComplexityFromProject.ts`).
 Hardware is never gated. Low-swing inputs (ramps, custom load, barcode
 scanning) still widen the band rather than blocking.
 
+**Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a
+project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered
+section (Software, Professional services) carries its axis's **matrix**: every driver in the point table
+(`global-assumptions.json`) as one row — its tick, its name and its points — under the tier scale with
+the axis's score, thresholds and tier, all live. It sits in the section's *How this scored* disclosure;
+while the section is **Not priced**, the section and the disclosure open on it, since answering it is
+the way to a price.
+
+- **One source.** A row reads and writes the same project field Step 1 does — no second copy. Ticking
+  *Pedestrian traffic* adds *Pedestrians* to the shared-traffic answer; *No AGV/AMR experience* is
+  `hasAgvExperience = false`; *Automation interface* is the *PLC Systems* interlock. Editable whether or
+  not a form was uploaded (owner, 2026-12-10).
+- **Unanswered stays visible.** A row never answered reads *not answered*, and its box shows how the
+  price counts it until then — unticked for most, **ticked for *No AGV/AMR experience*** (an unanswered
+  experience question already scores as none). Ticking or unticking a row answers it; **Unticked = No**
+  confirms every remaining row of that axis **as shown** (unticked → No, or *None* for the shared-traffic
+  and interlock lists), so it never moves the score. Unticking the last traffic type or interlock writes
+  *None* — an answer, not a blank.
+- **Bands take the number.** Facility size and pick/drop locations are typed as numbers (the fact, not
+  a band); the row shows which band that lands in and its points. Fleet size comes from Sizing and is
+  shown, not edited. Custom load follows Step 1's load types (*Other*) and links there.
+- The page's status line and the gate update as rows are answered; Step 1 shows the same answers.
+
 The gate reaches the Dashboard too: ROM CAPEX, Payback, TCO, Cost/move, Annual
 OPEX and Net benefit all read "Not priced", their hover detail is suppressed
 (it printed the withheld range), and the CAPEX bars, payback curve, TCO chart

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-10 — Complexity matrix on Pricing
+
+- Software and Professional services each show their **complexity matrix**: every driver with a tick and
+  its points, the score, thresholds and tier, live. Answer it on Pricing when there is no intake form —
+  it writes the same fields Step 1 does, so the two never disagree. Withheld sections open on it;
+  **Unticked = No** answers the rest of an axis at once.
+- **Output:** none by itself — the price moves only as answers change, exactly as answering in Step 1
+  does.
+
 ## 2026-12-10 — Stylesheet cleanup
 
 - `app/globals.css` loses **1,213 lines** (6,017 → 4,804): every rule whose classes appear nowhere in the

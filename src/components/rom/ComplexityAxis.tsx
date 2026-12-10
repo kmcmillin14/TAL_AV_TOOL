@@ -4,7 +4,8 @@ import { useState } from 'react'
 import type { TierResult } from '@/src/calc/scoreTier'
 import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
-import { complexityLabel, complexityDriverPhrase, tierName } from '@/src/lib/romComplexityLabels'
+import { complexityDriverPhrase, tierName } from '@/src/lib/romComplexityLabels'
+import ComplexityMatrix, { type MatrixProps } from './ComplexityMatrix'
 
 /** "an 11–20 unit fleet, a 500K+ sq ft facility, and a customer new to AGVs" */
 function driverSentence(result: TierResult): string {
@@ -68,7 +69,9 @@ function TierScale({ result, thresholds }: { result: TierResult; thresholds: { t
 }
 
 /** The audit trail for one complexity axis: the scale, what drove it, and the
- *  points, behind a disclosure of its own.
+ *  matrix of every driver (tick it here to answer it — the same field as Step 1),
+ *  behind a disclosure of its own. While the section is withheld it opens on the
+ *  matrix: answering it is the way to a price.
  *
  *  The score itself is NOT here — it rides in the section header as a
  *  `TierMeter`, visible without opening anything. What is here is only the
@@ -80,9 +83,9 @@ function TierScale({ result, thresholds }: { result: TierResult; thresholds: { t
  *  size — nothing vehicle-specific — so this is ONE fleet-wide result, never
  *  repeated per chassis. */
 export default function ComplexityAxis({
-  axis, result, multiplier,
-}: { axis: GateAxis; result: TierResult; multiplier: number }) {
-  const [open, setOpen] = useState(false)
+  axis, result, multiplier, withheld = false, project, onPatch,
+}: { axis: GateAxis; result: TierResult; multiplier: number; withheld?: boolean } & Omit<MatrixProps, 'axis' | 'result'>) {
+  const [open, setOpen] = useState(withheld)
   // Keyed on the axis id, never the visible heading — renaming the heading used
   // to silently swap in the other axis's thresholds with no type error.
   const thresholds = axis === 'software'
@@ -93,10 +96,10 @@ export default function ComplexityAxis({
     <div className={`rom-cx-axis${open ? ' is-open' : ''}`}>
       <button type="button" className="rom-cx-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
         <span className="rom-cx-toggle-name">
-          {tierName(result.tier)} complexity
+          {withheld ? 'Complexity — answer to price' : `${tierName(result.tier)} complexity`}
         </span>
-        <span className="rom-cx-toggle-mult mono">{multiplier}× base rate</span>
-        <span className="rom-cx-toggle-more">How this scored</span>
+        {!withheld && <span className="rom-cx-toggle-mult mono">{multiplier}× base rate</span>}
+        <span className="rom-cx-toggle-more">{withheld ? 'Questions' : 'How this scored'}</span>
       </button>
 
       {open && (
@@ -105,21 +108,7 @@ export default function ComplexityAxis({
 
           <p className="rom-cx-driver">{driverSentence(result)}</p>
 
-          {result.reasons.length > 0 && (
-            <dl className="rom-cx-points">
-              {result.reasons.map(r => (
-                <div key={r.label}>
-                  <dt>{complexityLabel(r.label)}</dt>
-                  <dd className="mono">+{r.points}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {result.notTriggered.length > 0 && (
-            <p className="rom-cx-not-triggered">
-              Not triggered: {result.notTriggered.map(complexityLabel).join(', ')}.
-            </p>
-          )}
+          <ComplexityMatrix axis={axis} result={result} project={project} onPatch={onPatch} />
         </div>
       )}
     </div>
