@@ -270,10 +270,9 @@ export function fillMaterialFlow(
   renderSlide(zip, ROM_SLIDE.materialFlow, materialFlowSlide(model, names))
 }
 
-/** S27 Investment Summary — dynamic per-line CAPEX pricing table with a TOTAL row.
- *  Pricing is a range (unit & line min–max), never a single quote. */
-export function fillInvestment(zip: PizZip, model: FleetModel, names: Record<string, string>): void {
-  renderSlide(zip, ROM_SLIDE.investment, investmentSlide(model, names))
+/** S27 Investment — the Pricing step's investment summary (hardware, software, services, options, total). */
+export function fillInvestment(zip: PizZip, model: FleetModel): void {
+  renderSlide(zip, ROM_SLIDE.investment, investmentSlide(model))
 }
 
 /** Methodology appendix slide — a reference table covering every calc stage:

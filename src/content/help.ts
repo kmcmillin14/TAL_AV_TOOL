@@ -44,8 +44,8 @@ const OVERVIEW_STEPS: [number, string, string][] = [
   [1, 'Application', 'answer the questionnaire: what you move, how, the site, the schedule, and throughput.'],
   [2, 'Vehicles', 'see which vehicles qualify, shown as traffic lights. This step is just information — you don’t pick a vehicle here.'],
   [3, 'Fleet Engine', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
-  [5, 'Pricing', 'the quotation, then the return: CAPEX, payback, net benefit and cost of ownership.'],
-  [6, 'ROM Presentation', 'review each slide the customer will see, then download the presentation, a PDF, the workbook or the project file.'],
+  [5, 'Pricing', 'the investment summary: hardware, software, professional services and options.'],
+  [6, 'ROM Presentation', 'review each slide the customer will see, set the return-on-investment inputs, then download the presentation, a PDF, the workbook or the project file.'],
 ]
 
 export const HELP: HelpSection[] = [
@@ -181,8 +181,8 @@ export const HELP: HelpSection[] = [
       'Read the quotation top to bottom — Hardware itemizes per vehicle type; Software and Professional services are single fleet-wide lines.',
       'Pick options (warranty, support, training) below the quote — each applies once to the project total, never per vehicle.',
       'Check the scoring panel: each axis shows its tier (Tier 1, 2 or 3) and the plain-English reasons behind it. Open “Show scoring detail” for the point math.',
-      'Use “Adjust tiers per vehicle” only when one chassis genuinely differs — an override needs a reason and can never drop below that vehicle’s own minimum.',
-      'Below the quote, read the return: CAPEX, payback and net benefit lead; labor offset, OPEX, TCO and cost per move fold under Cost detail. Maintenance and service life are set there too.',
+      'To price a bucket at a different tier than its score, use the small “Priced at” drop-down in the top corner of its question pop-up — one tier for the whole fleet.',
+      'The return on investment (CAPEX, payback, net benefit) is on 06 ROM Presentation, under the Financials and ROI slides.',
     ],
     example: {
       title: 'Example — a three-chassis fleet',
@@ -207,6 +207,7 @@ export const HELP: HelpSection[] = [
     howTo: [
       'Click a slide in the list to preview it. Untick a slide to leave it out; the product slides list only the vehicles in the fleet.',
       'A slide marked Needs input says what is missing, with a link to the step that fixes it.',
+      'On the Financials and ROI slides, set the inputs below the preview — operators, labor rate, operating days, maintenance and service life — and the slide redraws. CAPEX is the Pricing total.',
       'Download the PowerPoint (editable, in the TAL template), a PDF (choose Save as PDF in the print dialog), the Internal model workbook, or the project file Step 00 imports.',
     ],
     tips: [

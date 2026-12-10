@@ -123,12 +123,6 @@ export function FinanceBento(p: FinanceProps) {
   )
 }
 
-/** The economic assumptions, with maintenance and service life edited in place — shown on Pricing whether
- *  or not the quote is priced. */
-export function EconomicsAssumptions({ project, onPatch }: { project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void }) {
-  return <div className="rom2-bento"><Cell title="Assumptions" span={4} cellId="rom-assumptions"><AssumptionsPanel project={project} only="Economics" onPatch={onPatch} /></Cell></div>
-}
-
 /** Sizing's Operations section as a bento: the operation map, the fleet's day, battery, redundancy and
  *  the sizing math. */
 export function OperationsBento(p: OperationsProps) {

@@ -53,11 +53,10 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [x] On-screen preview of each slide, from the same content the PowerPoint uses (option A).
   - [x] Four outputs: editable .pptx, PDF (print → Save as PDF), .xlsx, .json.
   - [x] Fix: withheld prices no longer leak into the Financials / Investment / ROI slide titles.
-  - [ ] **Decide: the deck's Investment slide (S27) still prices each vehicle from its catalogue
-        range** (`rom.pricing`), not the Pricing step's investment summary (hardware set price +
-        software / services ranges + options). Should S27 become the summary table?
-  - [ ] **ROI section:** CAPEX, payback, net benefit, cost of ownership — check the inputs, the wording
-        and that they follow the new set-price / range totals (same question as S27).
+  - [x] S27 Investment is the Pricing summary (owner, 2026-12-10): hardware set prices, software /
+        services ranges, options, total range.
+  - [x] ROI moved here from Pricing, with its inputs under the Financials and ROI slides; CAPEX is the
+        Pricing total. **Check:** the inputs, the wording, and the payback figures on a real project.
   - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
         that they match the on-screen summary (items, Qty, set prices, ranges, options).
 - [x] **Export UI with preview and selection** — done as *06 ROM Presentation* (above): all four

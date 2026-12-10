@@ -4,7 +4,8 @@
 // will see, slide by slide, then exports it. The slide list (include box + Ready / Needs input) sits
 // beside an on-screen preview of the selected slide. The preview draws the SAME content the PowerPoint
 // fillers write (src/lib/pptx/slideContent.ts), so the two can't drift. PDF = the included previews
-// through the browser's print dialog — no server.
+// through the browser's print dialog — no server. The Financials and ROI slides carry their inputs
+// (operators, labor rate, operating days, maintenance, service life) beneath the preview.
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -19,6 +20,8 @@ import { exportBrandedRomPptx, fleetVehicleIds, defaultSelection } from '@/src/l
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
 import type { TableCell } from '@/src/lib/pptx/ooxml'
+import AssumptionsPanel from './AssumptionsPanel'
+import { RomFinanceDetail } from './RomView'
 import {
   requirementsSlide, vehiclesSlide, fleetSizingSlide, materialFlowSlide, financialsSlide,
   investmentSlide, roiSlide, slideTitle, type SlideContent,
@@ -37,7 +40,10 @@ interface Fix { why: string; href: string; where: string }
 /** Template sections that carry no project data — shown as such, not drawn. */
 const STANDARD = new Set(['company', 'services', 'whyTal'])
 
-export default function PresentationReview({ project }: { project: StoredProject }) {
+/** Slides whose numbers rest on the economic assumptions — their inputs sit on the slide (owner, 2026-12-10). */
+const ROI_SLIDES = new Set(['kpis', 'roi'])
+
+export default function PresentationReview({ project, onPatch }: { project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [sel, setSel] = useState(() => defaultSelection(project))
   const [current, setCurrent] = useState('cover')
@@ -50,6 +56,7 @@ export default function PresentationReview({ project }: { project: StoredProject
 
   const model = useMemo(() => computeFleetModel(project, vehicles), [project, vehicles])
   const names = useMemo(() => Object.fromEntries(vehicles.map(v => [v.id, v.name])), [vehicles])
+  const vehicleById = useMemo(() => new Map(vehicles.map(v => [v.id, v])), [vehicles])
   const base = `/projects/${project.id}`
 
   // Deck order: cover · company · product overviews (fleet only) · data sections · closing.
@@ -131,6 +138,17 @@ export default function PresentationReview({ project }: { project: StoredProject
         })()}
         {!included(currentItem) && <p className="pres-off-note">Not included in the export.</p>}
         {slide(currentItem)}
+        {ROI_SLIDES.has(currentItem.key) && (
+          // Return on investment moved here from Pricing: edit what drives the slide, see it redraw.
+          <div className="pres-inputs">
+            <h3>Inputs on this slide</h3>
+            <AssumptionsPanel project={project} only="Economics" onPatch={onPatch} />
+            <details className="pres-detail">
+              <summary>Financial detail</summary>
+              <RomFinanceDetail project={project} vehicleById={vehicleById} />
+            </details>
+          </div>
+        )}
       </section>
 
       <footer className="pres-bar">
@@ -167,7 +185,7 @@ function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle
     fleetEngine: fleetSizingSlide(model, names),
     materialFlow: materialFlowSlide(model, names),
     kpis: financialsSlide(model),
-    investment: investmentSlide(model, names),
+    investment: investmentSlide(model),
     roi: roiSlide(model, project.serviceLifeYears ?? 10),
   }
 }

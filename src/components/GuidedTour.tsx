@@ -44,12 +44,12 @@ const ALL_STEPS: (Omit<GuideStep, 'target'> & { target?: string })[] = [
   {
     step: 5,
     title: 'Pricing',
-    body: 'The quotation — hardware, software, professional services and adders — then the return: CAPEX, payback and cost of ownership.',
+    body: 'The investment summary — hardware, software, professional services and options — built from TAL standard options.',
   },
   {
     step: 6,
     title: 'ROM Presentation',
-    body: 'Review each slide the customer will see, fix what needs input, then download the presentation, a PDF, the workbook or the project file.',
+    body: 'Review each slide the customer will see, set the return-on-investment inputs, then download the presentation, a PDF, the workbook or the project file.',
   },
 ]
 

@@ -9,14 +9,21 @@ import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
 import { useFleetData } from '@/src/lib/useFleetData'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
+import { updateProject, type StoredProject } from '@/src/lib/storage'
 import PresentationReview from '@/src/components/rom/PresentationReview'
 
 export default function ExportPage() {
   const { id } = useParams<{ id: string }>()
-  const { project, loading, error } = useFleetData(id)
+  const { project, setProject, loading, error } = useFleetData(id)
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
 
   if (loading || error || !project) return <ProjectLoadState loading={loading} error={error} what="presentation" />
+
+  /** One writer for the page: save, then show the saved project. */
+  const patch = (p: Partial<StoredProject>) => {
+    const next = updateProject(id, p)
+    if (next) setProject(next)
+  }
 
   return (
     <div className="app-shell">
@@ -27,7 +34,7 @@ export default function ExportPage() {
           <h1 className="eh-title">ROM Presentation</h1>
         </div>
 
-        <PresentationReview project={project} />
+        <PresentationReview project={project} onPatch={patch} />
 
         <div className="step-nav">
           <Link href={`/projects/${id}/step5`} className="btn ghost">

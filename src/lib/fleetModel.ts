@@ -6,7 +6,8 @@ import { DEFAULT_TARGET_UTILIZATION, type FleetSettings, type Flow, type FlowDer
 import { defaultChargeRegime, fleetFromFlows } from '../calc/fleet'
 import { romPricing, romOpex, romPayback, type RomPricing, type RomSummary, type RomCostInputs } from '../calc/rom'
 import { defaultOperatingDaysPerYear, consecutiveOperatingDays } from '../calc/romAnalytics'
-import { resolveAllRomSellPriceLines, resolveFleetSellPriceTotal } from './romSellPriceLine'
+import { resolveAllRomSellPriceLines, resolveFleetSellPriceTotal, type RomSellPriceLine } from './romSellPriceLine'
+import type { FleetSellPriceTotal } from '../calc/fleetSellPrice'
 import { pricingGate, type PricingGate } from './romComplexityFromProject'
 
 export interface FleetModel {
@@ -21,6 +22,10 @@ export interface FleetModel {
    *  derive from computeFleetModel, and a surface that forgets to check would
    *  print a price the app is withholding everywhere else. */
   gate: PricingGate
+  /** The Pricing step's investment summary — its per-vehicle sell-price lines and the fleet total
+   *  (hardware, software, professional services, options). The Investment slide renders this, and
+   *  `rom.pricing`'s totals are its band, so the deck, ROI and Pricing quote one number. */
+  quote: { lines: RomSellPriceLine[]; total: FleetSellPriceTotal }
 }
 
 /**
@@ -79,5 +84,5 @@ export function computeFleetModel(project: StoredProject, vehicles: Vehicle[]): 
   const payback = romPayback(costs, pricing.totalMid)
   const rom: RomSummary = { pricing, opex, payback }
 
-  return { flows, derivedByFlowId, settings, fleet, rom, costs, gate: pricingGate(project) }
+  return { flows, derivedByFlowId, settings, fleet, rom, costs, gate: pricingGate(project), quote: { lines: sellLines, total: sellTotal } }
 }

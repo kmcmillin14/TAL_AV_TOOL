@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-10 — Return on investment moves to ROM Presentation; S27 is the Pricing summary
+
+- **ROI moves from 05 Pricing to 06 ROM Presentation.** Under the Financials and ROI slide previews,
+  *Inputs on this slide* edits operators (Step 1's operators per shift), labor rate, operating days,
+  maintenance % and service life; the slides redraw. The KPI row, ROM pricing table and CAPEX chart
+  sit folded under *Financial detail*. Pricing now ends at the investment summary. Operating days
+  moves from the Operations assumptions to Economics.
+- **Deck output moves — S27 Investment** is now the Pricing step's investment summary: Hardware
+  (each vehicle at its set price), Software, Professional services (or *Not priced*), Options, and
+  TOTAL INVESTMENT. It used to list each vehicle at its catalogue price range. The total is unchanged
+  (it was already the sell-price band); the per-line figures and caption change.
+- CAPEX for payback, net benefit and cost of ownership stays the Pricing summary total (the model now
+  carries the summary as `quote`, so the deck, ROI and Pricing read one source).
+- Removed: the opening ROI claim line on Pricing (`roiClaim.ts`, unused) and `EconomicsAssumptions`.
+
 ## 2026-12-10 — Pricing: unpriced buckets fold to their header
 
 - Software and Professional services show only their header row with **+ Inputs for pricing** in the Amount column until

@@ -136,7 +136,7 @@ export async function exportBrandedRomPptx(
   fillVehicleCards(zip, project, vehicles, photos)     // S19
   fillFleetSizing(zip, model, names) // S21
   fillFinancials(zip, model)                           // S25
-  fillInvestment(zip, model, names)                    // S27
+  fillInvestment(zip, model)                    // S27
 
   fillMaterialFlow(zip, model, names)                  // S24 (table is the proof)
 

@@ -28,12 +28,12 @@ name for file compatibility and still means *Pricing reviewed*.
 
 | Dashboard content | New home |
 |---|---|
-| Financials hero (ROM CAPEX, net benefit, payback, labor offset, annual OPEX, TCO, cost / move), ROM pricing, payback and TCO charts, CAPEX chart | **05 Pricing**, below the quotation |
-| Economic inputs edited only through the drivers rail — **maintenance % of CAPEX** and **service life** | **05 Pricing**, as plain baseline inputs (*Economic assumptions*) beside the financials |
+| Financials hero (ROM CAPEX, net benefit, payback, labor offset, annual OPEX, TCO, cost / move), ROM pricing, payback and TCO charts, CAPEX chart | **06 ROM Presentation**, under the Financials and ROI slides (*Financial detail*, folded) — moved from 05 Pricing 2026-12-10 |
+| Economic inputs edited only through the drivers rail — **maintenance % of CAPEX** and **service life** | **06 ROM Presentation**, *Inputs on this slide* under the Financials and ROI slides (2026-12-10) |
 | Fleet & flow hero, operation map, *What the fleet does*, utilization, availability / charging gauges, battery state of charge and runtime, redundancy, *How the fleet is calculated* | **04 Simulation**, its first stage, **Overview** (`RomOperations`) — the static estimate. It opens there until a layout is drawn, then on Layout; the stage strip moves between them. Estimate beside simulated after a run comes with the Results stage. |
-| The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **05 Pricing**, the first line of *Return on investment* |
+| The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **Retired (2026-12-10).** The Financials and ROI slide titles carry the claim. |
 | Requirements met | **02 Vehicle library**, a *Requirements met by the sized fleet* disclosure below the cards once Sizing assigns vehicles |
-| Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* in 05 — where maintenance % and service life are edited in place |
+| Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* on 06 ROM Presentation's Financials and ROI slides — where operators, labor rate, operating days, maintenance % and service life are edited in place |
 | Export bar (Customer deck, PDF, Internal model, Save revision) | **06 ROM Presentation** |
 | **Scenario drivers** (rail, Baseline / Scenario toggle, *Scenario vs baseline*, `src/lib/scenario.ts`) | **Removed (owner, 2026-11-18).** The baseline inputs they could edit live in Step 1 (operators, shifts, labor rate), Step 3 (target utilization) and 05 Pricing (maintenance, service life). Throughput boost had no baseline; a what-if on volume is now an edit to the flows in Sizing. |
 
@@ -140,6 +140,13 @@ exports it**. Pricing stays Step 05; this step follows it.
 - **Export bar (bottom):** **Presentation (.pptx)** — editable, the included sections only;
   **Presentation (PDF)** — the included slides' previews through the browser's print dialog (*Save as
   PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**.
+- **Return on investment lives here** (owner, 2026-12-10; moved from 05 Pricing). Under the
+  **Financials** and **ROI** slide previews, *Inputs on this slide* edits what drives them — operators
+  displaced (Step 1's operators per shift × shifts), fully-burdened labor rate, operating days per
+  year, maintenance % of CAPEX, service life — and the slide redraws. The financial detail (KPI row,
+  ROM pricing table, CAPEX chart) is one click below, folded. **CAPEX is the Pricing summary's total**
+  (`computeFleetModel` → `rom.pricing` totals = the sell-price band), so Pricing, the deck and ROI
+  quote one number.
 
 ### Persistent header — Save Revision / Export to Customer
 
@@ -2077,8 +2084,12 @@ OPEX relocate to the cost-detail appendix; status gauges (Utilization · Availab
 Charging · Redundancy) are web-app-only and are dropped from the export entirely. No S26
 (retired; always removed).
 
-**S27 Investment** — proof: dynamic per-line CAPEX pricing table (`fillInvestment`) — Vehicle ·
-Qty · Unit Price (ROM range) · Line Total (ROM range) + red TOTAL row, from `rom.pricing.lines`.
+**S27 Investment** — the Pricing step's investment summary (owner, 2026-12-10; was a per-vehicle
+catalogue-range table): Item · Qty · Unit price · Amount. **Hardware** (subtotal, then each vehicle:
+qty, set unit price, amount), **Software** and **Professional services** (their ranges, or *Not
+priced* until their inputs are answered), **Options** (when any are selected, each line) and a red
+**TOTAL INVESTMENT** row with the total range. From `model.quote` (`resolveFleetSellPriceTotal`), the
+same figures as 05 Pricing. Money cells are withheld while the pricing gate is blocked.
 
 **S28 ROI** — proof: payback-curve chart (`romChart.ts` → `renderPaybackChartPng`, from the
 pure `paybackSeries`) over a 3-row metrics table (simple payback · annual labor offset · annual

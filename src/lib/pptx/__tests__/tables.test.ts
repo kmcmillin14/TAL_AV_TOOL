@@ -175,25 +175,26 @@ describe('P2 table fillers (end-to-end on the real template)', () => {
   it('S27/S28 lead with claims in the title placeholder (takeaway zone gone)', () => {
     const zip = load()
     const model = computeFleetModel(PROJECT, vehicles)
-    fillInvestment(zip, model, names)
+    fillInvestment(zip, model)
     fillRoi(zip, model, 10, null)
     const s27 = reopen(zip).file('ppt/slides/slide27.xml')!.asText()
     const s28 = reopen(zip).file('ppt/slides/slide28.xml')!.asText()
     expect(s27).toMatch(/\$.+ for \d+ vehicles/)
     expect(s27).toContain('TOTAL')
-    expect(s27).toContain('ROM pricing range pending final configuration')
+    expect(s27).toContain('Budgetary estimate from TAL standard options')
     expect(s28).toMatch(/back over 10 years|Simple payback in/)
     expect(s28).toContain('Annual operating cost')
     expect(s28).toContain('gross of operating cost')
   })
 
-  it('S27 builds the per-line pricing table with a TOTAL row', () => {
+  it('S27 is the Pricing step\'s investment summary: buckets, vehicle lines, TOTAL', () => {
     const zip = load()
     const model = computeFleetModel(PROJECT, vehicles)
-    fillInvestment(zip, model, names)
+    fillInvestment(zip, model)
     const s27 = reopen(zip).file('ppt/slides/slide27.xml')!.asText()
     expect(s27).toContain('<a:tbl>')
-    expect(s27).toContain('Line Total (ROM)')
+    for (const bucket of ['Hardware', 'Software', 'Professional services', 'TOTAL INVESTMENT']) expect(s27).toContain(bucket)
+    for (const l of model.quote.lines) expect(s27).toContain(l.vehicleName)
     expect(s27).toContain('TOTAL')
     expect(s27).toMatch(/\$[\d.,]+[MK]?/)              // money-formatted range
     expect(s27).not.toMatch(/<p:ph\b[^>]*\bidx="1"/)   // placeholder cleared

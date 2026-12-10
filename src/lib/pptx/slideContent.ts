@@ -223,27 +223,48 @@ export function financialsSlide(model: FleetModel): SlideContent {
 }
 
 /** S27 — per-line CAPEX pricing (a range, never a single quote) with a TOTAL row. */
-export function investmentSlide(model: FleetModel, names: Record<string, string>): SlideContent {
-  const { rom, fleet } = model
-  const blocked = model.gate.blocked
+export function investmentSlide(model: FleetModel): SlideContent {
+  const { lines, total } = model.quote
+  const { gate } = model
+  const blocked = gate.blocked
+  const head = (t: string): TableCell => ({ t, bold: true })
+  const range = (r: { low: number; high: number }) => `${money(r.low)} – ${money(r.high)}`
   const rows: TableCell[][] = [[
-    { t: 'Vehicle' }, { t: 'Qty', align: 'ctr' }, { t: 'Unit Price (ROM)', align: 'r' }, { t: 'Line Total (ROM)', align: 'r' },
+    { t: 'Item' }, { t: 'Qty', align: 'ctr' }, { t: 'Unit price', align: 'r' }, { t: 'Amount', align: 'r' },
   ]]
-  for (const l of rom.pricing.lines) {
-    rows.push([
-      { t: names[l.vehicleId] ?? l.vehicleId, bold: true },
-      { t: String(l.fleetSold), align: 'ctr' },
-      { t: priced(blocked, `${money(l.unitMin)} – ${money(l.unitMax)}`), align: 'r' },
-      { t: priced(blocked, `${money(l.lineMin)} – ${money(l.lineMax)}`), align: 'r' },
-    ])
+  if (lines.length === 0) {
+    rows.push([{ t: '—' }, { t: '', align: 'ctr' }, { t: '' }, { t: 'Assign vehicles to material flows (Step 3).', align: 'r' }])
+  } else {
+    // The Pricing step's investment summary, bucket by bucket (spec: S27).
+    rows.push([head('Hardware'), { t: '', align: 'ctr' }, { t: '' }, { t: priced(blocked, money(total.hardwareTotal)), align: 'r', bold: true }])
+    for (const l of lines) {
+      const unit = l.qty > 0 ? l.pricing.hardwareSellTotal / l.qty : 0
+      rows.push([
+        { t: `  ${l.vehicleName}` }, { t: String(l.qty), align: 'ctr' },
+        { t: priced(blocked, money(unit)), align: 'r' }, { t: priced(blocked, money(l.pricing.hardwareSellTotal)), align: 'r' },
+      ])
+    }
+    rows.push([head('Software'), { t: '', align: 'ctr' }, { t: '' },
+      { t: gate.softwareReady ? priced(blocked, range(total.softwareRange)) : 'Not priced', align: 'r', bold: true }])
+    rows.push([head('Professional services'), { t: '', align: 'ctr' }, { t: '' },
+      { t: gate.integrationReady ? priced(blocked, range(total.integrationRange)) : 'Not priced', align: 'r', bold: true }])
+    if (total.selectedOptions.length > 0) {
+      rows.push([head('Options'), { t: '', align: 'ctr' }, { t: '' }, { t: priced(blocked, money(total.optionsTotal)), align: 'r', bold: true }])
+      for (const o of total.selectedOptions) {
+        const perYear = o.unit === 'year'
+        rows.push([
+          { t: `  ${o.label}${perYear ? ` (${o.qty} years)` : ''}` }, { t: String(perYear ? 1 : o.qty), align: 'ctr' },
+          { t: priced(blocked, `${money(o.total / o.qty)}${perYear ? ' / yr' : ''}`), align: 'r' }, { t: priced(blocked, money(o.total)), align: 'r' },
+        ])
+      }
+    }
   }
-  if (rom.pricing.lines.length === 0) rows.push([{ t: '—' }, { t: '', align: 'ctr' }, { t: '' }, { t: 'Assign vehicles to material flows (Step 3).', align: 'r' }])
-  rows.push([redCell('TOTAL', 'l'), redCell(String(fleet.totalFleetSold), 'ctr'), redCell('', 'l'),
-    redCell(priced(blocked, `${money(rom.pricing.totalMin)} – ${money(rom.pricing.totalMax)}`), 'r')])
+  rows.push([redCell('TOTAL INVESTMENT', 'l'), redCell(String(total.totalQty || model.fleet.totalFleetSold), 'ctr'), redCell('', 'l'),
+    redCell(priced(blocked, `${money(total.band.lowTotal)} – ${money(total.band.highTotal)}`), 'r')])
   return {
     claim: investmentTitle(model), fallback: FALLBACK_TITLE.investment, eyebrow: '06 — INVESTMENT',
     table: { colW: [4200000, 1200000, 2710200, 2710200], rows, center: true },
-    caption: 'ROM pricing range pending final configuration — not a quote',
+    caption: 'Budgetary estimate from TAL standard options \xb7 final pricing follows a site survey \u2014 not a quote',
   }
 }
 

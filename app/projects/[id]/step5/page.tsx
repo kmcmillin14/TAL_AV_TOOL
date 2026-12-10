@@ -10,7 +10,6 @@ import Icon from '@/src/design-system/components/Icon'
 import { useFleetData } from '@/src/lib/useFleetData'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import RomFleetSellPrice from '@/src/components/rom/RomFleetSellPrice'
-import { RomFinance } from '@/src/components/rom/RomView'
 import { updateProject, type StoredProject } from '@/src/lib/storage'
 
 export default function RomConfigurationPage() {
@@ -42,12 +41,6 @@ export default function RomConfigurationPage() {
         </div>
 
         <RomFleetSellPrice project={project} fleet={fleet} vehicleById={vehicleById} onPatch={patch} />
-
-        {/* The return on that investment — the Dashboard's financials (2026-11-18). */}
-        <section className="pricing-return" aria-labelledby="pricing-return-h">
-          <h2 id="pricing-return-h" className="step-section-h">Return on investment</h2>
-          <RomFinance project={project} vehicleById={vehicleById} onPatch={patch} />
-        </section>
 
         <div className="step-nav">
           <Link href={`/projects/${id}/step3`} className="btn ghost">

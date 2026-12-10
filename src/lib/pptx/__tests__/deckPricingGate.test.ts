@@ -73,7 +73,7 @@ describe('the deck inherits the pricing gate', () => {
 
   it('S27 withholds unit price, line total and the TOTAL row when blocked', () => {
     const model = computeFleetModel(BLOCKED, vehicles)
-    const xml = xmlFor(z => fillInvestment(z, model, { cb18: 'CB18' }), ROM_SLIDE.investment)
+    const xml = xmlFor(z => fillInvestment(z, model), ROM_SLIDE.investment)
     expect(xml).toContain('Not priced')
     expect(xml).not.toMatch(/\$[\d,]+\s*(–|-)\s*\$[\d,]+/)
   })
