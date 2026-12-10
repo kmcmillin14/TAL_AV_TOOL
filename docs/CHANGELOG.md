@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 — Pricing: unpriced buckets fold to their header
+
+- Software and Professional services show only their header row with **+ Inputs for pricing** until
+  their questions are answered; the line items appear once the inputs are done. No numbers move.
+
 ## 2026-12-10 — 06 Export becomes ROM Presentation: review slide by slide, then export
 
 - The last step is renamed **ROM Presentation**. A slide list (include box + *Ready* / *Needs input*

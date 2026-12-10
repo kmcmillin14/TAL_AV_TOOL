@@ -137,7 +137,8 @@ export default function RomQuotation({
   }
   const title = [project.projectName, project.customerName].filter(Boolean).join(' · ')
 
-  /** A configured bucket's range; until then the header carries the button that prices it. */
+  /** A configured bucket's range and line items; until then only its header shows, carrying the
+   *  *+ Inputs for pricing* button that opens its questions (owner, 2026-12-10). */
   const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? range(r) : <span className="inv-incl">Not priced</span>
   const axisSub = (axis: GateAxis) => (
     <span className="inv-group-sub">
@@ -152,7 +153,7 @@ export default function RomQuotation({
       ) : (
         <button type="button" className={`btn sm ${axis === pending[0] ? 'primary' : 'ghost'}`}
           onClick={() => onConfigure(axis)} aria-haspopup="dialog">
-          Answer questions to price
+          <Icon name="plus" size={13} /> Inputs for pricing
         </button>
       )}
     </span>
@@ -201,11 +202,11 @@ export default function RomQuotation({
         </Bucket>
 
         <Bucket name="Software" amount={axisAmount('software', fleetTotal.softwareRange)} sub={axisSub('software')}>
-          <Rows rows={asRows(softwareItems(lines, project))} />
+          {ready.software && <Rows rows={asRows(softwareItems(lines, project))} />}
         </Bucket>
 
         <Bucket name="Professional services" amount={axisAmount('integration', fleetTotal.integrationRange)} sub={axisSub('integration')}>
-          <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />
+          {ready.integration && <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />}
         </Bucket>
 
         <Bucket name="Options" amount={fleetTotal.optionsTotal > 0 ? fullUsd(fleetTotal.optionsTotal) : ''}>

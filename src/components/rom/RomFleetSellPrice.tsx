@@ -27,7 +27,7 @@ interface Props {
  *  platform — both handled in src/calc/fleetSellPrice.ts, never per vehicle. */
 export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch }: Props) {
   const assignedCount = useMemo(() => fleet.groups.filter(g => g.fleetSold > 0).length, [fleet.groups])
-  // Which bucket's question pop-up is open: its Answer questions button and Edit answers link both open it.
+  // Which bucket's question pop-up is open: its + Inputs for pricing button and Edit answers link both open it.
   const [configuring, setConfiguring] = useState<GateAxis | null>(null)
 
   const confidence = useMemo(() => pricingInputConfidence(project), [project])
