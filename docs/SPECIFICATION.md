@@ -1577,9 +1577,8 @@ vehicle-specific goes into the scoring** — so the breakdown is ONE fleet-wide 
 the same list repeated per chassis. `resolveFleetComplexityBaseline`
 (`src/lib/romSellPriceLine.ts`) returns that unfloored baseline. Each axis renders a named
 tier (**Straightforward / Standard / Complex**, `tierName` in
-`src/lib/romComplexityLabels.ts`) with the numeral alongside ("Standard · 2 of 3"), a
-sentence naming what drove it ("Driven by an 11–20 unit fleet, a 500K+ sq ft facility, and
-a customer new to AGVs" — `complexityDriverPhrase`), and the multiplier applied. The point
+`src/lib/romComplexityLabels.ts`) with the numeral alongside ("Standard · 2 of 3") and the multiplier applied; what drove it is
+read off the matrix's scoring rows (no separate driver sentence — owner, 2026-12-10). The point
 math (score, thresholds, per-trigger points, not-triggered list) sits behind a **Show
 scoring detail** toggle for anyone auditing the number. A vehicle only diverges from the
 baseline when its own floor raises it or an engineer overrides it — those cases are called
@@ -1686,7 +1685,7 @@ Three rules keep the ledger from re-crowding:
   tier renders in its header as a three-segment meter (`TierMeter`, filled to
   the tier) drawn in type colours — never tinted, since it sits inches from a
   dollar figure where a red or amber chip reads as a warning about the money.
-  The scale, the driver sentence and the point table live behind a second
+  The scale and the point table live behind a second
   disclosure inside the section, closed by default (`ComplexityAxis`).
 - **No explanatory sub-prose on a working screen** (CLAUDE.md "explain through
   structure, not prose"). A section body lists what it covers and nothing else;

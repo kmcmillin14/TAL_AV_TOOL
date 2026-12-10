@@ -22,8 +22,6 @@ export interface MatrixProps {
   onPatch: (patch: Partial<StoredProject>) => void
   /** The section's rate multiplier for the tier, shown beside the tier name once priced. */
   multiplier?: number
-  /** One line under the gauge: what drove the score. */
-  caption?: string
   /** Closes the card the matrix sits in. */
   onDone?: () => void
 }
@@ -103,7 +101,7 @@ function NumberAnswer({ id, value, unit, onCommit }: { id: string; value: number
   )
 }
 
-export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, caption, onDone }: MatrixProps) {
+export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, onDone }: MatrixProps) {
   const table = axis === 'software' ? PRICING_ASSUMPTIONS.softwareScoring : PRICING_ASSUMPTIONS.integrationScoring
   const points = (k: string) => table.points[k as keyof typeof table.points] ?? 0
   const scored = new Map(result.reasons.map(r => [r.label, r.points]))
@@ -173,7 +171,6 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
         </div>
       </div>
       <Gauge result={result} max={max} t2={t2} t3={t3} />
-      {caption && <p className="cx-caption">{caption}</p>}
 
       <h3 className="cx-group">Questions</h3>
       <ul>{asked.map(row)}</ul>

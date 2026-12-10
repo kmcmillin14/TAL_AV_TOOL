@@ -4,17 +4,8 @@ import { useEffect, useState } from 'react'
 import Icon from '@/src/design-system/components/Icon'
 import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
-import { complexityDriverPhrase, tierName } from '@/src/lib/romComplexityLabels'
+import { tierName } from '@/src/lib/romComplexityLabels'
 import ComplexityMatrix, { type MatrixProps } from './ComplexityMatrix'
-
-/** "an 11–20 unit fleet, a 500K+ sq ft facility, and a customer new to AGVs" */
-function driverSentence(result: TierResult): string {
-  const phrases = result.reasons.map(r => complexityDriverPhrase(r.label))
-  if (phrases.length === 0) return 'Nothing in this project pushes it above the base rate.'
-  if (phrases.length === 1) return `Driven by ${phrases[0]}.`
-  if (phrases.length === 2) return `Driven by ${phrases[0]} and ${phrases[1]}.`
-  return `Driven by ${phrases.slice(0, -1).join(', ')}, and ${phrases[phrases.length - 1]}.`
-}
 
 /** Where a category landed on the three-step scale, as three segments.
  *
@@ -38,7 +29,7 @@ export function TierMeter({ tier }: { tier: number }) {
   )
 }
 
-/** The audit trail for one complexity axis: what drove it, the tier scale, and the matrix of every
+/** The audit trail for one complexity axis: the tier scale and the matrix of every
  *  driver (tick it here to answer it — the same field as Step 1), in a pop-up card opened from one line
  *  in the section. While the section is withheld that line asks for the answers instead.
  *
@@ -85,7 +76,7 @@ export default function ComplexityAxis({
             <div className="cmp-scroll cx-modal-body">
               <ComplexityMatrix
                 axis={axis} result={result} project={project} onPatch={onPatch}
-                multiplier={withheld ? undefined : multiplier} caption={driverSentence(result)} onDone={() => setOpen(false)}
+                multiplier={withheld ? undefined : multiplier} onDone={() => setOpen(false)}
               />
             </div>
           </div>

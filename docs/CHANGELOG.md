@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Complexity card: no driver sentence
+
+- The "Driven by …" sentence under the gauge is gone (owner); the scoring rows' point chips already show
+  what drove the score. Its phrasing helper (`complexityDriverPhrase`) is removed with it.
+- **Output:** none — display only.
+
 ## 2026-12-10 — Complexity card, premium pass
 
 - The complexity card leads with the **tier and score** side by side, then a **gauge** — one track

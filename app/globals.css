@@ -4066,7 +4066,6 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 .cx-gauge-bands b { font-size: 11px; font-weight: 600; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-gauge-bands .mono { font-family: var(--tal-font-numeric); font-size: 10px; color: var(--text-tertiary); }
 .cx-gauge-bands .is-here b { color: var(--text-primary); }
-.cx-caption { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 
 /* Rows: one fixed grid — driver · answer · band · points. Fixed tracks and a fixed row height, so every
    control, unit and number holds one vertical line and answering never reflows the card. */
