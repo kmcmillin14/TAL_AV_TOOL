@@ -101,6 +101,20 @@ The features the beta needs. Each starts with the owner's answer to its question
       compatibility → Intake; Import intake form → library with fit markers; Size a fleet → library
       without them. The library shows no verdicts until Intake has answers; Sizing notes any flow whose
       vehicle fails the site. The ribbon stays as it was.
+      - The library now judges with the same requirements as the deck (declared loads, pallet entry and
+        stacking included), so its verdicts can be stricter than before and now match the deck.
+      - A road-style ribbon (status chips, optional step hatched, *ROM deck* end cap) was built and
+        **not kept** — owner chose the existing ribbon (2026-12-10).
+- [x] **Example project fits its own site** (2026-12-10): every flow runs on the CB18 AGF (the M10 and
+      8HBC40A failed its transfer and lift answers), so it opens with no fit note; fleet 7, not 14.
+      A test checks every sample flow fits.
+  - [ ] *Owner:* keep the one-vehicle demo, or add a second load (e.g. carts on the pack lines) so a
+        mixed fleet fits and the deck shows more than one vehicle?
+- [ ] **Sizing page title** says *Fleet Engine* while its tab says *Sizing*. *Owner:* rename or keep.
+- [ ] **PDF tuned for sending** (agreed 2026-12-10: same slides as the PowerPoint, format suited to
+      sending): sharper template-slide pictures (2× or vector) and a fixed 16:9 page with bookmarks,
+      instead of the browser's print dialog. Word was considered and not chosen — PowerPoint is the
+      editable copy.
 - [x] **Export UI with preview and selection** — done as *06 ROM Presentation* (above): all four
       outputs, slide choice, on-screen preview; PDF through the browser's print dialog.
 - [ ] **Vehicle data on the cards:** speeds (loaded / unloaded), acceleration, deceleration, lift speed,
