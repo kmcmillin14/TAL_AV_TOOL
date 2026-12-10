@@ -1817,8 +1817,10 @@ in ONE list, `src/content/pricing/complexity-questions.json` (it mirrors the own
 questions* sheet); the tier cut-offs stay in `global-assumptions.json`. Adding an option or changing a
 point is an edit to that file only. Each question is one of: **Yes/No** (with follow-ups shown under a
 Yes), **choose any** (option chips, each adding its points — *Pick/drop style*, *Load checks at
-pick-up*), a **number** scored by band (facility size, pick/drop locations), or **shown** (fleet size from
-Sizing, custom load from Step 1). A follow-up either **replaces** the Yes points with the picked
+pick-up*), a **size picked as a band** (facility size: under 50K … 1M+ sq ft; pick/drop locations: under
+10 … 100+) — never typed on Pricing; a band writes its lower bound to the Step 1 field and a number typed
+on Step 1 shows its band — or **shown** (fleet size from
+Sizing in bands 1–5 … 41+, custom load from Step 1). A follow-up either **replaces** the Yes points with the picked
 option's (e.g. WMS connects by middleware: 6 instead of 5) or **adds** to them (each piece of equipment
 the PLC waits on: +1). An unanswered follow-up leaves the Yes points standing, so follow-ups never
 lower an unconfirmed score. Answers write the project's own field where Step 1 has one (WMS interface
@@ -1829,8 +1831,8 @@ Questions on the list today — Software: WMS integration (how it connects; test
 Storage tracking (locations tracked), Scanning (scan type), Other AGV traffic (how the fleets share the
 site), Automation interface (equipment it waits on). Professional services: Pick/drop style, Stacking or
 destacking pallets (how the stack sits; pallets per stack), Load checks at pick-up, Pedestrian traffic
-(how much), Manual forklift traffic (where they meet), Ramps (steepest ramp), Brownfield site (install
-window: with production running, weekends only, holiday shutdowns only — choose any; No = greenfield), Wi-Fi not ready, No CAD layout, New to AGVs, Facility size, Pick/drop locations, Fleet size,
+(how much), Manual forklift traffic (where they meet), Ramps (steepest ramp), Brownfield site (No = greenfield; production
+stopped or running during install), Restricted install window (weekends only, holiday shutdowns only), Wi-Fi not ready, No CAD layout, New to AGVs, Facility size, Pick/drop locations, Fleet size,
 Custom load. Point values and the tier cut-offs are placeholders under owner review.
 
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a

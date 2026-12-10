@@ -1,12 +1,17 @@
 # Changelog
 
-## 2026-12-10 — Pricing: greenfield / brownfield and the install window
+## 2026-12-10 — Pricing: brownfield, install windows, sizes picked as bands
 
-- *Install while production runs* became **Brownfield site** (No = greenfield, +1), with a choose-any
-  follow-up **Install window**: with production running (+2), weekends only (+2), holiday shutdowns
-  only (+3). Placeholder points.
-- **Output moves:** only for projects that answer it; nothing was answered under the old question
-  outside test data.
+- *Install while production runs* became **Brownfield site** (No = greenfield, +2) with a follow-up
+  **During install**: production stopped (0) or running (+2).
+- **Restricted install window** is its own choose-any question: weekends only (+2), holiday shutdowns
+  only (+3) — it applies to greenfield sites too.
+- **Sizes are picked, never typed:** Facility size, Pick/drop locations and Fleet size are band chips.
+  Picking a band writes its lower bound to the Step 1 field; a number typed on Step 1 still shows its
+  band. More bands — facility: under 50K, 50–100K, 100–250K, 250–500K, 500K–1M, 1M+; pick/drop: under 10,
+  10–24, 25–49, 50–99, 100+; fleet: 1–5, 6–10, 11–20, 21–40, 41+.
+- **Output moves:** sites of 1M+ sq ft score 6 (was 4); 100+ pick/drop locations score 7 (was 5); fleets
+  of 41+ score 7 (was 5). Everything below those top bands scores as before. Placeholder points.
 
 ## 2026-12-10 — Pricing: follow-up questions, one editable question list
 

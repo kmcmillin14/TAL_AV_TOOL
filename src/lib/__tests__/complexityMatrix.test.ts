@@ -13,13 +13,13 @@ const score = (axis: 'integration' | 'software', p: Partial<StoredProject>, flee
   scoreTier(buildTriggers(QUESTIONS[axis], complexityAnswersFromProject(p), fleet), SCORING[axis], 1, '').score
 
 describe('Complexity questions', () => {
-  it('keeps the points the price scored before follow-ups existed', () => {
+  it('keeps the points the price scored before follow-ups existed (sizes: the bands that kept their bounds)', () => {
     expect(SCORING.software.points).toMatchObject({ wmsIntegration: 5, storageTracking: 3, barcodeScanning: 2, otherAgvTraffic: 6, automationInterface: 3 })
     expect(SCORING.integration.points).toMatchObject({
       trafficPedestrian: 1, trafficForklift: 2, ramps: 1, customLoad: 2, noAgvExperience: 2,
-      fleetBand6to10: 1, fleetBand11to20: 3, fleetBand21plus: 5,
-      sqftBand100kTo250k: 1, sqftBand250kTo500k: 2, sqftBand500kPlus: 4,
-      pickDropBand10to25: 1, pickDropBand25to50: 3, pickDropBand50plus: 5,
+      fleetBand6to10: 1, fleetBand11to20: 3,
+      sqftBand100kTo250k: 1, sqftBand250kTo500k: 2,
+      pickDropBand10to25: 1, pickDropBand25to50: 3,
     })
   })
 
@@ -69,6 +69,22 @@ describe('Complexity questions', () => {
     expect(answers.ramps.picks.grade).toEqual(['5'])
     expect(buildTriggers(QUESTIONS.integration, answers, 0)['ramps.grade.5']).toBe(true)
     expect(flagsOf(QUESTIONS.integration, answers)).toContainEqual({ flag: 'review', label: 'Ramps on the route: 5% or more' })
+  })
+
+  it('sizes are picked as bands: every band is selectable, and the top bands score most', () => {
+    for (const id of ['facilitySize', 'pickDropLocations', 'fleetSize']) {
+      const bands = q(id).bands!
+      expect(bands.length).toBeGreaterThanOrEqual(5)
+      expect(bands[0].min).toBe(0)
+      expect(bands.map(b => b.points)).toEqual([...bands.map(b => b.points)].sort((x, y) => x - y))
+    }
+    expect(score('integration', { ...blank, facilitySizeSqFt: 1_200_000 })).toBe(6 + 2) // + new to AGVs, counted as Yes
+  })
+
+  it('install windows are their own question, apart from brownfield', () => {
+    const p = { ...blank, hasAgvExperience: true, pricingAnswers: { installWindow: ['weekends'] } }
+    expect(score('integration', p)).toBe(2)
+    expect(score('integration', { ...p, pricingAnswers: { ...p.pricingAnswers, brownfield: true, productionDuringInstall: 'running' } })).toBe(2 + 2 + 2)
   })
 
   it('unticking a list question answers it with None, and keeps the other values', () => {

@@ -83,25 +83,6 @@ export function YesNo({ value, onChange, label }: { value: boolean | undefined; 
   )
 }
 
-/** A whole number typed with thousands separators; commits on blur or Enter. */
-function NumberAnswer({ id, value, unit, onCommit }: { id: string; value: number | null | undefined; unit: string; onCommit: (n: number | null) => void }) {
-  return (
-    <span className="cx-num">
-      <input
-        id={id} type="text" inputMode="numeric" autoComplete="off" placeholder="—"
-        key={value ?? ''} defaultValue={value == null ? '' : fmt(value)}
-        onBlur={e => {
-          const digits = e.target.value.replace(/[^0-9]/g, '')
-          const n = digits === '' ? null : Number(digits)
-          if (n !== (value ?? null)) onCommit(n)
-          else e.target.value = n == null ? '' : fmt(n)
-        }}
-        onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-      />
-      <span className="cx-unit">{unit}</span>
-    </span>
-  )
-}
 
 /** Points cell: a filled chip when the question scores, the points it would add otherwise. */
 const Pts = ({ n, on }: { n: number; on: boolean }) =>
@@ -204,15 +185,27 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
       )
     }
     if (q.kind === 'number') {
+      // Picked as a band, never typed: a chip writes the band's lower bound to the Step 1 field.
       const f = q.answer?.number as 'facilitySizeSqFt' | 'pickDropLocationCount'
-      const value = project[f], id = `cx-${axis}-${q.id}`, band = bandFor(q.bands, value ?? null)
+      const value = project[f], band = bandFor(q.bands, value ?? null)
+      const exact = value != null && band && value !== band.min ? fmt(value) : ''
       return (
         <li key={q.id} className="cx-q">
-          <div className={`cx-row${band ? ' is-on' : ''}${value == null ? ' is-unanswered' : ''}`}>
-            <label className="cx-name" htmlFor={id}>{q.label}</label>
-            <span className="cx-answer"><NumberAnswer id={id} value={value} unit={q.unit ?? ''} onCommit={n => onPatch({ [f]: n })} /></span>
-            <span className="cx-note">{value == null ? 'not answered' : band ? band.label : 'below first band'}</span>
+          <div className={`cx-row${scores(q) ? ' is-on' : ''}${value == null ? ' is-unanswered' : ''}`}>
+            <span className="cx-name">{q.label}</span>
+            <span className="cx-answer" />
+            <span className="cx-note">{value == null ? 'not answered' : exact && `${exact} from Step 1`}</span>
             {pts}
+          </div>
+          <div className="cx-follow">
+            <div className="cx-fu">
+              <div className="cx-opts" role="group" aria-label={q.label}>
+                {(q.bands ?? []).map(bd => (
+                  <Opt key={bd.key} o={{ value: bd.key, label: bd.label, points: bd.points }} on={band?.key === bd.key}
+                    onToggle={() => onPatch({ [f]: band?.key === bd.key ? null : bd.min })} />
+                ))}
+              </div>
+            </div>
           </div>
         </li>
       )

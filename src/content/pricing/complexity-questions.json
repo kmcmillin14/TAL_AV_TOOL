@@ -187,17 +187,24 @@
     },
     {
       "id": "brownfield", "label": "Brownfield site (No = greenfield)", "kind": "yesno",
-      "answer": { "store": "brownfield" }, "points": 1,
+      "answer": { "store": "brownfield" }, "points": 2,
       "followUps": [
         {
-          "id": "window", "label": "Install window", "pick": "any", "scores": "add",
-          "answer": { "store": "installWindow" },
+          "id": "production", "label": "During install", "pick": "one", "scores": "add",
+          "answer": { "store": "productionDuringInstall" },
           "options": [
-            { "value": "production_running", "label": "With production running", "points": 2 },
-            { "value": "weekends", "label": "Weekends only", "points": 2 },
-            { "value": "holidays", "label": "Holiday shutdowns only", "points": 3 }
+            { "value": "stopped", "label": "Production stopped", "points": 0 },
+            { "value": "running", "label": "Production running", "points": 2 }
           ]
         }
+      ]
+    },
+    {
+      "id": "installWindow", "label": "Restricted install window", "kind": "any",
+      "answer": { "store": "installWindow" },
+      "options": [
+        { "value": "weekends", "label": "Weekends only", "points": 2 },
+        { "value": "holidays", "label": "Holiday shutdowns only", "points": 3 }
       ]
     },
     {
@@ -214,28 +221,35 @@
     },
     {
       "id": "facilitySize", "label": "Facility size", "kind": "number",
-      "answer": { "number": "facilitySizeSqFt" }, "unit": "sq ft",
+      "answer": { "number": "facilitySizeSqFt" },
       "bands": [
+        { "min": 0, "key": "sqftBandUnder50k", "label": "Under 50K sq ft", "points": 0 },
+        { "min": 50000, "key": "sqftBand50kTo100k", "label": "50K–100K sq ft", "points": 0 },
         { "min": 100000, "key": "sqftBand100kTo250k", "label": "100K–250K sq ft", "points": 1 },
         { "min": 250000, "key": "sqftBand250kTo500k", "label": "250K–500K sq ft", "points": 2 },
-        { "min": 500000, "key": "sqftBand500kPlus", "label": "500K+ sq ft", "points": 4 }
+        { "min": 500000, "key": "sqftBand500kTo1m", "label": "500K–1M sq ft", "points": 4 },
+        { "min": 1000000, "key": "sqftBand1mPlus", "label": "1M+ sq ft", "points": 6 }
       ]
     },
     {
       "id": "pickDropLocations", "label": "Pick/drop locations", "kind": "number",
-      "answer": { "number": "pickDropLocationCount" }, "unit": "locations",
+      "answer": { "number": "pickDropLocationCount" },
       "bands": [
-        { "min": 10, "key": "pickDropBand10to25", "label": "10–25 locations", "points": 1 },
-        { "min": 25, "key": "pickDropBand25to50", "label": "25–50 locations", "points": 3 },
-        { "min": 50, "key": "pickDropBand50plus", "label": "50+ locations", "points": 5 }
+        { "min": 0, "key": "pickDropBandUnder10", "label": "Under 10", "points": 0 },
+        { "min": 10, "key": "pickDropBand10to25", "label": "10–24", "points": 1 },
+        { "min": 25, "key": "pickDropBand25to50", "label": "25–49", "points": 3 },
+        { "min": 50, "key": "pickDropBand50to100", "label": "50–99", "points": 5 },
+        { "min": 100, "key": "pickDropBand100plus", "label": "100+", "points": 7 }
       ]
     },
     {
       "id": "fleetSize", "label": "Fleet size", "kind": "fleet",
       "bands": [
+        { "min": 0, "key": "fleetBandUnder6", "label": "1–5 vehicles", "points": 0 },
         { "min": 6, "key": "fleetBand6to10", "label": "6–10 vehicles", "points": 1 },
         { "min": 11, "key": "fleetBand11to20", "label": "11–20 vehicles", "points": 3 },
-        { "min": 21, "key": "fleetBand21plus", "label": "21+ vehicles", "points": 5 }
+        { "min": 21, "key": "fleetBand21to40", "label": "21–40 vehicles", "points": 5 },
+        { "min": 41, "key": "fleetBand41plus", "label": "41+ vehicles", "points": 7 }
       ]
     },
     {
