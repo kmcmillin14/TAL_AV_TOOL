@@ -314,9 +314,9 @@ export default function Step2Page() {
         )}
 
         {fleet && fleet.groups.length > 0 && (
-          <details className="sim-disc req-met">
+          <details className="disc-card req-met">
             <summary>Requirements met by the sized fleet</summary>
-            <div className="sim-disc-body"><RequirementsMatrix project={project} fleet={fleet} vehicleById={vehicleById} /></div>
+            <div className="disc-card-body"><RequirementsMatrix project={project} fleet={fleet} vehicleById={vehicleById} /></div>
           </details>
         )}
 

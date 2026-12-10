@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-10 — Stylesheet cleanup
+
+- `app/globals.css` loses **1,213 lines** (6,017 → 4,804): every rule whose classes appear nowhere in the
+  code — Simulation's styles, plus older leftovers (the retired Dashboard's charts, the old load-type
+  picker, an old project list) — and the comments that described them. The three Simulation-named
+  classes still in use are renamed (`unit-input`, `disc-card`, `disc-card-body`; token `--focus`).
+- *Display unchanged:* every step, light and dark, compared before and after — no layout or colour
+  change. No calculation or output changes.
+
 ## 2026-12-10 — Main without Simulation
 
 - Owner decision: **Simulation lives only on `feature/simulation-v2`**; `main` gets everything else.
