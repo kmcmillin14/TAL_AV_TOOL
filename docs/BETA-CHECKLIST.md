@@ -13,7 +13,7 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 
 - [ ] Operations view (the former Dashboard's operation map, utilization, battery, redundancy) while
       Simulation is hidden: **under Sizing** (recommended) or Pricing?
-- [ ] Lint's 84 pre-existing errors: fix, or accept for beta?
+- [x] Lint's 84 pre-existing errors: fix, or accept for beta? — **Fixed** (2026-12-10): 0 errors.
 - [ ] Feedback route in the **?** menu: an email address or a form?
 - [ ] May everyone with app access see the price book? (The app runs in the browser — anyone who can
       open it can read the prices. Internal hosting + SSO limits that to staff.)
@@ -59,7 +59,7 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 ## 4. Quality gates
 
 - [ ] `npx tsc --noEmit` · `npx vitest run` (812 green today) · `npm run check:arch` — clean.
-- [ ] Lint per decision 0.2.
+- [x] Lint per decision 0.2 — `npx eslint .` 0 errors.
 - [ ] Full run-through on a real project, Start → Export, light and dark.
 - [ ] Exports: deck (.pptx), workbook (.xlsx), project file (.json) save + re-import, questionnaire PDF.
 - [ ] Sizing regression (`docs/analysis/sizing-regression.md`) re-run against known projects.
