@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  answerRestAsShown, complexityAnswersFromProject, hasUnanswered, isAnswered, isOn, picksOf, QUESTIONS, SCORING, setOn, setPicks,
+  answerOf, answerRestAsShown, complexityAnswersFromProject, setAnswer, hasUnanswered, isAnswered, isOn, picksOf, QUESTIONS, SCORING, setOn, setPicks,
 } from '../complexityMatrix'
 import { pricingGate } from '../romComplexityFromProject'
 import { buildTriggers, flagsOf } from '@/src/calc/complexityInputs'
@@ -85,6 +85,13 @@ describe('Complexity questions', () => {
     const p = { ...blank, hasAgvExperience: true, pricingAnswers: { installWindow: ['weekends'] } }
     expect(score('integration', p)).toBe(2)
     expect(score('integration', { ...p, pricingAnswers: { ...p.pricingAnswers, brownfield: true, productionDuringInstall: 'running' } })).toBe(2 + 2 + 2)
+  })
+
+  it('questions are asked in the positive: No Wi-Fi, no CAD layout, no AGV experience score', () => {
+    const p = { ...blank, ...setAnswer(q('wifi'), blank, false), ...setAnswer(q('cadLayout'), blank, true), ...setAnswer(q('noAgvExperience'), blank, true) }
+    expect(p).toMatchObject({ networkReady: false, cadAvailable: true, hasAgvExperience: true })
+    expect(answerOf(q('wifi'), p)).toBe(false)
+    expect(score('integration', p)).toBe(2)
   })
 
   it('unticking a list question answers it with None, and keeps the other values', () => {

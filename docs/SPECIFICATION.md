@@ -1832,8 +1832,10 @@ Storage tracking (locations tracked), Scanning (scan type), Other AGV traffic (h
 site), Automation interface (equipment it waits on). Professional services: Pick/drop style, Stacking or
 destacking pallets (how the stack sits; pallets per stack), Load checks at pick-up, Pedestrian traffic
 (how much), Manual forklift traffic (where they meet), Ramps (steepest ramp), Brownfield site (No = greenfield; production
-stopped or running during install), Restricted install window (weekends only, holiday shutdowns only), Wi-Fi not ready, No CAD layout, New to AGVs, Facility size, Pick/drop locations, Fleet size,
-Custom load. Point values and the tier cut-offs are placeholders under owner review.
+stopped or running during install), Restricted install window (weekends only, holiday shutdowns only), Wi-Fi available, CAD layout available, Experience with AGVs / AMRs, Facility size, Pick/drop locations, Fleet size,
+Custom load. **Every question is asked in the positive** (owner, 2026-12-10): *Wi-Fi available?*,
+*CAD layout available?*, *Experience with AGVs / AMRs?* — where No is the answer that adds work, the
+list marks it `scoresWhen: "no"`. Point values and the tier cut-offs are placeholders under owner review.
 
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a
 project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered

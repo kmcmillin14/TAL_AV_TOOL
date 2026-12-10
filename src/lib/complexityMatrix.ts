@@ -44,35 +44,43 @@ const store = (p: P, k: unknown, v: string | string[] | boolean | undefined): Pa
 }
 const asList = (v: unknown): string[] => Array.isArray(v) ? v : typeof v === 'string' ? [v] : []
 
-/** A Yes/No question's answer. */
-export function isAnswered(q: CxQuestion, p: P): boolean {
+/** Every question is asked in the positive ("Wi-Fi available on the route?"); `scoresWhen: "no"` marks
+ *  the ones where the No answer is the one that adds work. */
+const scoresOnNo = (q: CxQuestion) => q.scoresWhen === 'no'
+
+/** A Yes/No question's answer as asked — undefined until answered. */
+export function answerOf(q: CxQuestion, p: P): boolean | undefined {
   const b = q.answer ?? {}
-  if ('inList' in b) return list(p, b.inList).length > 0
-  if ('store' in b) return stored(p, b.store) !== undefined
-  const f = b.bool ?? b.not ?? b.enumYes
-  return f !== undefined && field(p, f) !== undefined
+  if ('inList' in b) { const l = list(p, b.inList); return l.length ? l.includes(b.value as string) : undefined }
+  if ('store' in b) { const v = stored(p, b.store); return typeof v === 'boolean' ? v : undefined }
+  if ('enumYes' in b) { const v = field(p, b.enumYes); return v === undefined ? undefined : v === 'yes' }
+  const v = field(p, b.bool); return typeof v === 'boolean' ? v : undefined
 }
 
-/** Yes — what the price scores now. An unanswered question shows how it is counted until answered. */
+export const isAnswered = (q: CxQuestion, p: P): boolean => answerOf(q, p) !== undefined
+
+/** The question scores — what the price counts now. Unanswered, it scores only when marked
+ *  `unansweredCounts` (e.g. no AGV experience is assumed until told otherwise). */
 export function isOn(q: CxQuestion, p: P): boolean {
-  const b = q.answer ?? {}
-  if (!isAnswered(q, p)) return q.unansweredCounts === true
-  if ('inList' in b) return list(p, b.inList).includes(b.value as string)
-  if ('store' in b) return stored(p, b.store) === true
-  if ('not' in b) return field(p, b.not) === false
-  if ('enumYes' in b) return field(p, b.enumYes) === 'yes'
-  return field(p, b.bool) === true
+  const a = answerOf(q, p)
+  if (a === undefined) return q.unansweredCounts === true
+  return scoresOnNo(q) ? !a : a
 }
 
-/** The patch that answers a Yes/No question. */
-export function setOn(q: CxQuestion, p: P, on: boolean): Patch {
+/** How an answer — or an unanswered question, as the price counts it — reads as asked. */
+export const shownAnswer = (q: CxQuestion, p: P): boolean => answerOf(q, p) ?? (scoresOnNo(q) ? !isOn(q, p) : isOn(q, p))
+
+/** The patch that answers a Yes/No question as asked. */
+export function setAnswer(q: CxQuestion, p: P, yes: boolean): Patch {
   const b = q.answer ?? {}
-  if ('inList' in b) return { [b.inList as string]: toggleIn(list(p, b.inList), b.value as string, on) }
-  if ('store' in b) return store(p, b.store, on)
-  if ('not' in b) return { [b.not as string]: !on }
-  if ('enumYes' in b) return { [b.enumYes as string]: on ? 'yes' : 'no' }
-  return { [b.bool as string]: on }
+  if ('inList' in b) return { [b.inList as string]: toggleIn(list(p, b.inList), b.value as string, yes) }
+  if ('store' in b) return store(p, b.store, yes)
+  if ('enumYes' in b) return { [b.enumYes as string]: yes ? 'yes' : 'no' }
+  return { [b.bool as string]: yes }
 }
+
+/** The patch that makes a question score (`on`) or not. */
+export const setOn = (q: CxQuestion, p: P, on: boolean): Patch => setAnswer(q, p, scoresOnNo(q) ? !on : on)
 
 /** Picks the project's own Step 1 fields hold for a choose-any binding — shown ticked and fixed here. */
 export function fixedPicks(b: CxBinding, p: P): string[] {
@@ -134,7 +142,7 @@ export function answerRestAsShown(axis: GateAxis, project: P): Patch {
   let work: P = project, patch: Patch = {}
   for (const q of asked(axis)) {
     if (isAnswered(q, work)) continue
-    const step = setOn(q, work, isOn(q, work))
+    const step = setAnswer(q, work, shownAnswer(q, work))
     work = { ...work, ...step }; patch = { ...patch, ...step }
   }
   return patch

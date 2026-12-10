@@ -10,6 +10,8 @@
   Picking a band writes its lower bound to the Step 1 field; a number typed on Step 1 still shows its
   band. More bands — facility: under 50K, 50–100K, 100–250K, 250–500K, 500K–1M, 1M+; pick/drop: under 10,
   10–24, 25–49, 50–99, 100+; fleet: 1–5, 6–10, 11–20, 21–40, 41+.
+- **Every question is positive:** *Wi-Fi available on the route*, *CAD layout available*, *Experience
+  with AGVs / AMRs* — No is the answer that scores. Same fields, same points.
 - **Output moves:** sites of 1M+ sq ft score 6 (was 4); 100+ pick/drop locations score 7 (was 5); fleets
   of 41+ score 7 (was 5). Everything below those top bands scores as before. Placeholder points.
 

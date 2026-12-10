@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "_note": "THE list of complexity questions on Pricing: every question, its follow-ups, their options and points. Mirrors the owner's 'Pricing complexity questions' sheet (2026-12-10). Edit here to change a point value or add an option; tier cut-offs live in global-assumptions.json. A question's id is its point key — keep existing ids stable (saved overrides and tests read them). 'scores': replace = the option's points stand in for the Yes points; add = they add on top. An option with no points leaves the score as it is. 'flag': review = engineering review, unavailable = not currently available; both are flagged on the quote, never priced as custom work. Answer bindings name the project field the answer lives in; 'store' keeps it in project.pricingAnswers. A readonly follow-up shows a Step 1 answer without asking it again.",
+  "_note": "THE list of complexity questions on Pricing: every question, its follow-ups, their options and points. Mirrors the owner's 'Pricing complexity questions' sheet (2026-12-10). Edit here to change a point value or add an option; tier cut-offs live in global-assumptions.json. A question's id is its point key — keep existing ids stable (saved overrides and tests read them). 'scores': replace = the option's points stand in for the Yes points; add = they add on top. An option with no points leaves the score as it is. 'flag': review = engineering review, unavailable = not currently available; both are flagged on the quote, never priced as custom work. Every question is asked in the positive; scoresWhen 'no' marks the ones where No adds points. Answer bindings name the project field the answer lives in; 'store' keeps it in project.pricingAnswers. A readonly follow-up shows a Step 1 answer without asking it again.",
 
   "software": [
     {
@@ -186,7 +186,7 @@
       ]
     },
     {
-      "id": "brownfield", "label": "Brownfield site (No = greenfield)", "kind": "yesno",
+      "id": "brownfield", "label": "Brownfield site", "kind": "yesno",
       "answer": { "store": "brownfield" }, "points": 2,
       "followUps": [
         {
@@ -208,16 +208,16 @@
       ]
     },
     {
-      "id": "wifiNotReady", "label": "Wi-Fi not ready on the route", "kind": "yesno",
-      "answer": { "not": "networkReady" }, "points": 2
+      "id": "wifi", "label": "Wi-Fi available on the route", "kind": "yesno",
+      "answer": { "bool": "networkReady" }, "scoresWhen": "no", "points": 2
     },
     {
-      "id": "noCadLayout", "label": "No CAD layout available", "kind": "yesno",
-      "answer": { "not": "cadAvailable" }, "points": 1
+      "id": "cadLayout", "label": "CAD layout available", "kind": "yesno",
+      "answer": { "bool": "cadAvailable" }, "scoresWhen": "no", "points": 1
     },
     {
-      "id": "noAgvExperience", "label": "New to AGVs / AMRs", "kind": "yesno",
-      "answer": { "not": "hasAgvExperience" }, "points": 2, "unansweredCounts": true
+      "id": "noAgvExperience", "label": "Experience with AGVs / AMRs", "kind": "yesno",
+      "answer": { "bool": "hasAgvExperience" }, "scoresWhen": "no", "points": 2, "unansweredCounts": true
     },
     {
       "id": "facilitySize", "label": "Facility size", "kind": "number",

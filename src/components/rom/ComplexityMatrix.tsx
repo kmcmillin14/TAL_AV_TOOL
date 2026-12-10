@@ -14,7 +14,7 @@ import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import {
-  answerRestAsShown, fixedPicks, hasUnanswered, isAnswered, isOn, picksOf, QUESTIONS, SCORING, setOn, setPicks,
+  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, SCORING, setAnswer, setPicks, shownAnswer,
 } from '@/src/lib/complexityMatrix'
 import type { StoredProject } from '@/src/lib/storage'
 
@@ -153,16 +153,16 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
   const row = (q: CxQuestion) => {
     const pts = <Pts n={scores(q) ? scoredFor(q) : q.points ?? 0} on={scores(q)} />
     if (q.kind === 'yesno') {
-      const answered = isAnswered(q, project), on = isOn(q, project)
+      const answer = answerOf(q, project), answered = answer !== undefined, on = isOn(q, project)
       return (
         <li key={q.id} className="cx-q">
           <div className={`cx-row${on ? ' is-on' : ''}${answered ? '' : ' is-unanswered'}`}>
             <span className="cx-name">{q.label}</span>
-            <span className="cx-answer"><YesNo value={answered ? on : undefined} label={q.label} onChange={v => onPatch(setOn(q, project, v))} /></span>
-            <span className="cx-note">{answered ? '' : on ? 'counted as Yes' : 'counted as No'}</span>
+            <span className="cx-answer"><YesNo value={answer} label={q.label} onChange={v => onPatch(setAnswer(q, project, v))} /></span>
+            <span className="cx-note">{answered ? '' : shownAnswer(q, project) ? 'counted as Yes' : 'counted as No'}</span>
             {pts}
           </div>
-          {on && q.followUps?.length ? followUps(q) : null}
+          {answer && q.followUps?.length ? followUps(q) : null}
         </li>
       )
     }

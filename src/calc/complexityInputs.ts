@@ -53,7 +53,10 @@ export interface CxQuestion {
   answer?: CxBinding
   points?: number
   flag?: CxFlag
-  /** An unanswered Yes/No scores as Yes (e.g. "New to AGVs" — assume no experience). */
+  /** Questions are asked in the positive; 'no' = the No answer is the one that scores
+   *  (e.g. "Wi-Fi available on the route?" — No adds work). */
+  scoresWhen?: 'yes' | 'no'
+  /** Unanswered, the question scores (e.g. AGV experience — assume none until told). */
   unansweredCounts?: boolean
   unit?: string
   bands?: CxBand[]
