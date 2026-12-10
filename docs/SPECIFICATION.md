@@ -1477,7 +1477,8 @@ mode: panels hidden, an auto-tour of the key moments. Prototype: artifact *Fleet
 
 ### Investment summary (2026-12-10 — supersedes the ledger, Adders and Accessories notes below)
 
-Step 05 reads as the **investment summary of a quote**: one white document, not a dashboard.
+Step 05 reads as the **investment summary of a quote**: one white document, not a dashboard, using the
+full width of the workspace.
 
 - **Header:** *Investment summary*, the project name, and a details block (prepared date, fleet
   size, *Budgetary*, inputs confirmed `n of m`). *Adjust a vehicle's tier* (the per-vehicle tier
@@ -1494,13 +1495,16 @@ Step 05 reads as the **investment summary of a quote**: one white document, not 
   - **Professional services** — Integration and commissioning (*All n vehicles*), Project
     management, Start-up support, Operator training. Every item **Qty 1**; one amount; tier scale
     and *Edit answers* as Software.
-  - **Options** — only what has been added, each with Qty and its set price; an **Add or remove
-    options** control opens the option chooser. Hidden as a bucket amount when nothing is added.
+  - **Options** — only what has been added, each with a **Qty** pill like every other line (a
+    years option reads *Qty 1* with *3 years* beneath it) and its set price. **+ Add option** opens
+    a pop-up listing every option with its price and quantity (or years) chips; picking a chip adds,
+    changes or removes it. No bucket amount when nothing is added.
 - **Totals block** (bottom right): Hardware, Software and services, Options, then **Total
   investment** as a range. Footnote: budgetary estimate from TAL standard options; final pricing
   follows a site survey.
+- **Actions carry icons:** *Edit answers* (pencil) and *Add option* (plus).
 - **Not configured:** a Software / Professional services bucket whose questions are unanswered
-  shows a **Configure** button where its amount would be, and the total reads *Total after Software
+  shows an **Answer questions to price** button where its amount would be, and the total reads *Total after Software
   and Professional services are configured* (no separate banner, pills or chips).
 
 **Set prices vs ranges.** Hardware and Options are **set prices** (no band). Only Software and

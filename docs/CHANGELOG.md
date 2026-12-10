@@ -14,6 +14,9 @@
   warranty (2–5 yr), Remote support (2–5 yr), 24-hour go-live support, Additional vehicle (Qty per
   type), Additional training (Qty). Vehicle accessories move from Hardware to Options. Saved as
   `romOptions`; old selections migrate on load (2nd-shift and 24x7 support are dropped).
+- The summary uses the full screen width; *Edit answers* and *Add option* carry icons; an unconfigured
+  bucket's button reads **Answer questions to price**; options are added in a pop-up, and every added
+  option shows a Qty pill like the lines above it.
 - Vehicle JSON gains optional `display.includes` (shown as *Includes …* on the quote); CB18 lists
   forks, battery, charger.
 

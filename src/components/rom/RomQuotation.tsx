@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import type { FleetSellPriceTotal, PriceRange, RomOptionItem } from '@/src/calc/fleetSellPrice'
+import { useEffect, useState, type ReactNode } from 'react'
+import type { FleetSellPriceTotal, PriceRange, RomOptionItem, SelectedRomOption } from '@/src/calc/fleetSellPrice'
 import type { RomSellPriceLine, FleetComplexityBaseline } from '@/src/lib/romSellPriceLine'
 import type { GateAxis, PricingInputConfidence, PricingGate } from '@/src/lib/romComplexityFromProject'
 import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
@@ -9,6 +9,7 @@ import { hardwareItems, softwareItems, serviceItems, type QuoteItem } from '@/sr
 import type { StoredProject } from '@/src/lib/storage'
 import ConfigureDialog, { AXIS_NAME, AxisTier } from './ComplexityAxis'
 import { fullUsd } from './RomSellPriceParts'
+import Icon from '@/src/design-system/components/Icon'
 
 interface Props {
   project: StoredProject
@@ -30,7 +31,6 @@ interface Props {
 const range = (r: PriceRange) => `${fullUsd(r.low)} – ${fullUsd(r.high)}`
 const multiplierFor = (axis: GateAxis, tier: number) =>
   (axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers)[String(tier) as '1' | '2' | '3']
-const qtyLabel = (o: { unit: 'year' | 'each' }, n: number) => o.unit === 'year' ? `${n} yr` : `Qty ${n}`
 
 function Items({ items }: { items: QuoteItem[] }) {
   return (
@@ -59,31 +59,53 @@ function Bucket({ name, amount, tier, children }: { name: string; amount: ReactN
   )
 }
 
-/** The option chooser: each option with its price and the quantities (or years) it offers. */
-function OptionChooser({ options, selections, onSelect }: Pick<Props, 'options' | 'selections' | 'onSelect'>) {
+/** An added option as a quote line: a years option is one item covering n years; anything else is
+ *  n items at the unit price. */
+function optionItem(o: SelectedRomOption): QuoteItem {
+  return o.unit === 'year'
+    ? { label: o.label, detail: `${o.qty} years`, qty: 1, amount: o.total }
+    : { label: o.label, detail: o.qty > 1 ? `${fullUsd(o.total / o.qty)} each` : undefined, qty: o.qty, amount: o.total }
+}
+
+/** The Add option pop-up: each option with its price and the quantities (or years) it offers. */
+function OptionDialog({ options, selections, onSelect, onClose }: Pick<Props, 'options' | 'selections' | 'onSelect'> & { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
   return (
-    <ul className="inv-choose">
-      {options.map(o => {
-        const picked = selections[o.id] ?? 0
-        return (
-          <li key={o.id}>
-            <span className="inv-item">
-              {o.label}
-              <span className="inv-item-detail">{fullUsd(o.amount)} {o.unit === 'year' ? 'per year' : o.choices.length > 1 ? 'each' : ''}</span>
-            </span>
-            <span className="inv-choose-opts" role="group" aria-label={o.label}>
-              <button type="button" className={`cx-opt${picked === 0 ? ' is-on' : ''}`} aria-pressed={picked === 0} onClick={() => onSelect(o.id, 0)}>None</button>
-              {o.choices.map(n => (
-                <button key={n} type="button" className={`cx-opt${picked === n ? ' is-on' : ''}`} aria-pressed={picked === n}
-                  onClick={() => onSelect(o.id, n)}>
-                  {o.choices.length === 1 ? 'Add' : o.unit === 'year' ? `${n} yr` : n}
-                </button>
-              ))}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
+    <div className="cmp-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Add option">
+      <div className="cmp-modal cx-modal" onClick={e => e.stopPropagation()}>
+        <div className="cmp-head">
+          <h2>Add option</h2>
+          <button type="button" className="cmp-close" aria-label="Close" onClick={onClose}><Icon name="x" size={16} /></button>
+        </div>
+        <ul className="cmp-scroll inv-choose">
+          {options.map(o => {
+            const picked = selections[o.id] ?? 0
+            const chip = (n: number, text: string) => (
+              <button key={n} type="button" className={`cx-opt${picked === n ? ' is-on' : ''}`} aria-pressed={picked === n} onClick={() => onSelect(o.id, n)}>{text}</button>
+            )
+            return (
+              <li key={o.id}>
+                <span className="inv-item">
+                  {o.label}
+                  <span className="inv-item-detail">{fullUsd(o.amount)}{o.unit === 'year' ? ' per year' : o.choices.length > 1 ? ' each' : ''}</span>
+                </span>
+                <span className="inv-choose-opts" role="group" aria-label={o.unit === 'year' ? `${o.label} years` : `${o.label} quantity`}>
+                  {chip(0, 'None')}
+                  {o.choices.map(n => chip(n, o.unit === 'year' ? `${n} yr` : o.choices.length === 1 ? 'Add' : `Qty ${n}`))}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="cmp-foot inv-choose-foot">
+          <button type="button" className="btn primary sm" onClick={onClose}>Done</button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -107,14 +129,16 @@ export default function RomQuotation({
     : (
       <button type="button" className={`btn sm ${axis === pending[0] ? 'primary' : 'ghost'}`}
         onClick={() => onConfigure(axis)} aria-haspopup="dialog">
-        Configure
+        Answer questions to price
       </button>
     )
   // Until configured, the Configure button in the amount column is the bucket's one action.
   const axisTier = (axis: GateAxis) => ready[axis] && (
     <span className="inv-bucket-sub">
       <AxisTier axis={axis} result={baseline[axis]} multiplier={multiplierFor(axis, baseline[axis].tier)} project={project} />
-      <button type="button" className="inv-link" onClick={() => onConfigure(axis)} aria-haspopup="dialog">Edit answers</button>
+      <button type="button" className="inv-link" onClick={() => onConfigure(axis)} aria-haspopup="dialog">
+        <Icon name="edit" size={13} /> Edit answers
+      </button>
     </span>
   )
 
@@ -146,21 +170,11 @@ export default function RomQuotation({
       </Bucket>
 
       <Bucket name="Options" amount={fleetTotal.optionsTotal > 0 ? fullUsd(fleetTotal.optionsTotal) : ''}>
-        {fleetTotal.selectedOptions.length > 0 && (
-          <ul className="inv-items">
-            {fleetTotal.selectedOptions.map(o => (
-              <li key={o.id}>
-                <span className="inv-item">{o.label}</span>
-                <span className="inv-qty">{qtyLabel(o, o.qty)}</span>
-                <span className="inv-item-amt">{fullUsd(o.total)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <button type="button" className="inv-link inv-bucket-action" aria-expanded={choosing} onClick={() => setChoosing(c => !c)}>
-          {choosing ? 'Done' : fleetTotal.selectedOptions.length > 0 ? 'Add or remove options' : 'Add options'}
+        {fleetTotal.selectedOptions.length > 0 && <Items items={fleetTotal.selectedOptions.map(optionItem)} />}
+        <button type="button" className="inv-link inv-bucket-action" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+          <Icon name="plus" size={13} /> Add option
         </button>
-        {choosing && <OptionChooser options={options} selections={selections} onSelect={onSelect} />}
+        {choosing && <OptionDialog options={options} selections={selections} onSelect={onSelect} onClose={() => setChoosing(false)} />}
       </Bucket>
 
       <div className="inv-totals">

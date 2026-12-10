@@ -3715,11 +3715,11 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 /* ── Step 05 · Pricing — investment summary (spec: Step 05, *Investment summary*) ──────────
    One white document read like a quote: buckets with their items one per line, a Qty pill on each,
    a totals block bottom right. Amounts are plain numerals in the text font; weight carries rank. */
-.inv-adjust { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: 880px; margin: 0 0 12px; }
+.inv-adjust { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; margin: 0 0 12px; }
 .inv-adjust .rom-cx-adjust { align-self: stretch; margin-top: 0; padding: 16px 20px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; }
 .inv-diverged { align-self: stretch; margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--warn); }
 .inv {
-  container-type: inline-size; max-width: 880px; padding: 40px 48px 32px;
+  container-type: inline-size; padding: 40px 48px 32px;
   background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px;
   font-family: var(--tal-font-family); color: var(--text-primary); font-variant-numeric: tabular-nums;
 }
@@ -3752,10 +3752,13 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   background: var(--bg-base); font-size: 12px; font-weight: 700; white-space: nowrap;
 }
 .inv-item-amt { text-align: right; font-size: 13.5px; color: var(--text-secondary); white-space: nowrap; }
+.inv-choose { margin: 0; padding: 4px 28px 8px; }
 .inv-choose li { grid-template-columns: 1fr auto; padding-left: 0; }
+.inv-choose li:first-child { border-top: 0; }
+.inv-choose-foot { display: flex; justify-content: flex-end; }
 .inv-choose-opts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .inv-link {
-  padding: 0; border: 0; background: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; cursor: pointer;
   font: 700 12.5px var(--tal-font-family); color: var(--accent);
 }
 .inv-link:hover { color: var(--text-primary); }
@@ -3768,14 +3771,17 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .inv-grand > span:first-child { white-space: nowrap; }
 .inv-grand-wait { flex: 1 1 200px; font-weight: 400; color: var(--text-tertiary); text-align: right; }
 .inv-note { margin: 30px 0 0; max-width: 560px; font-size: 12px; color: var(--text-tertiary); }
+@media (max-width: 620px) {
+  .inv-choose { padding: 4px 16px 8px; }
+  .inv-choose li { grid-template-columns: 1fr; }
+  .inv-choose-opts { justify-content: flex-start; }
+}
 @container (max-width: 620px) {
   .inv { padding: 24px 18px; }
   .inv-head { flex-direction: column; gap: 14px; }
   .inv-items li { grid-template-columns: 1fr auto; }
   .inv-item-amt { grid-column: 1 / -1; text-align: left; }
   .inv-item-amt:empty { display: none; }
-  .inv-choose li { grid-template-columns: 1fr; }
-  .inv-choose-opts { justify-content: flex-start; }
   .inv-bucket-head { grid-template-columns: 1fr; }
   .inv-bucket-amt { justify-self: start; }
   .inv-totals > .inv-grand { flex-direction: column; align-items: flex-start; }
