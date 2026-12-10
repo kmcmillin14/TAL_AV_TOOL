@@ -1486,7 +1486,8 @@ the Unit price column hides. Complexity tiers are named **Tier 1 / Tier 2 / Tier
 (formerly Light / Standard / Complex). *Additional <vehicle>* options price hardware only.
 
 Step 05 reads as the **investment summary of a quote**: one white document, not a dashboard, using the
-full width of the workspace.
+workspace, capped at about 1,100px and centred like a printed quote page (narrower
+screens use the full width).
 
 - **Header:** *Investment summary*, the project name, and a details block (prepared date, fleet
   size, *Budgetary*, inputs confirmed `n of m`). *Adjust a vehicle's tier* (the per-vehicle tier

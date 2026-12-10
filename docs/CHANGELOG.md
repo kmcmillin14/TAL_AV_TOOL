@@ -7,6 +7,8 @@
 - Selected options have a **×** to remove them in one click.
 - Complexity tiers are renamed **Tier 1 / Tier 2 / Tier 3** (matrix, tier dropdowns, the quote).
   No numbers move.
+- The summary is capped at about 1,100px and centred, so each line reads straight across to its
+  amount on wide screens.
 
 ## 2026-12-10 — Pricing: investment summary, set-price hardware, short ROM options list
 
