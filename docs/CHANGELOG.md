@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-10 — Pricing: configure rows
+
+- Software and Professional services each get a **configure row**: *Not configured* with **Configure …
+  to price** until answered, then the tier and multiplier with a **Configure** button. It opens the
+  complexity card.
+- The status line above the sections no longer says "answer on Step 1": it names what is left as
+  **Configure** buttons (Software, Professional services) that open each card.
+- A scored **custom load** now carries an *Engineering review* flag on the Professional services row and
+  in the matrix (configure-to-order rule). Its complexity points are unchanged.
+- **Output:** none — the price, gate and band behave exactly as before.
+
 ## 2026-12-10 — Rule: configure-to-order, not custom
 
 - New owner rule in `CLAUDE.md`: the tool configures TAL's standard solutions (library vehicles,

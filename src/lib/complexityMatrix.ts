@@ -91,3 +91,8 @@ export function answerRestAsShown(axis: GateAxis, project: P): Partial<StoredPro
 /** Any tick row of the axis still unanswered. */
 export const hasUnanswered = (axis: GateAxis, project: P): boolean =>
   MATRIX_ROWS[axis].some(r => r.kind === 'tick' && !r.answered(project))
+
+/** Any question of the axis still unanswered — a tick row or a typed number. What the status line
+ *  offers a Configure button for. */
+export const needsAnswers = (axis: GateAxis, project: P & Pick<StoredProject, 'facilitySizeSqFt' | 'pickDropLocationCount'>): boolean =>
+  MATRIX_ROWS[axis].some(r => r.kind === 'tick' ? !r.answered(project) : r.kind === 'number' && project[r.field] == null)

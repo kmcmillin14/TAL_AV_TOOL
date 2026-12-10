@@ -1560,7 +1560,8 @@ required fields to advance), the uncertainty is priced and disclosed:
   never less, so the floor never moves. `bandHighPct` and `unknownInputCount` are returned
   on `FleetSellPriceTotal` so the UI can say why the range is wide.
 - The quotation shows it tersely: a compact confidence strip (*"3 of 7 pricing inputs
-  confirmed. Unknowns price as 'simple', so the range widens. Missing on Step 1: …"*) and
+  confirmed"*, followed by a **Configure** button for each section that still has questions — see
+  *Configure rows* below; it never points back to Step 1) and
   a *"widened for N unknowns"* note on the budgetary range. **The intake forms
   deliberately carry no extra copy about this** — the consequence lives in the pricing
   step, where it's actionable, rather than cluttering the forms.
@@ -1778,6 +1779,26 @@ defined once in `PRICING_GATE_INPUTS` (`src/lib/romComplexityFromProject.ts`).
 Hardware is never gated. Low-swing inputs (ramps, custom load, barcode
 scanning) still widen the band rather than blocking.
 
+**Configure rows (owner, 2026-12-10; configure-to-order).** Pricing is where Software and Professional
+services are configured — the page never sends the user back to the intake form. Each of the two
+sections carries one **configure row** under its included items:
+
+- **Not configured** (the section is withheld by the gate): an amber *Not configured* chip and a primary
+  button **Configure Software to price** / **Configure Professional services to price**. The section
+  header reads *Not priced*, and the section starts open so the row is in view.
+- **Configured:** the tier name and its multiplier (*Standard tier, 1.25× base rate*) and a quiet
+  **Configure** button to revise it.
+- **Outside standard:** when a driver no standard option covers is scored — today only a **custom load**
+  — the row adds an amber *Engineering review: custom load* chip. The driver keeps its complexity
+  points (owner, 2026-12-10); the flag says the solution needs TAL engineering to confirm it, never that
+  the tool has priced a custom build. The matrix row reads *outside standard* with the same amber dot.
+- **Configure** opens the section's complexity card (below). It can also be opened from the status line
+  above the sections: *Not priced: configure* **Software** *and* **Professional services** *to price*, or
+  *Placeholder pricing: N of M inputs confirmed. Finish* **Software** · **Professional services**, each
+  a button that opens that card. Only the sections with unanswered questions get a button.
+- What the user configures today is the **complexity answers**, which set the tier; each section's
+  included items stay a fixed standard bundle until the option catalogue is defined (owner, 2026-12-10).
+
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a
 project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered
 section (Software, Professional services) carries its axis's **matrix**: every driver in the point table
@@ -1795,8 +1816,7 @@ number holds one vertical line and nothing reflows as rows are answered. A yes/n
 sit in a filled chip (`+4`); one that does not score shows what it would add. On a narrow screen the
 answer and band drop under the driver. The footer holds **Confirm the rest as counted** (answers every
 unanswered row as the price already counts it, so the score does not move) and **Done**. The card opens
-from one line in the section (*How this scored*, or *Answer questions* while the section is **Not
-priced**, which also opens the section itself); Escape, Done, the close button or a click outside
+from the section's configure row or the status line (see *Configure rows*); Escape, Done, the close button or a click outside
 closes it.
 
 - **One source.** A row reads and writes the same project field Step 1 does — no second copy. Answering

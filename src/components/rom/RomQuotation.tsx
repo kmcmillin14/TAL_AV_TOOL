@@ -1,16 +1,16 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
-import Link from 'next/link'
 import type { FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
 import type { RomSellPriceLine } from '@/src/lib/romSellPriceLine'
-import { FIELD_SECTION_ID, type PricingInputConfidence, type PricingGate } from '@/src/lib/romComplexityFromProject'
+import type { GateAxis, PricingInputConfidence, PricingGate } from '@/src/lib/romComplexityFromProject'
+import { needsAnswers } from '@/src/lib/complexityMatrix'
 import type { FleetComplexityBaseline } from '@/src/lib/romSellPriceLine'
 import { ADDERS_CONFIG, PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import Icon from '@/src/design-system/components/Icon'
 import ScrollSection from '@/src/components/ScrollSection'
 import type { StoredProject } from '@/src/lib/storage'
-import ComplexityAxis, { TierMeter } from './ComplexityAxis'
+import ComplexityAxis, { AXIS_NAME, TierMeter } from './ComplexityAxis'
 
 import { fullUsd, TogglePill } from './RomSellPriceParts'
 
@@ -61,6 +61,9 @@ interface Props {
   /** The project and its writer — the complexity matrices answer Step 1's own fields. */
   project: StoredProject
   onPatch: (patch: Partial<StoredProject>) => void
+  /** Which section's configure card is open — owned by the page so the status line can open it too. */
+  configuring: GateAxis | null
+  onConfigure: (axis: GateAxis | null) => void
 }
 
 /** A section's share of the quote, rounded hard. These are placeholder dollars,
@@ -171,39 +174,28 @@ const UNSCORED_WHY =
  *  total and the money. Nothing was dropped: the state, the count and the
  *  field names are all still here; only the reasoning moved to the tooltip,
  *  per CLAUDE.md "explain through structure, not prose". */
-/** One missing-input name, linked straight to the Step 1 section that answers
- *  it — e.g. "AGV/AMR experience" jumps to section 09 — rather than naming a
- *  field the reader then has to go hunt for. Falls back to plain text for any
- *  label FIELD_SECTION_ID doesn't cover (shouldn't happen — see the drift-guard
- *  test — but a dead link is worse than an unlinked name). */
-function MissingField({ projectId, label }: { projectId: string; label: string }) {
-  const sectionId = FIELD_SECTION_ID[label]
-  if (!sectionId) return <>{label}</>
-  return <Link href={`/projects/${projectId}/step1#${sectionId}`}>{label}</Link>
-}
-
-function MissingList({ projectId, labels }: { projectId: string; labels: string[] }) {
-  // Oxford comma only kicks in at 3+ items — "A and B" at exactly two, never
-  // "A, and B" (caught in review: the unconditional ', and ' on the last item
-  // also fired at length 2, which is the single most common missing-count).
-  const last = labels.length - 1
+/** The sections a status line still offers to configure, as buttons that open each one's card. */
+function ConfigureLinks({ axes, onConfigure }: { axes: GateAxis[]; onConfigure: (axis: GateAxis) => void }) {
   return (
-    <>
-      {labels.map((label, i) => (
-        <span key={label}>
-          {i > 0 && (i === last ? (labels.length > 2 ? ', and ' : ' and ') : ', ')}
-          <MissingField projectId={projectId} label={label} />
-        </span>
+    <span className="q-status-actions">
+      {axes.map(axis => (
+        <button key={axis} type="button" className="q-status-btn" onClick={() => onConfigure(axis)}>
+          {AXIS_NAME[axis]}
+        </button>
       ))}
-    </>
+    </span>
   )
 }
 
 export function RomPricingStatus(
-  { confidence, gate, projectId }: { confidence: PricingInputConfidence; gate: PricingGate; projectId: string },
+  { confidence, gate, project, onConfigure }:
+  { confidence: PricingInputConfidence; gate: PricingGate; project: StoredProject; onConfigure: (axis: GateAxis) => void },
 ) {
   const blocked = gate.blocked
   const partial = !blocked && confidence.missing.length > 0
+  // Software first, as the sections are ordered on the page.
+  const open = (['software', 'integration'] as const).filter(a =>
+    blocked ? !(a === 'software' ? gate.softwareReady : gate.integrationReady) : needsAnswers(a, project))
   return (
     <p
       className={`q-status${blocked ? ' is-blocked' : partial ? ' is-partial' : ''}`}
@@ -212,29 +204,28 @@ export function RomPricingStatus(
       <Icon name={blocked || partial ? 'warn' : 'check'} size={14} />
       <span>
         {blocked ? (
-          <>
-            <strong>Not priced</strong> — {gate.blockedLabels.join(' and ')} need{' '}
-            <strong><MissingList projectId={projectId} labels={gate.missingAll} /></strong> — answer them below, or on Step 1.
-          </>
+          <><strong>Not priced</strong>: configure</>
         ) : partial ? (
           <>
-            <strong>Placeholder pricing</strong> — <span className="mono">{confidence.answered} of {confidence.total}</span>{' '}
-            inputs confirmed. Missing on Step 1: <strong><MissingList projectId={projectId} labels={confidence.missing} /></strong>.
+            <strong>Placeholder pricing</strong>: <span className="mono">{confidence.answered} of {confidence.total}</span>{' '}
+            inputs confirmed.{open.length > 0 && ' Finish'}
           </>
         ) : (
           <>
-            <strong>Placeholder pricing</strong> — all{' '}
+            <strong>Placeholder pricing</strong>: all{' '}
             <span className="mono">{confidence.total}</span> inputs confirmed.
           </>
         )}
       </span>
+      {(blocked || partial) && <ConfigureLinks axes={open} onConfigure={onConfigure} />}
+      {blocked && <span>to price.</span>}
     </p>
   )
 }
 
 export default function RomQuotation({
   lines, fleetTotal, selectedAdderIds, onToggleAdder, selectedAccessoryIds, onToggleAccessory, baseline, gate,
-  project, onPatch,
+  project, onPatch, configuring, onConfigure,
 }: Props) {
   const selected = new Set(selectedAdderIds)
   const selectedAccessories = useMemo(() => new Set(selectedAccessoryIds), [selectedAccessoryIds])
@@ -331,7 +322,8 @@ export default function RomQuotation({
                 {softwareIncludes(lines).map(i => <li key={i}>{i}</li>)}
               </ul>
               <ComplexityAxis axis="software" result={baseline.software} multiplier={swMultiplier}
-                withheld={!gate.softwareReady} project={project} onPatch={onPatch} />
+                withheld={!gate.softwareReady} project={project} onPatch={onPatch}
+                open={configuring === 'software'} onOpenChange={o => onConfigure(o ? 'software' : null)} />
             </>
           } />
 
@@ -343,7 +335,8 @@ export default function RomQuotation({
                 {PROFESSIONAL_SERVICES_INCLUDES.map(i => <li key={i}>{i}</li>)}
               </ul>
               <ComplexityAxis axis="integration" result={baseline.integration} multiplier={intMultiplier}
-                withheld={!gate.integrationReady} project={project} onPatch={onPatch} />
+                withheld={!gate.integrationReady} project={project} onPatch={onPatch}
+                open={configuring === 'integration'} onOpenChange={o => onConfigure(o ? 'integration' : null)} />
             </>
           } />
 

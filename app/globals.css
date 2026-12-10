@@ -3808,19 +3808,14 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 /* ONE status line. Was three — a permanent banner above the card, a blocked
    warning under the total, and a confidence strip at the bottom. */
 .q-status {
-  display: flex; align-items: flex-start; gap: 9px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px;
   margin: 0 0 16px; padding: 11px 14px; border-radius: 8px;
   font-family: var(--tal-font-family); font-size: var(--q-type-label); line-height: 1.5;
   color: var(--text-secondary); background: var(--bg-surface-2);
   border: 1px solid var(--border);
 }
-.q-status svg { flex-shrink: 0; margin-top: 2px; color: var(--text-tertiary); }
+.q-status svg { flex-shrink: 0; color: var(--text-tertiary); }
 .q-status strong { color: var(--text-primary); font-weight: 600; }
-/* Each missing field name jumps to the Step 1 section that answers it
-   (2026-11-03) — underlined so it reads as a link, inheriting `strong`'s
-   colour per state rather than the browser default blue. */
-.q-status a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
-.q-status a:hover { text-decoration-thickness: 2px; }
 .q-status.is-partial { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 .q-status.is-partial svg, .q-status.is-partial strong { color: var(--warn); }
 .q-status.is-blocked { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
@@ -4012,28 +4007,21 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 }
 
 /* Per-vehicle tier override editor — retained from the previous layout. */
-/* The scoring audit trail: a second disclosure inside a section that is
-   already one level down. The tier itself is NOT in here — it is in the
-   section header as a meter — so this line only ever has to offer the
-   arithmetic, which is what one reader in ten actually opens. */
-.rom-cx-axis { border-top: 1px solid var(--border); margin-top: 10px; }
-.rom-cx-toggle {
-  display: flex; align-items: baseline; gap: 8px; width: 100%;
-  padding: 9px 0 0; background: none; border: none; font: inherit;
-  color: var(--text-secondary); cursor: pointer; text-align: left;
-}
-.rom-cx-toggle-name {
-  font-family: var(--tal-font-numeric); font-size: var(--q-type-label); font-weight: 700;
-  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary);
-}
-.rom-cx-toggle-mult { font-variant-numeric: tabular-nums; font-size: var(--q-type-label); color: var(--text-tertiary); }
-.rom-cx-toggle-more {
-  margin-left: auto; font-size: var(--q-type-label); color: var(--text-tertiary);
-}
-.rom-cx-toggle-more::after { content: ' \2192'; }
-.rom-cx-toggle:hover .rom-cx-toggle-more { color: var(--accent); }
-.rom-cx-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 .cx-matrix { container-type: inline-size; --cx-ease: cubic-bezier(0.22, 0.8, 0.24, 1); }
+/* Configure row (spec: Pricing, *Configure rows*): the section's state on the left, its one action on
+   the right, under the section's included items. Pending reads as a task; configured stays quiet. */
+.cx-config { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 12px 0 2px; border-top: 1px solid var(--border); }
+.cx-config-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; font-size: 13px; color: var(--text-secondary); }
+.cx-config-state b { color: var(--text-primary); font-weight: 600; }
+.cx-config .btn { flex: none; }
+.cx-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: var(--bg-surface-2); color: var(--text-secondary); }
+.cx-chip.is-warn { background: var(--warn-soft); color: var(--warn); }
+.cx-chip.is-warn::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* Status line actions: each section still to configure, as a button that opens its card. */
+.q-status-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.q-status-btn { height: 26px; padding: 0 12px; border: 1px solid currentColor; border-radius: 13px; background: var(--bg-surface); color: inherit; font: 600 12px var(--tal-font-family); cursor: pointer; }
+.q-status-btn:hover { background: color-mix(in srgb, currentColor 12%, var(--bg-surface)); }
+.q-status-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The matrix's pop-up card: narrower than the comparison modal, one column of content. */
 .cx-modal { max-width: 680px; }
 .cx-modal-body { padding: 22px 28px 0; }
@@ -4087,7 +4075,7 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 .cx-unit { font-size: 11px; color: var(--text-tertiary); }
 .cx-source { font-size: 12px; color: var(--text-tertiary); }
 .cx-note { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cx-row.is-unanswered .cx-note::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--warn); vertical-align: 1px; }
+.cx-row.is-unanswered .cx-note::before, .cx-row.is-review .cx-note::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--warn); vertical-align: 1px; }
 .cx-pts {
   justify-self: end; min-width: 36px; height: 22px; padding: 0 7px; border-radius: 11px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -4113,12 +4101,6 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
   .cx-gauge-bands b { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .cx-gauge-fill, .cx-gauge-knob { transition: none; } }
-.rom-cx-driver { font-family: var(--tal-font-family); font-size: 13px; line-height: 1.5; color: var(--text-primary); margin: 0 0 6px; }
-.rom-cx-points { margin: 0 0 6px; font-size: 12px; }
-.rom-cx-points div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
-.rom-cx-points dt { color: var(--text-secondary); }
-.rom-cx-points dd { margin: 0; font-family: var(--tal-font-numeric); font-weight: 700; color: var(--accent); }
-.rom-cx-not-triggered { margin: 6px 0 0; line-height: 1.5; }
 .rom-cx-adjust { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
 .rom-cx-adjust-row {
   display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px;

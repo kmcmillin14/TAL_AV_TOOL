@@ -5,7 +5,7 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
 import type { FleetSummary } from '@/src/calc/types'
 import { updateProject } from '@/src/lib/storage'
-import { complexityAnswersFromProject, pricingInputConfidence, pricingGate } from '@/src/lib/romComplexityFromProject'
+import { complexityAnswersFromProject, pricingInputConfidence, pricingGate, type GateAxis } from '@/src/lib/romComplexityFromProject'
 import {
   resolveRomSellPriceLine, resolveFleetSellPriceTotal, resolveFleetComplexityBaseline,
   type RomSellPriceLine, type RomSellPriceOverride,
@@ -47,6 +47,8 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
   const [selectedAdderIds, setSelectedAdderIds] = useState<string[]>(project.romSellPriceSelectedAdderIds ?? [])
   const [selectedAccessoryIds, setSelectedAccessoryIds] = useState<string[]>(project.romSellPriceSelectedAccessoryIds ?? [])
   const [overrides, setOverrides] = useState(project.romSellPriceOverrides ?? {})
+  // Which section's configure card is open: the status line and the section's own row both open it.
+  const [configuring, setConfiguring] = useState<GateAxis | null>(null)
 
   const persist = (next: { selectedAdderIds?: string[]; selectedAccessoryIds?: string[]; overrides?: typeof overrides }) => {
     updateProject(project.id, {
@@ -122,7 +124,7 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
         <>
           {/* Above the sections, not inside one: between the total and the
               breakdown it read as a row OF the breakdown. */}
-          <RomPricingStatus confidence={confidence} gate={gate} projectId={project.id} />
+          <RomPricingStatus confidence={confidence} gate={gate} project={project} onConfigure={setConfiguring} />
 
           <RomQuotation
             lines={lines}
@@ -133,6 +135,8 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
             onToggleAccessory={toggleAccessory}
             baseline={baseline}
             gate={gate}
+            configuring={configuring}
+            onConfigure={setConfiguring}
             project={project}
             onPatch={onPatch}
           />

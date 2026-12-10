@@ -145,12 +145,12 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
     }
     const load = r.kind === 'load'
     return (
-      <li key={r.kind} className={`cx-row is-shown${key ? ' is-on' : ''}`}>
+      <li key={r.kind} className={`cx-row is-shown${key ? ' is-on' : ''}${load && key ? ' is-review' : ''}`}>
         <span className="cx-name">{r.label}</span>
         <span className="cx-answer cx-source">
           {load ? <Link href={`/projects/${project.id}/step1#section-01`}>Step 1 load types</Link> : 'Sizing result'}
         </span>
-        <span className="cx-note">{key ? (load ? 'custom load' : bandOf(key)) : load ? 'standard loads' : 'under 6 vehicles'}</span>
+        <span className="cx-note">{key ? (load ? 'outside standard' : bandOf(key)) : load ? 'standard loads' : 'under 6 vehicles'}</span>
         {pts}
       </li>
     )

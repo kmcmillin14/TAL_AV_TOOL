@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import Icon from '@/src/design-system/components/Icon'
 import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
@@ -29,54 +29,64 @@ export function TierMeter({ tier }: { tier: number }) {
   )
 }
 
-/** The audit trail for one complexity axis: the tier scale and the matrix of every
- *  driver (tick it here to answer it — the same field as Step 1), in a pop-up card opened from one line
- *  in the section. While the section is withheld that line asks for the answers instead.
+/** Section names, keyed on the axis id — the same strings the quotation's headings use. */
+export const AXIS_NAME: Record<GateAxis, string> = { software: 'Software', integration: 'Professional services' }
+
+/** A scored driver no standard option covers (configure-to-order rule): flagged for TAL engineering,
+ *  never presented as priced custom work. The driver keeps its points. */
+const REVIEW_DRIVERS: Record<string, string> = { customLoad: 'custom load' }
+
+/** One section's configure row (spec: Pricing, *Configure rows*): its state — *Not configured* until the
+ *  gate's questions are answered, then the tier and multiplier — and the button that opens the section's
+ *  complexity card. The card's open state is owned by the page, so the status line above the sections
+ *  can open the same card.
  *
- *  The score itself is NOT here — it rides in the section header as a
- *  `TierMeter`, visible without opening anything. What is here is only the
- *  arithmetic behind it, which matters to one reader in ten and cost four
- *  paragraphs of the page to everyone else — so it opens only on request.
- *
- *  Both axes score from project-level answers and the program's total fleet
- *  size — nothing vehicle-specific — so this is ONE fleet-wide result, never
- *  repeated per chassis. */
+ *  Both axes score from project-level answers and the program's total fleet size — nothing
+ *  vehicle-specific — so this is ONE fleet-wide result, never repeated per chassis. */
 export default function ComplexityAxis({
-  axis, result, multiplier, withheld = false, project, onPatch,
-}: { axis: GateAxis; result: TierResult; multiplier: number; withheld?: boolean } & Omit<MatrixProps, 'axis' | 'result'>) {
-  const [open, setOpen] = useState(false)
-  const title = `${axis === 'software' ? 'Software' : 'Professional services'} complexity`
+  axis, result, multiplier, withheld = false, open, onOpenChange, project, onPatch,
+}: {
+  axis: GateAxis; result: TierResult; multiplier: number; withheld?: boolean
+  open: boolean; onOpenChange: (open: boolean) => void
+} & Omit<MatrixProps, 'axis' | 'result'>) {
+  const name = AXIS_NAME[axis]
+  const review = result.reasons.map(r => REVIEW_DRIVERS[r.label]).filter(Boolean)
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onOpenChange(false) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [open, onOpenChange])
 
   return (
-    <div className="rom-cx-axis">
-      <button type="button" className="rom-cx-toggle" onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <span className="rom-cx-toggle-name">
-          {withheld ? 'Complexity — answer to price' : `${tierName(result.tier)} complexity`}
-        </span>
-        {!withheld && <span className="rom-cx-toggle-mult mono">{multiplier}× base rate</span>}
-        <span className="rom-cx-toggle-more">{withheld ? 'Answer questions' : 'How this scored'}</span>
+    <div className={`cx-config${withheld ? ' is-pending' : ''}`}>
+      <span className="cx-config-state">
+        {withheld
+          ? <span className="cx-chip is-warn">Not configured</span>
+          : <><b>{tierName(result.tier)} tier</b><span className="mono">{multiplier}× base rate</span></>}
+        {review.map(r => <span key={r} className="cx-chip is-warn">Engineering review: {r}</span>)}
+      </span>
+      <button
+        type="button" className={`btn sm ${withheld ? 'primary' : 'ghost'}`}
+        onClick={() => onOpenChange(true)} aria-haspopup="dialog"
+      >
+        {withheld ? `Configure ${name} to price` : 'Configure'}
       </button>
 
       {open && (
-        <div className="cmp-overlay" onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="cmp-overlay" onClick={() => onOpenChange(false)} role="dialog" aria-modal="true" aria-label={`Configure ${name}`}>
           <div className="cmp-modal cx-modal" onClick={e => e.stopPropagation()}>
             <div className="cmp-head">
-              <h2>{title}</h2>
-              <button type="button" className="cmp-close" aria-label="Close" onClick={() => setOpen(false)}>
+              <h2>Configure {name}</h2>
+              <button type="button" className="cmp-close" aria-label="Close" onClick={() => onOpenChange(false)}>
                 <Icon name="x" size={16} />
               </button>
             </div>
             <div className="cmp-scroll cx-modal-body">
               <ComplexityMatrix
                 axis={axis} result={result} project={project} onPatch={onPatch}
-                multiplier={withheld ? undefined : multiplier} onDone={() => setOpen(false)}
+                multiplier={withheld ? undefined : multiplier} onDone={() => onOpenChange(false)}
               />
             </div>
           </div>
