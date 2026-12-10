@@ -70,11 +70,27 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [x] **Fits the window (2026-12-10, pushed):** no page scroll on desktop — the slide scales to fit,
         the slide list scrolls inside itself, one bottom bar holds *Back to Pricing* and the exports
         (fixes the export bar hidden behind the old Back bar). Phones stack and scroll.
-  - [x] Page through the slides (Previous / Next, ← / →); the appendix's sizing derivations and cycle
-        math are previewed with the project's numbers (2026-12-10).
-  - [x] **Template slides in the preview** as pictures rendered with LibreOffice in Toyota Type
-        (`npm run render:template`; re-run when the template changes). Methodology and ROM sell price
-        appendix slides previewed too (2026-12-10).
+  - [x] **Page through the slides (2026-12-10, pushed):** Previous / Next under the preview and the
+        ← / → keys; multi-slide sections step through their slides (*slide n of 9*).
+  - [x] **Appendix previewed (2026-12-10, pushed):** the worked sizing (*raw fleet*, *charging*, *fleet
+        build-up*) with the project's numbers, Methodology, Cycle math and ROM sell price, in deck order.
+        Screening verdicts, gate grid and cost detail are exported but not previewed yet.
+  - [x] **Template slides as pictures (2026-12-10, pushed):** Cover, Company & Approach, product
+        overviews, Services, Why TAL and Thank you, rendered with LibreOffice in Toyota Type; the PDF
+        prints them too.
+  - [ ] **Upkeep:** re-run `npm run render:template` whenever the PowerPoint template changes (needs
+        LibreOffice + Toyota Type installed; the script stops if the font is missing).
+  - [ ] **Operations on the slides** (review, 2026-12-10 — *Owner:* which to do):
+    - [ ] Material Flow slide leads with the operation map; trimmed table (route, moves/hr, vehicle,
+          vehicles); Raw / + Chg to the appendix.
+    - [ ] Fleet Sizing slide: one line each for redundancy (*covers 89% of demand with one vehicle
+          down*) and battery runtime vs the shift.
+    - [ ] Appendix *Assumptions* slide: one charger per vehicle, fleet works through breaks, 80% depth of
+          discharge.
+    - [ ] Sizing's Operations section: fold the fleet & flows tiles (repeat the Total Fleet panel) and
+          merge Availability + Charging into one gauge.
+    - [ ] **Fix first:** utilization reads 80% (gauge), 71% (Total Fleet panel) and 85% (chart caption)
+          — pick one definition and label it.
   - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
         that they match the on-screen summary (items, Qty, set prices, ranges, options).
 - [x] **Export UI with preview and selection** — done as *06 ROM Presentation* (above): all four
