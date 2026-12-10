@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import Icon from '@/src/design-system/components/Icon'
 import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
@@ -39,14 +39,17 @@ const FLAG_NAME = { review: 'Engineering review', unavailable: 'Not currently av
 
 /** Where a bucket landed: the three-step scale and its name ("▮▮▯ Standard complexity"), plus any
  *  flags its answers raised. The multiplier rides in the tooltip for anyone pricing by hand. */
-export function AxisTier({ axis, result, multiplier, project }: {
+export function AxisTier({ axis, result, multiplier, project, note }: {
   axis: GateAxis; result: TierResult; multiplier: number; project: MatrixProps['project']
+  /** Why the priced tier differs from the score (set manually). */
+  note?: string
 }) {
   const flags = flagsOf(QUESTIONS[axis], complexityAnswersFromProject(project))
   return (
     <span className="inv-tier" title={`${tierName(result.tier)} — ${multiplier}× base rate, score ${result.score}`}>
       <TierMeter tier={result.tier} />
       <span><b>{tierName(result.tier)}</b> complexity</span>
+      {note && <span className="cx-chip">{note}</span>}
       {flags.map(f => (
         <span key={f.label} className={`cx-chip ${f.flag === 'unavailable' ? 'is-bad' : 'is-warn'}`}>{FLAG_NAME[f.flag]}: {f.label}</span>
       ))}
@@ -60,9 +63,11 @@ export function AxisTier({ axis, result, multiplier, project }: {
  *  Both axes score from project-level answers and the program's total fleet size — nothing
  *  vehicle-specific — so this is ONE fleet-wide result, never repeated per chassis. */
 export default function ConfigureDialog({
-  axis, result, multiplier, open, onOpenChange, project, onPatch, children,
+  axis, result, multiplier, open, onOpenChange, project, onPatch, corner,
 }: {
   axis: GateAxis; result: TierResult; multiplier?: number
+  /** Sits in the header's top corner, beside Close — the priced-tier control. */
+  corner?: ReactNode
   open: boolean; onOpenChange: (open: boolean) => void
 } & Omit<MatrixProps, 'axis' | 'result' | 'multiplier'>) {
   const name = AXIS_NAME[axis]
@@ -80,6 +85,7 @@ export default function ConfigureDialog({
       <div className="cmp-modal cx-modal" onClick={e => e.stopPropagation()}>
         <div className="cmp-head">
           <h2>Configure {name}</h2>
+          {corner}
           <button type="button" className="cmp-close" aria-label="Close" onClick={() => onOpenChange(false)}>
             <Icon name="x" size={16} />
           </button>
@@ -88,7 +94,7 @@ export default function ConfigureDialog({
           <ComplexityMatrix
             axis={axis} result={result} project={project} onPatch={onPatch}
             multiplier={multiplier} onDone={() => onOpenChange(false)}
-          >{children}</ComplexityMatrix>
+          />
         </div>
       </div>
     </div>

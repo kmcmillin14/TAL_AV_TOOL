@@ -1,60 +1,56 @@
 import { describe, it, expect } from 'vitest'
-import { resolveRomSellPriceLine, type RomSellPriceOverride } from '../romSellPriceLine'
+import { resolveFleetTiers, resolveRomSellPriceLine, type FleetComplexityBaseline } from '../romSellPriceLine'
+import { migrateLegacyFields } from '../storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import type { ComplexityAnswers } from '@/src/calc/complexityInputs'
 import type { FleetGroup } from '@/src/calc/types'
+import type { TierResult } from '@/src/calc/scoreTier'
 
-function veh(integrationFloor: 1 | 2 | 3 = 1, softwareFloor: 1 | 2 | 3 = 1): Vehicle {
+function veh(id: string): Vehicle {
   return {
-    id: 'a',
-    name: 'Vehicle A',
+    id,
+    name: `Vehicle ${id}`,
     calc: { priceRange: { minUsd: 100_000, maxUsd: 200_000 } },
-    romInputs: {
-      integrationFloor,
-      softwareFloor,
-      baseIntegrationSellPrice: 10_000,
-      baseSoftwareSellPrice: 5_000,
-    },
+    romInputs: { baseIntegrationSellPrice: 10_000, baseSoftwareSellPrice: 5_000 },
   } as unknown as Vehicle
 }
 
-function group(fleetSold = 2): FleetGroup {
+function group(vehicleId: string, fleetSold = 2): FleetGroup {
   return {
-    vehicleId: 'a', groupRaw: fleetSold, baseFleet: fleetSold,
+    vehicleId, groupRaw: fleetSold, baseFleet: fleetSold,
     charging: { method: 'plugged', runHr: null, chargeHr: null, availability: null, dutyRatio: null, offShiftCharge: null, usableKwh: null, provisional: false, sustainable: true, reason: '' },
     fleetWithCharging: fleetSold, chargingDelta: 0, utilizationDelta: 0, demand: fleetSold,
     fleetSold, binding: 'utilization',
   }
 }
 
-/** Nothing answered: every question off, so only the vehicle floor and the overrides move a tier. */
-const flatAnswers: ComplexityAnswers = {}
+const scored = (tier: 1 | 2 | 3): TierResult => ({ score: 0, tier, reasons: [], notTriggered: [] })
+const baseline: FleetComplexityBaseline = { integration: scored(2), software: scored(1) }
 
-describe('resolveRomSellPriceLine — tier overrides respect the vehicle floor', () => {
-  it('an override tier is clamped UP to the vehicle floor, never allowed below it', () => {
-    const override: RomSellPriceOverride = { integrationTierOverride: 1 }
-    const line = resolveRomSellPriceLine(veh(3, 1), group(), 2, flatAnswers, override)
-    expect(line?.integrationResult.tier).toBe(3) // floor wins over the Tier-1 override
-    expect(line?.integrationResult.flooredBy).toBe('vehicle integration floor')
+describe('resolveFleetTiers — one tier per axis for the whole fleet', () => {
+  it('every line of a mixed fleet prices at the same tier', () => {
+    const tiers = resolveFleetTiers(baseline, undefined)
+    const lines = [veh('a'), veh('b')].map(v => resolveRomSellPriceLine(v, group(v.id), tiers))
+    expect(lines.map(l => l?.integrationResult.tier)).toEqual([2, 2])
+    expect(lines.map(l => l?.softwareResult.tier)).toEqual([1, 1])
   })
 
-  it('an override tier above the floor is honored as-is', () => {
-    const override: RomSellPriceOverride = { softwareTierOverride: 3 }
-    const line = resolveRomSellPriceLine(veh(1, 1), group(), 2, flatAnswers, override)
-    expect(line?.softwareResult.tier).toBe(3)
-    expect(line?.softwareResult.flooredBy).toBeNull()
+  it('the engineer’s tier replaces the score for the whole fleet, in either direction', () => {
+    const tiers = resolveFleetTiers(baseline, { software: { tier: 3 }, integration: { tier: 1 } })
+    expect(tiers.software.tier).toBe(3)
+    expect(tiers.integration.tier).toBe(1)
+    expect(tiers.integration.score).toBe(baseline.integration.score)
   })
+})
 
-  it('integration and software overrides carry INDEPENDENT reasons', () => {
-    const override: RomSellPriceOverride = {
-      integrationTierOverride: 3, integrationOverrideReason: 'site survey confirmed complexity',
-      softwareTierOverride: 2, softwareOverrideReason: 'no WMS integration required',
-    }
-    const line = resolveRomSellPriceLine(veh(1, 1), group(), 2, flatAnswers, override)
-    expect(line?.integrationResult.tier).toBe(3)
-    expect(line?.softwareResult.tier).toBe(2)
-    // Both reasons survive on the override object itself (not lost/merged).
-    expect(override.integrationOverrideReason).toBe('site survey confirmed complexity')
-    expect(override.softwareOverrideReason).toBe('no WMS integration required')
+describe('legacy per-vehicle overrides migrate to one fleet-wide tier', () => {
+  it('takes the highest tier per axis, with its reason', () => {
+    const out = migrateLegacyFields(({
+      romSellPriceOverrides: {
+        a: { integrationTierOverride: 2, integrationOverrideReason: 'ramps' },
+        b: { integrationTierOverride: 3, integrationOverrideReason: 'survey', softwareTierOverride: 1 },
+      },
+    }) as never) as Record<string, unknown>
+    expect(out.romSellPriceOverrides).toBeUndefined()
+    expect(out.romTierOverrides).toEqual({ integration: { tier: 3, reason: 'survey' }, software: { tier: 1 } })
   })
 })

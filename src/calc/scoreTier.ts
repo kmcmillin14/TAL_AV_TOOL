@@ -1,6 +1,7 @@
 // src/calc/scoreTier.ts — generic tier scorer shared by Integration and Software
-// complexity scoring. One mechanism (sum points → threshold → tier, then apply a
-// vehicle floor), two instances (integrationScoring / softwareScoring point tables).
+// complexity scoring. One mechanism (sum points → threshold → tier), two instances
+// (integrationScoring / softwareScoring point tables). The tier is a property of the
+// site and its integration, never of the vehicle type (2026-12-10: vehicle floors removed).
 // PURE. No React, no fetch, no localStorage, no fs.
 
 export interface TierPointTable {
@@ -13,21 +14,16 @@ export interface TierResult {
   tier: 1 | 2 | 3
   reasons: Array<{ label: string; points: number }>
   notTriggered: string[]
-  flooredBy: string | null
 }
 
 /**
- * Sums points for every triggered key against `table.points`, derives a tier from
- * `table.thresholds`, then raises the tier to `floor` if the vehicle's inherent
- * minimum is higher than what was scored. Callers pre-resolve banded/counted
- * inputs into single boolean keys (see src/calc/complexityInputs.ts) — a key
- * present and `true` counts once; `false`/absent doesn't count.
+ * Sums points for every triggered key against `table.points` and derives a tier from
+ * `table.thresholds`. Callers pre-resolve banded/counted inputs into single boolean keys
+ * (see src/calc/complexityInputs.ts) — a key present and `true` counts once; `false`/absent doesn't.
  */
 export function scoreTier(
   triggered: Record<string, boolean>,
-  table: TierPointTable,
-  floor: 1 | 2 | 3,
-  floorLabel: string
+  table: TierPointTable
 ): TierResult {
   const reasons: Array<{ label: string; points: number }> = []
   const notTriggered: string[] = []
@@ -43,18 +39,8 @@ export function scoreTier(
     }
   }
 
-  const scoredTier: 1 | 2 | 3 =
+  const tier: 1 | 2 | 3 =
     score >= table.thresholds.tier3 ? 3 : score >= table.thresholds.tier2 ? 2 : 1
 
-  const tier = floor > scoredTier ? floor : scoredTier
-  const flooredBy = floor > scoredTier ? floorLabel : null
-
-  return { score, tier, reasons, notTriggered, flooredBy }
-}
-
-/** Raises `tier` to at least `floor` — a floor is a minimum, never a
- *  suggestion, so this applies even to an engineer's manual override.
- *  `flooredBy` is set/cleared to reflect whether the floor bound the result. */
-export function clampToFloor(tier: 1 | 2 | 3, floor: 1 | 2 | 3, floorLabel: string): { tier: 1 | 2 | 3; flooredBy: string | null } {
-  return floor > tier ? { tier: floor, flooredBy: floorLabel } : { tier, flooredBy: null }
+  return { score, tier, reasons, notTriggered }
 }

@@ -58,6 +58,11 @@ export const loadSchema = z.object({
   otherDescription: z.string().optional(),
 })
 
+const tierOverrideSchema = z.object({
+  tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  reason: z.string().optional(),
+})
+
 export const projectSchema = z.object({
   projectName: z.string().optional(),
   customerName: z.string().optional(),
@@ -330,24 +335,14 @@ export const projectSchema = z.object({
    *  Replaced `romSellPriceSelectedAdderIds` + `romSellPriceSelectedAccessoryIds` (2026-12-10;
    *  migrated on load in src/lib/storage.ts). */
   romOptions: z.record(z.string(), z.number().int().min(0).max(99)).optional(),
-  /** Per-vehicleId tier overrides + reason, keyed by the vehicle id the
-   *  engineer is viewing ROM sell-price for. Absent tier → the scored tier
-   *  (floored by the vehicle's romInputs floor, and still clamped to that
-   *  floor even when overridden — a floor is a minimum, not a suggestion).
-   *  Integration and Software each carry their OWN reason (2026-09-09 fix —
-   *  a single shared field silently overwrote whichever override was edited
-   *  last). */
-  romSellPriceOverrides: z
-    .record(
-      z.string(),
-      z.object({
-        integrationTierOverride: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
-        softwareTierOverride: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
-        integrationOverrideReason: z.string().optional(),
-        softwareOverrideReason: z.string().optional(),
-      })
-    )
-    .default({}),
+  /** The engineer's fleet-wide tier for a pricing axis, with the reason. ONE tier per axis for the
+   *  whole fleet — a single-type and a mixed fleet price the same way (2026-12-10; replaced the
+   *  per-vehicle `romSellPriceOverrides`, migrated on load in src/lib/storage.ts). Absent → the
+   *  scored tier. Still clamped up to the highest vehicle floor — a floor is a minimum. */
+  romTierOverrides: z.object({
+    integration: tierOverrideSchema.optional(),
+    software: tierOverrideSchema.optional(),
+  }).optional(),
 
   // ---- Fleet Simulation (spec v2 §4.5) — optional, no defaults, so projects without a
   // simulation parse and export exactly as before ----

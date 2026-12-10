@@ -10,7 +10,7 @@ import type { StoredProject } from '../storage'
 const q = (id: string) => [...QUESTIONS.integration, ...QUESTIONS.software].find(x => x.id === id)!
 const blank = { id: 'p' } as StoredProject
 const score = (axis: 'integration' | 'software', p: Partial<StoredProject>, fleet = 0) =>
-  scoreTier(buildTriggers(QUESTIONS[axis], complexityAnswersFromProject(p), fleet), SCORING[axis], 1, '').score
+  scoreTier(buildTriggers(QUESTIONS[axis], complexityAnswersFromProject(p), fleet), SCORING[axis]).score
 
 describe('Complexity questions', () => {
   it('keeps the points the price scored before follow-ups existed (sizes: the bands that kept their bounds)', () => {

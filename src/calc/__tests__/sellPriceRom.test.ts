@@ -21,7 +21,7 @@ const assumptions: PricingAssumptions = {
 }
 
 function tierResult(tier: 1 | 2 | 3): TierResult {
-  return { score: 0, tier, reasons: [], notTriggered: [], flooredBy: null }
+  return { score: 0, tier, reasons: [], notTriggered: [] }
 }
 
 // Mirrors src/content/vehicles/cb18.json (priceRange 165000-210000, mid 187500).
@@ -33,8 +33,6 @@ function cb18(): Vehicle {
     id: 'cb18',
     calc: { priceRange: { minUsd: 165_000, maxUsd: 210_000 } },
     romInputs: {
-      integrationFloor: 1,
-      softwareFloor: 1,
       baseIntegrationSellPrice: 50_000,
       baseSoftwareSellPrice: 15_000,
     } satisfies RomInputs,

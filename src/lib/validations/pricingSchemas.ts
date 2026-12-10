@@ -82,8 +82,6 @@ export type RomOptionsConfig = z.infer<typeof romOptionsConfigSchema>
  *  entirely in `baseIntegrationSellPrice`, scored by complexity tier like
  *  everything else Integration covers. Hardware is vehicle price × qty only. */
 export const romInputsSchema = z.object({
-  integrationFloor: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  softwareFloor: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   baseIntegrationSellPrice: z.number().min(0),
   baseSoftwareSellPrice: z.number().min(0),
 })

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import type { FleetSellPriceTotal, PriceRange, RomOptionItem } from '@/src/calc/fleetSellPrice'
-import type { RomSellPriceLine, FleetComplexityBaseline } from '@/src/lib/romSellPriceLine'
+import type { RomSellPriceLine, FleetComplexityBaseline, FleetTiers } from '@/src/lib/romSellPriceLine'
 import type { GateAxis, PricingInputConfidence, PricingGate } from '@/src/lib/romComplexityFromProject'
 import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import { hardwareItems, softwareItems, serviceItems, type QuoteItem } from '@/src/lib/quoteItems'
@@ -19,15 +19,18 @@ interface Props {
   options: RomOptionItem[]
   selections: Record<string, number>
   onSelect: (id: string, qty: number) => void
+  /** What the answers score — shown in the question pop-up. */
   baseline: FleetComplexityBaseline
+  /** The tier each axis is priced at (score, raised to a vehicle minimum, or set by the engineer). */
+  tiers: FleetTiers
   gate: PricingGate
   confidence: PricingInputConfidence
   onPatch: (patch: Partial<StoredProject>) => void
   /** Which bucket's configure card is open — owned by the page. */
   configuring: GateAxis | null
   onConfigure: (axis: GateAxis | null) => void
-  /** Extra controls inside an axis's question pop-up (the per-vehicle tier overrides). */
-  adjust: (axis: GateAxis) => ReactNode
+  /** The tier control in the top corner of an axis's question pop-up. */
+  tierControl: (axis: GateAxis) => ReactNode
 }
 
 const range = (r: PriceRange) => `${fullUsd(r.low)} – ${fullUsd(r.high)}`
@@ -123,7 +126,7 @@ function OptionDialog({ options, selections, onSelect, onClose }: Pick<Props, 'o
 /** Pricing (Step 05) as a quote's investment summary — spec: Step 05, *Investment summary*.
  *  Hardware and Options are set prices; Software and Professional services carry the ROM range. */
 export default function RomQuotation({
-  project, lines, fleetTotal, options, selections, onSelect, baseline, gate, confidence, onPatch, configuring, onConfigure, adjust,
+  project, lines, fleetTotal, options, selections, onSelect, baseline, gate, confidence, onPatch, configuring, onConfigure, tierControl, tiers,
 }: Props) {
   const [choosing, setChoosing] = useState(false)
   const ready: Record<GateAxis, boolean> = { software: gate.softwareReady, integration: gate.integrationReady }
@@ -140,7 +143,8 @@ export default function RomQuotation({
     <span className="inv-group-sub">
       {ready[axis] ? (
         <>
-          <AxisTier axis={axis} result={baseline[axis]} multiplier={multiplierFor(axis, baseline[axis].tier)} project={project} />
+          <AxisTier axis={axis} result={tiers[axis]} multiplier={multiplierFor(axis, tiers[axis].tier)} project={project}
+            note={tiers[axis].tier === baseline[axis].tier ? undefined : 'Set manually'} />
           <button type="button" className="inv-link" onClick={() => onConfigure(axis)} aria-haspopup="dialog">
             <Icon name="edit" size={13} /> Edit answers
           </button>
@@ -240,9 +244,8 @@ export default function RomQuotation({
       {(['software', 'integration'] as const).map(axis => (
         <ConfigureDialog key={axis} axis={axis} result={baseline[axis]} project={project} onPatch={onPatch}
           multiplier={ready[axis] ? multiplierFor(axis, baseline[axis].tier) : undefined}
-          open={configuring === axis} onOpenChange={o => onConfigure(o ? axis : null)}>
-          {adjust(axis)}
-        </ConfigureDialog>
+          open={configuring === axis} onOpenChange={o => onConfigure(o ? axis : null)}
+          corner={tierControl(axis)} />
       ))}
     </article>
   )

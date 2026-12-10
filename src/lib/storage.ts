@@ -143,7 +143,7 @@ function readDisk(): StoredProject[] {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     const parsed = raw ? JSON.parse(raw) : []
     // Saved projects are read without a parse, so carry old option selections forward here too.
-    return Array.isArray(parsed) ? parsed.map(p => migrateRomOptions(p) as StoredProject) : []
+    return Array.isArray(parsed) ? parsed.map(p => migrateTierOverrides(migrateRomOptions(p)) as StoredProject) : []
   } catch {
     return []
   }
@@ -275,8 +275,8 @@ export function findOrCreateEntryProject(): StoredProject {
  *  `bufferPct`; convert on read so an existing project keeps the SAME fleet.
  *  Runs before every parse — the schema has no `bufferPct` key, so an
  *  unmigrated project would otherwise silently fall back to the default. */
-function migrateLegacyFields(input: PartialProjectFormData): PartialProjectFormData {
-  return migrateRomOptions(migrateBufferPct(input))
+export function migrateLegacyFields(input: PartialProjectFormData): PartialProjectFormData {
+  return migrateTierOverrides(migrateRomOptions(migrateBufferPct(input)))
 }
 
 function migrateBufferPct(input: PartialProjectFormData): PartialProjectFormData {
@@ -312,6 +312,25 @@ function migrateRomOptions(input: PartialProjectFormData): PartialProjectFormDat
   }
   for (const id of Array.isArray(accessories) ? accessories : []) if (typeof id === 'string') romOptions[id] = 1
   return { ...rest, ...(Object.keys(romOptions).length ? { romOptions } : {}) } as PartialProjectFormData
+}
+
+/** Per-vehicle tier overrides (`romSellPriceOverrides`) → one fleet-wide tier per axis
+ *  (`romTierOverrides`, 2026-12-10): the highest tier any vehicle was set to, with its reason. */
+function migrateTierOverrides(input: PartialProjectFormData): PartialProjectFormData {
+  const raw = input as Record<string, unknown>
+  if (raw.romSellPriceOverrides === undefined) return input
+  const { romSellPriceOverrides: legacy, ...rest } = raw
+  if (raw.romTierOverrides != null || legacy == null || typeof legacy !== 'object') return rest as PartialProjectFormData
+  const out: Record<string, { tier: number; reason?: string }> = {}
+  for (const ov of Object.values(legacy as Record<string, Record<string, unknown>>)) {
+    for (const axis of ['integration', 'software'] as const) {
+      const tier = ov?.[`${axis}TierOverride`]
+      if (typeof tier !== 'number' || tier <= (out[axis]?.tier ?? 0)) continue
+      const reason = ov[`${axis}OverrideReason`]
+      out[axis] = { tier, ...(typeof reason === 'string' && reason ? { reason } : {}) }
+    }
+  }
+  return { ...rest, ...(Object.keys(out).length ? { romTierOverrides: out } : {}) } as PartialProjectFormData
 }
 
 function salvageParse(inputRaw: PartialProjectFormData): { valid: Record<string, unknown>; drops: SaveDrop[] } {

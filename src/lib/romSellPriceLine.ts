@@ -5,9 +5,8 @@
 // this pipeline — both the ROM Configuration step UI
 // (RomFleetSellPrice.tsx) and the PPTX appendix (src/lib/pptx/romSellPrice.ts)
 // call this instead of each re-deriving it, so a missing-romInputs vehicle
-// behaves identically in both places (dropped, not scored with a floor
-// fallback — "pricing not configured" is a per-line exclusion, not a partial
-// result).
+// behaves identically in both places (dropped — "pricing not configured" is a
+// per-line exclusion, not a partial result).
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
 import type { FleetGroup, FleetSummary } from '@/src/calc/types'
@@ -15,12 +14,12 @@ import { getValidRomInputs } from './romPricingValidation'
 import { pricingInputConfidence } from './romComplexityFromProject'
 import { complexityAnswersFromProject, QUESTIONS, SCORING } from './complexityMatrix'
 import { buildTriggers, type ComplexityAnswers } from '@/src/calc/complexityInputs'
-import { scoreTier, clampToFloor, type TierResult } from '@/src/calc/scoreTier'
+import { scoreTier, type TierResult } from '@/src/calc/scoreTier'
 import { computeSellPriceRom, type RomPricingResult } from '@/src/calc/sellPriceRom'
 import { aggregateFleetSellPrice, type FleetSellPriceTotal, type RomOptionItem } from '@/src/calc/fleetSellPrice'
 import { PRICING_ASSUMPTIONS, ROM_OPTIONS } from './pricingContent'
 
-export type RomSellPriceOverride = NonNullable<StoredProject['romSellPriceOverrides']>[string]
+export type RomTierOverride = NonNullable<NonNullable<StoredProject['romTierOverrides']>['software']>
 
 export interface RomSellPriceLine {
   vehicle: Vehicle
@@ -32,101 +31,79 @@ export interface RomSellPriceLine {
   pricing: RomPricingResult
 }
 
-/** Applies an engineer's tier override on top of the scored result, still
- *  clamped to the vehicle's floor — a floor is a minimum the engineer's
- *  judgment can raise above but never override below. */
-function withOverride(scored: TierResult, overrideTier: 1 | 2 | 3 | undefined, floor: 1 | 2 | 3, floorLabel: string): TierResult {
-  if (overrideTier === undefined) return scored
-  const { tier, flooredBy } = clampToFloor(overrideTier, floor, floorLabel)
-  return { ...scored, tier, flooredBy }
+/** The tier each pricing axis is priced at — ONE per axis for the whole fleet, every line the same. */
+export interface FleetTiers {
+  integration: TierResult
+  software: TierResult
 }
 
-/** Resolves one vehicle group into a priced line, or null when the vehicle has
- *  no valid `romInputs`/`calc.priceRange` ("pricing not configured").
- *  `totalFleetSize` is the whole program's fleet size (FleetSummary.totalFleetSold)
- *  — the fleet-size integration-complexity band reflects total deployment
- *  scale, not this one chassis's own qty. */
-export function resolveRomSellPriceLine(
-  vehicle: Vehicle,
-  group: FleetGroup,
-  totalFleetSize: number,
-  answers: ComplexityAnswers,
-  override: RomSellPriceOverride | undefined
-): RomSellPriceLine | null {
+/** Resolves one vehicle group into a priced line at the fleet's tiers, or null when the vehicle has
+ *  no valid `romInputs`/`calc.priceRange` ("pricing not configured"). */
+export function resolveRomSellPriceLine(vehicle: Vehicle, group: FleetGroup, tiers: FleetTiers): RomSellPriceLine | null {
   const romInputs = getValidRomInputs(vehicle)
   if (!romInputs) return null
-
-  const integrationScored = scoreTier(
-    buildTriggers(QUESTIONS.integration, answers, totalFleetSize),
-    SCORING.integration,
-    romInputs.integrationFloor,
-    'vehicle integration floor'
-  )
-  const softwareScored = scoreTier(
-    buildTriggers(QUESTIONS.software, answers, totalFleetSize),
-    SCORING.software,
-    romInputs.softwareFloor,
-    'vehicle software floor'
-  )
-  const integrationResult = withOverride(integrationScored, override?.integrationTierOverride, romInputs.integrationFloor, 'vehicle integration floor')
-  const softwareResult = withOverride(softwareScored, override?.softwareTierOverride, romInputs.softwareFloor, 'vehicle software floor')
-
   const pricing = computeSellPriceRom({
     vehicle,
     romInputs,
     qty: group.fleetSold,
-    integrationResult,
-    softwareResult,
+    integrationResult: tiers.integration,
+    softwareResult: tiers.software,
     assumptions: PRICING_ASSUMPTIONS,
   })
-
   return {
     vehicle,
     vehicleId: group.vehicleId,
     vehicleName: vehicle.name,
     qty: group.fleetSold,
-    integrationResult,
-    softwareResult,
+    integrationResult: tiers.integration,
+    softwareResult: tiers.software,
     pricing,
   }
 }
 
-export interface FleetComplexityBaseline {
-  integration: TierResult
-  software: TierResult
-}
+export type FleetComplexityBaseline = FleetTiers
 
-/** The fleet-wide complexity scores, BEFORE any vehicle's own floor or an
- *  engineer's per-vehicle override.
- *
- *  Both axes score purely from project-level answers plus the program's total
- *  fleet size (`buildTriggers` — nothing
- *  vehicle-specific goes in), so this one result is the baseline every
- *  assigned vehicle starts from. A vehicle only diverges from it when its own
- *  `romInputs` floor raises it, or an engineer overrides that vehicle's tier.
- *  That's what makes a single fleet-level complexity summary honest for a
- *  mixed-chassis fleet instead of repeating the identical breakdown once per
- *  vehicle type. Floor is passed as 1 (no floor) so `flooredBy` is always
- *  null here — flooring is a per-vehicle concern, reported per line. */
-export function resolveFleetComplexityBaseline(
-  project: StoredProject,
-  totalFleetSize: number
-): FleetComplexityBaseline {
+/** The fleet-wide complexity SCORES — what the answers alone say. Both axes score purely from
+ *  project-level answers plus the program's total fleet size, so this is one result for the whole
+ *  fleet: the tier is a property of the site's integration, never of the vehicle type. */
+export function resolveFleetComplexityBaseline(project: StoredProject, totalFleetSize: number): FleetComplexityBaseline {
   const answers = complexityAnswersFromProject(project)
   return {
-    integration: scoreTier(
-      buildTriggers(QUESTIONS.integration, answers, totalFleetSize),
-      SCORING.integration,
-      1,
-      'vehicle integration floor'
-    ),
-    software: scoreTier(
-      buildTriggers(QUESTIONS.software, answers, totalFleetSize),
-      SCORING.software,
-      1,
-      'vehicle software floor'
-    ),
+    integration: scoreTier(buildTriggers(QUESTIONS.integration, answers, totalFleetSize), SCORING.integration),
+    software: scoreTier(buildTriggers(QUESTIONS.software, answers, totalFleetSize), SCORING.software),
   }
+}
+
+/** The tier each axis is PRICED at, for the whole fleet: the engineer's tier when set, else the
+ *  score. One answer whether the fleet is one vehicle type or several. */
+export function resolveFleetTiers(baseline: FleetComplexityBaseline, overrides: StoredProject['romTierOverrides']): FleetTiers {
+  const tierFor = (axis: 'integration' | 'software'): TierResult =>
+    ({ ...baseline[axis], tier: overrides?.[axis]?.tier ?? baseline[axis].tier })
+  return { integration: tierFor('integration'), software: tierFor('software') }
+}
+
+/** Every engineer-assigned chassis with fleetSold > 0 that has pricing configured, as the fleet's
+ *  groups and vehicles — the input both the tiers and the lines are resolved from. */
+function pricedGroups(fleet: FleetSummary, vehicleById: Map<string, Vehicle>): Array<{ group: FleetGroup; vehicle: Vehicle }> {
+  const out: Array<{ group: FleetGroup; vehicle: Vehicle }> = []
+  for (const group of fleet.groups) {
+    if (group.fleetSold <= 0) continue
+    const vehicle = vehicleById.get(group.vehicleId)
+    if (vehicle && getValidRomInputs(vehicle)) out.push({ group, vehicle })
+  }
+  return out
+}
+
+/** The fleet's tiers and its priced lines, together — the Pricing step, the Dashboard and the PPTX
+ *  appendix all call this so the three can't drift. */
+export function resolveFleetPricing(
+  project: StoredProject, fleet: FleetSummary, vehicleById: Map<string, Vehicle>,
+): { baseline: FleetComplexityBaseline; tiers: FleetTiers; lines: RomSellPriceLine[] } {
+  const groups = pricedGroups(fleet, vehicleById)
+  const baseline = resolveFleetComplexityBaseline(project, fleet.totalFleetSold)
+  const tiers = resolveFleetTiers(baseline, project.romTierOverrides)
+  const lines = groups.map(g => resolveRomSellPriceLine(g.vehicle, g.group, tiers)).filter((l): l is RomSellPriceLine => l !== null)
+  return { baseline, tiers, lines }
 }
 
 /** Resolves every engineer-assigned chassis with fleetSold > 0 into a priced
@@ -136,18 +113,7 @@ export function resolveAllRomSellPriceLines(
   fleet: FleetSummary,
   vehicleById: Map<string, Vehicle>
 ): RomSellPriceLine[] {
-  const answers = complexityAnswersFromProject(project)
-  const overrides = project.romSellPriceOverrides ?? {}
-
-  const lines: RomSellPriceLine[] = []
-  for (const g of fleet.groups) {
-    if (g.fleetSold <= 0) continue
-    const vehicle = vehicleById.get(g.vehicleId)
-    if (!vehicle) continue
-    const line = resolveRomSellPriceLine(vehicle, g, fleet.totalFleetSold, answers, overrides[g.vehicleId])
-    if (line) lines.push(line)
-  }
-  return lines
+  return resolveFleetPricing(project, fleet, vehicleById).lines
 }
 
 /** The options this fleet can add, in menu order: the ROM option list, with a `perVehicle` option

@@ -12,8 +12,6 @@ function veh(id: string, hasRomInputs: boolean): Vehicle {
     ...(hasRomInputs
       ? {
           romInputs: {
-            integrationFloor: 1,
-            softwareFloor: 1,
             baseIntegrationSellPrice: 10_000,
             baseSoftwareSellPrice: 5_000,
           },
