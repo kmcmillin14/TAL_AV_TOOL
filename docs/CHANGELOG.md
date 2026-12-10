@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — Header: project fields never run under the buttons
+
+- The header's project fields (Rev, Opp, Customer, Project, TAL Engineer) centre between the logo and
+  the buttons instead of on the page, and at 1440 px and below move to their own row. Below ~1600 px
+  they used to paint under the unit switch and buttons.
+- **Output:** none.
+
 ## 2026-12-10 — App fills the window; no bar on theme change
 
 - Removed the reserved scrollbar gutter on both sides of the page. The app now runs edge to edge, and

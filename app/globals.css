@@ -177,13 +177,11 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .hero-top {
   position: relative;
   display: grid;
-  /* Equal 1fr side columns → the middle (meta) column lands on the exact PAGE
-     center, regardless of brand vs actions widths, so it aligns with the centered
-     page title below. This only works while the actions cluster stays compact
-     (icons) — labeled buttons crushed the middle column to 0 and the meta painted
-     under them (2026-07-12), which is why Save Revision / Export to Customer live
-     in the step-3/4 PAGE headers (ExportActions), not this bar. */
-  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  /* Brand and actions keep their own width; the meta line takes the space between them and centres
+     in it, so it can never paint under either. (Equal 1fr side columns centred it on the page, but
+     collapsed below ~1600px and the actions covered the meta — fixed 2026-12-10.) Below 1440px the
+     meta drops to its own row (media query below). */
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: stretch;
   padding: 0 32px;
   border-bottom: 1px solid var(--border);
@@ -324,6 +322,14 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft);
+}
+/* Mid widths: brand and actions share the first row; the meta line gets the full second row. */
+@media (max-width: 1440px) and (min-width: 701px) {
+  .hero-top { grid-template-columns: auto 1fr; grid-template-areas: "brand actions" "meta meta"; }
+  .hero-top > .hero-brand { grid-area: brand; }
+  .hero-top > .hero-actions { grid-area: actions; }
+  .hero-top > .hero-meta-line { grid-area: meta; padding: 0 0 10px; }
+  .hero-top > .hero-meta-line:empty { display: none; }
 }
 @media (max-width: 700px) {
   /* Stack the three-column hero into centered decks: brand, then meta, then

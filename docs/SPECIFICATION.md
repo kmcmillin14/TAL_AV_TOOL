@@ -97,8 +97,9 @@ both typed in place (no box until hover or focus), over a ruled strip of three c
 Each field saves on change via `updateProject`; `versionNumber` is saved as project metadata, the rest as
 form fields. **On Step 00 the persistent header hides its meta line** (Rev / Opp / Customer / Project /
 TAL Engineer) so the details appear once; every other step shows and edits them in the header, which
-mirrors the same saved values (`subscribeProjects`). The header meta line is page-centered (via
-`hero-top`'s equal `1fr` side columns) so it aligns with the centered page title.
+mirrors the same saved values (`subscribeProjects`). The header meta line centres in the space
+between the brand and the actions, so it never runs under either; at 1440 px and below it takes its own
+row under them (owner, 2026-12-10).
 
 **Three ways in (owner, 2026-12-10).** Below the title block, three cards side by side, each filling
 the available height and each opening its own step directly:
