@@ -108,7 +108,7 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [ ] each vehicle's `calc.priceRange` (min/max USD) — `src/content/vehicles/*.json`
   - [ ] integration and software base prices, tier multipliers (1/2/3) and point thresholds —
         `src/content/pricing/global-assumptions.json`
-  - [ ] adder amounts (warranty 2/3 yr, 2nd-shift, 24×7, remote support+, training) —
+  - [ ] option amounts (warranty / remote support per year, 24-hour go-live, training per session) —
         `src/content/pricing/rom-options.json`
   - [ ] services / labour rates, ROM band (±20% today), unknown-input widening, rounding ($5k today)
 - [ ] Remove both `_placeholderWarning` notes once real.
