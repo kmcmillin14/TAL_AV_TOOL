@@ -33,6 +33,31 @@ The features the beta needs. Each starts with the owner's answer to its question
 
 - [ ] **Finish the Investment Summary UI** (Pricing's return-on-investment section, and slide 27 of the
       deck). *Owner:* what is missing or wrong today — a list or a marked-up screenshot.
+  - [x] **Quote-style summary (2026-12-10, pushed):** one table — Item · Qty · Unit price · Amount —
+        with Hardware, Software, Professional services and Options as tinted section rows, subtotals
+        and *Total investment* in the Amount column. Capped at ~1,100px and centred; Unit price hides
+        on phones.
+  - [x] Hardware and Options are **set prices**; only Software and Professional services carry the
+        ROM range (the total range is much narrower than before).
+  - [x] Software and services lines are **Qty 1**, marked *Included*; vehicles list *Includes forks,
+        battery, charger* (from the vehicle JSON).
+  - [x] **ROM options list** (`rom-options.json`): extended warranty 2–5 yr, remote support 2–5 yr,
+        24-hour go-live support, additional vehicle (hardware only, Qty), additional training (Qty).
+        Added in a pop-up; **×** removes one in a click. Spare batteries / accessories sit here.
+  - [x] Complexity shown as **Tier 1 / 2 / 3** with a three-step scale; *Edit answers* / *Answer
+        questions to price* open the questions.
+  - [ ] **Beta review:** option prices (placeholders), whether the list is right for a ROM, and
+        whether the table reads like TAL's real quotes.
+- [ ] **Step 05 as the *ROM Presentation*?** (owner idea, 2026-12-10) — rename Pricing and make it the
+      place the customer-facing result is reviewed before export. To decide and review:
+  - [ ] Name: *Pricing* → *ROM Presentation* (or *ROM*), and whether Export (06) folds into it.
+  - [ ] **ROI section:** CAPEX, payback, net benefit, cost of ownership — check the inputs, the wording
+        and that they follow the new set-price / range totals.
+  - [ ] **Slide preview:** see the slides that will be exported, and confirm they stay **editable** in
+        PowerPoint (native text and tables, not pictures). Overlaps the Export item below.
+  - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
+        that they match the on-screen summary (items, Qty, set prices, ranges, options).
+  - *Owner:* rename or not, and keep Export as its own step or merge it.
 - [ ] **Export UI with preview and selection** (Export step):
   - [ ] Choose what to export: deck (.pptx), deck as PDF, workbook (.xlsx), project file (.json).
   - [ ] Choose the slides (the deck's sections are already listed in `src/lib/pptx/sections.ts`).
