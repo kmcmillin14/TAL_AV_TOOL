@@ -1501,7 +1501,7 @@ Unit price · Amount · remove*. Each bucket is a tinted header row spanning the
 subtotal in the Amount column; Software and Professional services lines read *Included* (their
 bucket carries the range). Selected options carry a **× remove** button (sets the quantity to 0).
 Until a bucket's questions are answered it shows **only its header row** with a **+ Inputs for
-pricing** button (red for the first pending bucket) and *Not priced*; its line items appear once the
+pricing** button in the Amount column, where its price will appear (red on both buckets); its line items appear once the
 inputs are done. Subtotals and *Total investment* sit in the table foot, in the same Amount column. On narrow widths
 the Unit price column hides. Complexity tiers are named **Tier 1 / Tier 2 / Tier 3** everywhere
 (formerly Light / Standard / Complex). *Additional <vehicle>* options price hardware only.

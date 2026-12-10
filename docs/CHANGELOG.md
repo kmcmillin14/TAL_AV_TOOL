@@ -2,7 +2,7 @@
 
 ## 2026-12-10 — Pricing: unpriced buckets fold to their header
 
-- Software and Professional services show only their header row with **+ Inputs for pricing** until
+- Software and Professional services show only their header row with **+ Inputs for pricing** in the Amount column until
   their questions are answered; the line items appear once the inputs are done. No numbers move.
 
 ## 2026-12-10 — 06 Export becomes ROM Presentation: review slide by slide, then export

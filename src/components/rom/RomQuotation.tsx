@@ -137,25 +137,21 @@ export default function RomQuotation({
   }
   const title = [project.projectName, project.customerName].filter(Boolean).join(' · ')
 
-  /** A configured bucket's range and line items; until then only its header shows, carrying the
-   *  *+ Inputs for pricing* button that opens its questions (owner, 2026-12-10). */
-  const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? range(r) : <span className="inv-incl">Not priced</span>
-  const axisSub = (axis: GateAxis) => (
+  /** A configured bucket's range and line items; until then only its header shows, with the
+   *  *+ Inputs for pricing* button in the Amount column, where its price will appear (owner, 2026-12-10). */
+  const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? range(r) : (
+    <button type="button" className="btn sm primary"
+      onClick={() => onConfigure(axis)} aria-haspopup="dialog">
+      <Icon name="plus" size={13} /> Inputs for pricing
+    </button>
+  )
+  const axisSub = (axis: GateAxis) => ready[axis] && (
     <span className="inv-group-sub">
-      {ready[axis] ? (
-        <>
-          <AxisTier axis={axis} result={tiers[axis]} multiplier={multiplierFor(axis, tiers[axis].tier)} project={project}
-            note={tiers[axis].tier === baseline[axis].tier ? undefined : 'Set manually'} />
-          <button type="button" className="inv-link" onClick={() => onConfigure(axis)} aria-haspopup="dialog">
-            <Icon name="edit" size={13} /> Edit answers
-          </button>
-        </>
-      ) : (
-        <button type="button" className={`btn sm ${axis === pending[0] ? 'primary' : 'ghost'}`}
-          onClick={() => onConfigure(axis)} aria-haspopup="dialog">
-          <Icon name="plus" size={13} /> Inputs for pricing
-        </button>
-      )}
+      <AxisTier axis={axis} result={tiers[axis]} multiplier={multiplierFor(axis, tiers[axis].tier)} project={project}
+        note={tiers[axis].tier === baseline[axis].tier ? undefined : 'Set manually'} />
+      <button type="button" className="inv-link" onClick={() => onConfigure(axis)} aria-haspopup="dialog">
+        <Icon name="edit" size={13} /> Edit answers
+      </button>
     </span>
   )
   const optionRows: Row[] = fleetTotal.selectedOptions.map(o => ({
