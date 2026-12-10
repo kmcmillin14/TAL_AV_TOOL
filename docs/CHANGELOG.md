@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — App fills the window; no bar on theme change
+
+- Removed the reserved scrollbar gutter on both sides of the page. The app now runs edge to edge, and
+  switching between light and dark no longer shows a separate bar down the left side.
+- **Output:** none.
+
 ## 2026-12-10 — Step 02 renamed Vehicle library
 
 - The ribbon tab and page title read **Vehicle library** instead of *Compatibility* / *Vehicle

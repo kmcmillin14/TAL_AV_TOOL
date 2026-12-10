@@ -107,9 +107,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  /* Reserve the scrollbar gutter on both sides so a vertical scrollbar can't
-     nudge centered content (page title, card grid) ~7px to the left. */
-  scrollbar-gutter: stable both-edges;
+  /* No reserved scrollbar gutter (removed 2026-12-10): 'stable both-edges' left an empty strip down
+     both sides, so the app never reached the window edges, and the strip changed colour apart from
+     the page during the theme sweep. */
   /* Standard density = the team's preferred 80% view. `zoom` on the ROOT is, unlike a
      viewport-calc zoom, is stable (no feedback loop). Different screen WIDTHS are
      handled by the responsive breakpoints (card grid 3→2→1, ribbon 5→3→2→1), so
