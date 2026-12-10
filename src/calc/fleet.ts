@@ -214,16 +214,14 @@ export function fleetSummary(
     const A = charging.availability ?? 1
     const fleetWithCharging = Math.max(g.baseFleet, Math.ceil(g.groupRaw / A))
     const demand = g.groupRaw / (A * U)
-    const engineSold = Math.max(fleetWithCharging, Math.ceil(demand))
-    const fleetSold = Math.max(engineSold, settings.appliedFleet?.[g.vehicleId] ?? 0)   // D-1, raise-only
+    const fleetSold = Math.max(fleetWithCharging, Math.ceil(demand))
     out.push({
       vehicleId: g.vehicleId, groupRaw: g.groupRaw, baseFleet: g.baseFleet, charging,
       fleetWithCharging, demand,
       chargingDelta: fleetWithCharging - g.baseFleet,
-      utilizationDelta: engineSold - fleetWithCharging,
+      utilizationDelta: fleetSold - fleetWithCharging,
       fleetSold,
-      binding: fleetSold > engineSold ? 'simulation' : fleetWithCharging > g.baseFleet ? 'charging' : 'utilization',
-      ...(fleetSold > engineSold ? { engineFleetSold: engineSold } : {}),
+      binding: fleetWithCharging > g.baseFleet ? 'charging' : 'utilization',
     })
   }
   return {
@@ -233,16 +231,8 @@ export function fleetSummary(
     totalUtilizationDelta: out.reduce((s, x) => s + x.utilizationDelta, 0),
     totalFleetSold: out.reduce((s, x) => s + x.fleetSold, 0),
     targetUtilization: U,
-    ...(out.some(x => x.engineFleetSold != null) ? { totalEngineFleetSold: out.reduce((s, x) => s + engineFleetSold(x), 0) } : {}),
   }
 }
-
-/** What the Fleet Engine sized, before any simulated fleet raised it (D-1). */
-export const engineFleetSold = (g: FleetGroup): number => g.engineFleetSold ?? g.fleetSold
-/** What the Fleet Engine sized per vehicle type — the stepper's default and the D-1 comparison. */
-export const engineFleetByType = (f: FleetSummary): Record<string, number> => Object.fromEntries(f.groups.map(g => [g.vehicleId, engineFleetSold(g)]))
-/** Σ what the Fleet Engine sized across types, before any simulated fleet (D-1). */
-export const engineFleetTotal = (f: FleetSummary): number => f.totalEngineFleetSold ?? f.totalFleetSold
 
 /** The utilization the static calc expects at its fleet: peak demand ÷ the vehicle-hours left once
  *  charging is covered — busy ÷ time not charging, as the run measures it. */
@@ -251,29 +241,12 @@ export function staticUtilization(g: Pick<FleetGroup, 'groupRaw' | 'fleetSold' |
   return cap > 0 ? g.groupRaw / cap : 0
 }
 
-/** "+k simulated" — vehicles added by an applied simulated fleet (0 when none). */
-export const simulatedDelta = (f: FleetGroup | FleetSummary): number =>
-  'groups' in f ? f.totalFleetSold - engineFleetTotal(f) : f.fleetSold - engineFleetSold(f)
-
-/** "simulated (engine N)" for a sold figure a simulated fleet raised (D-1), else null. */
-export function simulatedNote(f: FleetGroup | FleetSummary): string | null {
-  const engine = 'groups' in f ? f.totalEngineFleetSold : f.engineFleetSold
-  return engine == null ? null : `simulated (engine ${engine})`
-}
-
 /** The Fleet Engine for a list of flows: per-flow cycle → per-vehicle groups → fleet. The one chain
- *  Sizing, `useFleetData`, the exporters (`computeFleetModel`) and Simulate all use. Groups are in
+ *  Sizing, `useFleetData` and the exporters (`computeFleetModel`) use. Groups are in
  *  first-flow order. */
 export function fleetFromFlows(flows: Flow[], vehiclesById: Map<string, Vehicle>, settings: FleetSettings): { derivedByFlowId: Map<string, FlowDerived>; groups: GroupSummary[]; fleet: FleetSummary } {
   const derivedByFlowId = new Map(flows.map(f => [f.id, flowDerived(f, f.vehicleId ? vehiclesById.get(f.vehicleId) : undefined)]))
   const ids = [...new Set(flows.flatMap(f => (f.vehicleId ? [f.vehicleId] : [])))]
   const groups = ids.map(vid => groupSummary(vid, flows, derivedByFlowId))
   return { derivedByFlowId, groups, fleet: fleetSummary(groups, vehiclesById, settings) }
-}
-
-/** Chargers to place (Simulation's Chargers stage, 2026-11-18): the vehicles the static charging model has on a charger at
- *  once — Σ fleet × (1 − availability), rounded up — and at least one. */
-export function suggestedChargers(fleet: Pick<FleetSummary, 'groups'>): number {
-  const onCharge = fleet.groups.reduce((s, g) => s + g.fleetSold * (1 - (g.charging.availability ?? 1)), 0)
-  return Math.max(1, Math.ceil(onCharge - 1e-9))
 }

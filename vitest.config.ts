@@ -5,8 +5,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
-    // The suite covers the whole workflow, Simulation included (src/lib/features.ts).
-    env: { NEXT_PUBLIC_SIMULATION: '1' },
   },
   resolve: {
     alias: {

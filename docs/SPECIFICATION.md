@@ -4,7 +4,7 @@ The functional spec ("what the app does"). For architectural rules ("how it's bu
 
 ---
 
-## Workflow — seven steps (owner, 2026-11-18; in build on `feature/fleet-simulation`)
+## Workflow — seven steps (owner, 2026-11-18; the Simulation branch — `main` has six, see below)
 
 One project moves left to right through seven steps. Each step has one job and hands the next
 one figure; no step requires the one before it to be finished (partial projects stay valid).
@@ -59,25 +59,24 @@ so a verified fleet says so to the customer.
 
 ---
 
-### Beta: the Simulation switch (owner, 2026-12-09)
+### Simulation lives on its own branch (owner, 2026-12-10)
 
-The beta ships **without Simulation**; it continues as the next revision on its own branch. One build-time
-switch, `NEXT_PUBLIC_SIMULATION` (`src/lib/features.ts`), decides — `1` shows it, anything else hides it.
-`NEXT_PUBLIC_*` values are baked in when the app is built, so the switch is set in the build pipeline
-(or `.env.local` for development), not only in the host's runtime settings. The test suite runs with it on.
+`main` — what ships — has **no Simulation**: no step, pages, engine or editor. Simulation continues on
+`feature/simulation-v2` as the next revision, and this document's Simulation sections (*Workflow — seven
+steps*, *Step 04 — Simulation*, *Later revisions — simulation*) describe that branch, not `main`.
 
-Off:
+On `main`:
 
-- **Six steps.** The ribbon skips Simulation and numbers by position: Start 00, Intake 01, Compatibility 02,
-  Sizing 03, **Pricing 04, Export 05** (routes keep their ids — Pricing is still `step5`). Pricing and Export
-  eyebrows read *Step 04 / 05* and *05 / 05*; the help rail, help overview, its step figure and the
-  walkthrough follow the same numbering and drop Simulation's card.
-- `/step4` (and `/simulate`) lead to **Sizing**. Sizing's *Continue* goes to Pricing; Pricing's *Back* to Sizing.
-- **Sizing section 04 is *Operations*** — the operation map, utilization, battery and redundancy (the
-  Simulation Overview's content) — in place of *Verification*. The total's verification chip is hidden.
-- A simulated fleet saved in a project (*Use N in Pricing*) is **kept but not applied**: Pricing, the
-  workbook and the deck use Sizing's figure, and the deck never says *verified by a simulation*. The
-  project's layout, settings and last run load, save and export unchanged; switching on brings them back.
+- **Six steps.** The ribbon numbers by position: Start 00, Intake 01, Compatibility 02, Sizing 03,
+  **Pricing 04, Export 05** (routes keep their ids — Pricing is still `step5`; `src/lib/features.ts`).
+  Every eyebrow reads *Step NN / 05*; the help, its step figure and the walkthrough follow.
+- An old `/step4` link opens **Pricing**. Sizing's *Continue* goes to Pricing; Pricing's *Back* to Sizing.
+- **Sizing section 04 is *Operations*** — the operation map, utilization, battery and redundancy.
+- The fleet is always the Fleet Engine's: no *simulated* term in the build-up, the tiles, the PDF, the
+  workbook or the deck, and the deck never says *verified by a simulation*.
+- **Projects from the Simulation branch still load, save and export unchanged** — their layout, settings,
+  last run and applied fleet are kept in the project (the schema still reads them) but not shown or
+  applied. A flow measured on a Simulation layout keeps its distance and lift height read-only in Sizing.
 
 ### Public vehicle data carries no prices
 
@@ -703,7 +702,7 @@ CB18 is effectively at capacity (~0.1% headroom — a hair from needing an 11th)
 
 ---
 
-## Step 04 — Simulation (fleet size verification; optional) — in development
+## Step 04 — Simulation (fleet size verification; optional) — on `feature/simulation-v2` only, not in `main`
 
 > **2026-11-18:** this page becomes ribbon step **04** at `step4` (was the un-numbered `simulate`
 > page) and gains the Dashboard's operations tiles as its opening *Operations* view — see

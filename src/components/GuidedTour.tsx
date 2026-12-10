@@ -42,11 +42,6 @@ const ALL_STEPS: (Omit<GuideStep, 'target'> & { target?: string })[] = [
     body: 'Define your material flows and assign a vehicle to each. This is the heart of the tool — cycle times and raw demand compute live as you go.',
   },
   {
-    step: 4,
-    title: 'Simulation',
-    body: 'Optional: see how the fleet operates, and check it on the site layout — the fleet reads Verified, or a new count is suggested.',
-  },
-  {
     step: 5,
     title: 'Pricing',
     body: 'The quotation — hardware, software, professional services and adders — then the return: CAPEX, payback and cost of ownership.',

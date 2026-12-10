@@ -60,11 +60,13 @@ The features the beta needs. Each starts with the owner's answer to its question
 - [x] Push `dce0589` (docs) to `feature/fleet-simulation`.
 - [x] Create `feature/simulation-v2` from `feature/fleet-simulation` — Simulation work continues there
       (the *Later revisions — simulation* section of `docs/SPECIFICATION.md`: simpler path, 3D, exports).
-- [ ] Beta work (sections 2–5) on `feature/fleet-simulation`; then merge to `main`, tag `v1.0.0-beta.1`.
-- [ ] Keep `feature/simulation-v2` current by merging `main` into it after each beta fix.
+- [ ] `main` = everything except Simulation (2026-12-10). Beta work lands on `main` (via `feature/fleet-simulation` or short branches); tag `v1.0.0-beta.1`.
+- [ ] Keep `feature/simulation-v2` current by merging `main` into it after each beta fix. The commit that removed Simulation from `main` is recorded on that branch as already merged (`git merge -s ours`), so later merges bring fixes without deleting Simulation.
 
 ## 2. Hide Simulation for beta (code)
 
+- [x] **Superseded 2026-12-10:** Simulation is removed from `main` (it lives on `feature/simulation-v2`);
+      the switch below exists only on that branch.
 - [x] One switch, `NEXT_PUBLIC_SIMULATION` (unset/`0` = hidden, `1` = shown). **Note:** `NEXT_PUBLIC_*`
       values are baked in at **build** time — set it in the build pipeline, not only in App Service settings.
 - [x] Hidden: the ribbon skips 04 and renumbers; `/step4` redirects to Sizing; *Verified* / *Use N in
@@ -141,7 +143,7 @@ The features the beta needs. Each starts with the owner's answer to its question
 - [ ] **Two web apps** from the same repo:
   | App | Build-time env | Serves |
   |---|---|---|
-  | Main (internal, SSO) | `NEXT_PUBLIC_SIMULATION=0` | the full app, Simulation hidden |
+  | Main (internal, SSO) | — | the full app (`main` has no Simulation) |
   | Questionnaire (optional, public) | `QUESTIONNAIRE_ONLY=1` | only `/questionnaire` (+ `/api/vehicles` without prices, assets) |
 - [ ] **Build pipeline** (GitHub Actions or Azure Pipelines): `npm ci` → `npm run build` (runs
       `prebuild`, which copies the PDF worker — skipping it breaks PDF import) → deploy. Startup command

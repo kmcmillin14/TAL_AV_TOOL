@@ -11,7 +11,6 @@ import type PizZip from 'pizzip'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { FleetModel } from '@/src/lib/fleetModel'
-import { simulatedDelta, simulatedNote } from '@/src/calc/fleet'
 import type { RouteLayout } from '@/src/calc/types'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
@@ -243,9 +242,8 @@ export interface TierDerivation {
 
 /** S21 — the whole sizing story on one slide: claim title, the
  *  Workload + Charging × Buffer = Fleet waterfall as explained tiles, and the
- *  fleet mix. The math lives in the sizing-derivation appendix. `verified`: the
- *  fleet passed fleet size verification on the drawn layout (2026-11-18). */
-export function fillFleetSizing(zip: PizZip, model: FleetModel, names: Record<string, string>, verified = false): void {
+ *  fleet mix. The math lives in the sizing-derivation appendix. */
+export function fillFleetSizing(zip: PizZip, model: FleetModel, names: Record<string, string>): void {
   const { fleet, flows, settings } = model
   setTitle(zip, ROM_SLIDE.fleetSizing, fleetTitle(model), FALLBACK_TITLE.fleet)
   const f = frame(zip, ROM_SLIDE.fleetSizing)
@@ -260,15 +258,13 @@ export function fillFleetSizing(zip: PizZip, model: FleetModel, names: Record<st
       desc: 'keeps the fleet moving while batteries recover' },
     { value: fleet.totalUtilizationDelta > 0 ? `+${fleet.totalUtilizationDelta}` : '+0', label: '+ HEADROOM', compact: true,
       desc: `headroom to run at ${Math.round(settings.targetUtilization * 100)}% of available time` },
-    ...(simulatedDelta(fleet) > 0 ? [{ value: `+${simulatedDelta(fleet)}`, label: '+ SIMULATED', compact: true,
-      desc: 'added after a full-shift simulation of the site layout' }] : []),
     { value: String(fleet.totalFleetSold), label: '= FLEET', accent: true, compact: true,
-      desc: simulatedNote(fleet) ? `recommended fleet size — ${simulatedNote(fleet)}` : 'recommended fleet size' },
+      desc: 'recommended fleet size' },
   ], { h: WATERFALL_H })
   const mix = fleet.groups.map(g => `${names[g.vehicleId] ?? g.vehicleId} ×${g.fleetSold}`).join('   ·   ')
   f.caption([
     mix ? `Fleet mix — ${mix}` : 'Assign vehicles to material flows (Step 3) to size the fleet.',
-    `Sized from your throughput, distances, and shift pattern${verified ? ' · verified by a simulation of the site layout' : ''} · full derivation in appendix`,
+    'Sized from your throughput, distances, and shift pattern · full derivation in appendix',
   ])
 }
 

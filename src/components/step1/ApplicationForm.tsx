@@ -111,7 +111,7 @@ function initialFlowRows(initialData?: Partial<ProjectFormData>): ProjectFormDat
 // becomes undefined so the flowSchema `.default(0)` fills it — otherwise one
 // half-typed distance would make the whole flows array fail validation and be
 // dropped from that keystroke's save.
-// The simulation layout and settings belong to the Simulate page. The form carries them only because
+// Simulation data (layout, settings — from the Simulation branch) is not edited here. The form carries them only because
 // its defaults are the whole stored project, so they are left out of what Step 1 saves — otherwise
 // every blur would re-validate the layout and could write an old copy over a newer one.
 const NOT_STEP1 = new Set(['simLayout', 'simSettings'])

@@ -1,25 +1,20 @@
-// Feature switches. NEXT_PUBLIC_* values are inlined at BUILD time, so a switch is set in the
-// build pipeline (or .env.local for development), not only in the host's runtime settings.
+// The workflow's steps as the user sees them. Step ids stay as they are in the URLs (`/step5` is
+// Pricing); id 4 — Fleet Simulation — lives on its own branch (`feature/simulation-v2`) and is not part
+// of this app (owner, 2026-12-10), so the numbers shown skip it: Pricing reads 04, Export 05.
 
-/** Fleet Simulation (step 04). Off unless the build sets NEXT_PUBLIC_SIMULATION=1: the beta ships
- *  without it, and it continues on its own branch (owner, 2026-12-09). Off, the step is hidden, its
- *  route goes to Sizing, and a simulated fleet saved in a project is kept but not applied to pricing. */
-export function simulationEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_SIMULATION === '1'
-}
+const STEPS = [0, 1, 2, 3, 5, 6]
 
-/** The workflow's step ids in order, as the user sees them. */
+/** The workflow's step ids in order. */
 export function visibleSteps(): number[] {
-  return simulationEnabled() ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 5, 6]
+  return STEPS
 }
 
-/** The number a step shows ("03"), by its place in the visible workflow — Pricing reads 04
- *  while Simulation is hidden. */
+/** The number a step shows ("03"), by its place in the workflow — Pricing (id 5) reads 04. */
 export function stepNumber(id: number): string {
-  return String(Math.max(0, visibleSteps().indexOf(id))).padStart(2, '0')
+  return String(Math.max(0, STEPS.indexOf(id))).padStart(2, '0')
 }
 
-/** The last step's number ("06"), for "Step 05 / 06" eyebrows. */
+/** The last step's number ("05"), for "Step 04 / 05" eyebrows. */
 export function lastStepNumber(): string {
-  return String(visibleSteps().length - 1).padStart(2, '0')
+  return String(STEPS.length - 1).padStart(2, '0')
 }

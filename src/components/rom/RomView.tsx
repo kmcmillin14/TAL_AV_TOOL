@@ -1,7 +1,7 @@
 'use client'
 
 // The former Dashboard's two halves (owner, 2026-11-18): the money under the quote on 05 Pricing, and how
-// the fleet operates on 04 Simulation. One fleet model per page — so the two steps and the exports can
+// the fleet operates in Sizing's Operations section. One fleet model per page — so the two steps and the exports can
 // never disagree.
 
 import { useMemo } from 'react'
@@ -52,7 +52,7 @@ export function RomFinance({ project, vehicleById, onPatch }: { project: StoredP
   )
 }
 
-/** Simulation's Operations view: the fleet, its gauges and how it works all day, from the static model. */
+/** Sizing's Operations section: the fleet, its gauges and how it works all day, from the static model. */
 export function RomOperations({ project, vehicleById }: { project: StoredProject; vehicleById: Map<string, Vehicle> }) {
   const { model, names, serviceLifeYears } = useRomModel(project, vehicleById)
   const opHr = useMemo(() => effDailyOpHr({

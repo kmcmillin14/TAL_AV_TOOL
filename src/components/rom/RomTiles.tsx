@@ -32,7 +32,7 @@ interface FinanceProps {
   serviceLifeYears: number
 }
 
-/** How the fleet operates, on Simulation (2026-11-18; the other half). */
+/** How the fleet operates, in Sizing's Operations section (2026-11-18; the other half). */
 interface OperationsProps {
   project: StoredProject
   flows: Flow[]
@@ -129,7 +129,7 @@ export function EconomicsAssumptions({ project, onPatch }: { project: StoredProj
   return <div className="rom2-bento"><Cell title="Assumptions" span={4} cellId="rom-assumptions"><AssumptionsPanel project={project} only="Economics" onPatch={onPatch} /></Cell></div>
 }
 
-/** Simulation's Operations view as a bento: the operation map, the fleet's day, battery, redundancy and
+/** Sizing's Operations section as a bento: the operation map, the fleet's day, battery, redundancy and
  *  the sizing math. */
 export function OperationsBento(p: OperationsProps) {
   const flowSeries = useMemo(() => flowDiagramSeries(p.flows, p.vehicleById, p.fleet), [p.flows, p.vehicleById, p.fleet])

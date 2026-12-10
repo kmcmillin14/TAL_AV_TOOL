@@ -1,6 +1,6 @@
 'use client'
 
-import { lastStepNumber, simulationEnabled, stepNumber } from '@/src/lib/features'
+import { lastStepNumber, stepNumber } from '@/src/lib/features'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
@@ -48,8 +48,8 @@ export default function RomConfigurationPage() {
         </section>
 
         <div className="step-nav">
-          <Link href={`/projects/${id}/${simulationEnabled() ? 'step4' : 'step3'}`} className="btn ghost">
-            <Icon name="arrowL" size={13} /> Back to {simulationEnabled() ? 'Simulation' : 'Sizing'}
+          <Link href={`/projects/${id}/step3`} className="btn ghost">
+            <Icon name="arrowL" size={13} /> Back to Sizing
           </Link>
           <div className="row">
             <span className="hint">

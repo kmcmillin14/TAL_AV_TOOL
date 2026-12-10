@@ -10,7 +10,6 @@ import RomGauge from './RomGauge'
 // Canonical compact-USD formatter lives in vehicleDisplay; re-exported here so
 // ROM components keep their existing import path.
 import { money } from '@/src/lib/vehicleDisplay'
-import { simulatedNote } from '@/src/calc/fleet'
 export const usd = money
 
 export const usdRange = (min: number, max: number) =>
@@ -25,7 +24,7 @@ interface Props {
   serviceLifeYears: number
   names: Record<string, string>
   /** Which half of the former Dashboard band (2026-11-18): the money (05 Pricing) or the fleet and its
-   *  gauges (04 Simulation). */
+   *  gauges (Sizing's Operations section). */
   view: 'finance' | 'operations'
 }
 
@@ -67,7 +66,7 @@ export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLif
   // availability, charging and redundancy are shown as gauges below, not tiles here.
   const tiles: Array<{ id: KpiId; label: string; value: string; accent?: boolean }> = [
     // ── Fleet & flow ──
-    { id: 'fleet', label: simulatedNote(fleet) ? `Total fleet — ${simulatedNote(fleet)}` : 'Total fleet', value: String(fleet.totalFleetSold), accent: true },
+    { id: 'fleet', label: 'Total fleet', value: String(fleet.totalFleetSold), accent: true },
     { id: 'types', label: 'Vehicle types', value: String(fleet.groups.length) },
     { id: 'flows', label: 'Material flows', value: String(flows.length) },
     { id: 'throughput', label: 'Throughput', value: `${throughput} / hr` },

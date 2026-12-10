@@ -1,7 +1,6 @@
 /**
  * pdf.js, loaded on first use — keeps pdfjs-dist (~700KB) out of the default bundle until a PDF is
- * actually opened. Shared by project import (`pdfImport.ts`) and the Simulate drawing
- * (`drawingImport.ts`).
+ * actually opened. Used by project import (`pdfImport.ts`).
  *
  * pdf.js needs a worker in the browser. v5 dropped the old `disableWorker` option, and the default
  * workerSrc ("./pdf.worker.mjs") 404s under the app bundler — so point it at the version-matched

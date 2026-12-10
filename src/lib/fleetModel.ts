@@ -1,6 +1,5 @@
 // Shared project → fleet/ROM computation for the exporters (PPTX/XLSX) — the
 // same derivation chain useFleetData runs in React, as one pure call.
-import { simulationEnabled } from './features'
 import type { StoredProject } from './storage'
 import type { Vehicle } from './vehicleLibrary'
 import { DEFAULT_TARGET_UTILIZATION, type FleetSettings, type Flow, type FlowDerived, type FleetSummary } from '../calc/types'
@@ -27,26 +26,17 @@ export interface FleetModel {
 /**
  * The project's Fleet Engine settings — the one construction Sizing, Step 4, the Dashboard and the
  * exporters share. An unset charge regime derives from shift coverage (24 h/day → continuous); the
- * engine toggle writes the explicit choice, which always wins. A simulated fleet applied to pricing
- * (Fleet Simulation D-1) rides along as `appliedFleet`.
+ * engine toggle writes the explicit choice, which always wins. (A simulated fleet a project may carry
+ * from the Simulation branch is kept in the project but never applied here.)
  */
-export function projectFleetSettings(project: Pick<StoredProject, 'shiftsPerDay' | 'hoursPerShift' | 'chargeRegime' | 'targetUtilization' | 'chargeMethods' | 'simSettings'>): FleetSettings {
+export function projectFleetSettings(project: Pick<StoredProject, 'shiftsPerDay' | 'hoursPerShift' | 'chargeRegime' | 'targetUtilization' | 'chargeMethods'>): FleetSettings {
   const dailyOpHr = Math.min(24, (project.shiftsPerDay ?? 1) * (project.hoursPerShift ?? 8))
-  // While Simulation is switched off, a simulated fleet saved in the project is kept but not applied.
-  const applied = simulationEnabled() ? project.simSettings?.appliedFleet : undefined
   return {
     regime: project.chargeRegime ?? defaultChargeRegime(dailyOpHr),
     targetUtilization: project.targetUtilization ?? DEFAULT_TARGET_UTILIZATION,
     dailyOpHr,
     chargeMethods: project.chargeMethods ?? {},
-    ...(applied && Object.keys(applied).length ? { appliedFleet: Object.fromEntries(Object.entries(applied).map(([v, a]) => [v, a.fleet])) } : {}),
   }
-}
-
-/** The Fleet Engine's own figure for these flows — without a simulated fleet applied to pricing
- *  (D-1): Simulation's flows list (Connect): before → after, and the switched vehicle's "Engine would size". */
-export function engineFleetFor(flows: Flow[], vehicleById: Map<string, Vehicle>, settings: FleetSettings): FleetSummary {
-  return fleetFromFlows(flows, vehicleById, { ...settings, appliedFleet: undefined }).fleet
 }
 
 export function computeFleetModel(project: StoredProject, vehicles: Vehicle[]): FleetModel {

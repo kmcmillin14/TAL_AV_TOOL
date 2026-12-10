@@ -27,7 +27,7 @@ export interface HelpExample {
 }
 
 export interface HelpSection {
-  id: 'app' | 'step0' | 'step1' | 'step2' | 'step3' | 'step4' | 'step5' | 'step6'
+  id: 'app' | 'step0' | 'step1' | 'step2' | 'step3' | 'step5' | 'step6'
   /** Small label above the title, e.g. "Step 01". */
   eyebrow?: string
   title: string
@@ -38,24 +38,22 @@ export interface HelpSection {
   tips?: string[]
 }
 
-// The overview's step list, numbered by the visible workflow (Simulation can be switched off).
+// The overview's step list, numbered by the visible workflow.
 const OVERVIEW_STEPS: [number, string, string][] = [
   [0, 'Start', 'begin a new project, or import a questionnaire / a previous revision.'],
   [1, 'Application', 'answer the questionnaire: what you move, how, the site, the schedule, and throughput.'],
   [2, 'Vehicles', 'see which vehicles qualify, shown as traffic lights. This step is just information — you don’t pick a vehicle here.'],
   [3, 'Fleet Engine', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
-  [4, 'Simulation', 'optional: check the fleet on the site layout and how it operates; the fleet reads Verified, or a new count is suggested.'],
   [5, 'Pricing', 'the quotation, then the return: CAPEX, payback, net benefit and cost of ownership.'],
   [6, 'Export', 'choose the presentation’s sections and download it, with the internal workbook and the project file.'],
 ]
-const STEP_COUNT = visibleSteps().length === 7 ? 'seven' : 'six'
 
 export const HELP: HelpSection[] = [
   {
     id: 'app',
     title: 'How this tool works',
     summary:
-      `The Fleet Calculator turns your application requirements into a sized AGV/AMR fleet and a rough-order (ROM) proposal you can hand to a customer. You move left-to-right through ${STEP_COUNT} steps in the top ribbon. Nothing is required — fill in what you know and come back later; everything auto-saves to this browser.`,
+      `The Fleet Calculator turns your application requirements into a sized AGV/AMR fleet and a rough-order (ROM) proposal you can hand to a customer. You move left-to-right through six steps in the top ribbon. Nothing is required — fill in what you know and come back later; everything auto-saves to this browser.`,
     howTo: OVERVIEW_STEPS.filter(([id]) => visibleSteps().includes(id)).map(([id, name, text]) => `${name} (${stepNumber(id)}) — ${text}`),
     example: {
       title: 'The big picture, in one line',
@@ -65,7 +63,7 @@ export const HELP: HelpSection[] = [
         'a CAPEX range, payback, and a PowerPoint proposal out.',
       ],
     },
-    figure: { mock: 'app-flow', caption: `The ${STEP_COUNT} steps, left to right — each feeds the next.` },
+    figure: { mock: 'app-flow', caption: 'The six steps, left to right — each feeds the next.' },
     tips: [
       'The Imperial / Metric toggle (top-right) only changes what’s displayed — every value is stored in imperial.',
       'Use the accent Export button (top-right) any time to download the PowerPoint proposal, an Excel workbook, or a .json save file.',
@@ -174,31 +172,6 @@ export const HELP: HelpSection[] = [
     ],
   },
   {
-    id: 'step4',
-    eyebrow: 'Step 04',
-    title: 'Fleet size verification',
-    summary:
-      'An optional check of the Sizing fleet on a drawn layout. You draw the site — pick and drop locations, routes and material flows — and the simulation runs the vehicles through it to show whether the fleet keeps up and where it gets stuck. Nothing is invented: what is not drawn or not in the vehicle data is flagged.',
-    howTo: [
-      'Steps, on the left: Pallets & vehicles · Routes · Pick & drop locations · Flows · Simulate · Data. « folds the list to icons. Routes and locations work in either order.',
-      'Site drawing (optional, on the map\'s tool bar): load a PDF page or a PNG/JPG, then Set scale — click both ends of a known dimension and type its length.',
-      'Routes (P): drag along an aisle to draw a route; join the ends. Locations already placed nearby connect to it.',
-      'Pick & drop locations (E): drag Sizing\'s stations from the tray, or choose a type (chargers and parking too) and click beside a route — it connects.',
-      'Direction (D): click a route to step through two-way, one-way either way, and single-lane (no passing).',
-      'Flows (F): click a pick location, then a drop location. Give the material flow its moves per hour and vehicle on the right.',
-      'Select (V): click anything to edit it; drag a location to move it; Delete removes it. ⌘Z / ⌘⇧Z undo and redo.',
-    ],
-    tips: [
-      'Chargers: the suggested count is the vehicles Sizing’s charging model has on a charger at once. Every vehicle also needs somewhere to rest — a charger or a parking spot — before the run can start; place chargers near the busiest route.',
-      'A material flow drawn here is the same one Sizing uses: its distance and lift height now come from the layout, so the Sizing fleet can change.',
-      'Sizing material flows not yet on the layout are listed under “Link to locations” — a name match is offered as one click.',
-      'The drawing image is kept in the exported project file, not in the browser. After a reload, re-select the same file to bring it back.',
-      'Run compares Sizing’s engine cycle (Sizing distance and route tier, a full loaded-out, empty-back cycle) with the simulated mission (the driven routes at the pace in Assumptions, with traffic, stations and charging, from dispatch to drop-off — its empty leg starts wherever the vehicle is).',
-      'Check variability runs 10 seeds. With Regular arrivals only the start times change; set Random in Assumptions for real spread.',
-      'B56.5 measures against fixed objects: draw walls, columns and rack faces with Place → Object for the rule to slow or block routes.',
-    ],
-  },
-  {
     id: 'step5',
     eyebrow: 'Step 05',
     title: 'Pricing',
@@ -242,44 +215,3 @@ export const HELP: HelpSection[] = [
     ],
   },
 ]
-
-/**
- * One-line help for every Fleet Simulation assumption (Milestone 6, acceptance 35), keyed
- * `scope.field` as in `SIM_FIELDS` (src/lib/simFields.ts). Plain words, one sentence; shown under the
- * field in the inspector and the Assumptions view. A test fails if a field has no line here.
- */
-export const SIM_FIELD_HELP: Record<string, string> = {
-  'vehicle.speedLoadedFps': 'Top speed carrying a load, on a straight route.',
-  'vehicle.speedUnloadedFps': 'Top speed with no load; the loaded speed when the vehicle file has none.',
-  'vehicle.accelFps2': 'How quickly it reaches speed. With acceleration and braking known, pace is not used.',
-  'vehicle.decelFps2': 'How quickly it stops — also sets how early it asks for a junction.',
-  'vehicle.turnSpeedFps': 'Speed through rounded corners.',
-  'vehicle.reverseSpeedFps': 'Speed when backing into or out of a point.',
-  'vehicle.widthFt': 'Body width — with the pallet, it sets the lane width and the B56.5 clearance.',
-  'vehicle.overallLengthFt': 'Nose to fork tips — sets the gap to the vehicle ahead.',
-  'vehicle.turningRadiusFt': 'Corners are rounded to this radius; 0 turns in place.',
-  'vehicle.liftSpeedFps': 'How fast the forks rise to a raised point.',
-  'vehicle.reorientSec': 'Extra time when it arrives facing the wrong way for the transfer.',
-  'vehicle.approachDistanceFt': 'Straight run-in before a pick or drop, driven slowly.',
-  'vehicle.avgPowerDrawKw': 'Average power while working — how fast the battery runs down.',
-  'vehicle.chargerPowerKw': 'Charger output — how fast the battery comes back.',
-  'vehicle.minSocPct': 'The battery is never run below this.',
-  'vehicle.maxSocPct': 'Charging stops at this level.',
-  'run.pacePct': 'Share of rated speed driven when the vehicle file has no acceleration or braking.',
-  'run.trafficPct': 'Slows every vehicle by this share for forklifts, people and cross traffic not drawn — 10–20% for a busy floor.',
-  'run.safetyFt': 'Gap kept behind the vehicle ahead, beyond its length and load.',
-  'run.demandPct': 'Moves per hour as a share of the Sizing figures — 120% tests growth.',
-  'run.arrivals': 'Regular spaces orders evenly; Random varies them like a real shift.',
-  'run.seed': 'Picks the random sequence — the same seed gives the same run.',
-  'run.shiftH': 'From Step 1; change it here to try another shift (simulation only).',
-  'run.daysPerWeek': 'From Step 1 (operating days). The rest of the week has no orders; vehicles charge.',
-  'run.shiftsPerDay': 'From Step 1. Shifts run back to back from midnight; off-shift no orders arrive and vehicles charge.',
-  'safety.thresholdFps': 'At or above this speed the larger clearance applies (B56.5: 1.2 m/s).',
-  'safety.lowSpeedIn': 'Minimum gap each side to walls and racks below the threshold speed.',
-  'safety.fullSpeedIn': 'Gap each side at or above the threshold speed (B56.5: 0.5 m).',
-  'safety.sharedBetweenVehicles': 'Two vehicles passing on a two-lane route share one clearance between them.',
-  'point.heightFt': 'Height the load is picked from or set down at — drives lift time.',
-  'point.handshakeSec': 'Extra wait for a conveyor or machine to accept or release the load.',
-  'point.approachHeadingDeg': 'Direction the vehicle must face as it enters, in degrees (0 = east).',
-  'route.speedLimitFps': 'Caps speed on this route, below the vehicle’s own speed.',
-}

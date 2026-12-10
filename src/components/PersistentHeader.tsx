@@ -34,7 +34,6 @@ const STEPS: ReadonlyArray<{ id: StepId; label: string; desc: string }> = [
   { id: 1, label: 'Intake',                  desc: 'Load, transfer, environment' },
   { id: 2, label: 'Compatibility',           desc: 'Compatibility & qualification' },
   { id: 3, label: 'Sizing',                  desc: 'Material flows, charging & buffer' },
-  { id: 4, label: 'Simulation',              desc: 'Verify the fleet size' },
   { id: 5, label: 'Pricing',                 desc: 'Sell price & return' },
   { id: 6, label: 'Export',                  desc: 'Customer presentation' },
 ]

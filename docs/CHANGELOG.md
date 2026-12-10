@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-10 — Main without Simulation
+
+- Owner decision: **Simulation lives only on `feature/simulation-v2`**; `main` gets everything else.
+  Removed from `main`: Simulation's step, pages and editor (`src/components/simulate/`), its engine
+  (`src/calc/sim/`), the sample sites, the Verification section and badge in Sizing, the build switch
+  (`NEXT_PUBLIC_SIMULATION`), and helpers only it used. `main` has six steps, as the beta build had.
+- **Calculation:** the Fleet Engine no longer accepts an applied simulated fleet (D-1) —
+  `FleetSettings.appliedFleet`, the *simulation* binding and the *engine* figures go. On `main` the beta
+  build already ignored it, so **no quoted number, gate or export changes**.
+- Projects that carry simulation data load, save and export unchanged (the data is kept, not shown).
+- An old `/step4` link opens Pricing (it was Sizing in the beta build).
+
 ## 2026-12-10 — Sizing's Operations: the fleet math and assumptions fold away
 
 - The Operations section at the end of Sizing (and Simulation's Overview) ended with two long blocks — the

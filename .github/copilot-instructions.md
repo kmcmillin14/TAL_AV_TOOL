@@ -12,6 +12,6 @@ Non-negotiables, in short (CLAUDE.md is authoritative):
 - A step page never imports another step's internals; check with `npm run check:arch`.
 - Toyota Type is the only font (`var(--tal-font-family)` / `var(--tal-font-numeric)`).
 - Simplicity: fold, derive or disclose — never remove functionality to simplify.
-- Feature switch: Fleet Simulation shows only when the build sets `NEXT_PUBLIC_SIMULATION=1` (`src/lib/features.ts`).
+- Fleet Simulation is **not** in `main`: it lives on the `feature/simulation-v2` branch. Don't add it back here.
 - Before a push: `npx tsc --noEmit`, `npx vitest run`, `npm run check:arch`. Run `git config core.hooksPath .githooks` once per clone.
 - Never push without the owner's approval of a change summary.

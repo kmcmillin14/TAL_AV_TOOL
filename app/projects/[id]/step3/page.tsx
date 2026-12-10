@@ -12,7 +12,7 @@ import { updateProject } from '@/src/lib/storage'
 import { useProjectSync } from '@/src/lib/useProjectSync'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import { type FleetSettings, type Flow } from '@/src/calc/types'
-import { fleetFromFlows, simulatedDelta, simulatedNote } from '@/src/calc/fleet'
+import { fleetFromFlows } from '@/src/calc/fleet'
 import { defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
 import type { EnginePatch } from '@/src/components/engine/types'
 import { VehicleDot } from '@/src/components/step3/VehicleSelect'
@@ -23,10 +23,8 @@ import ChargingPipeline from '@/src/components/engine/ChargingPipeline'
 import BufferPipeline from '@/src/components/engine/BufferPipeline'
 import { pricingGate } from '@/src/lib/romComplexityFromProject'
 import { projectFleetSettings } from '@/src/lib/fleetModel'
-import { FleetCheckBadge, useFleetChecks } from '@/src/components/FleetCheckBadge'
-import { VerificationSection } from '@/src/components/step3/FleetVerification'
 import { RomOperations } from '@/src/components/rom/RomView'
-import { lastStepNumber, simulationEnabled } from '@/src/lib/features'
+import { lastStepNumber } from '@/src/lib/features'
 
 export default function FleetEnginePage() {
   const params = useParams()
@@ -54,7 +52,6 @@ export default function FleetEnginePage() {
 
   // Whether Step 4 will actually be able to price this project.
   const gate = useMemo(() => (project ? pricingGate(project) : null), [project])
-  const verify = useFleetChecks(project, vehicleById, fleet)
 
   const persistPatch = (patch: EnginePatch) => {
     if (!project) return
@@ -103,7 +100,7 @@ export default function FleetEnginePage() {
               { id: 'engine-raw', num: '01', label: 'Raw Fleet' },
               { id: 'engine-charging', num: '02', label: 'Charging' },
               { id: 'engine-buffer', num: '03', label: 'Utilization' },
-              simulationEnabled() ? { id: 'engine-verify', num: '04', label: 'Verification' } : { id: 'engine-ops', num: '04', label: 'Operations' },
+              { id: 'engine-ops', num: '04', label: 'Operations' },
             ]}
             topSlot={
               <div className="section-nav-progress">
@@ -124,8 +121,6 @@ export default function FleetEnginePage() {
                 <div className="er-num-row">
                   <span className="er-num mono">{fleet.totalFleetSold}</span>
                   <span className="er-num-unit">vehicles</span>
-                  {simulatedNote(fleet) && <span className="er-sim-note">{simulatedNote(fleet)}</span>}
-                  {simulationEnabled() && <FleetCheckBadge checks={verify.checks} href="#engine-verify" />}
                 </div>
                 <div className="er-pipeline" aria-label="Fleet build-up">
                   <div className="ep-seg on">
@@ -142,15 +137,6 @@ export default function FleetEnginePage() {
                     <span className="ep-label">Headroom</span>
                     <span className="ep-val mono">+{fleet.totalUtilizationDelta}</span>
                   </div>
-                  {simulatedDelta(fleet) > 0 && (
-                    <>
-                      <span className="ep-op" aria-hidden="true">+</span>
-                      <div className="ep-seg on">
-                        <span className="ep-label">Simulated</span>
-                        <span className="ep-val mono">+{simulatedDelta(fleet)}</span>
-                      </div>
-                    </>
-                  )}
                   <span className="ep-op" aria-hidden="true">=</span>
                   <div className="ep-seg ep-total on">
                     <span className="ep-label">Total</span>
@@ -249,21 +235,9 @@ export default function FleetEnginePage() {
               />
             </ScrollSection>
 
-            {project && !simulationEnabled() && (
-              // Simulation switched off (the beta): its Overview — how the fleet operates — lives here.
+            {project && (
               <ScrollSection id="engine-ops" num="04" title="Operations" sub="How this fleet works through the day: the operation map, utilization, battery and redundancy.">
                 <RomOperations project={project} vehicleById={vehicleById} />
-              </ScrollSection>
-            )}
-
-            {project && simulationEnabled() && (
-              <ScrollSection
-                id="engine-verify"
-                num="04"
-                title="Verification"
-                sub="Simulation — does this fleet keep up with the stations’ calls on the site layout?"
-              >
-                <VerificationSection project={project} vehicleById={vehicleById} checks={verify.checks} inputsKey={verify.key} />
               </ScrollSection>
             )}
           </div>
@@ -293,8 +267,8 @@ export default function FleetEnginePage() {
                 ? 'Assign a vehicle to a material flow to size the fleet'
                 : `${fleet.totalFleetSold} ${fleet.totalFleetSold === 1 ? 'vehicle' : 'vehicles'} total`}
             </span>
-            <Link href={`/projects/${id}/${simulationEnabled() ? 'step4' : 'step5'}`} className="btn primary">
-              Continue to {simulationEnabled() ? 'Simulation' : 'Pricing'} <Icon name="arrowR" size={13} />
+            <Link href={`/projects/${id}/step5`} className="btn primary">
+              Continue to Pricing <Icon name="arrowR" size={13} />
             </Link>
           </div>
         </div>
