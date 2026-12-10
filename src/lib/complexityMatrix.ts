@@ -54,7 +54,7 @@ export const MATRIX_ROWS: Record<GateAxis, MatrixRow[]> = {
     inList('sharedTrafficTypes', 'Pedestrians', 'trafficPedestrian', 'Pedestrian traffic'),
     inList('sharedTrafficTypes', 'Manual forklifts', 'trafficForklift', 'Manual forklift traffic'),
     yes('rampRequired', 'ramps', 'Ramps on the route'),
-    { kind: 'tick', key: 'noAgvExperience', label: 'No AGV/AMR experience',
+    { kind: 'tick', key: 'noAgvExperience', label: 'New to AGVs / AMRs',
       answered: p => p.hasAgvExperience !== undefined,
       // Unanswered scores as "no experience" (complexityAnswersFromProject), so it shows ticked.
       on: p => p.hasAgvExperience !== true,

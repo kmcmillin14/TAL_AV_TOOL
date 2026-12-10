@@ -1,12 +1,14 @@
 # Changelog
 
-## 2026-12-10 — Complexity as a scale
+## 2026-12-10 — Complexity card, premium pass
 
-- The complexity matrix opens on a **scale**: one bar of the three tier bands, the threshold numbers and
-  a marker at the score. Replaces the stacked tier list. The driver rows keep their points as text.
-- The matrix moves into a **pop-up card** opened from the section's complexity line, and every row is
-  laid on the same five columns (control · driver · answer · band · points) under a header, so the
-  checkboxes, inputs and points line up.
+- The complexity card leads with the **tier and score** side by side, then a **gauge** — one track
+  notched at the thresholds, filled to the score, tier names and ranges beneath — that **glides** to a
+  new score instead of jumping.
+- Rows sit in two groups (**Questions**, **From the project**) on one fixed grid at a fixed height:
+  driver · answer · band · points. Yes/no drivers are **Yes / No switches** (neither lit until answered);
+  sizes show thousands separators; scoring points sit in a chip. *No AGV/AMR experience* reads
+  **New to AGVs / AMRs**. Footer: **Confirm the rest as counted** and **Done**.
 - **Output:** none — display only.
 
 ## 2026-12-10 — Complexity matrix on Pricing

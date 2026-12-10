@@ -1782,27 +1782,34 @@ scanning) still widen the band rather than blocking.
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a
 project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered
 section (Software, Professional services) carries its axis's **matrix**: every driver in the point table
-(`global-assumptions.json`) as one row — its tick, its name and its points — all live. Above the rows
-sits the axis's **scale**: one bar from 0 to the most the axis can score (every driver at its top band),
-split into the three tier bands (one grey ramp, light → dark), with the threshold numbers, the tier name
-and a marker at the score — which tier, and how far to the next, at a glance. The rows carry each
-driver's points as text; there is no per-row chart (owner, 2026-12-10). 
-Every row fills the same five fixed columns — **control · driver · answer · band · points** — under a
-column header, so checkboxes, inputs, units and points each sit on one vertical line; on a narrow screen
-the answer and band drop under the driver. It opens in a **pop-up card** from one line in the section
-(*How this scored*, or *Answer questions* while the section is **Not priced**, which also opens the
-section itself); Escape, the close button or a click outside closes it.
+(`global-assumptions.json`) as one row — its tick, its name and its points — all live. The card leads with the
+**tier** (with its rate multiplier once priced) and the **score** of the most the axis can score (every
+driver at its top band), side by side on one baseline. Under them a **gauge**: one track from 0 to that
+maximum, notched at the two thresholds, filled to the score, with the three tier names and ranges
+below it. Fill and knob **glide** to a new score (0.5 s ease-out; none under reduced motion), so
+answering a row never makes it jump. Then the rows, in two groups — **Questions** (answered here) and
+**From the project** (fleet size from Sizing, custom load from Step 1, shown not edited) — each on the
+same fixed grid, **driver · answer · band · points**, at a fixed row height, so every control, unit and
+number holds one vertical line and nothing reflows as rows are answered. A yes/no driver is a
+**Yes / No** switch, neither lit until answered (an unanswered row notes how the price counts it, e.g.
+*counted as No*, with an amber dot); sizes are typed with thousands separators. A scoring driver's points
+sit in a filled chip (`+4`); one that does not score shows what it would add. On a narrow screen the
+answer and band drop under the driver. The footer holds **Confirm the rest as counted** (answers every
+unanswered row as the price already counts it, so the score does not move) and **Done**. The card opens
+from one line in the section (*How this scored*, or *Answer questions* while the section is **Not
+priced**, which also opens the section itself); Escape, Done, the close button or a click outside
+closes it.
 
-- **One source.** A row reads and writes the same project field Step 1 does — no second copy. Ticking
-  *Pedestrian traffic* adds *Pedestrians* to the shared-traffic answer; *No AGV/AMR experience* is
+- **One source.** A row reads and writes the same project field Step 1 does — no second copy. Answering
+  *Pedestrian traffic* Yes adds *Pedestrians* to the shared-traffic answer; *New to AGVs / AMRs* Yes is
   `hasAgvExperience = false`; *Automation interface* is the *PLC Systems* interlock. Editable whether or
   not a form was uploaded (owner, 2026-12-10).
-- **Unanswered stays visible.** A row never answered reads *not answered*, and its box shows how the
-  price counts it until then — unticked for most, **ticked for *No AGV/AMR experience*** (an unanswered
-  experience question already scores as none). Ticking or unticking a row answers it; **Unticked = No**
-  confirms every remaining row of that axis **as shown** (unticked → No, or *None* for the shared-traffic
-  and interlock lists), so it never moves the score. Unticking the last traffic type or interlock writes
-  *None* — an answer, not a blank.
+- **Unanswered stays visible.** A yes/no row never answered has neither switch lit and notes how the
+  price counts it until then — *counted as No* for most, ***counted as Yes* for *New to AGVs / AMRs***
+  (an unanswered experience question already scores as none). Pressing Yes or No answers it; **Confirm
+  the rest as counted** answers every remaining row of that axis **as counted** (No, or *None* for the
+  shared-traffic and interlock lists), so it never moves the score. Answering No to the last traffic
+  type or interlock writes *None* — an answer, not a blank.
 - **Bands take the number.** Facility size and pick/drop locations are typed as numbers (the fact, not
   a band); the row shows which band that lands in and its points. Fleet size comes from Sizing and is
   shown, not edited. Custom load follows Step 1's load types (*Other*) and links there.

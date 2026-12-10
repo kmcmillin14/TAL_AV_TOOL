@@ -4033,60 +4033,87 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 .rom-cx-toggle-more::after { content: ' \2192'; }
 .rom-cx-toggle:hover .rom-cx-toggle-more { color: var(--accent); }
 .rom-cx-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
-.cx-matrix { container-type: inline-size; }
+.cx-matrix { container-type: inline-size; --cx-ease: cubic-bezier(0.22, 0.8, 0.24, 1); }
 /* The matrix's pop-up card: narrower than the comparison modal, one column of content. */
 .cx-modal { max-width: 680px; }
-.cx-modal-body { padding: 16px 24px 20px; }
-.cx-modal-body .rom-cx-driver { margin: 0; }
-.cx-matrix ul { list-style: none; margin: 14px 0 0; padding: 0; }
-/* One fixed grid for every row (spec: *Complexity matrix*): control · driver · answer · band · points.
-   Fixed tracks, not content-sized, so each column holds one vertical line from top to bottom. */
+.cx-modal-body { padding: 22px 28px 0; }
+
+/* Hero: tier on the left, score on the right — the two figures the card exists for, on one baseline. */
+.cx-hero { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 16px; row-gap: 8px; }
+.cx-hero > .cx-eyebrow:nth-child(2) { text-align: right; }
+.cx-eyebrow { display: block; font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); }
+.cx-hero-tier { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.cx-hero-tier b { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); line-height: 1; }
+.cx-hero-tier span { font-size: 12px; color: var(--text-secondary); }
+.cx-hero-score { text-align: right; line-height: 1; }
+.cx-hero-score b { font-family: var(--tal-font-numeric); font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.cx-hero-score span { margin-left: 4px; font-family: var(--tal-font-numeric); font-size: 13px; color: var(--text-tertiary); }
+
+/* Gauge: one continuous track, notched at the thresholds, filled to the score. Fill and knob
+   transition together so a changed answer glides the score rather than jumping it. */
+.cx-gauge { margin: 18px 0 0; }
+.cx-gauge-track { position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-primary) 9%, var(--bg-surface)); }
+.cx-gauge-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--text-primary); transition: width 0.5s var(--cx-ease); }
+.cx-gauge-notch { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--bg-surface); }
+.cx-gauge-knob {
+  position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: var(--bg-surface); border: 3px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  transition: left 0.5s var(--cx-ease);
+}
+.cx-gauge-bands { display: flex; margin-top: 10px; }
+.cx-gauge-bands > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-left: 8px; border-left: 1px solid var(--border); }
+.cx-gauge-bands > span:first-child { padding-left: 0; border-left: 0; }
+.cx-gauge-bands b { font-size: 11px; font-weight: 600; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-gauge-bands .mono { font-family: var(--tal-font-numeric); font-size: 10px; color: var(--text-tertiary); }
+.cx-gauge-bands .is-here b { color: var(--text-primary); }
+.cx-caption { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+
+/* Rows: one fixed grid — driver · answer · band · points. Fixed tracks and a fixed row height, so every
+   control, unit and number holds one vertical line and answering never reflows the card. */
+.cx-group { margin: 22px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); }
+.cx-matrix ul { list-style: none; margin: 0; padding: 0; }
 .cx-row {
-  display: grid; grid-template-columns: 20px minmax(0, 1fr) 176px 128px 36px; column-gap: 14px;
-  align-items: center; min-height: 40px; padding: 4px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  display: grid; grid-template-columns: minmax(0, 1fr) 172px 112px 44px; column-gap: 16px;
+  align-items: center; height: 48px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   font-size: 13px; color: var(--text-secondary);
 }
-.cx-pair { display: contents; cursor: pointer; }
-.cx-ctrl { display: flex; justify-content: center; }
-.cx-ctrl input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-.cx-name { min-width: 0; }
-.cx-row.is-on .cx-name { color: var(--text-primary); font-weight: 600; }
-.cx-answer { display: grid; grid-template-columns: 1fr 56px; align-items: center; gap: 8px; }
-.cx-answer input { width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); color: var(--text-primary); font: 500 13px var(--tal-font-numeric); font-variant-numeric: tabular-nums; text-align: right; }
-.cx-answer input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cx-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.cx-answer { display: flex; align-items: center; }
+.cx-seg { width: 112px; border-radius: 6px; }
+.cx-seg .seg-btn { padding: 0; height: 30px; font-size: 12px; }
+.cx-num { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 8px; width: 100%; }
+.cx-num input { width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); color: var(--text-primary); font: 500 13px var(--tal-font-numeric); font-variant-numeric: tabular-nums; text-align: right; }
+.cx-num input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .cx-unit { font-size: 11px; color: var(--text-tertiary); }
-.cx-source { display: block; font-size: 12px; color: var(--text-tertiary); }
+.cx-source { font-size: 12px; color: var(--text-tertiary); }
 .cx-note { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cx-row.is-unanswered .cx-note { color: var(--warn); }
-.cx-pts { text-align: right; font-family: var(--tal-font-numeric); font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
-.cx-row.is-on .cx-pts { font-weight: 700; color: var(--text-primary); }
-.cx-head { min-height: 0; padding: 0 0 6px; border-bottom-color: var(--border); font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
-/* Narrow: answer and band drop under the driver; control and points keep their lines. */
-@container (max-width: 520px) {
-  .cx-row { grid-template-columns: 20px minmax(0, 1fr) 36px; grid-template-areas: "c n p" ". a a" ". b b"; row-gap: 4px; padding: 8px 0; }
-  .cx-row > :nth-child(1), .cx-pair > :nth-child(1) { grid-area: c; }
-  .cx-row > .cx-name, .cx-pair > .cx-name { grid-area: n; }
-  .cx-answer { grid-area: a; max-width: 200px; }
-  .cx-answer:empty { display: none; }
-  .cx-note { grid-area: b; }
-  .cx-pts { grid-area: p; }
-  .cx-head { display: none; }
+.cx-row.is-unanswered .cx-note::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--warn); vertical-align: 1px; }
+.cx-pts {
+  justify-self: end; min-width: 36px; height: 22px; padding: 0 7px; border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--tal-font-numeric); font-size: 12px; font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary); transition: background 0.2s ease, color 0.2s ease;
 }
-/* Scale: tier name left, score right, one bar edge to edge — three bands on a grey ramp, score marked. */
-.cx-scale-head { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 8px; font-size: 12px; color: var(--text-secondary); }
-.cx-scale-head b { color: var(--text-primary); font-weight: 700; }
-.cx-scale { display: block; position: relative; height: 10px; margin-bottom: 30px; }
-.cx-scale-band { position: absolute; top: 0; bottom: 0; border-right: 2px solid var(--bg-surface); }
-.cx-scale-band.t1 { background: color-mix(in srgb, var(--text-primary) 10%, var(--bg-surface)); border-radius: 2px 0 0 2px; }
-.cx-scale-band.t2 { background: color-mix(in srgb, var(--text-primary) 24%, var(--bg-surface)); }
-.cx-scale-band.t3 { background: color-mix(in srgb, var(--text-primary) 42%, var(--bg-surface)); border-right: 0; border-radius: 0 2px 2px 0; }
-.cx-scale-band.is-here { box-shadow: inset 0 0 0 1px var(--text-primary); }
-.cx-scale-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: 0 0 0 2px var(--bg-surface); border-radius: 1px; }
-.cx-scale-tick { position: absolute; top: 13px; transform: translateX(-50%); font-family: var(--tal-font-numeric); font-size: 10px; color: var(--text-tertiary); }
-.cx-scale-tick:first-of-type { transform: none; }
-.cx-scale-tick:last-of-type { transform: translateX(-100%); }
-.cx-matrix-foot { display: flex; justify-content: flex-end; padding: 12px 0 2px; }
+.cx-pts.is-on { background: color-mix(in srgb, var(--text-primary) 9%, transparent); color: var(--text-primary); font-weight: 700; }
+
+/* Footer: pinned to the bottom of the card, actions on the right. */
+.cx-foot {
+  position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px;
+  margin: 20px -28px 0; padding: 14px 28px; border-top: 1px solid var(--border); background: var(--bg-surface);
+}
+
+/* Narrow: answer and band drop under the driver; points keep their column. */
+@container (max-width: 520px) {
+  .cx-row { grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "n p" "a a" "b b"; height: auto; row-gap: 6px; padding: 10px 0; }
+  .cx-name { grid-area: n; }
+  .cx-answer { grid-area: a; }
+  .cx-note { grid-area: b; }
+  .cx-note:empty { display: none; }
+  .cx-pts { grid-area: p; }
+  .cx-gauge-bands b { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .cx-gauge-fill, .cx-gauge-knob { transition: none; } }
 .rom-cx-driver { font-family: var(--tal-font-family); font-size: 13px; line-height: 1.5; color: var(--text-primary); margin: 0 0 6px; }
 .rom-cx-points { margin: 0 0 6px; font-size: 12px; }
 .rom-cx-points div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }

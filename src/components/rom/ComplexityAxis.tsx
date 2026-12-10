@@ -83,8 +83,10 @@ export default function ComplexityAxis({
               </button>
             </div>
             <div className="cmp-scroll cx-modal-body">
-              <p className="rom-cx-driver">{driverSentence(result)}</p>
-              <ComplexityMatrix axis={axis} result={result} project={project} onPatch={onPatch} />
+              <ComplexityMatrix
+                axis={axis} result={result} project={project} onPatch={onPatch}
+                multiplier={withheld ? undefined : multiplier} caption={driverSentence(result)} onDone={() => setOpen(false)}
+              />
             </div>
           </div>
         </div>
