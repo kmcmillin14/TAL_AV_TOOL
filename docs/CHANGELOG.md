@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — Sizing's Operations: the fleet math and assumptions fold away
+
+- The Operations section at the end of Sizing (and Simulation's Overview) ended with two long blocks — the
+  per-flow fleet math and the operating assumptions — repeating what Sizing's sections above already show.
+  They are now one **How the fleet is calculated** card with three collapsed sections: *Step by step*,
+  *Formulas & variables*, *Assumptions*. Nothing removed. *No calculation or exported output changes.*
+
 ## 2026-12-10 — Lint clean (0 errors), step counts in every eyebrow
 
 - `npx eslint .` reports **0 errors** (was 84) — a beta-checklist item. Most were React Compiler rules:

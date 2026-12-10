@@ -1728,10 +1728,11 @@ the headline.
 symmetric columns, throughput pills) with a **backing data table** underneath; paired money
 charts (payback · TCO · pricing · CAPEX); operations (duty-cycle · utilization); **Battery —
 state of charge & runtime** (SoC chart + runtime table, one card); trust (requirements ·
-**Redundancy** status+bar); and a collapsible **How the fleet is calculated** card — the
-per-flow **Walk through a flow** (`FleetMath`, open) substitutes each flow's real numbers into
-the sample formulas (cycle-time breakdown → base → charging → buffer), with a collapsed
-**Formulas & variables** reference. `kpiDetails`/walkthrough are web-only; PPTX unaffected.
+**Redundancy** status+bar); and one **How the fleet is calculated** card holding three
+sections, **all collapsed** (owner, 2026-12-10 — Sizing's own sections already show the fleet and
+its inputs, so the audit trail sits one click away): **Step by step** (`FleetMath` — each flow's real
+numbers in the sample formulas: cycle-time breakdown → base → charging → buffer), **Formulas &
+variables**, and the operating **Assumptions**. `kpiDetails`/walkthrough are web-only; PPTX unaffected.
 
 **ROM pricing (range, never a point):** for each vehicle group,
 `fleetSold × priceRange` → line range; summed to `totalMin`/`totalMax`; `totalMid =

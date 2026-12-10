@@ -92,7 +92,7 @@ function Cell({ title, span = 1, cellId, children }: { title: string; span?: 1 |
   )
 }
 
-/** Inline collapsible sub-section (e.g. the formula reference under the walkthrough).
+/** Inline collapsible sub-section (the fleet math, formulas and assumptions).
  *  Collapsed by default so the dashboard stays scannable. */
 function CollapsibleSection({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen)
@@ -158,13 +158,18 @@ export function OperationsBento(p: OperationsProps) {
 
       <Cell title="Redundancy — one vehicle down" span={4} cellId="rom-redundancy"><SensitivityPanel fleet={p.fleet} /></Cell>
 
+      {/* The audit trail, one click away: Sizing's sections above already show the fleet and its inputs. */}
       <Cell title="How the fleet is calculated" span={4} cellId="rom-fleet-math">
-        <FleetMath project={p.project} flows={p.flows} derivedByFlowId={p.derivedByFlowId} fleet={p.fleet} vehicleById={p.vehicleById} />
-        <CollapsibleSection title="Formulas &amp; variables" defaultOpen={false}>
+        <CollapsibleSection title="Step by step">
+          <FleetMath project={p.project} flows={p.flows} derivedByFlowId={p.derivedByFlowId} fleet={p.fleet} vehicleById={p.vehicleById} />
+        </CollapsibleSection>
+        <CollapsibleSection title="Formulas &amp; variables">
           <MethodologyPanel />
         </CollapsibleSection>
+        <CollapsibleSection title="Assumptions">
+          <AssumptionsPanel project={p.project} only="Operations" />
+        </CollapsibleSection>
       </Cell>
-      <Cell title="Assumptions" span={4} cellId="rom-assumptions"><AssumptionsPanel project={p.project} only="Operations" /></Cell>
     </div>
   )
 }
