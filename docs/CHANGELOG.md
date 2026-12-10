@@ -7,6 +7,8 @@
 - Selected options have a **×** to remove them in one click.
 - Complexity tiers are renamed **Tier 1 / Tier 2 / Tier 3** (matrix, tier dropdowns, the quote).
   No numbers move.
+- *Adjust a vehicle's tier* moves off the page into each bucket's question pop-up as **Manually
+  adjust tier**, showing only that bucket's tier per vehicle. Overrides and prices are unchanged.
 - The summary is capped at about 1,100px and centred, so each line reads straight across to its
   amount on wide screens.
 

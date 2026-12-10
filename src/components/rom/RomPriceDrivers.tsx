@@ -1,111 +1,83 @@
 'use client'
 
 import { useState } from 'react'
+import Icon from '@/src/design-system/components/Icon'
 import type { FleetComplexityBaseline, RomSellPriceLine, RomSellPriceOverride } from '@/src/lib/romSellPriceLine'
+import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 
-interface Props {
+/** The override fields and the resolved result for each axis — one table, so the two axes can't drift. */
+const AXIS_FIELDS = {
+  integration: { tier: 'integrationTierOverride', reason: 'integrationOverrideReason', result: 'integrationResult', name: 'professional services' },
+  software: { tier: 'softwareTierOverride', reason: 'softwareOverrideReason', result: 'softwareResult', name: 'software' },
+} as const
+
+const AXES: GateAxis[] = ['integration', 'software']
+
+/** A vehicle priced at a different tier from the fleet score — by its own floor or an engineer's override. */
+function divergence(l: RomSellPriceLine, baseline: FleetComplexityBaseline, axis: GateAxis): string | null {
+  const r = l[AXIS_FIELDS[axis].result]
+  if (r.tier === baseline[axis].tier) return null
+  return `${AXIS_FIELDS[axis].name} priced ${tierName(r.tier)}${r.flooredBy ? ' (this vehicle’s minimum)' : ' (overridden)'}`
+}
+
+/** Names any vehicle priced at a different tier from the fleet score. It sits above the investment
+ *  summary because it explains the price; nothing renders when every vehicle follows the fleet. */
+export default function TierDivergedNote({ baseline, lines }: { baseline: FleetComplexityBaseline; lines: RomSellPriceLine[] }) {
+  const notes = lines.flatMap(l => {
+    const parts = AXES.map(a => divergence(l, baseline, a)).filter((p): p is string => p !== null)
+    return parts.length ? [`${l.vehicleName} — ${parts.join(', and ')}.`] : []
+  })
+  if (notes.length === 0) return null
+  return <p className="inv-diverged">{notes.join(' ')}</p>
+}
+
+/** Per-vehicle tier overrides for one axis — the authority to say the score is wrong for a particular
+ *  chassis. Folded behind *Manually adjust tier* inside that bucket's question pop-up (2026-12-10). */
+export function TierAdjust({ axis, baseline, lines, overrides, onOverride }: {
+  axis: GateAxis
   baseline: FleetComplexityBaseline
   lines: RomSellPriceLine[]
   overrides: Record<string, RomSellPriceOverride | undefined>
   onOverride: (vehicleId: string, patch: Partial<RomSellPriceOverride>) => void
-}
-
-/** Per-vehicle tier overrides — the authority to say the score is wrong for a
- *  particular chassis. One link above the investment summary (was the
- *  *Adjustments* section until 2026-12-10); the complexity scoring itself sits
- *  with the bucket it multiplies.
- *
- *  A vehicle only diverges from the fleet baseline when its own floor raises it
- *  or an engineer overrides it; those cases are called out by name. */
-export default function RomPriceDrivers({ baseline, lines, overrides, onOverride }: Props) {
-  const [openAdjust, setOpenAdjust] = useState(false)
-
-  const diverged = lines.filter(
-    l => l.integrationResult.tier !== baseline.integration.tier
-      || l.softwareResult.tier !== baseline.software.tier
-  )
+}) {
+  const f = AXIS_FIELDS[axis]
+  const overridden = lines.some(l => overrides[l.vehicleId]?.[f.tier] !== undefined)
+  const [open, setOpen] = useState(overridden)
 
   return (
-    <div className="inv-adjust">
-      <button
-        type="button"
-        className="inv-link"
-        onClick={() => setOpenAdjust(o => !o)}
-        aria-expanded={openAdjust}
-      >
-        {openAdjust ? 'Done adjusting tiers' : 'Adjust a vehicle\u2019s tier'}
+    <div className="cx-adjust">
+      <button type="button" className="inv-link" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <Icon name={open ? 'chevronD' : 'chevron'} size={14} />
+        Manually adjust tier
       </button>
-
-      {diverged.length > 0 && (
-        <p className="inv-diverged">
-          {diverged.map(l => {
-            const parts: string[] = []
-            if (l.integrationResult.tier !== baseline.integration.tier) {
-              parts.push(`professional services priced ${tierName(l.integrationResult.tier)}${l.integrationResult.flooredBy ? ' (this vehicle’s minimum)' : ' (overridden)'}`)
-            }
-            if (l.softwareResult.tier !== baseline.software.tier) {
-              parts.push(`software priced ${tierName(l.softwareResult.tier)}${l.softwareResult.flooredBy ? ' (this vehicle’s minimum)' : ' (overridden)'}`)
-            }
-            return `${l.vehicleName} — ${parts.join(', and ')}.`
-          }).join(' ')}
-        </p>
-      )}
-
-      {openAdjust && (
+      {open && (
         <div className="rom-cx-adjust">
           {lines.map(l => {
             const ov = overrides[l.vehicleId]
+            const value = ov?.[f.tier]
             return (
               <div key={l.vehicleId} className="rom-cx-adjust-row">
                 <span className="rom-cx-adjust-veh">{l.vehicleName}</span>
                 <div className="rom-cx-adjust-axis">
-                  <label>
-                    Professional services
-                    <select
-                      value={ov?.integrationTierOverride ?? ''}
-                      onChange={e => onOverride(l.vehicleId, {
-                        integrationTierOverride: e.target.value === '' ? undefined : (Number(e.target.value) as 1 | 2 | 3),
-                      })}
-                    >
-                      <option value="">Use fleet score ({tierName(baseline.integration.tier)})</option>
-                      <option value={1}>{tierName(1)}</option>
-                      <option value={2}>{tierName(2)}</option>
-                      <option value={3}>{tierName(3)}</option>
-                    </select>
-                  </label>
-                  {ov?.integrationTierOverride !== undefined && (
+                  <select
+                    aria-label={`${l.vehicleName} tier`}
+                    value={value ?? ''}
+                    onChange={e => onOverride(l.vehicleId, {
+                      [f.tier]: e.target.value === '' ? undefined : (Number(e.target.value) as 1 | 2 | 3),
+                    })}
+                  >
+                    <option value="">Use fleet score ({tierName(baseline[axis].tier)})</option>
+                    {([1, 2, 3] as const).map(t => <option key={t} value={t}>{tierName(t)}</option>)}
+                  </select>
+                  {value !== undefined && (
                     <input
                       type="text"
                       className="rom-cx-adjust-reason"
                       placeholder="Why this tier?"
-                      defaultValue={ov?.integrationOverrideReason ?? ''}
-                      onBlur={e => onOverride(l.vehicleId, { integrationOverrideReason: e.target.value })}
-                    />
-                  )}
-                </div>
-                <div className="rom-cx-adjust-axis">
-                  <label>
-                    Software
-                    <select
-                      value={ov?.softwareTierOverride ?? ''}
-                      onChange={e => onOverride(l.vehicleId, {
-                        softwareTierOverride: e.target.value === '' ? undefined : (Number(e.target.value) as 1 | 2 | 3),
-                      })}
-                    >
-                      <option value="">Use fleet score ({tierName(baseline.software.tier)})</option>
-                      <option value={1}>{tierName(1)}</option>
-                      <option value={2}>{tierName(2)}</option>
-                      <option value={3}>{tierName(3)}</option>
-                    </select>
-                  </label>
-                  {ov?.softwareTierOverride !== undefined && (
-                    <input
-                      type="text"
-                      className="rom-cx-adjust-reason"
-                      placeholder="Why this tier?"
-                      defaultValue={ov?.softwareOverrideReason ?? ''}
-                      onBlur={e => onOverride(l.vehicleId, { softwareOverrideReason: e.target.value })}
+                      aria-label={`Why ${l.vehicleName} is ${tierName(value)}`}
+                      defaultValue={ov?.[f.reason] ?? ''}
+                      onBlur={e => onOverride(l.vehicleId, { [f.reason]: e.target.value })}
                     />
                   )}
                 </div>

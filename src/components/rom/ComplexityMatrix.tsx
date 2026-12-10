@@ -8,6 +8,7 @@
 // Layout is one fixed grid — question · answer · note · points — so every control and number sits on
 // one vertical line and nothing shifts as questions are answered. The gauge on top is one continuous
 // track; its fill and knob glide to a new score instead of jumping.
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { bandFor, maxScore, type CxFollowUp, type CxOption, type CxQuestion } from '@/src/calc/complexityInputs'
 import type { TierResult } from '@/src/calc/scoreTier'
@@ -27,6 +28,8 @@ export interface MatrixProps {
   multiplier?: number
   /** Closes the card the matrix sits in. */
   onDone?: () => void
+  /** Extra controls shown after the questions, before Done (the per-vehicle tier overrides). */
+  children?: ReactNode
 }
 
 const FLAG_NAME = { review: 'Engineering review', unavailable: 'Not currently available' } as const
@@ -128,7 +131,7 @@ function Options({ binding, options, pick, readonly, project, onPatch, label }: 
   )
 }
 
-export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, onDone }: MatrixProps) {
+export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, onDone, children }: MatrixProps) {
   const questions = QUESTIONS[axis]
   const { tier2: t2, tier3: t3 } = SCORING[axis].thresholds
   const max = maxScore(questions)
@@ -255,6 +258,8 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
         <h3 className="cx-group">From the project</h3>
         <ul>{shown.map(row)}</ul>
       </>}
+
+      {children}
 
       {(onDone || unanswered) && (
         <div className="cx-foot">

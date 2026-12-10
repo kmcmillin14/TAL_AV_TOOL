@@ -60,7 +60,7 @@ export function AxisTier({ axis, result, multiplier, project }: {
  *  Both axes score from project-level answers and the program's total fleet size — nothing
  *  vehicle-specific — so this is ONE fleet-wide result, never repeated per chassis. */
 export default function ConfigureDialog({
-  axis, result, multiplier, open, onOpenChange, project, onPatch,
+  axis, result, multiplier, open, onOpenChange, project, onPatch, children,
 }: {
   axis: GateAxis; result: TierResult; multiplier?: number
   open: boolean; onOpenChange: (open: boolean) => void
@@ -88,7 +88,7 @@ export default function ConfigureDialog({
           <ComplexityMatrix
             axis={axis} result={result} project={project} onPatch={onPatch}
             multiplier={multiplier} onDone={() => onOpenChange(false)}
-          />
+          >{children}</ComplexityMatrix>
         </div>
       </div>
     </div>

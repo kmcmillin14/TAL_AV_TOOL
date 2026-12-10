@@ -11,7 +11,7 @@ import {
   type RomSellPriceLine, type RomSellPriceOverride,
 } from '@/src/lib/romSellPriceLine'
 import RomQuotation from './RomQuotation'
-import RomPriceDrivers from './RomPriceDrivers'
+import TierDivergedNote, { TierAdjust } from './RomPriceDrivers'
 
 interface Props {
   project: StoredProject
@@ -22,7 +22,7 @@ interface Props {
 }
 
 /** Pricing (Step 05) — the fleet's investment summary (spec: Step 05, *Investment summary*), with
- *  the per-vehicle tier overrides one link away.
+ *  the per-vehicle tier overrides inside each bucket's question pop-up.
  *
  *  Every figure comes from the shared resolver (src/lib/romSellPriceLine.ts)
  *  that the Dashboard (via src/lib/fleetModel.ts) and the PPTX appendix also
@@ -87,12 +87,7 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
         </p>
       ) : (
         <>
-          <RomPriceDrivers
-            baseline={baseline}
-            lines={lines}
-            overrides={overrides}
-            onOverride={setOverride}
-          />
+          <TierDivergedNote baseline={baseline} lines={lines} />
 
           <RomQuotation
             project={project}
@@ -107,6 +102,9 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
             configuring={configuring}
             onConfigure={setConfiguring}
             onPatch={onPatch}
+            adjust={axis => (
+              <TierAdjust axis={axis} baseline={baseline} lines={lines} overrides={overrides} onOverride={setOverride} />
+            )}
           />
         </>
       )}

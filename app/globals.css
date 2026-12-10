@@ -3716,10 +3716,13 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
    One white document read like a quote: buckets with their items one per line, a Qty pill on each,
    a totals block bottom right. Amounts are plain numerals in the text font; weight carries rank. */
 /* Capped and centred like a printed quote page, so each line reads straight across to its price. */
-.inv, .inv-adjust { max-width: 1100px; margin-left: auto; margin-right: auto; }
-.inv-adjust { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; margin-top: 0; margin-bottom: 12px; }
-.inv-adjust .rom-cx-adjust { align-self: stretch; margin-top: 0; padding: 16px 20px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; }
-.inv-diverged { align-self: stretch; margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--warn); }
+.inv, .inv-diverged { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.inv-diverged { margin-top: 0; margin-bottom: 12px; font-size: 12.5px; line-height: 1.55; color: var(--warn); }
+/* Manually adjust tier — the per-vehicle overrides folded inside a bucket's question pop-up. */
+.cx-adjust { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.cx-adjust .rom-cx-adjust { margin-top: 8px; padding-top: 0; border-top: 0; }
+.cx-adjust .rom-cx-adjust-row { align-items: center; padding: 8px 0; }
+.cx-adjust .rom-cx-adjust-veh { flex: 0 1 240px; font-weight: 400; font-size: 14px; }
 .inv {
   container-type: inline-size; padding: 40px 48px 32px;
   background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px;
@@ -3955,11 +3958,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   font-weight: 700; color: var(--text-primary);
 }
 .rom-cx-adjust-axis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 260px; }
-.rom-cx-adjust-axis label {
-  display: flex; align-items: center; gap: 6px;
-  font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 700;
-  letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-tertiary);
-}
 .rom-cx-adjust-axis select, .rom-cx-adjust-reason {
   font-family: var(--tal-font-family); font-size: 12.5px; color: var(--text-primary);
   background: var(--bg-input); border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px;

@@ -1490,9 +1490,12 @@ workspace, capped at about 1,100px and centred like a printed quote page (narrow
 screens use the full width).
 
 - **Header:** *Investment summary*, the project name, and a details block (prepared date, fleet
-  size, *Budgetary*, inputs confirmed `n of m`). *Adjust a vehicle's tier* (the per-vehicle tier
-  overrides, formerly section `02 Adjustments`) is a link beside the page title that opens the
-  overrides panel under the document.
+  size, *Budgetary*, inputs confirmed `n of m`). The per-vehicle tier overrides
+  (formerly section `02 Adjustments`) sit inside each bucket's question pop-up (*Edit answers*),
+  folded behind **Manually adjust tier** — one tier drop-down per vehicle for that bucket, plus a
+  *Why this tier?* reason once overridden. It opens already expanded when an override is set. A
+  vehicle priced at a different tier from the fleet score is still named in a short note above the
+  summary.
 - **Four buckets**, each a header with its amount, then its items **one per line** — a bullet, the
   item name, an optional grey *Includes …* line, and a **Qty** pill:
   - **Hardware** — one line per assigned vehicle type, Qty = units, its *set price*. *Includes*
