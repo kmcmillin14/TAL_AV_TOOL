@@ -104,12 +104,9 @@ export function fillVehicleCards(
 }
 
 /** Appendix — the full per-chassis verdict table (was body S19). */
-export function fillVerdictAppendix(
-  zip: PizZip, slide: number, project: StoredProject, vehicles: Vehicle[],
-): void {
-  const results = qualifyAll(project, vehicles)
+export function verdictsSlide(project: StoredProject, vehicles: Vehicle[]): SlideContent {
   const rows: TableCell[][] = [[{ t: 'Vehicle' }, { t: 'Verdict', align: 'ctr' }, { t: 'Notes' }]]
-  for (const { vehicle, q } of results) {
+  for (const { vehicle, q } of qualifyAll(project, vehicles)) {
     const hardFails = q.hardGates.filter(g => !g.skipped && !g.passed).map(g => g.name)
     const softFails = q.softPreferences.filter(g => !g.skipped && !g.passed).map(g => g.name)
     const status: string = q.status   // widened; see fillVehicleCards
@@ -123,18 +120,20 @@ export function fillVerdictAppendix(
       { t: notes },
     ])
   }
-  const f = frame(zip, slide)
-  f.eyebrow('APPENDIX — VEHICLE SCREENING')
-  f.table([3000000, 2000000, 5820400], rows)
-  f.caption('Every chassis in the library, screened against the captured requirements')
+  return {
+    claim: null, fallback: 'Vehicle screening — verdicts', eyebrow: 'APPENDIX — VEHICLE SCREENING', rule: false,
+    table: { colW: [3000000, 2000000, 5820400], rows },
+    caption: 'Every chassis in the library, screened against the captured requirements',
+  }
+}
+
+export function fillVerdictAppendix(zip: PizZip, slide: number, project: StoredProject, vehicles: Vehicle[]): void {
+  renderSlide(zip, slide, verdictsSlide(project, vehicles))
 }
 
 /** Appendix — the gate × vehicle grid (was body S20). */
-export function fillGateGrid(
-  zip: PizZip, slide: number, project: StoredProject, vehicles: Vehicle[],
-): void {
-  const results = qualifyAll(project, vehicles)
-  const byVeh = results.map(({ vehicle, q }) => {
+export function gateGridSlide(project: StoredProject, vehicles: Vehicle[]): SlideContent {
+  const byVeh = qualifyAll(project, vehicles).map(({ vehicle, q }) => {
     const map = new Map<string, { passed: boolean; skipped: boolean; severity: string }>()
     for (const g of [...q.hardGates, ...q.softPreferences]) {
       const prev = map.get(g.gateId)
@@ -145,22 +144,19 @@ export function fillGateGrid(
     return { vehicle, map }
   })
   const activeGates = GATES.filter(spec => byVeh.some(v => !(v.map.get(spec.id)?.skipped ?? true)))
-
-  const header: TableCell[] = [{ t: 'Gate' }, ...byVeh.map(v => ({ t: shortName(v.vehicle.name), align: 'ctr' as const }))]
-  const gridRows: TableCell[][] = [header]
-  for (const spec of activeGates) {
-    gridRows.push([
-      { t: spec.name, bold: true },
-      ...byVeh.map(v => glyphCell(v.map.get(spec.id))),
-    ])
+  const rows: TableCell[][] = [[{ t: 'Gate' }, ...byVeh.map(v => ({ t: shortName(v.vehicle.name), align: 'ctr' as const }))]]
+  for (const spec of activeGates) rows.push([{ t: spec.name, bold: true }, ...byVeh.map(v => glyphCell(v.map.get(spec.id)))])
+  if (activeGates.length === 0) rows.push([{ t: 'No requirements captured yet (Step 1).' }, ...byVeh.map(() => ({ t: '' }))])
+  const vehColW = Math.round((BODY.cx - 3000000) / Math.max(1, byVeh.length))
+  return {
+    claim: null, fallback: 'Vehicle screening — gate results', eyebrow: 'APPENDIX — VEHICLE SCREENING', rule: false,
+    table: { colW: [3000000, ...byVeh.map(() => vehColW)], rows, center: true, rowH: 340000 },
+    caption: '✓ pass   ·   ~ review   ·   ✗ fail   ·   –  not evaluated',
   }
-  if (activeGates.length === 0) gridRows.push([{ t: 'No requirements captured yet (Step 1).' }, ...byVeh.map(() => ({ t: '' }))])
+}
 
-  const vehColW = Math.round((BODY.cx - 3000000) / byVeh.length)
-  const f = frame(zip, slide)
-  f.eyebrow('APPENDIX — VEHICLE SCREENING')
-  f.table([3000000, ...byVeh.map(() => vehColW)], gridRows, { center: true, rowH: 340000 })
-  f.caption('✓ pass   ·   ~ review   ·   ✗ fail   ·   –  not evaluated')
+export function fillGateGrid(zip: PizZip, slide: number, project: StoredProject, vehicles: Vehicle[]): void {
+  renderSlide(zip, slide, gateGridSlide(project, vehicles))
 }
 
 // ── Fleet Sizing Waterfall (S21) + Derivation Appendix ──────────────────────

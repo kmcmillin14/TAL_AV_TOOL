@@ -482,3 +482,30 @@ export function romSellPriceSlide(lines: RomSellPriceLine[], fleetTotal: FleetSe
       : `ROM — budgetary estimate, placeholder pricing pending Kyle \xb7 ${tierNote}`,
   }
 }
+
+/** Appendix — the financial figures relocated off S25: net benefit, OPEX, TCO at service life, cost
+ *  per move. Net benefit and OPEX are withheld with the price: OPEX = CAPEX mid × maintenance %, so
+ *  printing them would let a reader divide the withheld CAPEX back out. */
+export function costDetailSlide(model: FleetModel, serviceLifeYears: number): SlideContent {
+  const { rom, flows, settings, costs } = model
+  const blocked = model.gate.blocked
+  const throughput = Math.round(flows.reduce((s, fl) => s + (fl.thruPerHr || 0), 0))
+  const opex = rom.opex.annualOpex
+  const tcoAtLife = rom.pricing.totalMid + opex * serviceLifeYears
+  const lifetimeMoves = throughput * settings.dailyOpHr * costs.operatingDaysPerYear * serviceLifeYears
+  const costPerMove = lifetimeMoves > 0 ? tcoAtLife / lifetimeMoves : null
+  const rows: TableCell[][] = [[{ t: 'Metric' }, { t: 'Value', align: 'r' }]]
+  const add = (k: string, v: string) => rows.push([{ t: k, bold: true }, { t: v, align: 'r' }])
+  add('Net benefit / yr', priced(blocked, usd(rom.payback.annualLaborOffset - opex)))
+  add('Annual operating cost', priced(blocked, usd(opex)))
+  add(`TCO @ ${serviceLifeYears} yr`, priced(blocked, usd(tcoAtLife)))
+  add('Cost per move', priced(blocked, costPerMove == null ? '—' : `$${costPerMove.toFixed(2)}`))
+  if (blocked) add('Still needed on Step 1', model.gate.missingAll.join(', '))
+  return {
+    claim: null, fallback: 'Cost model detail', eyebrow: 'APPENDIX — COST DETAIL', rule: false,
+    table: { colW: [5000000, 5820400], rows, rowH: 360000 },
+    caption: blocked
+      ? 'Not priced — an unanswered complexity input scores as "simple", so quoting now would under-price the job'
+      : 'Labor offset is gross of operating cost; ROM pricing is a range pending final configuration',
+  }
+}

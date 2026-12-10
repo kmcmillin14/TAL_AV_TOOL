@@ -4734,7 +4734,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-table th { padding: 0.6cqw 0.8cqw; border-bottom: 2px solid var(--s-ink); font-weight: 700; color: var(--s-ink); }
 .pres-table td { padding: 0.55cqw 0.8cqw; border-bottom: 1px solid var(--s-line); }
 .pres-table .is-bold { font-weight: 700; }
-.pres-table td.is-total { background: var(--s-red); color: #fff; font-weight: 700; }
 .pres-caption { margin: 1.4cqw 0 0; font-size: max(10px, 1.1cqw); color: var(--s-gray); }
 .pres-sheet.is-native { padding: 0; overflow: hidden; }
 .pres-sheet.is-native img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -4746,6 +4745,7 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   padding: 12px 0; border-top: 1px solid var(--border); background: var(--bg-base);
 }
 .pres-back { margin-right: auto; }
+.pres-bar-note { align-self: center; margin-right: 8px; font-size: 12.5px; color: var(--text-tertiary); }
 .pres-error { align-self: center; font-size: 12.5px; color: var(--bad); }
 .pres-print { display: none; }
 @media (max-width: 900px) {

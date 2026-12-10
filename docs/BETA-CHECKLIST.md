@@ -80,6 +80,8 @@ The features the beta needs. Each starts with the owner's answer to its question
         prints them too.
   - [x] **Every slide selectable** (Cover, Thank you, each appendix slide), *All* / *None*; the mouse
         wheel over the slide pages through the deck (2026-12-10).
+  - [x] Every appendix slide previewed (verdicts, gate grid, cost detail too); the bar notes: same slides in both, PDF for
+        sending, PowerPoint for editing (2026-12-10).
   - [ ] **Upkeep:** re-run `npm run render:template` whenever the PowerPoint template changes (needs
         LibreOffice + Toyota Type installed; the script stops if the font is missing).
   - [ ] **Operations on the slides** (review, 2026-12-10 — *Owner:* which to do):

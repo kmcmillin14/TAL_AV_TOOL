@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — ROM Presentation: every appendix slide previewed; PDF vs PowerPoint note
+
+- The screening verdicts, gate grid and cost detail appendix slides are drawn in the preview, so every
+  slide the deck exports is previewed. Their content moved into shared builders (no change to the deck).
+  Table cells keep their colours in the preview (verdict chips, pass / fail glyphs).
+- The download bar says *Same slides in both · PDF for sending, PowerPoint for editing*.
+
 ## 2026-12-10 — ROM Presentation: every slide selectable; wheel pages through slides
 
 - Every slide has an include box — Cover and Thank you are no longer forced in, and each appendix

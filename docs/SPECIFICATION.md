@@ -141,7 +141,9 @@ exports it**. Pricing stays Step 05; this step follows it.
   updates as soon as an answer changes. Not a picture of the .pptx (option A, owner 2026-12-10).
 - **Export bar (bottom):** **Presentation (.pptx)** — editable, the included sections only;
   **Presentation (PDF)** — the included slides' previews through the browser's print dialog (*Save as
-  PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**.
+  PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**. A note on the bar says it
+  plainly: *Same slides in both · PDF for sending, PowerPoint for editing* (owner, 2026-12-10: no
+  format picker — both carry the same slides).
 - **Page through the slides** (owner, 2026-12-10): *Previous · n / N · Next* under the preview, the
   ← / → (Page Up / Down) keys when not typing in a field, and the **mouse wheel over the slide** (one
   slide per scroll gesture; a slide whose table overflows scrolls itself first; not on phones). The list
@@ -151,7 +153,9 @@ exports it**. Pricing stays Step 05; this step follows it.
   math — per flow* (one per page of 9 flows) and, when a chassis is priced, *ROM sell price — internal
   detail*. Always exported (no checkbox); drawn from the same builders as the PowerPoint appendix
   (`derivationSlide`, `methodologySlide`, `flowMathSlide`, `romSellPriceSlide` in `slideContent.ts`).
-  The screening verdicts, gate grid and cost detail are listed (and can be left out) but not drawn yet.
+  The screening verdicts, gate grid and cost detail are drawn too (`verdictsSlide`, `gateGridSlide` in
+  `tables.ts`, `costDetailSlide`), so every exported slide is previewed — the preview matches the deck
+  one for one.
 - **Template slides show as pictures** (owner, 2026-12-10): Cover, Company & Approach, the product
   overviews, Services & Support, Why TAL and Thank you are pictures of the TAL template's own slides,
   rendered with LibreOffice in Toyota Type by `npm run render:template` (→ `public/templates/slides/`).

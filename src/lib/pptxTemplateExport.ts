@@ -10,7 +10,7 @@ import { computeFleetModel, type FleetModel } from '@/src/lib/fleetModel'
 import { flowMathPages } from '@/src/lib/pptx/slideContent'
 import { projectFilename } from '@/src/lib/projectFilename'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
-import { removeSlides, replaceInSlides, cloneSlide, setSlideTitle } from '@/src/lib/pptx/ooxml'
+import { removeSlides, replaceInSlides, cloneSlide } from '@/src/lib/pptx/ooxml'
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { fillFinancials, fillCostDetail } from '@/src/lib/pptx/content'
 import {
@@ -148,11 +148,9 @@ export async function exportBrandedRomPptx(
 
   // ── Appendix fills (each guarded non-null).
   if (verdictSlide != null) {
-    setSlideTitle(zip, verdictSlide, 'Vehicle screening — verdicts')
     fillVerdictAppendix(zip, verdictSlide, project, vehicles)
   }
   if (gridSlide != null) {
-    setSlideTitle(zip, gridSlide, 'Vehicle screening — gate results')
     fillGateGrid(zip, gridSlide, project, vehicles)
   }
   tiers.forEach((tier, i) => {
@@ -167,7 +165,6 @@ export async function exportBrandedRomPptx(
     fillFlowMath(zip, page.slide, model, vehicles, names, page.flows, suffix)
   })
   if (costSlide != null) {
-    setSlideTitle(zip, costSlide, 'Cost model detail')
     fillCostDetail(zip, costSlide, model, serviceLifeYears)
   }
   if (sellPriceSlide != null && sellPriceFleetTotal != null) {

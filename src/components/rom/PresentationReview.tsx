@@ -20,12 +20,13 @@ import { exportBrandedRomPptx, fleetVehicleIds, defaultSelection } from '@/src/l
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
 import type { TableCell } from '@/src/lib/pptx/ooxml'
+import { verdictsSlide, gateGridSlide } from '@/src/lib/pptx/tables'
 import AssumptionsPanel from './AssumptionsPanel'
 import { RomFinanceDetail } from './RomView'
 import {
   requirementsSlide, vehiclesSlide, fleetSizingSlide, materialFlowSlide, financialsSlide,
   investmentSlide, roiSlide, slideTitle, buildTierDerivations, derivationSlide, flowMathPages, flowMathSlide,
-  methodologySlide, romSellPriceSlide,
+  methodologySlide, romSellPriceSlide, costDetailSlide,
   type SlideContent,
 } from '@/src/lib/pptx/slideContent'
 
@@ -98,17 +99,17 @@ export default function PresentationReview({ project, onPatch, backHref }: {
     const out: Array<{ key: string; appKey: AppendixKey; label: string; c?: SlideContent }> = []
     const add = (appKey: AppendixKey, c?: SlideContent, key: string = appKey) =>
       out.push({ key: `app:${key}`, appKey, label: c ? slideTitle(c) : APPENDIX_SLIDES.find(a => a.key === appKey)!.label, c })
-    add('verdicts')
-    add('grid')
+    add('verdicts', verdictsSlide(project, vehicles))
+    add('grid', gateGridSlide(project, vehicles))
     for (const tier of buildTierDerivations(model, vehicles, names)) if (tier.deriv) add(tier.name, derivationSlide(tier))
     add('method', methodologySlide())
     const pages = flowMathPages(model)
     pages.forEach((flows, i) => add('math', flowMathSlide(model, vehicles, names, flows, pages.length > 1 ? ` (${i + 1}/${pages.length})` : ''), `math${i}`))
-    if (model.rom.pricing.totalMid > 0) add('cost')
+    if (model.rom.pricing.totalMid > 0) add('cost', costDetailSlide(model, project.serviceLifeYears ?? 10))
     const sell = romSellPriceSlide(model.quote.lines, model.quote.total, model.gate)
     if (sell) add('sell', sell)
     return out
-  }, [model, vehicles, names])
+  }, [project, model, vehicles, names])
   const appendixContent = useMemo(() => new Map(appendix.flatMap(a => (a.c ? [[a.key, a.c] as const] : []))), [appendix])
 
   // Deck order: cover · company · product overviews (fleet only) · data sections · closing · appendix.
@@ -308,7 +309,8 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         <Link href={backHref} className="btn ghost pres-back">
           <Icon name="arrowL" size={13} /> Back to Pricing
         </Link>
-        {error && <span className="pres-error">{error}</span>}
+        {error ? <span className="pres-error">{error}</span>
+          : <span className="pres-bar-note">Same slides in both · PDF for sending, PowerPoint for editing</span>}
         <button type="button" className="btn primary" onClick={downloadPptx} disabled={busy}>
           <Icon name="download" size={14} /> {busy ? 'Building…' : 'Presentation (.pptx)'}
         </button>
@@ -370,7 +372,7 @@ function Slide({ item, at, model, content, appendix, names }: {
     <div className="pres-sheet pres-sheet-std">
       <h3>{label}</h3>
       <p className="pres-std-note">
-        {item.appKey ? 'Built from the project when you download the .pptx — not drawn here yet.' : 'TAL template slide, used as is.'}
+        TAL template slide, used as is.
       </p>
     </div>
   )
@@ -426,7 +428,8 @@ const ALIGN = { l: 'left', ctr: 'center', r: 'right' } as const
 function SlideTableView({ rows }: { rows: TableCell[][] }) {
   const [head, ...body] = rows
   const cell = (c: TableCell, i: number, Tag: 'th' | 'td') => (
-    <Tag key={i} style={{ textAlign: ALIGN[c.align ?? 'l'] }} className={`${c.bold ? 'is-bold' : ''}${c.fill ? ' is-total' : ''}`}>{c.t}</Tag>
+    <Tag key={i} className={c.bold ? 'is-bold' : undefined}
+      style={{ textAlign: ALIGN[c.align ?? 'l'], background: c.fill && `#${c.fill}`, color: c.color && `#${c.color}` }}>{c.t}</Tag>
   )
   return (
     <div className="pres-table-wrap">
