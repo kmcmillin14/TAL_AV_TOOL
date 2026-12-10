@@ -64,8 +64,8 @@ The features the beta needs. Each starts with the owner's answer to its question
         the tier it lands in.
   - [ ] One source per fact: a box ticks itself from the Step 1 answer when there is one, and ticking it
         writes the same project field (no second copy to keep in step).
-  - *Owner:* when a form was uploaded, should the boxes still be editable here (an override), or
-    read-only with "change it in Step 1"?
+  - **Decided (2026-12-10):** editable even when a form was uploaded — ticking changes the same field
+    Step 1 shows.
 
 ## 1. Branches and release
 
