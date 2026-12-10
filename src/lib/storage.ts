@@ -315,19 +315,17 @@ function migrateRomOptions(input: PartialProjectFormData): PartialProjectFormDat
 }
 
 /** Per-vehicle tier overrides (`romSellPriceOverrides`) → one fleet-wide tier per axis
- *  (`romTierOverrides`, 2026-12-10): the highest tier any vehicle was set to, with its reason. */
+ *  (`romTierOverrides`, 2026-12-10): the highest tier any vehicle was set to. */
 function migrateTierOverrides(input: PartialProjectFormData): PartialProjectFormData {
   const raw = input as Record<string, unknown>
   if (raw.romSellPriceOverrides === undefined) return input
   const { romSellPriceOverrides: legacy, ...rest } = raw
   if (raw.romTierOverrides != null || legacy == null || typeof legacy !== 'object') return rest as PartialProjectFormData
-  const out: Record<string, { tier: number; reason?: string }> = {}
+  const out: Record<string, { tier: number }> = {}
   for (const ov of Object.values(legacy as Record<string, Record<string, unknown>>)) {
     for (const axis of ['integration', 'software'] as const) {
       const tier = ov?.[`${axis}TierOverride`]
-      if (typeof tier !== 'number' || tier <= (out[axis]?.tier ?? 0)) continue
-      const reason = ov[`${axis}OverrideReason`]
-      out[axis] = { tier, ...(typeof reason === 'string' && reason ? { reason } : {}) }
+      if (typeof tier === 'number' && tier > (out[axis]?.tier ?? 0)) out[axis] = { tier }
     }
   }
   return { ...rest, ...(Object.keys(out).length ? { romTierOverrides: out } : {}) } as PartialProjectFormData

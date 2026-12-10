@@ -3942,21 +3942,14 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   .cx-gauge-bands b { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .cx-gauge-fill, .cx-gauge-knob { transition: none; } }
-/* The priced-tier control, top corner of a bucket's question pop-up (beside Close). One per axis,
-   for the whole fleet. */
-.cx-tierctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; margin-left: auto; margin-right: 12px; }
-.cx-tierctl label { display: flex; align-items: center; gap: 8px; font: 400 12.5px var(--tal-font-family); color: var(--text-secondary); }
-.cx-tierctl select, .cx-tierctl-reason {
-  font: 400 13px var(--tal-font-family); color: var(--text-primary);
-  background: var(--bg-input); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px;
+/* The priced-tier control, top corner of a bucket's question pop-up (beside Close): one small
+   drop-down per axis, for the whole fleet. */
+.cx-tierctl { display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 10px; font: 400 12px var(--tal-font-family); color: var(--text-tertiary); }
+.cx-tierctl select {
+  font: 400 12.5px var(--tal-font-family); color: var(--text-primary);
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px;
 }
-.cx-modal .cmp-head { flex-wrap: wrap; }
-.cx-tierctl-reason { width: 200px; }
-.cx-tierctl select:focus-visible, .cx-tierctl-reason:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-@media (max-width: 620px) {
-  .cx-tierctl { order: 3; flex-basis: 100%; justify-content: flex-start; margin: 8px 0 0; }
-  .cx-tierctl-reason { flex: 1 1 160px; }
-}
+.cx-tierctl select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .rom-export-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px;

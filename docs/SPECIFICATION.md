@@ -1493,9 +1493,9 @@ screens use the full width).
   size, *Budgetary*, inputs confirmed `n of m`). **One tier per bucket for the
   whole fleet** (2026-12-10): the tier is a property of the site's integration, never of the
   vehicle type, so a single-type and a mixed fleet price the same way. Each bucket's question
-  pop-up (*Edit answers*) carries **Priced at** in its top corner, beside Close: *Score (Tier n)*
-  follows the answers, or *Tier 1/2/3, set manually* with a *Why this tier?* reason (saved as
-  `romTierOverrides`). A manually set tier shows a *Set manually* chip beside the bucket's tier on
+  pop-up (*Edit answers*) carries a small **Priced at** drop-down in its top corner, beside Close:
+  *Score (Tier n)* follows the answers, or *Tier 1/2/3, manual* (saved as `romTierOverrides`; no
+  reason field). A manually set tier shows a *Set manually* chip beside the bucket's tier on
   the summary.
 - **Four buckets**, each a header with its amount, then its items **one per line** — a bullet, the
   item name, an optional grey *Includes …* line, and a **Qty** pill:
@@ -1591,7 +1591,7 @@ fleet (see the complexity note below for why the breakdown is genuinely fleet-wi
   `baseSellPrice × multiplier[tier]`. Integration's base price includes commissioning. The tier is
   ONE per axis for the whole fleet, scored from the site's answers alone — vehicle minimum
   tiers (`integrationFloor`/`softwareFloor`) were removed 2026-12-10. An engineer can set
-  either axis's tier by hand with its own reason (`romTierOverrides`; legacy per-vehicle
+  either axis's tier by hand (`romTierOverrides`; legacy per-vehicle
   `romSellPriceOverrides` migrate on load to the highest tier set per axis).
 - **Integration is charged once per shared fleet-manager platform, not once per vehicle
   type (2026-09-10, owner rule).** Lines are grouped by `Vehicle.display.fleetSoftware`

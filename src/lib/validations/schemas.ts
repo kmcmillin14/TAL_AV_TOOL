@@ -60,7 +60,6 @@ export const loadSchema = z.object({
 
 const tierOverrideSchema = z.object({
   tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  reason: z.string().optional(),
 })
 
 export const projectSchema = z.object({
@@ -335,7 +334,7 @@ export const projectSchema = z.object({
    *  Replaced `romSellPriceSelectedAdderIds` + `romSellPriceSelectedAccessoryIds` (2026-12-10;
    *  migrated on load in src/lib/storage.ts). */
   romOptions: z.record(z.string(), z.number().int().min(0).max(99)).optional(),
-  /** The engineer's fleet-wide tier for a pricing axis, with the reason. ONE tier per axis for the
+  /** The engineer's fleet-wide tier for a pricing axis. ONE tier per axis for the
    *  whole fleet — a single-type and a mixed fleet price the same way (2026-12-10; replaced the
    *  per-vehicle `romSellPriceOverrides`, migrated on load in src/lib/storage.ts). Absent → the
    *  scored tier. Still clamped up to the highest vehicle floor — a floor is a minimum. */

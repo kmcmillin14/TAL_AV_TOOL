@@ -43,7 +43,7 @@ describe('resolveFleetTiers — one tier per axis for the whole fleet', () => {
 })
 
 describe('legacy per-vehicle overrides migrate to one fleet-wide tier', () => {
-  it('takes the highest tier per axis, with its reason', () => {
+  it('takes the highest tier per axis', () => {
     const out = migrateLegacyFields(({
       romSellPriceOverrides: {
         a: { integrationTierOverride: 2, integrationOverrideReason: 'ramps' },
@@ -51,6 +51,6 @@ describe('legacy per-vehicle overrides migrate to one fleet-wide tier', () => {
       },
     }) as never) as Record<string, unknown>
     expect(out.romSellPriceOverrides).toBeUndefined()
-    expect(out.romTierOverrides).toEqual({ integration: { tier: 3, reason: 'survey' }, software: { tier: 1 } })
+    expect(out.romTierOverrides).toEqual({ integration: { tier: 3 }, software: { tier: 1 } })
   })
 })

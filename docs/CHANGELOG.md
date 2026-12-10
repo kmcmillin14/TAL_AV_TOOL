@@ -9,8 +9,8 @@
   No numbers move.
 - **One tier per bucket for the whole fleet.** The tier comes from the site's integration answers
   only — never the vehicle type — so single-type and mixed fleets price the same way. The
-  per-vehicle tier panel is replaced by **Priced at** in the top corner of each question pop-up
-  (*Score* or *Tier 1/2/3, set manually* + reason), saved as `romTierOverrides`. Old per-vehicle
+  per-vehicle tier panel is replaced by a small **Priced at** drop-down in the top corner of each
+  question pop-up (*Score* or *Tier 1/2/3, manual*; no reason field), saved as `romTierOverrides`. Old per-vehicle
   overrides migrate on load to the highest tier set per axis. Vehicle minimum tiers
   (`romInputs.integrationFloor` / `softwareFloor`, all 1 today) are removed from the vehicle JSON
   and the scorer. **Output:** unchanged for every library vehicle (all floors were 1); a project
