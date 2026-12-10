@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — Start: each way in shows its path; the fleet-sizing path shows plain cards
+
+- Under each Start card, its steps to the ROM: *Upload* / *User Input* / *Fleet Library* → … → ROM.
+  (Replaces the cards' "Opens at" line.)
+- *Size a fleet* opens the library as plain cards — no evaluation bars or compatibility — even when Intake
+  has answers, with a *Show fit* link. Other routes into the library are unchanged.
+
 ## 2026-12-10 — Example project: every flow on a vehicle that fits
 
 - The Company A sample's four flows on the M10 and 8HBC40A (both RED at its site: forklift transfer of

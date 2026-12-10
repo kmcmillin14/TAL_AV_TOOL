@@ -3,7 +3,7 @@
 import { lastStepNumber } from '@/src/lib/features'
 import { useProjectState, useVehicleLibrary } from '@/src/lib/useProjectState'
 import { useState, useMemo } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
@@ -65,6 +65,8 @@ export default function Step2Page() {
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [compareOpen, setCompareOpen] = useState(false)
   const narrow = useIsNarrow()
+  // Start's "Size a fleet" path opens the library as plain cards (?fit=off), whatever Intake holds.
+  const fitOff = useSearchParams().get('fit') === 'off'
 
   const MAX_COMPARE = 4
   // The modal closes when the selection drops below the 2-vehicle minimum.
@@ -150,7 +152,8 @@ export default function Step2Page() {
 
   const headerData = headerFromProject(project)
 
-  const hasRequirements = activeReqs.length > 0
+  const answered = activeReqs.length > 0
+  const hasRequirements = answered && !fitOff
 
   return (
     <div className="app-shell">
@@ -203,8 +206,13 @@ export default function Step2Page() {
         {/* No site answers: a plain catalogue — no verdicts, no tally (spec: Step 02, *Before Intake*). */}
         {!hasRequirements ? (
           <div className="req-summary">
-            <span className="req-tag muted">No site answers yet, so no fit verdicts.</span>
-            <Link href={`/projects/${id}/step1`} className="req-summary-link">Answer the intake questions to check fit</Link>
+            {answered ? <>
+              <span className="req-tag muted">Fit verdicts hidden on the fleet-sizing path.</span>
+              <Link href={`/projects/${id}/step2`} className="req-summary-link">Show fit</Link>
+            </> : <>
+              <span className="req-tag muted">No site answers yet, so no fit verdicts.</span>
+              <Link href={`/projects/${id}/step1`} className="req-summary-link">Answer the intake questions to check fit</Link>
+            </>}
           </div>
         ) : <div className="req-summary">
           <span className="req-summary-label">
@@ -298,7 +306,7 @@ export default function Step2Page() {
           </>
         )}
 
-        {fleet && fleet.groups.length > 0 && (
+        {hasRequirements && fleet && fleet.groups.length > 0 && (
           <details className="disc-card req-met">
             <summary>Requirements met by the sized fleet</summary>
             <div className="disc-card-body"><RequirementsMatrix project={project} fleet={fleet} vehicleById={vehicleById} /></div>

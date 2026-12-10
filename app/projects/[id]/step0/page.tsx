@@ -176,7 +176,7 @@ export default function Step0Page() {
           <EntryCards
             onImport={openPicker}
             onEvaluate={() => router.push(`/projects/${project.id}/step1`)}
-            onSize={() => router.push(`/projects/${project.id}/step2`)}
+            onSize={() => router.push(`/projects/${project.id}/step2?fit=off`)}
           />
 
           <button

@@ -109,12 +109,21 @@ the available height and each opening its own step directly:
    library (Step 02)**, with fit verdicts from the imported facts.
 2. **Check compatibility** — opens **Step 01 Intake** to answer the questions that decide which
    vehicles fit; the vehicle library follows.
-3. **Size a fleet** — opens the **vehicle library (Step 02)** with no fit verdicts (a plain catalogue),
-   then Sizing (owner, 2026-12-10; was *Straight to Fleet Size* → Step 03). Every step stays reachable
+3. **Size a fleet** — opens the **vehicle library (Step 02)** as plain cards, then Sizing (owner,
+   2026-12-10; was *Straight to Fleet Size* → Step 03). It opens `step2?fit=off`: no evaluation bars,
+   verdicts, tally or compatibility panels **even if Intake has answers** — one line *Fit verdicts hidden
+   on the fleet-sizing path · Show fit* restores them. Reaching the library any other way shows verdicts
+   whenever Intake has answers. Every step stays reachable
    from the ribbon; nothing is required to move on.
 
-Each card names where it opens (*Opens at 02 · Vehicle library, no fit markers*); the page's lead says
-every route ends in the same ROM deck and any step can be revisited. The ribbon itself is unchanged
+Under each card, its path to the ROM (owner, 2026-12-10), the first step bold:
+
+1. **Upload** → Chassis Evaluation & Fleet Library → Fleet Sizing → Pricing → ROM
+2. **User Input** → Chassis Evaluation & Fleet Library → Fleet Sizing → Pricing → ROM
+3. **Fleet Library** → Fleet Sizing → Pricing → ROM
+
+The cards themselves are unchanged; the page's lead says every route ends in the same ROM deck and any
+step can be revisited. The ribbon itself is unchanged
 (owner, 2026-12-10: a road-style bar with status chips was tried and not kept).
 
 Below 880 px the cards stack.

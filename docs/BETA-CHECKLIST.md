@@ -105,6 +105,9 @@ The features the beta needs. Each starts with the owner's answer to its question
         stacking included), so its verdicts can be stricter than before and now match the deck.
       - A road-style ribbon (status chips, optional step hatched, *ROM deck* end cap) was built and
         **not kept** — owner chose the existing ribbon (2026-12-10).
+- [x] **Start shows each path** (owner, 2026-12-10): under each card, Upload / User Input / Fleet Library
+      → Chassis Evaluation & Fleet Library → Fleet Sizing → Pricing → ROM. The *Size a fleet* path opens
+      the library as plain cards (no evaluation bars or compatibility), with *Show fit* to bring them back.
 - [x] **Example project fits its own site** (2026-12-10): every flow runs on the CB18 AGF (the M10 and
       8HBC40A failed its transfer and lift answers), so it opens with no fit note; fleet 7, not 14.
       A test checks every sample flow fits.
