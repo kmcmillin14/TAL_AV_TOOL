@@ -1,115 +1,156 @@
-// src/calc/complexityInputs.ts — maps questionnaire/project answers into the
-// trigger dictionaries scoreTier() consumes for the Integration and Software
-// complexity axes. PURE. No React, no fetch, no localStorage, no fs.
+// src/calc/complexityInputs.ts — scores the complexity question list
+// (src/content/pricing/complexity-questions.json) into the trigger dictionary
+// scoreTier() consumes, and derives the point table it scores against.
+// PURE. No React, no fetch, no localStorage, no fs — the question list and the
+// resolved answers are passed in; reading them off a project is src/lib's job
+// (complexityAnswersFromProject in src/lib/complexityMatrix.ts).
 //
-// Field-mapping note (2026-09-09 compatibility review — see docs/CHANGELOG.md):
-// Two point-table keys from the original design were dropped by explicit owner
-// decision, not by silent default: per-door/per-elevator counting ("no doors")
-// and multi-site scoring ("no site count") — neither `doorCount`/`elevatorCount`
-// nor `siteCount` exist anywhere in the questionnaire/project schema, and the
-// owner confirmed not to add them.
+// Owner decisions carried over: no door/elevator COUNTS ("no doors") and no
+// multi-site scoring ("no site count") — equipment the fleet waits on is asked
+// as types only.
 //
-// Unanswered inputs (2026-09-11): most of the fields below map to OPTIONAL
-// schema keys, so a partially-filled project leaves some genuinely unanswered.
-// This module always needs a concrete value, so callers MUST default those to
-// `false`/`0` (never omit) — but note what that means: an unanswered input
-// contributes ZERO points, which is indistinguishable from "this site is
-// simple". A thin intake therefore scores like the easiest possible project,
-// and the error always lands in the under-pricing direction.
-//
-// Scoring does NOT compensate for that (it can't — it has no way to know the
-// difference), and the fields are NOT made required (ARCHITECTURE.md: no
-// required fields to advance). Instead the caller is responsible for surfacing
-// and pricing the uncertainty: `pricingInputConfidence(project)`
-// (src/lib/romComplexityFromProject.ts) reports which inputs are still
-// unanswered, and `aggregateFleetSellPrice` widens the HIGH side of the
-// budgetary band once per unknown. Never silently under-score.
+// Unanswered inputs: an unanswered question resolves to `on: false` (unless it
+// is marked `unansweredCounts`), which scores like "this site is simple" — the
+// under-quoting direction. Scoring can't tell the difference, so the caller
+// surfaces it: `pricingInputConfidence` / `pricingGate`
+// (src/lib/romComplexityFromProject.ts) widen or withhold the price. An
+// unanswered FOLLOW-UP is harmless by construction: the question keeps its Yes
+// points until a follow-up replaces or adds to them.
 
-/** Answers this module reads directly. Every field maps to a real
- *  `projectSchema` key; the optional ones are defaulted to `false`/`0` by the
- *  caller when unanswered — see the unanswered-inputs note above for why that
- *  default is conservative in the wrong direction and how it's compensated. */
-export interface ComplexityAnswers {
-  /** ← project.wmsRequired */
-  wmsIntegrationRequired: boolean
-  /** ← project.storageTrackingRequired (optional — may be unanswered). */
-  storageTrackingRequired: boolean
-  /** ← project.barcodeScanningRequired */
-  barcodeScanningRequired: boolean
-  /** ← project.interlocks.includes('PLC Systems') — the closest real signal to
-   *  "automation interface"; there is no separate automation-interface count field. */
-  hasPlcInterlock: boolean
-  /** ← project.sharedTrafficTypes, split into the three values the point tables use. */
-  trafficType: Array<'pedestrian' | 'forklift' | 'otherAgv'>
-  /** ← project.rampRequired */
-  ramps: boolean
-  /** ← project.unitLoadTypes.includes('Other') — best-effort proxy for "non-standard
-   *  load"; there is no literal customLoad boolean in the schema. */
-  customLoad: boolean
-  /** ← project.hasAgvExperience (optional — may be unanswered). */
-  hasAgvExperience: boolean
-  /** ← project.facilitySizeSqFt ?? 0 */
-  facilitySqFt: number
-  /** ← project.pickDropLocationCount (optional — may be unanswered). */
-  pickDropLocationCount: number
+export type CxFlag = 'review' | 'unavailable'
+
+export interface CxOption {
+  value: string
+  label: string
+  /** Absent = picking it leaves the score as it is (a flag-only option). */
+  points?: number
+  flag?: CxFlag
 }
 
-/** Picks the single highest band whose minimum the value meets — bands must be
- *  given highest-minimum-first. Empty result when the value meets no band's
- *  minimum (e.g. below the lowest tier). */
-function band(value: number, bandsHighestFirst: Array<[min: number, key: string]>): Record<string, boolean> {
-  const hit = bandsHighestFirst.find(([min]) => value >= min)
-  return hit ? { [hit[1]]: true } : {}
+/** Where an answer lives on the project — interpreted by src/lib, opaque here. */
+export type CxBinding = Record<string, unknown>
+
+export interface CxFollowUp {
+  id: string
+  label: string
+  pick: 'one' | 'any'
+  /** replace = the picked option's points stand in for the Yes points; add = on top of them. */
+  scores: 'replace' | 'add'
+  /** Shows a Step 1 answer; not asked again here. */
+  readonly?: boolean
+  answer: CxBinding
+  options: CxOption[]
 }
 
-const fleetBand = (qty: number) => band(qty, [
-  [21, 'fleetBand21plus'], [11, 'fleetBand11to20'], [6, 'fleetBand6to10'],
-])
-const sqftBand = (sqft: number) => band(sqft, [
-  [500_000, 'sqftBand500kPlus'], [250_000, 'sqftBand250kTo500k'], [100_000, 'sqftBand100kTo250k'],
-])
-const pickDropBand = (count: number) => band(count, [
-  [50, 'pickDropBand50plus'], [25, 'pickDropBand25to50'], [10, 'pickDropBand10to25'],
-])
+export interface CxBand { min: number; key: string; label: string; points: number }
 
-/** Integration-tier triggers: facility/job-complexity drivers (physical work of
- *  standing up the install), scored against `assumptions.integrationScoring`.
- *  `totalFleetSize` is the WHOLE program's fleet size across every vehicle
- *  type/chassis (FleetSummary.totalFleetSold) — a multi-chassis 15-unit
- *  deployment is one big, complex install regardless of how thin any single
- *  chassis's own line is (2026-09-09 fix: previously scored per-line qty,
- *  which meant a 4+6+5 split across 3 chassis never crossed any fleet-size
- *  band). Not the per-line vehicle qty used elsewhere for pricing. */
-export function buildIntegrationTriggers(
-  answers: ComplexityAnswers,
-  totalFleetSize: number
-): Record<string, boolean> {
-  return {
-    trafficPedestrian: answers.trafficType.includes('pedestrian'),
-    trafficForklift: answers.trafficType.includes('forklift'),
-    ramps: answers.ramps,
-    customLoad: answers.customLoad,
-    noAgvExperience: !answers.hasAgvExperience,
-    ...fleetBand(totalFleetSize),
-    ...sqftBand(answers.facilitySqFt),
-    ...pickDropBand(answers.pickDropLocationCount),
+export interface CxQuestion {
+  id: string
+  label: string
+  /** yesno = Yes/No with follow-ups · any = choose any options · number = a typed count, banded ·
+   *  fleet = the sized fleet, banded · load = decided by Step 1's load types, shown here. */
+  kind: 'yesno' | 'any' | 'number' | 'fleet' | 'load'
+  answer?: CxBinding
+  points?: number
+  flag?: CxFlag
+  /** An unanswered Yes/No scores as Yes (e.g. "New to AGVs" — assume no experience). */
+  unansweredCounts?: boolean
+  unit?: string
+  bands?: CxBand[]
+  options?: CxOption[]
+  followUps?: CxFollowUp[]
+}
+
+/** One question's answer, resolved off the project. `picks` is keyed by follow-up id; a choose-any
+ *  question keeps its picks under `''`. */
+export interface CxAnswer { on: boolean; picks: Record<string, string[]>; value: number | null }
+export type ComplexityAnswers = Record<string, CxAnswer>
+
+const NONE: CxAnswer = { on: false, picks: {}, value: null }
+
+/** The point key of an option: `question.option` or `question.followUp.option`. */
+export const optionKey = (q: CxQuestion, fu: CxFollowUp | null, o: CxOption) =>
+  fu ? `${q.id}.${fu.id}.${o.value}` : `${q.id}.${o.value}`
+
+const picked = (options: CxOption[], values: string[] | undefined) =>
+  options.filter(o => (values ?? []).includes(o.value))
+
+/** The band a value lands in — the highest whose minimum it meets — or none. */
+export function bandFor(bands: CxBand[] | undefined, value: number | null): CxBand | undefined {
+  if (value == null) return undefined
+  return [...(bands ?? [])].sort((a, b) => b.min - a.min).find(b => value >= b.min)
+}
+
+/** Every point key the list can trigger, with its points. */
+export function pointTable(questions: CxQuestion[]): Record<string, number> {
+  const t: Record<string, number> = {}
+  for (const q of questions) {
+    if (q.points != null) t[q.id] = q.points
+    for (const b of q.bands ?? []) t[b.key] = b.points
+    for (const o of q.options ?? []) if (o.points != null) t[optionKey(q, null, o)] = o.points
+    for (const fu of q.followUps ?? []) for (const o of fu.options) if (o.points != null) t[optionKey(q, fu, o)] = o.points
   }
+  return t
 }
 
-/** Software-tier triggers: software-layer drivers only (WMS/tracking/scanning/
- *  fleet-traffic/automation-interface), scored against `assumptions.softwareScoring`.
- *  WMS integration is intentionally software-only — see the note on
- *  `wmsIntegrationRequired` usage in the ROM design: if standing up the host
- *  interface should ALSO cost integration-tier points, that is an explicit
- *  decision for the owner, not an assumption made here. */
-export function buildSoftwareTriggers(
-  answers: ComplexityAnswers
-): Record<string, boolean> {
-  return {
-    wmsIntegration: answers.wmsIntegrationRequired,
-    storageTracking: answers.storageTrackingRequired,
-    barcodeScanning: answers.barcodeScanningRequired,
-    otherAgvTraffic: answers.trafficType.includes('otherAgv'),
-    automationInterface: answers.hasPlcInterlock,
+/** The point keys an answered project triggers. `totalFleetSize` is the WHOLE program's fleet
+ *  (FleetSummary.totalFleetSold): a 4+6+5 split across three chassis is one 15-unit install. */
+export function buildTriggers(questions: CxQuestion[], answers: ComplexityAnswers, totalFleetSize: number): Record<string, boolean> {
+  const t: Record<string, boolean> = {}
+  for (const q of questions) {
+    const a = answers[q.id] ?? NONE
+    if (q.kind === 'number' || q.kind === 'fleet') {
+      const b = bandFor(q.bands, q.kind === 'fleet' ? totalFleetSize : a.value)
+      if (b) t[b.key] = true
+      continue
+    }
+    if (q.kind === 'any') {
+      for (const o of picked(q.options ?? [], a.picks[''])) if (o.points != null) t[optionKey(q, null, o)] = true
+      continue
+    }
+    if (!a.on) continue
+    let base = q.points != null
+    for (const fu of q.followUps ?? []) {
+      const scoring = picked(fu.options, a.picks[fu.id]).filter(o => o.points != null)
+      if (fu.scores === 'replace' && scoring.length) base = false
+      for (const o of fu.scores === 'replace' ? scoring.slice(0, 1) : scoring) t[optionKey(q, fu, o)] = true
+    }
+    if (base) t[q.id] = true
   }
+  return t
+}
+
+/** The most a list can score: every question at its heaviest answer. Sizes the Pricing gauge. */
+export function maxScore(questions: CxQuestion[]): number {
+  const pts = (os: CxOption[]) => os.map(o => o.points ?? 0)
+  let total = 0
+  for (const q of questions) {
+    if (q.bands) { total += Math.max(0, ...q.bands.map(b => b.points)); continue }
+    if (q.kind === 'any') { total += pts(q.options ?? []).reduce((s, n) => s + n, 0); continue }
+    let base = q.points ?? 0
+    for (const fu of q.followUps ?? []) {
+      if (fu.scores === 'replace') base = Math.max(base, ...pts(fu.options))
+      else total += fu.pick === 'any' ? pts(fu.options).reduce((s, n) => s + n, 0) : Math.max(0, ...pts(fu.options))
+    }
+    total += base
+  }
+  return total
+}
+
+/** What the answers flag instead of pricing: engineering review, or not currently available. */
+export function flagsOf(questions: CxQuestion[], answers: ComplexityAnswers): Array<{ flag: CxFlag; label: string }> {
+  const out: Array<{ flag: CxFlag; label: string }> = []
+  for (const q of questions) {
+    const a = answers[q.id] ?? NONE
+    if (q.kind === 'any') {
+      for (const o of picked(q.options ?? [], a.picks[''])) if (o.flag) out.push({ flag: o.flag, label: `${q.label}: ${o.label}` })
+      continue
+    }
+    if (!a.on) continue
+    if (q.flag) out.push({ flag: q.flag, label: q.label })
+    for (const fu of q.followUps ?? []) {
+      for (const o of picked(fu.options, a.picks[fu.id])) if (o.flag) out.push({ flag: o.flag, label: `${q.label}: ${o.label}` })
+    }
+  }
+  return out
 }

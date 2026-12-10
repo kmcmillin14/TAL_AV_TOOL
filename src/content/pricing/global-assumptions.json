@@ -7,35 +7,12 @@
   "softwareMultipliers": { "1": 1.0, "2": 1.6, "3": 2.5 },
 
   "integrationScoring": {
-    "_note": "door/elevator counting deliberately omitted (owner: 'no doors') — no doorCount/elevatorCount field exists in the questionnaire and none will be added.",
-    "points": {
-      "trafficPedestrian": 1,
-      "trafficForklift": 2,
-      "ramps": 1,
-      "customLoad": 2,
-      "fleetBand6to10": 1,
-      "fleetBand11to20": 3,
-      "fleetBand21plus": 5,
-      "sqftBand100kTo250k": 1,
-      "sqftBand250kTo500k": 2,
-      "sqftBand500kPlus": 4,
-      "pickDropBand10to25": 1,
-      "pickDropBand25to50": 3,
-      "pickDropBand50plus": 5,
-      "noAgvExperience": 2
-    },
+    "_note": "Tier cut-offs only. The questions and their points live in complexity-questions.json. Door/elevator counting deliberately omitted (owner: 'no doors').",
     "thresholds": { "tier2": 5, "tier3": 11 }
   },
 
   "softwareScoring": {
-    "_note": "multi-site scoring deliberately omitted (owner: 'no site count') — no siteCount field exists in the questionnaire and none will be added.",
-    "points": {
-      "wmsIntegration": 5,
-      "storageTracking": 3,
-      "barcodeScanning": 2,
-      "otherAgvTraffic": 6,
-      "automationInterface": 3
-    },
+    "_note": "Tier cut-offs only. The questions and their points live in complexity-questions.json. Multi-site scoring deliberately omitted (owner: 'no site count').",
     "thresholds": { "tier2": 4, "tier3": 9 }
   },
 

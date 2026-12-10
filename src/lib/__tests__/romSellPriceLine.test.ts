@@ -27,11 +27,8 @@ function group(fleetSold = 2): FleetGroup {
   }
 }
 
-const flatAnswers: ComplexityAnswers = {
-  wmsIntegrationRequired: false, storageTrackingRequired: false, barcodeScanningRequired: false,
-  hasPlcInterlock: false, trafficType: [], ramps: false, customLoad: false,
-  hasAgvExperience: true, facilitySqFt: 0, pickDropLocationCount: 0,
-}
+/** Nothing answered: every question off, so only the vehicle floor and the overrides move a tier. */
+const flatAnswers: ComplexityAnswers = {}
 
 describe('resolveRomSellPriceLine — tier overrides respect the vehicle floor', () => {
   it('an override tier is clamped UP to the vehicle floor, never allowed below it', () => {

@@ -1,136 +1,77 @@
 import { describe, it, expect } from 'vitest'
-import { buildIntegrationTriggers, buildSoftwareTriggers, type ComplexityAnswers } from '../complexityInputs'
+import { bandFor, buildTriggers, flagsOf, maxScore, pointTable, type ComplexityAnswers, type CxQuestion } from '../complexityInputs'
 
-function answers(overrides: Partial<ComplexityAnswers> = {}): ComplexityAnswers {
-  return {
-    wmsIntegrationRequired: false,
-    storageTrackingRequired: false,
-    barcodeScanningRequired: false,
-    hasPlcInterlock: false,
-    trafficType: [],
-    ramps: false,
-    customLoad: false,
-    hasAgvExperience: false,
-    facilitySqFt: 0,
-    pickDropLocationCount: 0,
-    ...overrides,
-  }
-}
+/** A small list exercising every scoring shape: replace, add, choose-any, bands, flags. */
+const Q: CxQuestion[] = [
+  {
+    id: 'wms', label: 'WMS', kind: 'yesno', points: 5,
+    followUps: [
+      { id: 'connect', label: 'How', pick: 'one', scores: 'replace', answer: {}, options: [
+        { value: 'file', label: 'File', points: 3 }, { value: 'mw', label: 'Middleware', points: 6 },
+        { value: 'other', label: 'Other', flag: 'review' },
+      ] },
+      { id: 'test', label: 'Test copy', pick: 'one', scores: 'add', answer: {}, options: [
+        { value: 'no', label: 'No', points: 2 },
+      ] },
+    ],
+  },
+  { id: 'styles', label: 'Styles', kind: 'any', answer: {}, options: [
+    { value: 'conv', label: 'Conveyor', points: 2 }, { value: 'trailer', label: 'Trailer', flag: 'unavailable' },
+  ] },
+  { id: 'size', label: 'Size', kind: 'number', bands: [
+    { min: 100, key: 'size100', label: '100+', points: 1 }, { min: 500, key: 'size500', label: '500+', points: 4 },
+  ] },
+  { id: 'fleet', label: 'Fleet', kind: 'fleet', bands: [{ min: 6, key: 'fleet6', label: '6+', points: 1 }] },
+  { id: 'load', label: 'Custom load', kind: 'load', points: 2, flag: 'review' },
+]
 
-describe('buildIntegrationTriggers', () => {
-  it('maps direct answer flags', () => {
-    const t = buildIntegrationTriggers(
-      answers({ trafficType: ['pedestrian', 'forklift'], ramps: true, customLoad: true, hasAgvExperience: true }),
-      1
-    )
-    expect(t.trafficPedestrian).toBe(true)
-    expect(t.trafficForklift).toBe(true)
-    expect(t.ramps).toBe(true)
-    expect(t.customLoad).toBe(true)
-    expect(t.noAgvExperience).toBe(false) // hasAgvExperience true → noAgvExperience false
+const a = (x: Partial<Record<string, Partial<ComplexityAnswers[string]>>>): ComplexityAnswers =>
+  Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { on: false, picks: {}, value: null, ...v }]))
+
+describe('complexity question scoring', () => {
+  it('a Yes scores its own points until a follow-up replaces them', () => {
+    expect(buildTriggers(Q, a({ wms: { on: true } }), 0)).toEqual({ wms: true })
+    expect(buildTriggers(Q, a({ wms: { on: true, picks: { connect: ['mw'] } } }), 0)).toEqual({ 'wms.connect.mw': true })
   })
 
-  it('defaults hasAgvExperience=false to a triggered noAgvExperience', () => {
-    const t = buildIntegrationTriggers(answers(), 1)
-    expect(t.noAgvExperience).toBe(true)
+  it('a flag-only option keeps the Yes points, and is flagged', () => {
+    const ans = a({ wms: { on: true, picks: { connect: ['other'] } } })
+    expect(buildTriggers(Q, ans, 0)).toEqual({ wms: true })
+    expect(flagsOf(Q, ans)).toEqual([{ flag: 'review', label: 'WMS: Other' }])
   })
 
-  it('never emits door/elevator/site-count keys (owner decision: no doors, no site count)', () => {
-    const t = buildIntegrationTriggers(answers(), 1)
-    expect(t).not.toHaveProperty('door')
-    expect(t).not.toHaveProperty('elevator')
-    expect(t).not.toHaveProperty('siteCount')
-    expect(t).not.toHaveProperty('multiSite')
+  it('an add follow-up scores on top of the Yes points', () => {
+    expect(buildTriggers(Q, a({ wms: { on: true, picks: { test: ['no'] } } }), 0)).toEqual({ wms: true, 'wms.test.no': true })
   })
 
-  describe('fleet-size band boundaries (qty)', () => {
-    it('qty 5 triggers no fleet band', () => {
-      const t = buildIntegrationTriggers(answers(), 5)
-      expect(t.fleetBand6to10).toBeUndefined()
-      expect(t.fleetBand11to20).toBeUndefined()
-      expect(t.fleetBand21plus).toBeUndefined()
-    })
-    it('qty 6 triggers fleetBand6to10', () => {
-      const t = buildIntegrationTriggers(answers(), 6)
-      expect(t.fleetBand6to10).toBe(true)
-    })
-    it('qty 11 triggers fleetBand11to20', () => {
-      const t = buildIntegrationTriggers(answers(), 11)
-      expect(t.fleetBand11to20).toBe(true)
-      expect(t.fleetBand6to10).toBeUndefined()
-    })
-    it('qty 21 triggers fleetBand21plus', () => {
-      const t = buildIntegrationTriggers(answers(), 21)
-      expect(t.fleetBand21plus).toBe(true)
-      expect(t.fleetBand11to20).toBeUndefined()
-    })
+  it('follow-ups of a No never score', () => {
+    expect(buildTriggers(Q, a({ wms: { on: false, picks: { connect: ['mw'] } } }), 0)).toEqual({})
   })
 
-  describe('facility sqft band boundaries', () => {
-    it('99_999 sqft triggers no band', () => {
-      const t = buildIntegrationTriggers(answers({ facilitySqFt: 99_999 }), 1)
-      expect(t.sqftBand100kTo250k).toBeUndefined()
-    })
-    it('100_000 sqft triggers sqftBand100kTo250k', () => {
-      const t = buildIntegrationTriggers(answers({ facilitySqFt: 100_000 }), 1)
-      expect(t.sqftBand100kTo250k).toBe(true)
-    })
-    it('250_000 sqft triggers sqftBand250kTo500k', () => {
-      const t = buildIntegrationTriggers(answers({ facilitySqFt: 250_000 }), 1)
-      expect(t.sqftBand250kTo500k).toBe(true)
-      expect(t.sqftBand100kTo250k).toBeUndefined()
-    })
-    it('500_000 sqft triggers sqftBand500kPlus', () => {
-      const t = buildIntegrationTriggers(answers({ facilitySqFt: 500_000 }), 1)
-      expect(t.sqftBand500kPlus).toBe(true)
-      expect(t.sqftBand250kTo500k).toBeUndefined()
-    })
+  it('choose-any options score each, and an unavailable one is flagged, not priced', () => {
+    const ans = a({ styles: { picks: { '': ['conv', 'trailer'] } } })
+    expect(buildTriggers(Q, ans, 0)).toEqual({ 'styles.conv': true })
+    expect(flagsOf(Q, ans)).toEqual([{ flag: 'unavailable', label: 'Styles: Trailer' }])
   })
 
-  describe('pick/drop location count band boundaries', () => {
-    it('9 triggers no band', () => {
-      const t = buildIntegrationTriggers(answers({ pickDropLocationCount: 9 }), 1)
-      expect(t.pickDropBand10to25).toBeUndefined()
-    })
-    it('10 triggers pickDropBand10to25', () => {
-      const t = buildIntegrationTriggers(answers({ pickDropLocationCount: 10 }), 1)
-      expect(t.pickDropBand10to25).toBe(true)
-    })
-    it('25 triggers pickDropBand25to50', () => {
-      const t = buildIntegrationTriggers(answers({ pickDropLocationCount: 25 }), 1)
-      expect(t.pickDropBand25to50).toBe(true)
-      expect(t.pickDropBand10to25).toBeUndefined()
-    })
-    it('50 triggers pickDropBand50plus', () => {
-      const t = buildIntegrationTriggers(answers({ pickDropLocationCount: 50 }), 1)
-      expect(t.pickDropBand50plus).toBe(true)
-      expect(t.pickDropBand25to50).toBeUndefined()
-    })
-  })
-})
-
-describe('buildSoftwareTriggers', () => {
-  it('maps direct software-layer flags only', () => {
-    const t = buildSoftwareTriggers(
-      answers({
-        wmsIntegrationRequired: true,
-        storageTrackingRequired: true,
-        barcodeScanningRequired: true,
-        hasPlcInterlock: true,
-        trafficType: ['otherAgv'],
-      })
-    )
-    expect(t).toEqual({
-      wmsIntegration: true,
-      storageTracking: true,
-      barcodeScanning: true,
-      otherAgvTraffic: true,
-      automationInterface: true,
-    })
+  it('a number scores the highest band it meets; the fleet bands read the total fleet', () => {
+    expect(buildTriggers(Q, a({ size: { value: 99 } }), 0)).toEqual({})
+    expect(buildTriggers(Q, a({ size: { value: 100 } }), 0)).toEqual({ size100: true })
+    expect(buildTriggers(Q, a({ size: { value: 500 } }), 6)).toEqual({ size500: true, fleet6: true })
+    expect(bandFor(Q[2].bands, null)).toBeUndefined()
   })
 
-  it('never emits a multiSite key (owner decision: no site count)', () => {
-    const t = buildSoftwareTriggers(answers())
-    expect(t).not.toHaveProperty('multiSite')
+  it('the point table holds every scoring key, and the max is every question at its heaviest', () => {
+    expect(pointTable(Q)).toEqual({
+      wms: 5, 'wms.connect.file': 3, 'wms.connect.mw': 6, 'wms.test.no': 2,
+      'styles.conv': 2, size100: 1, size500: 4, fleet6: 1, load: 2,
+    })
+    expect(maxScore(Q)).toBe(6 + 2 + 2 + 4 + 1 + 2)
+  })
+
+  it('the load question flags for engineering review and keeps its points', () => {
+    const ans = a({ load: { on: true } })
+    expect(buildTriggers(Q, ans, 0)).toEqual({ load: true })
+    expect(flagsOf(Q, ans)).toEqual([{ flag: 'review', label: 'Custom load' }])
   })
 })

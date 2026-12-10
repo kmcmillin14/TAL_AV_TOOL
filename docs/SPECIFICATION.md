@@ -304,9 +304,10 @@ engineer can see which answers move the Step 2 traffic lights:
 former sections *Automation interlocks* and *Software & integration* left Step 1: every question in
 them is answered in the **Configure Software** / **Configure Professional services** cards on Pricing
 (see Step 05, *Configure rows*). The fields stay in the data model, the customer questionnaire still
-asks them, and an import still fills them. Facts that don't score — the other interlocked equipment
-(doors, elevators, conveyors, fire alarms, other), the WMS vendor, and other AGVs on site with their
-vendor — sit under **Proposal details** in the Software card, so nothing the intake captured is lost.
+asks them, and an import still fills them. The other interlocked equipment (doors, elevators,
+conveyors, fire alarms, other) is now a scored follow-up of *Automation interface (PLC)*. The two
+vendor names (WMS vendor, other AGV vendor) don't score and are not configuration, so they sit in
+section 10 next to the project notes; "Other AGVs on site" is derived from *Other AGV traffic*.
 Step 1 now has 10 sections (`section-01` … `section-10`).
 
 **Pricing inputs are marked `*required`.** Every label whose field feeds a complexity point
@@ -1799,13 +1800,11 @@ sections carries one **configure row** under its included items:
   header reads *Not priced*, and the section starts open so the row is in view.
 - **Configured:** the tier name and its multiplier (*Standard tier, 1.25× base rate*) and a quiet
   **Configure** button to revise it.
-- **Outside standard:** when a driver no standard option covers is scored — today only a **custom load**
-  — the row adds an amber *Engineering review: custom load* chip. The driver keeps its complexity
-  points (owner, 2026-12-10); the flag says the solution needs TAL engineering to confirm it, never that
-  the tool has priced a custom build. The matrix row reads *outside standard* with the same amber dot.
-- **Proposal details (Software card only):** below the scored questions, the facts the proposal records
-  but no price reads — other equipment the fleet interlocks with, WMS vendor (when WMS is Yes), other
-  AGVs on site and their vendor. They write the same project fields Step 1 used to.
+- **Flags:** an answer no standard option covers adds a chip to the row instead of a price —
+  amber *Engineering review: …* (custom load, a 5%+ ramp, an "Other" option) or red *Not currently
+  available: …* (an option TAL doesn't offer today: drive-in rack, trailer, pin/post or cup/cap stacks).
+  A flagged option keeps whatever points the list gives it; the flag says TAL engineering must confirm
+  it, never that the tool priced a custom build.
 - **Configure** opens the section's complexity card (below). It can also be opened from the status line
   above the sections: *Not priced: configure* **Software** *and* **Professional services** *to price*, or
   *Placeholder pricing: N of M inputs confirmed. Finish* **Software** · **Professional services**, each
@@ -1813,10 +1812,33 @@ sections carries one **configure row** under its included items:
 - What the user configures today is the **complexity answers**, which set the tier; each section's
   included items stay a fixed standard bundle until the option catalogue is defined (owner, 2026-12-10).
 
+**Complexity questions (owner, 2026-12-10).** Every question, follow-up, option and point value lives
+in ONE list, `src/content/pricing/complexity-questions.json` (it mirrors the owner's *Pricing complexity
+questions* sheet); the tier cut-offs stay in `global-assumptions.json`. Adding an option or changing a
+point is an edit to that file only. Each question is one of: **Yes/No** (with follow-ups shown under a
+Yes), **choose any** (option chips, each adding its points — *Pick/drop style*, *Load checks at
+pick-up*), a **number** scored by band (facility size, pick/drop locations), or **shown** (fleet size from
+Sizing, custom load from Step 1). A follow-up either **replaces** the Yes points with the picked
+option's (e.g. WMS connects by middleware: 6 instead of 5) or **adds** to them (each piece of equipment
+the PLC waits on: +1). An unanswered follow-up leaves the Yes points standing, so follow-ups never
+lower an unconfirmed score. Answers write the project's own field where Step 1 has one (WMS interface
+type, scan method, interlocks, stacking type); a follow-up that Step 1 already asks as a number (ramp
+grade, pallets per stack) is shown read-only *from Step 1*; *Pick/drop style* shows the Step 1 pick-up and
+set-down as fixed picks and keeps the extra styles in `pricingAnswers`, with every other new answer.
+Questions on the list today — Software: WMS integration (how it connects; test copy available),
+Storage tracking (locations tracked), Scanning (scan type), Other AGV traffic (how the fleets share the
+site), Automation interface (equipment it waits on). Professional services: Pick/drop style, Stacking or
+destacking pallets (how the stack sits; pallets per stack), Load checks at pick-up, Pedestrian traffic
+(how much), Manual forklift traffic (where they meet), Ramps (steepest ramp), Install while production
+runs, Wi-Fi not ready, No CAD layout, New to AGVs, Facility size, Pick/drop locations, Fleet size,
+Custom load. Point values and the tier cut-offs are placeholders under owner review.
+
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a
 project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered
-section (Software, Professional services) carries its axis's **matrix**: every driver in the point table
-(`global-assumptions.json`) as one row — its tick, its name and its points — all live. The card leads with the
+section (Software, Professional services) carries its axis's **matrix**: every question on the list as
+one row — its answer, its name and its points — all live, with its follow-ups under it joined by an
+L-shaped rule, each option a chip showing its points (`+3`) or its flag (*Review*, *N/A*). The tier and
+score stay pinned at the top of the card while the questions scroll. The card leads with the
 **tier** (with its rate multiplier once priced) and the **score** of the most the axis can score (every
 driver at its top band), side by side on one baseline. Under them a **gauge**: one track from 0 to that
 maximum, notched at the two thresholds, filled to the score, with the three tier names and ranges

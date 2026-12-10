@@ -3986,7 +3986,7 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 .q-status-btn:hover { background: color-mix(in srgb, currentColor 12%, var(--bg-surface)); }
 .q-status-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The matrix's pop-up card: narrower than the comparison modal, one column of content. */
-.cx-modal { max-width: 680px; }
+.cx-modal { max-width: 720px; }
 .cx-modal-body { padding: 22px 28px 0; }
 
 /* Hero: tier on the left, score on the right — the two figures the card exists for, on one baseline. */
@@ -4050,6 +4050,40 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 }
 .cx-pts.is-on { background: color-mix(in srgb, var(--text-primary) 9%, transparent); color: var(--text-primary); font-weight: 700; }
 
+/* Follow-ups sit under their question, joined to it by an L-shaped rule, so they read as part of the
+   answer rather than as more questions. Each option chip says what picking it does: points, or a flag. */
+.cx-q { border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.cx-q > .cx-row { border-bottom: 0; }
+.cx-follow { display: grid; gap: 12px; margin: -4px 0 14px 9px; padding: 0 0 0 0; }
+.cx-fu { position: relative; display: grid; gap: 7px; padding-left: 22px; }
+.cx-fu::before { content: ''; position: absolute; left: 0; top: -10px; width: 12px; height: 19px; border-left: 1.5px solid var(--border-strong, var(--border)); border-bottom: 1.5px solid var(--border-strong, var(--border)); border-bottom-left-radius: 6px; }
+.cx-fu + .cx-fu::after { content: ''; position: absolute; left: 0; top: -22px; height: 14px; border-left: 1.5px solid var(--border-strong, var(--border)); }
+.cx-fu-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.cx-fu-label em { font-style: normal; font-weight: 400; color: var(--text-tertiary); }
+.cx-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cx-opt {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 12px;
+  border: 1px solid var(--border); border-radius: 15px; background: var(--bg-surface);
+  font: 500 12.5px var(--tal-font-family); color: var(--text-primary); cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.cx-opt:hover:not(:disabled) { border-color: var(--text-tertiary); }
+.cx-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cx-opt.is-on { border-color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-surface)); font-weight: 600; }
+.cx-opt:disabled { cursor: default; }
+.cx-opt:disabled:not(.is-on) { opacity: 0.55; }
+.cx-opt-pts { font-family: var(--tal-font-numeric); font-size: 11px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.cx-opt.is-on .cx-opt-pts { color: var(--text-primary); }
+.cx-opt-flag { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); }
+.cx-opt.is-unavailable .cx-opt-flag { background: var(--bad-soft); color: var(--bad); }
+.cx-opt.is-on.is-review { border-color: var(--warn); }
+.cx-opt.is-on.is-unavailable { border-color: var(--bad); }
+.cx-opts-src { font-size: 11.5px; color: var(--text-tertiary); }
+.cx-chip.is-bad { background: var(--bad-soft); color: var(--bad); }
+.cx-chip.is-bad::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* The score stays in view while the questions scroll beneath it. */
+.cx-top { position: sticky; top: -22px; z-index: 1; margin: -22px -28px 0; padding: 22px 28px 14px; background: var(--bg-surface); border-bottom: 1px solid transparent; }
+
 /* Footer: pinned to the bottom of the card, actions on the right. */
 .cx-foot {
   position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px;
@@ -4063,6 +4097,8 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
   .cx-answer { grid-area: a; }
   .cx-note { grid-area: b; }
   .cx-note:empty { display: none; }
+  .cx-answer:empty { display: none; }
+  .cx-q > .cx-row { padding-bottom: 14px; }
   .cx-pts { grid-area: p; }
   .cx-gauge-bands b { font-size: 10px; }
 }

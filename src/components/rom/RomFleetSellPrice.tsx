@@ -5,7 +5,8 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
 import type { FleetSummary } from '@/src/calc/types'
 import { updateProject } from '@/src/lib/storage'
-import { complexityAnswersFromProject, pricingInputConfidence, pricingGate, type GateAxis } from '@/src/lib/romComplexityFromProject'
+import { pricingInputConfidence, pricingGate, type GateAxis } from '@/src/lib/romComplexityFromProject'
+import { complexityAnswersFromProject } from '@/src/lib/complexityMatrix'
 import {
   resolveRomSellPriceLine, resolveFleetSellPriceTotal, resolveFleetComplexityBaseline,
   type RomSellPriceLine, type RomSellPriceOverride,

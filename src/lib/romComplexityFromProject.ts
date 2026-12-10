@@ -1,33 +1,7 @@
-// src/lib/romComplexityFromProject.ts — maps a StoredProject to ComplexityAnswers
-// (src/calc/complexityInputs.ts). Lives in src/lib/ (reads app-level
-// StoredProject shape; src/calc/* stays generic and doesn't know about the
-// project schema).
+// src/lib/romComplexityFromProject.ts — how much of the pricing intake is answered, and which
+// sections may be priced (the pricing gate). The answers themselves are resolved off the project in
+// src/lib/complexityMatrix.ts (complexityAnswersFromProject).
 import type { StoredProject } from '@/src/lib/storage'
-import type { ComplexityAnswers } from '@/src/calc/complexityInputs'
-
-export function complexityAnswersFromProject(project: StoredProject): ComplexityAnswers {
-  const trafficType: ComplexityAnswers['trafficType'] = []
-  const shared = project.sharedTrafficTypes ?? []
-  if (shared.includes('Pedestrians')) trafficType.push('pedestrian')
-  if (shared.includes('Manual forklifts')) trafficType.push('forklift')
-  if (shared.includes('Other AGVs')) trafficType.push('otherAgv')
-
-  const answers: ComplexityAnswers = {
-    wmsIntegrationRequired: project.wmsRequired ?? false,
-    storageTrackingRequired: project.storageTrackingRequired ?? false,
-    barcodeScanningRequired: project.barcodeScanningRequired ?? false,
-    hasPlcInterlock: (project.interlocks ?? []).includes('PLC Systems'),
-    trafficType,
-    ramps: project.rampRequired ?? false,
-    customLoad: (project.unitLoadTypes ?? []).includes('Other'),
-    hasAgvExperience: project.hasAgvExperience ?? false,
-    facilitySqFt: project.facilitySizeSqFt ?? 0,
-    pickDropLocationCount: project.pickDropLocationCount ?? 0,
-  }
-
-  return answers
-}
-
 /** Every project field that feeds a complexity point table AND whose
  *  "unanswered" state is actually detectable, with the label Step 4 shows.
  *

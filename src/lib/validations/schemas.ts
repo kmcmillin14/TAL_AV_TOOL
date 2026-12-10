@@ -294,7 +294,7 @@ export const projectSchema = z.object({
   restApiAvailable: z.enum(['yes', 'no', 'not_sure']).optional(),
   barcodeScanningRequired: z.boolean().optional(),
   wmsInterfaceType: z.enum(['rest_api', 'file', 'middleware', 'other']).optional(),
-  taggingScanMethod: z.enum(['barcode', 'qr', 'rfid', 'none']).optional(),
+  taggingScanMethod: z.enum(['barcode', 'qr', 'rfid', 'none', 'other']).optional(),
   // §12 current-state. NOTE: the legacy free-text `existingAutomation` (brand/fleet)
   // field above stays — `hasExistingAutomation` is its structured boolean gate and
   // `existingAutomationInterop` the follow-up when true; keep all three.
@@ -313,6 +313,11 @@ export const projectSchema = z.object({
   storageTrackingRequired: z.boolean().optional(),
   hasAgvExperience: z.boolean().optional(),
   pickDropLocationCount: z.number().int().min(0).optional().nullable(),
+  /** Pricing follow-up answers with no Step 1 field of their own (2026-12-10), keyed by the `store`
+   *  binding in content/pricing/complexity-questions.json — e.g. `storageLocations: '100-500'`,
+   *  `loadChecks: ['pocket']`, `installLive: true`. Questions that Step 1 already asks keep their own
+   *  fields; this holds only the rest. */
+  pricingAnswers: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.boolean()])).optional(),
 
   // Section 13
   projectNotes: z.string().optional(),

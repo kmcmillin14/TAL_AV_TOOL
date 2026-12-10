@@ -419,7 +419,7 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
 
     sec('Section 10 — Equipment integration')
     row('Required interlocks', (project.interlocks ?? []).join(', ') || null)
-    row('Other AGVs on site', project.otherAGVs ? 'Yes' : 'No')
+    row('Other AGVs on site', project.otherAGVs || (project.sharedTrafficTypes ?? []).includes('Other AGVs') ? 'Yes' : 'No')
     row('Other AGV vendor', project.otherAGVVendor)
 
     sec('Section 11 — Environment')

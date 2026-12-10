@@ -5,7 +5,8 @@
 import type { ZodType } from 'zod'
 import rawAssumptions from '@/src/content/pricing/global-assumptions.json'
 import rawAdders from '@/src/content/pricing/adders.json'
-import { pricingAssumptionsSchema, addersConfigSchema } from '@/src/lib/validations/pricingSchemas'
+import rawQuestions from '@/src/content/pricing/complexity-questions.json'
+import { pricingAssumptionsSchema, addersConfigSchema, complexityQuestionsSchema } from '@/src/lib/validations/pricingSchemas'
 
 function loadPricingContent<T>(raw: unknown, schema: ZodType<T>, filename: string): T {
   const parsed = schema.safeParse(raw)
@@ -21,3 +22,4 @@ function loadPricingContent<T>(raw: unknown, schema: ZodType<T>, filename: strin
 
 export const PRICING_ASSUMPTIONS = loadPricingContent(rawAssumptions, pricingAssumptionsSchema, 'global-assumptions.json')
 export const ADDERS_CONFIG = loadPricingContent(rawAdders, addersConfigSchema, 'adders.json')
+export const COMPLEXITY_QUESTIONS = loadPricingContent(rawQuestions, complexityQuestionsSchema, 'complexity-questions.json')

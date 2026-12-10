@@ -12,8 +12,9 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
 import type { FleetGroup, FleetSummary } from '@/src/calc/types'
 import { getValidRomInputs } from './romPricingValidation'
-import { complexityAnswersFromProject, pricingInputConfidence } from './romComplexityFromProject'
-import { buildIntegrationTriggers, buildSoftwareTriggers, type ComplexityAnswers } from '@/src/calc/complexityInputs'
+import { pricingInputConfidence } from './romComplexityFromProject'
+import { complexityAnswersFromProject, QUESTIONS, SCORING } from './complexityMatrix'
+import { buildTriggers, type ComplexityAnswers } from '@/src/calc/complexityInputs'
 import { scoreTier, clampToFloor, type TierResult } from '@/src/calc/scoreTier'
 import { computeSellPriceRom, type RomPricingResult } from '@/src/calc/sellPriceRom'
 import { aggregateFleetSellPrice, type FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
@@ -56,14 +57,14 @@ export function resolveRomSellPriceLine(
   if (!romInputs) return null
 
   const integrationScored = scoreTier(
-    buildIntegrationTriggers(answers, totalFleetSize),
-    PRICING_ASSUMPTIONS.integrationScoring,
+    buildTriggers(QUESTIONS.integration, answers, totalFleetSize),
+    SCORING.integration,
     romInputs.integrationFloor,
     'vehicle integration floor'
   )
   const softwareScored = scoreTier(
-    buildSoftwareTriggers(answers),
-    PRICING_ASSUMPTIONS.softwareScoring,
+    buildTriggers(QUESTIONS.software, answers, totalFleetSize),
+    SCORING.software,
     romInputs.softwareFloor,
     'vehicle software floor'
   )
@@ -99,7 +100,7 @@ export interface FleetComplexityBaseline {
  *  engineer's per-vehicle override.
  *
  *  Both axes score purely from project-level answers plus the program's total
- *  fleet size (`buildIntegrationTriggers`/`buildSoftwareTriggers` — nothing
+ *  fleet size (`buildTriggers` — nothing
  *  vehicle-specific goes in), so this one result is the baseline every
  *  assigned vehicle starts from. A vehicle only diverges from it when its own
  *  `romInputs` floor raises it, or an engineer overrides that vehicle's tier.
@@ -114,14 +115,14 @@ export function resolveFleetComplexityBaseline(
   const answers = complexityAnswersFromProject(project)
   return {
     integration: scoreTier(
-      buildIntegrationTriggers(answers, totalFleetSize),
-      PRICING_ASSUMPTIONS.integrationScoring,
+      buildTriggers(QUESTIONS.integration, answers, totalFleetSize),
+      SCORING.integration,
       1,
       'vehicle integration floor'
     ),
     software: scoreTier(
-      buildSoftwareTriggers(answers),
-      PRICING_ASSUMPTIONS.softwareScoring,
+      buildTriggers(QUESTIONS.software, answers, totalFleetSize),
+      SCORING.software,
       1,
       'vehicle software floor'
     ),

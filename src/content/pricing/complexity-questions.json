@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "_note": "THE list of complexity questions on Pricing: every question, its follow-ups, their options and points. Mirrors the owner's 'Pricing complexity questions' sheet (2026-12-10). Edit here to change a point value or add an option; tier cut-offs live in global-assumptions.json. A question's id is its point key — keep existing ids stable (saved overrides and tests read them). 'scores': replace = the option's points stand in for the Yes points; add = they add on top. An option with no points leaves the score as it is. 'flag': review = engineering review, unavailable = not currently available; both are flagged on the quote, never priced as custom work. Answer bindings name the project field the answer lives in; 'store' keeps it in project.pricingAnswers. A readonly follow-up shows a Step 1 answer without asking it again.",
+
+  "software": [
+    {
+      "id": "wmsIntegration", "label": "WMS integration", "kind": "yesno",
+      "answer": { "bool": "wmsRequired" }, "points": 5,
+      "followUps": [
+        {
+          "id": "connect", "label": "How does it connect?", "pick": "one", "scores": "replace",
+          "answer": { "enum": "wmsInterfaceType" },
+          "options": [
+            { "value": "file", "label": "File exchange", "points": 3 },
+            { "value": "rest_api", "label": "REST API", "points": 5 },
+            { "value": "middleware", "label": "Middleware", "points": 6 },
+            { "value": "other", "label": "Other", "flag": "review" }
+          ]
+        },
+        {
+          "id": "testCopy", "label": "Test copy of the WMS available?", "pick": "one", "scores": "add",
+          "answer": { "store": "wmsTestCopy" },
+          "options": [
+            { "value": "yes", "label": "Yes", "points": 0 },
+            { "value": "no", "label": "No", "points": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "storageTracking", "label": "Storage tracking", "kind": "yesno",
+      "answer": { "bool": "storageTrackingRequired" }, "points": 3,
+      "followUps": [
+        {
+          "id": "locations", "label": "Locations tracked", "pick": "one", "scores": "replace",
+          "answer": { "store": "storageLocations" },
+          "options": [
+            { "value": "1-20", "label": "1–20", "points": 1 },
+            { "value": "20-100", "label": "20–100", "points": 2 },
+            { "value": "100-500", "label": "100–500", "points": 3 },
+            { "value": "500-2000", "label": "500–2,000", "points": 4 },
+            { "value": "2000+", "label": "Over 2,000", "points": 6 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barcodeScanning", "label": "Scanning", "kind": "yesno",
+      "answer": { "bool": "barcodeScanningRequired" }, "points": 2,
+      "followUps": [
+        {
+          "id": "scanType", "label": "Scan type", "pick": "one", "scores": "replace",
+          "answer": { "enum": "taggingScanMethod" },
+          "options": [
+            { "value": "barcode", "label": "Barcode", "points": 2 },
+            { "value": "qr", "label": "QR", "points": 2 },
+            { "value": "rfid", "label": "RFID", "points": 4 },
+            { "value": "other", "label": "Other", "flag": "review" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "otherAgvTraffic", "label": "Other AGV traffic", "kind": "yesno",
+      "answer": { "inList": "sharedTrafficTypes", "value": "Other AGVs" }, "points": 6,
+      "followUps": [
+        {
+          "id": "sharing", "label": "How the fleets share the site", "pick": "one", "scores": "replace",
+          "answer": { "store": "agvSharing" },
+          "options": [
+            { "value": "separate", "label": "Separate areas", "points": 3 },
+            { "value": "shared_aisles", "label": "Shared aisles", "points": 6 },
+            { "value": "shared_control", "label": "Shared traffic control or hand-offs", "points": 8 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "automationInterface", "label": "Automation interface (PLC)", "kind": "yesno",
+      "answer": { "inList": "interlocks", "value": "PLC Systems" }, "points": 3,
+      "followUps": [
+        {
+          "id": "equipment", "label": "Equipment it waits on", "pick": "any", "scores": "add",
+          "answer": { "list": "interlocks" },
+          "options": [
+            { "value": "High-Speed Doors", "label": "High-speed doors", "points": 1 },
+            { "value": "Elevators", "label": "Elevators", "points": 1 },
+            { "value": "Conveyors", "label": "Conveyors", "points": 1 },
+            { "value": "Fire Alarms", "label": "Fire alarms", "points": 1 },
+            { "value": "Other", "label": "Other", "flag": "review" }
+          ]
+        }
+      ]
+    }
+  ],
+
+  "integration": [
+    {
+      "id": "pickDropStyle", "label": "Pick/drop style", "kind": "any",
+      "answer": { "union": ["pickContext", "dropContext"], "store": "pickDropStyles" },
+      "options": [
+        { "value": "Floor", "label": "Floor", "points": 0 },
+        { "value": "Pallet stand", "label": "Pallet stand", "points": 0 },
+        { "value": "Lift table", "label": "Lift table", "points": 1 },
+        { "value": "Selective racking", "label": "Selective racking", "points": 1 },
+        { "value": "Conveyor", "label": "Conveyor", "points": 2 },
+        { "value": "Gravity flow rack", "label": "Gravity flow rack", "points": 2 },
+        { "value": "Machine", "label": "Machine", "points": 2 },
+        { "value": "Drive-in rack", "label": "Drive-in rack", "flag": "unavailable" },
+        { "value": "Trailer", "label": "Trailer", "flag": "unavailable" },
+        { "value": "Custom", "label": "Other", "flag": "review" }
+      ]
+    },
+    {
+      "id": "palletStacking", "label": "Stacking or destacking pallets", "kind": "yesno",
+      "answer": { "enumYes": "palletStacking" }, "points": 3,
+      "followUps": [
+        {
+          "id": "stackType", "label": "How the stack sits", "pick": "one", "scores": "add",
+          "answer": { "enum": "palletStackingType" },
+          "options": [
+            { "value": "flat", "label": "Flat", "points": 3 },
+            { "value": "pin_post", "label": "Pin/post", "flag": "unavailable" },
+            { "value": "cup_cap", "label": "Cup/cap", "flag": "unavailable" },
+            { "value": "other", "label": "Other", "flag": "review" }
+          ]
+        },
+        {
+          "id": "stackCount", "label": "Pallets per stack", "pick": "one", "scores": "add", "readonly": true,
+          "answer": { "atLeast": "palletStackCount" },
+          "options": [
+            { "value": "4", "label": "4 or more", "points": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loadChecks", "label": "Load checks at pick-up", "kind": "any",
+      "answer": { "store": "loadChecks" },
+      "options": [
+        { "value": "pocket", "label": "Pallet pocket detection", "points": 2 },
+        { "value": "wrap", "label": "Stretch wrap / loose film check", "points": 2 },
+        { "value": "overhang", "label": "Load overhang check", "points": 1 }
+      ]
+    },
+    {
+      "id": "trafficPedestrian", "label": "Pedestrian traffic", "kind": "yesno",
+      "answer": { "inList": "sharedTrafficTypes", "value": "Pedestrians" }, "points": 1,
+      "followUps": [
+        {
+          "id": "level", "label": "How much?", "pick": "one", "scores": "replace",
+          "answer": { "store": "pedestrianLevel" },
+          "options": [
+            { "value": "occasional", "label": "Occasional", "points": 1 },
+            { "value": "constant", "label": "Constant or shared aisles", "points": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trafficForklift", "label": "Manual forklift traffic", "kind": "yesno",
+      "answer": { "inList": "sharedTrafficTypes", "value": "Manual forklifts" }, "points": 2,
+      "followUps": [
+        {
+          "id": "meet", "label": "Where they meet", "pick": "one", "scores": "replace",
+          "answer": { "store": "forkliftMeet" },
+          "options": [
+            { "value": "crossings", "label": "Crossings only", "points": 1 },
+            { "value": "shared_aisles", "label": "Shared aisles", "points": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ramps", "label": "Ramps on the route", "kind": "yesno",
+      "answer": { "bool": "rampRequired" }, "points": 1,
+      "followUps": [
+        {
+          "id": "grade", "label": "Steepest ramp", "pick": "one", "scores": "replace", "readonly": true,
+          "answer": { "atLeast": "maxRampGrade" },
+          "options": [
+            { "value": "0", "label": "Under 5%", "points": 1 },
+            { "value": "5", "label": "5% or more", "points": 2, "flag": "review" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "installLive", "label": "Install while production runs", "kind": "yesno",
+      "answer": { "store": "installLive" }, "points": 2
+    },
+    {
+      "id": "wifiNotReady", "label": "Wi-Fi not ready on the route", "kind": "yesno",
+      "answer": { "not": "networkReady" }, "points": 2
+    },
+    {
+      "id": "noCadLayout", "label": "No CAD layout available", "kind": "yesno",
+      "answer": { "not": "cadAvailable" }, "points": 1
+    },
+    {
+      "id": "noAgvExperience", "label": "New to AGVs / AMRs", "kind": "yesno",
+      "answer": { "not": "hasAgvExperience" }, "points": 2, "unansweredCounts": true
+    },
+    {
+      "id": "facilitySize", "label": "Facility size", "kind": "number",
+      "answer": { "number": "facilitySizeSqFt" }, "unit": "sq ft",
+      "bands": [
+        { "min": 100000, "key": "sqftBand100kTo250k", "label": "100K–250K sq ft", "points": 1 },
+        { "min": 250000, "key": "sqftBand250kTo500k", "label": "250K–500K sq ft", "points": 2 },
+        { "min": 500000, "key": "sqftBand500kPlus", "label": "500K+ sq ft", "points": 4 }
+      ]
+    },
+    {
+      "id": "pickDropLocations", "label": "Pick/drop locations", "kind": "number",
+      "answer": { "number": "pickDropLocationCount" }, "unit": "locations",
+      "bands": [
+        { "min": 10, "key": "pickDropBand10to25", "label": "10–25 locations", "points": 1 },
+        { "min": 25, "key": "pickDropBand25to50", "label": "25–50 locations", "points": 3 },
+        { "min": 50, "key": "pickDropBand50plus", "label": "50+ locations", "points": 5 }
+      ]
+    },
+    {
+      "id": "fleetSize", "label": "Fleet size", "kind": "fleet",
+      "bands": [
+        { "min": 6, "key": "fleetBand6to10", "label": "6–10 vehicles", "points": 1 },
+        { "min": 11, "key": "fleetBand11to20", "label": "11–20 vehicles", "points": 3 },
+        { "min": 21, "key": "fleetBand21plus", "label": "21+ vehicles", "points": 5 }
+      ]
+    },
+    {
+      "id": "customLoad", "label": "Custom load", "kind": "load",
+      "answer": { "inList": "unitLoadTypes", "value": "Other" }, "points": 2, "flag": "review"
+    }
+  ]
+}

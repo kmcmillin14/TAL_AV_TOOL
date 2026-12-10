@@ -5,7 +5,9 @@ import { z } from 'zod'
 
 const tierPointTableSchema = z.object({
   _note: z.string().optional(),
-  points: z.record(z.string(), z.number()),
+  /** Derived from complexity-questions.json at load (src/lib/complexityMatrix.ts) — the content file
+   *  carries only the cut-offs. Optional so a test can pass a bare table. */
+  points: z.record(z.string(), z.number()).default({}),
   thresholds: z
     .object({ tier2: z.number(), tier3: z.number() })
     .refine(t => t.tier2 < t.tier3, { message: 'thresholds.tier2 must be < thresholds.tier3' }),
@@ -79,3 +81,34 @@ export const romInputsSchema = z.object({
   baseSoftwareSellPrice: z.number().min(0),
 })
 export type RomInputs = z.infer<typeof romInputsSchema>
+
+// ── Complexity question list (content/pricing/complexity-questions.json) ──
+const cxFlag = z.enum(['review', 'unavailable'])
+const cxOption = z.object({
+  value: z.string().min(1), label: z.string().min(1),
+  points: z.number().min(0).optional(), flag: cxFlag.optional(),
+})
+const cxBinding = z.record(z.string(), z.unknown())
+const cxFollowUp = z.object({
+  id: z.string().min(1), label: z.string().min(1),
+  pick: z.enum(['one', 'any']), scores: z.enum(['replace', 'add']),
+  readonly: z.boolean().optional(), answer: cxBinding, options: z.array(cxOption).min(1),
+})
+const cxQuestion = z.object({
+  id: z.string().min(1), label: z.string().min(1),
+  kind: z.enum(['yesno', 'any', 'number', 'fleet', 'load']),
+  answer: cxBinding.optional(), points: z.number().min(0).optional(), flag: cxFlag.optional(),
+  unansweredCounts: z.boolean().optional(), unit: z.string().optional(),
+  bands: z.array(z.object({ min: z.number(), key: z.string().min(1), label: z.string().min(1), points: z.number().min(0) })).optional(),
+  options: z.array(cxOption).optional(),
+  followUps: z.array(cxFollowUp).optional(),
+})
+export const complexityQuestionsSchema = z.object({
+  schemaVersion: z.number().int().positive(),
+  _note: z.string().optional(),
+  software: z.array(cxQuestion),
+  integration: z.array(cxQuestion),
+}).refine(c => {
+  const ids = [...c.software, ...c.integration].map(q => q.id)
+  return new Set(ids).size === ids.length
+}, { message: 'question ids must be unique across both sections' })

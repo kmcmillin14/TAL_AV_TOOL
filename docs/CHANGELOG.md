@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-10 — Pricing: follow-up questions, one editable question list
+
+- The Configure Software / Professional services cards ask **follow-up questions under each Yes**
+  (e.g. WMS → how it connects, test copy; Scanning → scan type; PLC → equipment it waits on), plus new
+  questions: *Pick/drop style*, *Stacking or destacking pallets*, *Load checks at pick-up*, *Install
+  while production runs*, *Wi-Fi not ready*, *No CAD layout*. The tier and score stay pinned while the
+  card scrolls.
+- **One list:** every question, option and point value moved to
+  `src/content/pricing/complexity-questions.json` (mirrors the owner's sheet). `global-assumptions.json`
+  keeps only the tier cut-offs. Scoring (`src/calc/complexityInputs.ts`) reads the list instead of a
+  hard-coded mapping.
+- **New flag:** *Not currently available* (red) beside *Engineering review* (amber) — drive-in rack,
+  trailer, pin/post and cup/cap stacks are flagged, not priced. A 5%+ ramp and "Other" answers are
+  flagged for engineering review.
+- **Data model:** new optional `pricingAnswers` on the project (answers with no Step 1 field);
+  `taggingScanMethod` accepts `other`. Old projects load unchanged.
+- The WMS vendor and other AGV vendor moved out of the Software card to Step 1 section 10.
+- **Output moves:** a project with no follow-ups answered scores exactly as before. Answering follow-ups
+  or the new questions raises the score, and the tier cut-offs (Software 4/9, Professional services
+  5/11) are not yet recalibrated, so such projects reach *Complex* sooner. Quoted prices move with the
+  tier.
+
 ## 2026-12-10 — Clear: press and hold, then back to Start
 
 - **Clear** is now press-and-hold: a red fill sweeps across the button and the project clears when it

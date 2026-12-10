@@ -5,8 +5,9 @@ import Icon from '@/src/design-system/components/Icon'
 import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
+import { flagsOf } from '@/src/calc/complexityInputs'
+import { complexityAnswersFromProject, QUESTIONS } from '@/src/lib/complexityMatrix'
 import ComplexityMatrix, { type MatrixProps } from './ComplexityMatrix'
-import SoftwareDetails from './SoftwareDetails'
 
 /** Where a category landed on the three-step scale, as three segments.
  *
@@ -33,9 +34,9 @@ export function TierMeter({ tier }: { tier: number }) {
 /** Section names, keyed on the axis id — the same strings the quotation's headings use. */
 export const AXIS_NAME: Record<GateAxis, string> = { software: 'Software', integration: 'Professional services' }
 
-/** A scored driver no standard option covers (configure-to-order rule): flagged for TAL engineering,
- *  never presented as priced custom work. The driver keeps its points. */
-const REVIEW_DRIVERS: Record<string, string> = { customLoad: 'custom load' }
+/** What the answers flag instead of pricing (configure-to-order rule): an engineering review, or an
+ *  option TAL doesn't currently offer. Never presented as priced custom work. */
+const FLAG_NAME = { review: 'Engineering review', unavailable: 'Not currently available' } as const
 
 /** One section's configure row (spec: Pricing, *Configure rows*): its state — *Not configured* until the
  *  gate's questions are answered, then the tier and multiplier — and the button that opens the section's
@@ -51,7 +52,7 @@ export default function ComplexityAxis({
   open: boolean; onOpenChange: (open: boolean) => void
 } & Omit<MatrixProps, 'axis' | 'result'>) {
   const name = AXIS_NAME[axis]
-  const review = result.reasons.map(r => REVIEW_DRIVERS[r.label]).filter(Boolean)
+  const flags = flagsOf(QUESTIONS[axis], complexityAnswersFromProject(project))
 
   useEffect(() => {
     if (!open) return
@@ -66,7 +67,9 @@ export default function ComplexityAxis({
         {withheld
           ? <span className="cx-chip is-warn">Not configured</span>
           : <><b>{tierName(result.tier)} tier</b><span className="mono">{multiplier}× base rate</span></>}
-        {review.map(r => <span key={r} className="cx-chip is-warn">Engineering review: {r}</span>)}
+        {flags.map(f => (
+          <span key={f.label} className={`cx-chip ${f.flag === 'unavailable' ? 'is-bad' : 'is-warn'}`}>{FLAG_NAME[f.flag]}: {f.label}</span>
+        ))}
       </span>
       <button
         type="button" className={`btn sm ${withheld ? 'primary' : 'ghost'}`}
@@ -88,9 +91,7 @@ export default function ComplexityAxis({
               <ComplexityMatrix
                 axis={axis} result={result} project={project} onPatch={onPatch}
                 multiplier={withheld ? undefined : multiplier} onDone={() => onOpenChange(false)}
-              >
-                {axis === 'software' && <SoftwareDetails project={project} onPatch={onPatch} />}
-              </ComplexityMatrix>
+              />
             </div>
           </div>
         </div>

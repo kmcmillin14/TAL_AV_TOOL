@@ -1382,6 +1382,15 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         {/* ===== Section 10: Project notes ===== */}
         <FormSection {...secProps('section-10')}>
           <div className="fld-grid-4">
+            {/* Site systems the proposal names but no price reads (moved from the Pricing card 2026-12-10). */}
+            <div className="fld span-2">
+              <label>WMS vendor</label>
+              <input type="text" placeholder="e.g. Manhattan, SAP EWM" {...register('wmsVendor', { onBlur: onBlurSave })} />
+            </div>
+            <div className="fld span-2">
+              <label>Other AGV vendor on site</label>
+              <input type="text" placeholder="e.g. Linde, Jungheinrich" {...register('otherAGVVendor', { onBlur: onBlurSave })} />
+            </div>
             <div className="fld span-4">
               <label>Notes</label>
               <textarea

@@ -1,59 +1,103 @@
 import { describe, expect, it } from 'vitest'
-import { answerRestAsShown, hasUnanswered, MATRIX_ROWS, type TickRow } from '../complexityMatrix'
-import { complexityAnswersFromProject, pricingGate } from '../romComplexityFromProject'
-import { buildIntegrationTriggers, buildSoftwareTriggers } from '@/src/calc/complexityInputs'
-import { PRICING_ASSUMPTIONS } from '../pricingContent'
+import {
+  answerRestAsShown, complexityAnswersFromProject, hasUnanswered, isAnswered, isOn, picksOf, QUESTIONS, SCORING, setOn, setPicks,
+} from '../complexityMatrix'
+import { pricingGate } from '../romComplexityFromProject'
+import { buildTriggers, flagsOf } from '@/src/calc/complexityInputs'
+import { scoreTier } from '@/src/calc/scoreTier'
 import type { StoredProject } from '../storage'
 
-const tick = (key: string) => [...MATRIX_ROWS.integration, ...MATRIX_ROWS.software].find(r => r.kind === 'tick' && r.key === key) as TickRow
+const q = (id: string) => [...QUESTIONS.integration, ...QUESTIONS.software].find(x => x.id === id)!
 const blank = { id: 'p' } as StoredProject
+const score = (axis: 'integration' | 'software', p: Partial<StoredProject>, fleet = 0) =>
+  scoreTier(buildTriggers(QUESTIONS[axis], complexityAnswersFromProject(p), fleet), SCORING[axis], 1, '').score
 
-describe('Complexity matrix', () => {
-  it('covers every point-table driver exactly once', () => {
-    const keys = (axis: 'integration' | 'software') => MATRIX_ROWS[axis].flatMap(r => r.kind === 'tick' ? [r.key] : r.keys).sort()
-    expect(keys('integration')).toEqual(Object.keys(PRICING_ASSUMPTIONS.integrationScoring.points).sort())
-    expect(keys('software')).toEqual(Object.keys(PRICING_ASSUMPTIONS.softwareScoring.points).sort())
+describe('Complexity questions', () => {
+  it('keeps the points the price scored before follow-ups existed', () => {
+    expect(SCORING.software.points).toMatchObject({ wmsIntegration: 5, storageTracking: 3, barcodeScanning: 2, otherAgvTraffic: 6, automationInterface: 3 })
+    expect(SCORING.integration.points).toMatchObject({
+      trafficPedestrian: 1, trafficForklift: 2, ramps: 1, customLoad: 2, noAgvExperience: 2,
+      fleetBand6to10: 1, fleetBand11to20: 3, fleetBand21plus: 5,
+      sqftBand100kTo250k: 1, sqftBand250kTo500k: 2, sqftBand500kPlus: 4,
+      pickDropBand10to25: 1, pickDropBand25to50: 3, pickDropBand50plus: 5,
+    })
   })
 
-  it('a ticked row is the trigger the price scores (same field as Step 1)', () => {
+  it('a Yes is the trigger the price scores (same field as Step 1)', () => {
     for (const axis of ['integration', 'software'] as const) {
-      for (const r of MATRIX_ROWS[axis]) {
-        if (r.kind !== 'tick') continue
-        const p = { ...blank, ...r.set(blank, true) }
-        const answers = complexityAnswersFromProject(p)
-        const triggers = axis === 'software' ? buildSoftwareTriggers(answers) : buildIntegrationTriggers(answers, 0)
-        expect([r.key, triggers[r.key]]).toEqual([r.key, true])
-        expect(r.on(p) && r.answered(p)).toBe(true)
+      for (const x of QUESTIONS[axis]) {
+        if (x.kind !== 'yesno') continue
+        const p = { ...blank, ...setOn(x, blank, true) }
+        expect([x.id, isOn(x, p) && isAnswered(x, p)]).toEqual([x.id, true])
+        expect([x.id, buildTriggers(QUESTIONS[axis], complexityAnswersFromProject(p), 0)[x.id]]).toEqual([x.id, true])
       }
     }
   })
 
-  it('unticking a list row answers it with None, and keeps the other values', () => {
-    expect(tick('trafficPedestrian').set(blank, false)).toEqual({ sharedTrafficTypes: ['None'] })
+  it('a follow-up replaces the Yes points, writing the Step 1 field', () => {
+    const wms = q('wmsIntegration'), connect = wms.followUps![0]
+    const p = { ...blank, wmsRequired: true, ...setPicks(connect.answer, blank, connect.options, 'one', ['middleware']) }
+    expect(p.wmsInterfaceType).toBe('middleware')
+    expect(score('software', p)).toBe(6)
+  })
+
+  it('equipment the PLC waits on adds per type, and keeps PLC on the interlocks list', () => {
+    const plc = q('automationInterface'), eq = plc.followUps![0]
+    const on = { ...blank, ...setOn(plc, blank, true) }
+    const p = { ...on, ...setPicks(eq.answer, on, eq.options, 'any', ['Elevators', 'Conveyors']) }
+    expect(p.interlocks).toEqual(['PLC Systems', 'Elevators', 'Conveyors'])
+    expect(score('software', p)).toBe(3 + 1 + 1)
+  })
+
+  it('pick/drop style shows the Step 1 pick and set-down as fixed picks, and stores the rest', () => {
+    const s = q('pickDropStyle')
+    const p = { ...blank, pickContext: 'Conveyor', dropContext: 'Trailer' }
+    expect(picksOf(s.answer!, p, s.options!)).toEqual(['Conveyor', 'Trailer'])
+    const next = { ...p, ...setPicks(s.answer!, p, s.options!, 'any', ['Conveyor', 'Trailer', 'Lift table']) }
+    expect(next.pricingAnswers).toEqual({ pickDropStyles: ['Lift table'] })
+    expect(flagsOf(QUESTIONS.integration, complexityAnswersFromProject(next))).toContainEqual({ flag: 'unavailable', label: 'Pick/drop style: Trailer' })
+  })
+
+  it('an interlocked stack is flagged as not currently available', () => {
+    const p = { ...blank, palletStacking: 'yes', palletStackingType: 'pin_post' } as StoredProject
+    expect(flagsOf(QUESTIONS.integration, complexityAnswersFromProject(p))).toContainEqual({ flag: 'unavailable', label: 'Stacking or destacking pallets: Pin/post' })
+  })
+
+  it('the steepest ramp reads Step 1 grade; 5% or more scores 2 and is flagged for review', () => {
+    const p = { ...blank, rampRequired: true, maxRampGrade: 6 }
+    const answers = complexityAnswersFromProject(p)
+    expect(answers.ramps.picks.grade).toEqual(['5'])
+    expect(buildTriggers(QUESTIONS.integration, answers, 0)['ramps.grade.5']).toBe(true)
+    expect(flagsOf(QUESTIONS.integration, answers)).toContainEqual({ flag: 'review', label: 'Ramps on the route: 5% or more' })
+  })
+
+  it('unticking a list question answers it with None, and keeps the other values', () => {
+    expect(setOn(q('trafficPedestrian'), blank, false)).toEqual({ sharedTrafficTypes: ['None'] })
     const both = { ...blank, sharedTrafficTypes: ['Pedestrians', 'Other AGVs'] }
-    expect(tick('trafficPedestrian').set(both, false)).toEqual({ sharedTrafficTypes: ['Other AGVs'] })
-    expect(tick('automationInterface').set({ ...blank, interlocks: ['None'] }, true)).toEqual({ interlocks: ['PLC Systems'] })
+    expect(setOn(q('trafficPedestrian'), both, false)).toEqual({ sharedTrafficTypes: ['Other AGVs'] })
   })
 
-  it('an unanswered row shows what the price scores now', () => {
-    expect(tick('noAgvExperience').on(blank)).toBe(true)
-    expect(tick('noAgvExperience').answered(blank)).toBe(false)
-    expect(tick('wmsIntegration').on(blank)).toBe(false)
+  it('an unanswered question shows what the price scores now', () => {
+    expect(isOn(q('noAgvExperience'), blank)).toBe(true)
+    expect(isAnswered(q('noAgvExperience'), blank)).toBe(false)
+    expect(isOn(q('wmsIntegration'), blank)).toBe(false)
   })
 
-  it('Unticked = No answers the rest as shown, without touching answered rows, and lifts the gate rows it covers', () => {
+  it('Unticked = No answers the rest as shown, and lifts the gate rows it covers', () => {
     const p = { ...blank, wmsRequired: true }
     const patch = answerRestAsShown('software', p)
     expect(patch).toEqual({ storageTrackingRequired: false, barcodeScanningRequired: false, sharedTrafficTypes: ['None'], interlocks: ['None'] })
     const done = { ...p, ...patch }
     expect(hasUnanswered('software', done)).toBe(false)
     expect(pricingGate(done).softwareReady).toBe(true)
+    expect(score('software', done)).toBe(score('software', p))
   })
 
-  it('keeps a traffic type ticked on one axis when the other axis answers the rest', () => {
-    const p = { ...blank, ...tick('otherAgvTraffic').set(blank, true) }
+  it('confirming the rest never moves the professional-services score', () => {
+    const p = { ...blank, ...setOn(q('otherAgvTraffic'), blank, true) }
     const done = { ...p, ...answerRestAsShown('integration', p) }
     expect(done.sharedTrafficTypes).toEqual(['Other AGVs'])
-    expect(done.hasAgvExperience).toBe(false)  // shown ticked (scored as no experience) — confirmed, score unchanged
+    expect(done.hasAgvExperience).toBe(false)
+    expect(score('integration', done)).toBe(score('integration', p))
   })
 })
