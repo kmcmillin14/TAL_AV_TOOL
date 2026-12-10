@@ -140,6 +140,12 @@ exports it**. Pricing stays Step 05; this step follows it.
 - **Export bar (bottom):** **Presentation (.pptx)** — editable, the included sections only;
   **Presentation (PDF)** — the included slides' previews through the browser's print dialog (*Save as
   PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**.
+- **Page through the slides** (owner, 2026-12-10): *Previous · n / N · Next* under the preview, and
+  the ← / → (Page Up / Down) keys when not typing in a field; the list keeps the current slide in view.
+- **The appendix's sizing math is previewed** (owner, 2026-12-10): after Thank you, one item per worked
+  derivation — *Fleet sizing — raw fleet / charging / fleet build-up* — and *Cycle math — per flow*
+  (one per page of 9 flows), with this project's numbers. Always exported (no checkbox), drawn from the
+  same builders as the PowerPoint appendix (`derivationSlide`, `flowMathSlide` in `slideContent.ts`).
 - **Fits the window** (owner, 2026-12-10): on desktop the step needs no page scroll — the slide
   list scrolls inside itself, the slide scales to the room it has (width or height, whichever runs
   out first, kept 16:9), and one bottom bar holds *Back to Pricing* and the four exports. A phone

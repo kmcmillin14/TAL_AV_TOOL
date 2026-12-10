@@ -70,6 +70,11 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [x] **Fits the window (2026-12-10, pushed):** no page scroll on desktop — the slide scales to fit,
         the slide list scrolls inside itself, one bottom bar holds *Back to Pricing* and the exports
         (fixes the export bar hidden behind the old Back bar). Phones stack and scroll.
+  - [x] Page through the slides (Previous / Next, ← / →); the appendix's sizing derivations and cycle
+        math are previewed with the project's numbers (2026-12-10).
+  - [ ] **Native template slides in the preview:** Company & Approach, the product overviews, Services
+        and Why TAL show only their names today. *Owner:* pick how to show them (see the options given
+        2026-12-10).
   - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
         that they match the on-screen summary (items, Qty, set prices, ranges, options).
 - [x] **Export UI with preview and selection** — done as *06 ROM Presentation* (above): all four

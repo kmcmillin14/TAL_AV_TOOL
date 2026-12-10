@@ -14,11 +14,9 @@ import type { FleetModel } from '@/src/lib/fleetModel'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
 import { appRequirementsFromProject } from '@/src/lib/appRequirements'
-import { cycleDerivation, chargingDerivation, bufferDerivation, type Derivation } from '@/src/lib/derivation'
 import { METHODOLOGY } from '@/src/content/methodology'
 import { VEHICLE_SLIDE, ROM_SLIDE } from './sections'
 import {
-  TAL_RED,
   type TableCell,
   type TextRun,
   textBox, addImage, containRect, pngSize, nextShapeId, appendShapesToSlide,
@@ -26,8 +24,10 @@ import {
 import { frame, setTitle, BODY, GAP, GRAY, type Frame } from './layout'
 import {
   requirementsSlide, vehiclesSlide, fleetSizingSlide, materialFlowSlide, investmentSlide, roiSlide,
-  assignedVehicleIds, type SlideContent,
+  derivationSlide, flowMathSlide, assignedVehicleIds, type SlideContent, type TierDerivation,
 } from './slideContent'
+
+export { buildTierDerivations, type TierDerivation } from './slideContent'
 
 const ROI_IMG_H = 1900000    // height reserved for the S28 payback chart
 
@@ -44,7 +44,7 @@ function renderSlide(zip: PizZip, slide: number, c: SlideContent, body?: (f: Fra
   setTitle(zip, slide, c.claim, c.fallback)
   const f = frame(zip, slide)
   f.eyebrow(c.eyebrow)
-  f.rule()
+  if (c.rule !== false) f.rule()
   if (c.tiles) f.tiles(c.tiles, { h: c.tilesH })
   body?.(f)
   if (c.table) f.table(c.table.colW, c.table.rows, { rowH: c.table.rowH, center: c.table.center })
@@ -166,16 +166,6 @@ export function fillGateGrid(
 
 // ── Fleet Sizing Waterfall (S21) + Derivation Appendix ──────────────────────
 
-// Worked-derivation table: Step · What it means · Calculation · Result.
-const DERIV_COL = [2600000, 3400000, 3220400, 1600000]
-
-export interface TierDerivation {
-  name: 'RAW FLEET' | 'CHARGING' | 'FLEET BUILD-UP'
-  meaning: string
-  deriv: Derivation | null
-  example: string
-}
-
 /** S21 — the whole sizing story on one slide: claim title, the
  *  Workload + Charging × Buffer = Fleet waterfall as explained tiles, and the
  *  fleet mix. The math lives in the sizing-derivation appendix. */
@@ -183,68 +173,9 @@ export function fillFleetSizing(zip: PizZip, model: FleetModel, names: Record<st
   renderSlide(zip, ROM_SLIDE.fleetSizing, fleetSizingSlide(model, names))
 }
 
-/** The three worked tier derivations (representative examples), for the appendix. */
-export function buildTierDerivations(
-  model: FleetModel, vehicles: Vehicle[], names: Record<string, string>,
-): TierDerivation[] {
-  const { flows, derivedByFlowId, fleet, settings } = model
-  const vById = new Map(vehicles.map(v => [v.id, v]))
-  const rawFlow = flows.find(fl => fl.vehicleId && derivedByFlowId.get(fl.id)?.breakdown)
-  const rawVeh = rawFlow?.vehicleId ? vById.get(rawFlow.vehicleId) : undefined
-  const rawBreak = rawFlow ? derivedByFlowId.get(rawFlow.id)?.breakdown : null
-  const rawDeriv = rawFlow && rawVeh && rawBreak
-    ? cycleDerivation(rawBreak, {
-        distanceFt: rawFlow.distanceFt, thruPerHr: rawFlow.thruPerHr,
-        speedLoadedFps: rawVeh.calc.speedLoadedFps,
-        speedUnloadedFps: rawVeh.calc.speedUnloadedFps ?? rawVeh.calc.speedLoadedFps,
-        liftSpeedFps: rawVeh.calc.liftSpeedFps ?? null,
-        rawVehicles: derivedByFlowId.get(rawFlow.id)?.rawVehicles ?? null,
-      })
-    : null
-  const grp = fleet.groups[0]
-  const grpVeh = grp ? vById.get(grp.vehicleId) : undefined
-  const grpExample = grp ? `Example: ${names[grp.vehicleId] ?? grp.vehicleId}` : ''
-  return [
-    { name: 'RAW FLEET', deriv: rawDeriv,
-      meaning: 'Each material flow’s cycle time → vehicles needed (throughput \xd7 cycle \xf7 3600), summed per chassis and rounded up = raw base fleet.',
-      example: rawFlow ? `Example: ${rawVeh?.name ?? rawFlow.vehicleId} \xb7 ${rawFlow.origin || '—'} → ${rawFlow.destination || '—'}` : '' },
-    { name: 'CHARGING', deriv: grp && grpVeh ? chargingDerivation(grp, grpVeh, settings) : null,
-      meaning: 'Battery capacity, average draw and charge input set availability — the duty ratio is charge ÷ (charge + draw), and the overnight charge is credited on top. Dividing demand by availability adds the vehicles that cover charging downtime.',
-      example: grpExample },
-    { name: 'FLEET BUILD-UP', deriv: grp ? bufferDerivation(grp, settings.targetUtilization) : null,
-      meaning: 'Fleet = raw ÷ (availability × utilization), reported as base + charging + headroom, which add exactly. Charging is costed first so it stays a platform property; headroom sits on available time, not clock time.',
-      example: grpExample },
-  ]
-}
-
-/** One tier's worked derivation on an appendix slide (was a body tier slide). */
+/** One tier's worked derivation on an appendix slide (content: slideContent.derivationSlide). */
 export function fillDerivation(zip: PizZip, slide: number, tier: TierDerivation): void {
-  const f = frame(zip, slide)
-  f.eyebrow('APPENDIX — SIZING DERIVATION')
-  f.table(DERIV_COL,
-    tier.deriv ? derivationRows(tier.deriv)
-      : [[{ t: 'How it’s calculated' }], [{ t: 'Assign vehicles to material flows (Step 3) to show the worked calculation.' }]],
-    { rowH: 260000 })
-  const lines = [tier.meaning + (tier.example ? `   \xb7   ${tier.example}` : '')]
-  const inputs = (tier.deriv?.steps ?? []).filter(s => s.kind === 'input')
-  if (inputs.length) lines.push(`Inputs — ${inputs.map(s => `${s.label} ${s.result}`).join('  \xb7  ')}`)
-  f.caption(lines)
-}
-
-/** A Derivation → table rows (section/input rows dropped — inputs go in the
- *  caption; emphasis steps in red). */
-function derivationRows(d: Derivation): TableCell[][] {
-  const rows: TableCell[][] = [[{ t: 'Step' }, { t: 'What it means' }, { t: 'Calculation' }, { t: 'Result', align: 'r' }]]
-  for (const s of d.steps) {
-    if (s.kind === 'section' || s.kind === 'input') continue
-    rows.push([
-      { t: s.label, bold: s.emphasis },
-      { t: s.expr ?? '' },
-      { t: s.sub ?? '—' },
-      { t: (s.result ?? '') + (s.unit ? ` ${s.unit}` : ''), align: 'r', bold: s.emphasis, ...(s.emphasis ? { color: TAL_RED } : {}) },
-    ])
-  }
-  return rows
+  renderSlide(zip, slide, derivationSlide(tier))
 }
 
 // ── Per-vehicle qualification helpers (shared by S19 cards + appendix) ───────
@@ -296,43 +227,12 @@ export function fillMethodology(zip: PizZip, slide: number): void {
   f.table([1700000, 3300000, 3300000, 2520400], rows)
 }
 
-/** Per-flow cycle-math appendix: each flow's substituted formula → cycle → demand,
- *  with the actual figures in the formula. Reuses `cycleDerivation` so the deck and
- *  the web panel show the same worked numbers. `flowsSubset` is this slide's page. */
+/** Appendix — the per-flow cycle math, one page of flows (content: slideContent.flowMathSlide). */
 export function fillFlowMath(
   zip: PizZip, slide: number, model: FleetModel, vehicles: Vehicle[],
-  names: Record<string, string>, flowsSubset: FleetModel['flows'],
+  names: Record<string, string>, flowsSubset: FleetModel['flows'], page = '',
 ): void {
-  const vById = new Map(vehicles.map(v => [v.id, v]))
-  const nm = (id: string) => names[id] ?? id
-  const rows: TableCell[][] = [[
-    { t: 'Material flow' }, { t: 'Cycle = out + back + load + unload + lift  (s)' },
-    { t: 'Cycle', align: 'r' }, { t: 'Vehicles = Q \xd7 cycle \xf7 3600', align: 'r' },
-  ]]
-  for (const fl of flowsSubset) {
-    const v = fl.vehicleId ? vById.get(fl.vehicleId) : undefined
-    const b = model.derivedByFlowId.get(fl.id)?.breakdown
-    if (!v || !b) continue
-    const d = cycleDerivation(b, {
-      distanceFt: fl.distanceFt, thruPerHr: fl.thruPerHr,
-      speedLoadedFps: v.calc.speedLoadedFps,
-      speedUnloadedFps: v.calc.speedUnloadedFps ?? v.calc.speedLoadedFps,
-      liftSpeedFps: v.calc.liftSpeedFps ?? null,
-      rawVehicles: model.derivedByFlowId.get(fl.id)?.rawVehicles ?? null,
-    })
-    const cyc = d.steps.find(s => s.label === 'Cycle time')
-    const cnt = d.steps.find(s => s.label === 'Vehicle count')
-    rows.push([
-      { t: `${nm(fl.vehicleId!)} \xb7 ${fl.origin || '—'} → ${fl.destination || '—'}`, bold: true },
-      { t: cyc?.sub ?? '—' },
-      { t: cyc?.result ?? '—', align: 'r' },
-      { t: cnt ? `${cnt.sub} = ${cnt.result}` : '—', align: 'r' },
-    ])
-  }
-  if (rows.length === 1) rows.push([{ t: 'No material flows with an assigned vehicle.' }, { t: '' }, { t: '' }, { t: '' }])
-  const f = frame(zip, slide)
-  f.eyebrow('APPENDIX — CYCLE MATH')
-  f.table([3000000, 4000000, 1000000, 2820400], rows, { rowH: 360000 })
+  renderSlide(zip, slide, flowMathSlide(model, vehicles, names, flowsSubset, page))
 }
 
 /** S28 ROI — title claim → eyebrow → rule → payback-curve chart (when rendered)

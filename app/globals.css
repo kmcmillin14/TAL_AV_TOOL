@@ -4675,16 +4675,18 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-status.is-ok { color: var(--good); }
 .pres-status.is-warn { color: var(--warn); }
 .pres-stage {
-  grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 10px 20px; min-width: 0; min-height: 0; padding-bottom: 12px;
 }
 .pres-stage.has-inputs { grid-template-columns: minmax(0, 1fr) 250px; }
-.pres-notes { display: grid; gap: 8px; }
+.pres-notes { grid-row: 1; display: grid; gap: 8px; }
 .pres-notes:empty { display: none; }
-.pres-notes:empty + .pres-fit { grid-row: 1 / -1; }
 /* The slide takes whichever runs out first, width or height, and keeps 16:9. */
-.pres-fit { grid-column: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: flex-start; }
+.pres-fit { grid-column: 1; grid-row: 2; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: flex-start; }
 .pres-fit > .pres-sheet { flex: none; width: min(100cqw, calc(100cqh * 16 / 9)); }
+/* Page through the slides: Previous · n / N · Next under the sheet (← / → keys too). */
+.pres-pager { grid-column: 1; grid-row: 3; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.pres-pager-count { min-width: 64px; text-align: center; font: 600 12.5px var(--tal-font-numeric); color: var(--text-secondary); }
 .pres-fix { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--warn-soft); font-size: 13px; color: var(--text-primary); }
 .pres-fix svg { color: var(--warn); flex: none; }
 .pres-fix a { margin-left: auto; font-weight: 700; color: var(--accent); white-space: nowrap; }

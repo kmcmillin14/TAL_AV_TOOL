@@ -24,7 +24,8 @@ import AssumptionsPanel from './AssumptionsPanel'
 import { RomFinanceDetail } from './RomView'
 import {
   requirementsSlide, vehiclesSlide, fleetSizingSlide, materialFlowSlide, financialsSlide,
-  investmentSlide, roiSlide, slideTitle, type SlideContent,
+  investmentSlide, roiSlide, slideTitle, buildTierDerivations, derivationSlide, flowMathPages, flowMathSlide,
+  type SlideContent,
 } from '@/src/lib/pptx/slideContent'
 
 interface Item {
@@ -83,7 +84,18 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const vehicleById = useMemo(() => new Map(vehicles.map(v => [v.id, v])), [vehicles])
   const base = `/projects/${project.id}`
 
-  // Deck order: cover · company · product overviews (fleet only) · data sections · closing.
+  // The appendix's worked sizing — the fleet's formulas with this project's numbers, as the deck prints them.
+  const appendix = useMemo(() => {
+    const out = new Map<string, SlideContent>()
+    for (const tier of buildTierDerivations(model, vehicles, names)) {
+      if (tier.deriv) out.set(`app:${tier.name}`, derivationSlide(tier))
+    }
+    const pages = flowMathPages(model)
+    pages.forEach((flows, i) => out.set(`app:math${i}`, flowMathSlide(model, vehicles, names, flows, pages.length > 1 ? ` (${i + 1}/${pages.length})` : '')))
+    return out
+  }, [model, vehicles, names])
+
+  // Deck order: cover · company · product overviews (fleet only) · data sections · closing · appendix.
   const items = useMemo<Item[]>(() => {
     const out: Item[] = []
     for (const s of PPTX_SECTIONS) {
@@ -92,8 +104,9 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         for (const id of fleetVehicleIds(project)) out.push({ key: `veh:${id}`, label: `Product overview — ${names[id] ?? id}`, vehicleId: id })
       }
     }
+    for (const [key, c] of appendix) out.push({ key, label: `Appendix — ${slideTitle(c)}`, always: true })
     return out
-  }, [project, names])
+  }, [project, names, appendix])
 
   const content = useMemo(() => contentFor(project, model, vehicles, names), [project, model, vehicles, names])
 
@@ -114,7 +127,27 @@ export default function PresentationReview({ project, onPatch, backHref }: {
 
   const shown = items.filter(included)
   const pending = shown.filter(it => fixFor(it.key)).length
-  const currentItem = items.find(i => i.key === current) ?? items[0]
+  const index = Math.max(0, items.findIndex(i => i.key === current))
+  const currentItem = items[index]
+  const go = (step: number) => setCurrent(items[Math.min(items.length - 1, Math.max(0, index + step))].key)
+
+  // Keep the current slide visible in the list as you page.
+  useEffect(() => {
+    root.current?.querySelector('.pres-item.is-current')?.scrollIntoView({ block: 'nearest' })
+  }, [current])
+
+  // Page through the slides with ← / → (not while typing in an input).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (detail || e.altKey || e.ctrlKey || e.metaKey) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName))) return
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1) }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   const downloadPptx = async () => {
     setBusy(true); setError(null)
@@ -123,7 +156,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
     finally { setBusy(false) }
   }
 
-  const slide = (it: Item) => <Slide item={it} project={project} model={model} content={content} names={names} />
+  const slide = (it: Item) => <Slide item={it} project={project} model={model} content={content} appendix={appendix} names={names} />
 
   return (
     <div className="pres" ref={root}>
@@ -165,6 +198,15 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         </div>
         {/* The slide scales to the room it has — width or height, whichever runs out first. */}
         <div className="pres-fit">{slide(currentItem)}</div>
+        <div className="pres-pager">
+          <button type="button" className="btn sm ghost" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous slide">
+            <Icon name="arrowL" size={13} /> Previous
+          </button>
+          <span className="pres-pager-count">{index + 1} / {items.length}</span>
+          <button type="button" className="btn sm ghost" onClick={() => go(1)} disabled={index === items.length - 1} aria-label="Next slide">
+            Next <Icon name="arrowR" size={13} />
+          </button>
+        </div>
         {ROI_SLIDES.has(currentItem.key) && (
           // Return on investment moved here from Pricing: edit what drives the slide, see it redraw.
           <aside className="pres-inputs" aria-label="Inputs on this slide">
@@ -234,10 +276,12 @@ function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle
 }
 
 /** One slide, drawn in the deck's anatomy on a 16:9 sheet. */
-function Slide({ item, project, model, content, names }: {
-  item: Item; project: StoredProject; model: FleetModel; content: Contents; names: Record<string, string>
+function Slide({ item, project, model, content, appendix, names }: {
+  item: Item; project: StoredProject; model: FleetModel; content: Contents; appendix: Map<string, SlideContent>; names: Record<string, string>
 }) {
   if (item.key in content) return <DataSlide c={content[item.key as DataKey]} model={model} />
+  const app = appendix.get(item.key)
+  if (app) return <DataSlide c={app} model={model} />
   if (item.key === 'cover' || item.key === 'contact') {
     const tokens = buildCoverTokens(project)
     return (
@@ -275,7 +319,7 @@ function DataSlide({ c, model }: { c: SlideContent; model: FleetModel }) {
     <div className="pres-sheet">
       <h3 className="pres-title">{slideTitle(c)}</h3>
       <p className="pres-eyebrow">{c.eyebrow}</p>
-      <span className="pres-rule" />
+      {c.rule !== false && <span className="pres-rule" />}
       {c.tiles && (
         <div className="pres-tiles" style={{ gridTemplateColumns: `repeat(${c.tiles.length}, minmax(0, 1fr))` }}>
           {c.tiles.map(t => (

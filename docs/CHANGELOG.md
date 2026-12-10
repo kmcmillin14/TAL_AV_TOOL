@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — ROM Presentation: page through slides; preview the sizing appendix
+
+- **Previous / Next** under the slide preview, and the ← / → keys, page through the deck.
+- The slide list ends with the appendix's worked sizing — *Fleet sizing — raw fleet*, *— charging*,
+  *— fleet build-up* and *Cycle math — per flow* — previewed with this project's numbers. Their content
+  now comes from the shared slide builders, so the preview and the PowerPoint appendix can't drift.
+  No change to the exported deck.
+
 ## 2026-12-10 — Pricing: Add option sits where the other adders do
 
 - **+ Add option** is the red button in the Options header's Amount column, matching *+ Inputs for

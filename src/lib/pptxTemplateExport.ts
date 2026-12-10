@@ -6,7 +6,8 @@
 // pipeline; src/lib/pptx/* is pure and never fetches. Client-side only.
 import PizZip from 'pizzip'
 import type { StoredProject } from '@/src/lib/storage'
-import { computeFleetModel } from '@/src/lib/fleetModel'
+import { computeFleetModel, type FleetModel } from '@/src/lib/fleetModel'
+import { flowMathPages } from '@/src/lib/pptx/slideContent'
 import { projectFilename } from '@/src/lib/projectFilename'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import { removeSlides, replaceInSlides, cloneSlide, setSlideTitle } from '@/src/lib/pptx/ooxml'
@@ -87,12 +88,10 @@ export async function exportBrandedRomPptx(
   const tiers = buildTierDerivations(model, vehicles, names)
   const tierSlides = tiers.map(t => (t.deriv ? cloneSlide(zip, ROM_SLIDE.requirements) : null))
   const methodSlide = cloneSlide(zip, ROM_SLIDE.requirements)
-  const mathFlows = model.flows.filter(f => f.vehicleId && model.derivedByFlowId.get(f.id)?.breakdown)
-  const FLOWS_PER_SLIDE = 9
-  const mathPages: Array<{ slide: number; flows: typeof mathFlows }> = []
-  for (let i = 0; i < mathFlows.length; i += FLOWS_PER_SLIDE) {
+  const mathPages: Array<{ slide: number; flows: FleetModel['flows'] }> = []
+  for (const flows of flowMathPages(model)) {
     const slide = cloneSlide(zip, ROM_SLIDE.requirements)
-    if (slide != null) mathPages.push({ slide, flows: mathFlows.slice(i, i + FLOWS_PER_SLIDE) })
+    if (slide != null) mathPages.push({ slide, flows })
   }
   const costSlide = model.rom.pricing.totalMid > 0 ? cloneSlide(zip, ROM_SLIDE.requirements) : null
   // Internal ROM sell price (Hardware + Integration + Software + Adders) —
@@ -155,9 +154,7 @@ export async function exportBrandedRomPptx(
   }
   tiers.forEach((tier, i) => {
     const slide = tierSlides[i]
-    if (slide == null) return
-    setSlideTitle(zip, slide, `Fleet sizing — ${tier.name.toLowerCase()}`)
-    fillDerivation(zip, slide, tier)
+    if (slide != null) fillDerivation(zip, slide, tier)
   })
   if (methodSlide != null) {
     setSlideTitle(zip, methodSlide, 'Methodology — how the fleet is calculated')
@@ -165,8 +162,7 @@ export async function exportBrandedRomPptx(
   }
   mathPages.forEach((page, i) => {
     const suffix = mathPages.length > 1 ? ` (${i + 1}/${mathPages.length})` : ''
-    setSlideTitle(zip, page.slide, `Cycle math — per flow${suffix}`)
-    fillFlowMath(zip, page.slide, model, vehicles, names, page.flows)
+    fillFlowMath(zip, page.slide, model, vehicles, names, page.flows, suffix)
   })
   if (costSlide != null) {
     setSlideTitle(zip, costSlide, 'Cost model detail')
