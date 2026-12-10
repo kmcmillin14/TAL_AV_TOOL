@@ -487,9 +487,9 @@ export default function FlowsTable({
       )}
 
       {deleted && (
-        <div className="flow-undo-toast" role="status" aria-live="polite">
+        <div className="undo-toast" role="status" aria-live="polite">
           Flow deleted
-          <button type="button" className="flow-undo-btn" onClick={undoDelete}>Undo</button>
+          <button type="button" className="undo-toast-btn" onClick={undoDelete}>Undo</button>
         </div>
       )}
     </div>

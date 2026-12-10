@@ -15,6 +15,7 @@ import { prefetchVehicles } from '@/src/lib/vehicleCache'
 import { stepNumber, visibleSteps } from '@/src/lib/features'
 import PptxSectionPicker from './rom/PptxSectionPicker'
 import { downloadXlsx } from '@/src/lib/downloadXlsx'
+import HoldToClearButton from './HoldToClearButton'
 import type { HeaderData } from '@/src/lib/projectHeader'
 
 type StepId = 0 | 1 | 2 | 3 | 4 | 5 | 6
@@ -39,6 +40,9 @@ const STEPS: ReadonlyArray<{ id: StepId; label: string; desc: string }> = [
 ]
 
 const META_FIELDS = new Set<EditField>(['versionNumber', 'createdAt'])
+
+/** sessionStorage key carrying a just-cleared project's id to Start's header (its Undo toast). */
+const CLEARED_KEY = 'tal:cleared'
 
 export default function PersistentHeader({
   project,
@@ -207,8 +211,12 @@ export default function PersistentHeader({
     }
   }, [currentStep])
 
+  /** The *Project cleared* toast with its Undo (see handleClearAll). */
+  const [clearedNotice, setClearedNotice] = useState(false)
+
   const handleUndo = useCallback(() => {
     const restored = undoLastChange(project.id)
+    setClearedNotice(false)
     // undoLastChange writes + notify()s, so any step subscribed to
     // subscribeProjects (steps 2–4) re-reads live. Step 1's form holds its own
     // RHF state, so signal it to remount with the restored values — no full reload.
@@ -230,13 +238,31 @@ export default function PersistentHeader({
     return () => window.removeEventListener('keydown', onKey)
   }, [project.id, handleUndo])
 
+  // Clear returns to Start with an Undo toast. The toast must survive the route change (a new page mounts
+  // a new header), so the cleared project's id rides in sessionStorage until Start's header reads it.
+  useEffect(() => {
+    try { if (sessionStorage.getItem(CLEARED_KEY) !== project.id) return } catch { return }
+    // sessionStorage exists only in the browser, so the toast starts hidden (matching the server render)
+    // and shows on the next tick. The key is dropped only then, so a re-run effect still finds it.
+    const t = setTimeout(() => {
+      try { sessionStorage.removeItem(CLEARED_KEY) } catch { /* ignore */ }
+      setClearedNotice(true)
+    }, 0)
+    return () => clearTimeout(t)
+  }, [project.id])
+  useEffect(() => {
+    if (!clearedNotice) return
+    const t = setTimeout(() => setClearedNotice(false), 8000)
+    return () => clearTimeout(t)
+  }, [clearedNotice])
+
   const handleClearAll = () => {
-    const ok = window.confirm(
-      'Clear ALL project data? This resets every field on this project to blank. You can undo immediately after if it was a mistake.',
-    )
-    if (!ok) return
-    const cleared = clearProject(project.id)
-    if (cleared) window.location.reload()
+    if (!clearProject(project.id)) return
+    // Step 1's form holds its own state; the undo event remounts it if it is still on screen.
+    window.dispatchEvent(new CustomEvent('tal:undo', { detail: project.id }))
+    if (currentStep === 0) { setClearedNotice(true); return }
+    try { sessionStorage.setItem(CLEARED_KEY, project.id) } catch { /* toast is a convenience */ }
+    router.push(`/projects/${project.id}/step0`)
   }
 
   const originalValue = (field: EditField): string => {
@@ -502,16 +528,7 @@ export default function PersistentHeader({
             )}
           </div>
 
-          <button
-            type="button"
-            className="tbtn-clear"
-            aria-label="Clear all data"
-            title="Clear all project data"
-            onClick={handleClearAll}
-          >
-            <Icon name="trash" />
-            Clear
-          </button>
+          <HoldToClearButton onConfirm={handleClearAll} />
         </div>
       </div>
 
@@ -538,6 +555,13 @@ export default function PersistentHeader({
     {tourOpen && <GuidedTour onClose={() => setTourOpen(false)} />}
     {pptxProject && <PptxSectionPicker project={pptxProject} onClose={() => setPptxProject(null)} />}
     {versionLogOpen && <AppVersionLog onClose={() => setVersionLogOpen(false)} />}
+    {clearedNotice && (
+      <div className="undo-toast" role="status" aria-live="polite">
+        Project cleared
+        <button type="button" className="undo-toast-btn" onClick={handleUndo}>Undo</button>
+        <span className="undo-toast-key">Ctrl+Z</span>
+      </div>
+    )}
     </>
   )
 }

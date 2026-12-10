@@ -1828,6 +1828,22 @@ html[data-sky="dawn"]::view-transition-new(root) {
   transition: all 0.12s; white-space: nowrap;
 }
 .tbtn-clear:hover { background: color-mix(in srgb, #EB0A1E 8%, transparent); border-color: #EB0A1E; color: #EB0A1E; }
+/* Press and hold (spec: header, *Clear*): a red wash sweeps left to right over the hold; releasing
+   early pulls it back quickly. The label stays red on the light wash, so it reads throughout. */
+.tbtn-clear-wrap { position: relative; display: inline-flex; }
+.tbtn-clear { position: relative; overflow: hidden; isolation: isolate; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tbtn-clear-fill {
+  position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, #EB0A1E 26%, transparent);
+  transform: scaleX(0); transform-origin: left center; transition: transform 0.18s ease;
+}
+.tbtn-clear.is-holding { border-color: #EB0A1E; color: #EB0A1E; }
+.tbtn-clear.is-holding .tbtn-clear-fill { transform: scaleX(1); transition: transform var(--hold-ms, 900ms) linear; }
+.tbtn-clear:focus-visible { outline: 2px solid #EB0A1E; outline-offset: 2px; }
+.tbtn-clear-hint {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; white-space: nowrap;
+  padding: 5px 9px; border-radius: 6px; background: var(--text-primary); color: var(--bg-surface);
+  font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.18);
+}
 .tbtn-clear svg { width: 12px; height: 12px; flex-shrink: 0; }
 
 .header-menu-wrap { position: relative; display: inline-flex; }
@@ -2244,8 +2260,10 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .flow-import-preview td { padding: 2px 10px 2px 0; }
 .flow-import-preview .num { text-align: right; }
 
-.flow-undo-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; background: var(--text-primary); color: var(--bg-surface); font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.25); z-index: 150; }
-.flow-undo-btn { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 13px; }
+/* Undo toast — shared by a deleted flow (Sizing) and a cleared project (header). */
+.undo-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; background: var(--text-primary); color: var(--bg-surface); font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.25); z-index: 150; }
+.undo-toast-btn { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 13px; }
+.undo-toast-key { font-family: var(--tal-font-numeric); font-size: 11px; opacity: 0.65; }
 
 .flows-scroll {
   overflow-x: auto;

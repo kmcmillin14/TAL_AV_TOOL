@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Clear: press and hold, then back to Start
+
+- **Clear** is now press-and-hold: a red fill sweeps across the button and the project clears when it
+  completes; letting go early cancels. The browser confirm dialog is gone.
+- After clearing, the app returns to **Start** and shows *Project cleared* with **Undo**; **Ctrl/Cmd+Z**
+  restores everything as before.
+- **Output:** none.
+
 ## 2026-12-10 — Header: project fields never run under the buttons
 
 - The header's project fields (Rev, Opp, Customer, Project, TAL Engineer) centre between the logo and

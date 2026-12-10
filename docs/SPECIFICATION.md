@@ -143,6 +143,13 @@ The former page-head *Save* / *Export ▾* pair (`ExportActions`) is gone: it re
 Undo, theme, help, and clear-all remain quiet icon buttons. Cmd/Ctrl+Z triggers app Undo when focus is NOT in a text input/textarea/select/contentEditable (native text undo wins inside fields). The prior unlabeled
 export icon (single dropdown) is replaced by the two labeled buttons above.
 
+**Clear — press and hold (owner, 2026-12-10).** Clear has no confirm dialog: the user **presses and holds**
+it (pointer, or Space/Enter) for 0.9 s while a red fill sweeps across the button; letting go early cancels,
+and a quick click shows a *Press and hold to clear* hint. On completion every field of the project resets
+(`clearProject`, which keeps one undo snapshot) and the app **returns to Step 00 (Start)**. A toast there
+reads *Project cleared* with an **Undo** button; **Cmd/Ctrl+Z** does the same while focus is outside a text
+field. Undo restores the whole project in one step.
+
 **Theme toggle** (`ThemeToggle`, header and questionnaire bar; adapted from Prestige UI's theme-toggle):
 an eclipse icon — a sun with rays in light mode, the moon's shadow over a full disc in dark. Switching
 sweeps the page like the sky: dark comes down from the top (dusk), light rises from the bottom (dawn),
