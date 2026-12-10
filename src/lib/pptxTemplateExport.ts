@@ -23,7 +23,7 @@ import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
 import { resolveAllRomSellPriceLines, resolveFleetSellPriceTotal } from '@/src/lib/romSellPriceLine'
 import { fillRomSellPriceAppendix } from '@/src/lib/pptx/romSellPrice'
 import {
-  PPTX_SECTIONS, VEHICLE_SLIDE, ROM_SLIDE, slidesToRemove, type PptxSelection,
+  PPTX_SECTIONS, VEHICLE_SLIDE, ROM_SLIDE, slidesToRemove, appendixOn, type PptxSelection, type AppendixKey,
 } from '@/src/lib/pptx/sections'
 
 const TEMPLATE_URL = '/templates/tal-rom-template.pptx'
@@ -42,10 +42,10 @@ export function fleetVehicleIds(project: StoredProject): string[] {
 /** Everything on by default: all toggleable sections + every fleet vehicle. */
 export function defaultSelection(project: StoredProject): PptxSelection {
   const sections: Record<string, boolean> = {}
-  for (const s of PPTX_SECTIONS) if (!s.always) sections[s.key] = true
+  for (const s of PPTX_SECTIONS) sections[s.key] = true
   const vehicles: Record<string, boolean> = {}
   for (const id of fleetVehicleIds(project)) vehicles[id] = true
-  return { sections, vehicles }
+  return { sections, vehicles, appendix: {} }
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -83,24 +83,27 @@ export async function exportBrandedRomPptx(
   // ── Appendix shells cloned BEFORE removal/fill (S18 must still be a clean shell).
   // Deck order after contact: verdicts · gate grid · sizing derivations ·
   // methodology · cycle math · cost detail.
-  const verdictSlide = cloneSlide(zip, ROM_SLIDE.requirements)
-  const gridSlide = cloneSlide(zip, ROM_SLIDE.requirements)
+  // Each one only when the engineer left it ticked on 06 ROM Presentation.
+  const on = (key: AppendixKey) => appendixOn(selection, key)
+  const shell = (key: AppendixKey) => (on(key) ? cloneSlide(zip, ROM_SLIDE.requirements) : null)
+  const verdictSlide = shell('verdicts')
+  const gridSlide = shell('grid')
   const tiers = buildTierDerivations(model, vehicles, names)
-  const tierSlides = tiers.map(t => (t.deriv ? cloneSlide(zip, ROM_SLIDE.requirements) : null))
-  const methodSlide = cloneSlide(zip, ROM_SLIDE.requirements)
+  const tierSlides = tiers.map(t => (t.deriv ? shell(t.name) : null))
+  const methodSlide = shell('method')
   const mathPages: Array<{ slide: number; flows: FleetModel['flows'] }> = []
-  for (const flows of flowMathPages(model)) {
+  for (const flows of on('math') ? flowMathPages(model) : []) {
     const slide = cloneSlide(zip, ROM_SLIDE.requirements)
     if (slide != null) mathPages.push({ slide, flows })
   }
-  const costSlide = model.rom.pricing.totalMid > 0 ? cloneSlide(zip, ROM_SLIDE.requirements) : null
+  const costSlide = model.rom.pricing.totalMid > 0 ? shell('cost') : null
   // Internal ROM sell price (Hardware + Integration + Software + Adders) —
   // separate concept from the customer-facing rom.pricing above; see
   // src/calc/sellPriceRom.ts. Only cloned when at least one assigned chassis
   // has configured pricing (romInputs).
   const sellPriceLines = resolveAllRomSellPriceLines(project, model.fleet, vehicleById)
   const sellPriceFleetTotal = sellPriceLines.length > 0 ? resolveFleetSellPriceTotal(project, sellPriceLines) : null
-  const sellPriceSlide = sellPriceLines.length > 0 ? cloneSlide(zip, ROM_SLIDE.requirements) : null
+  const sellPriceSlide = sellPriceLines.length > 0 ? shell('sell') : null
 
   // ── Remove unselected slides. S19 shows only assigned chassis — nothing
   // assigned means the tool would have to pick, and it never picks: drop it.

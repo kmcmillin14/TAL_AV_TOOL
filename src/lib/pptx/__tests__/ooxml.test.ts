@@ -26,10 +26,10 @@ describe('slidesToRemove', () => {
     for (const n of [18, 19, 21, 24, 25, 27, 28]) expect(removed).not.toContain(n)
   })
 
-  it('nothing selected → removes all toggleable + all vehicle slides, keeps cover/contact/trailing', () => {
+  it('nothing selected → removes every section and vehicle slide (cover and contact too), keeps the trailing slide', () => {
     const remove = slidesToRemove({ sections: {}, vehicles: {} })
-    expect(remove).not.toContain(1)   // cover (always)
-    expect(remove).not.toContain(34)  // contact (always)
+    expect(remove).toContain(1)       // cover — selectable since 2026-12-10
+    expect(remove).toContain(34)      // contact
     expect(remove).not.toContain(35)  // trailing (unowned)
     expect(remove).toContain(11)      // a vehicle slide
     expect(remove).toContain(27)      // investment summary

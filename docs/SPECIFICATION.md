@@ -130,8 +130,10 @@ exports it**. Pricing stays Step 05; this step follows it.
 - **Slide list (left):** the deck's sections in deck order (`PPTX_SECTIONS`), then one *Product
   overview* per fleet vehicle. Each row has an include checkbox and a status: **Ready**, or **Needs
   input** with what is missing and a link to the step that fixes it (no requirements → Step 1; no
-  vehicles assigned or no flows → Sizing; prices withheld → Pricing). Cover and Thank you are always
-  included. Template sections that carry no project data (Company & approach, Services & support, Why
+  vehicles assigned or no flows → Sizing; prices withheld → Pricing). **Every slide has a box** (owner,
+  2026-12-10) — Cover, Thank you and each appendix slide included — with *All* / *None* at the top;
+  the .pptx and the PDF carry only what is ticked (`PptxSelection.appendix`, keys `APPENDIX_SLIDES`;
+  the cycle-math pages share one box). Template sections that carry no project data (Company & approach, Services & support, Why
   TAL) read *TAL standard slides, used as is*.
 - **Preview (right):** the selected slide drawn on screen in the deck's anatomy — title (the slide's
   claim), eyebrow, tiles and/or table, caption — from the **same content builders the PowerPoint
@@ -140,14 +142,16 @@ exports it**. Pricing stays Step 05; this step follows it.
 - **Export bar (bottom):** **Presentation (.pptx)** — editable, the included sections only;
   **Presentation (PDF)** — the included slides' previews through the browser's print dialog (*Save as
   PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**.
-- **Page through the slides** (owner, 2026-12-10): *Previous · n / N · Next* under the preview, and
-  the ← / → (Page Up / Down) keys when not typing in a field; the list keeps the current slide in view.
+- **Page through the slides** (owner, 2026-12-10): *Previous · n / N · Next* under the preview, the
+  ← / → (Page Up / Down) keys when not typing in a field, and the **mouse wheel over the slide** (one
+  slide per scroll gesture; a slide whose table overflows scrolls itself first; not on phones). The list
+  keeps the current slide in view.
 - **The appendix is previewed** (owner, 2026-12-10): after Thank you, in deck order — *Fleet sizing —
   raw fleet / charging / fleet build-up* (worked with this project's numbers), *Methodology*, *Cycle
   math — per flow* (one per page of 9 flows) and, when a chassis is priced, *ROM sell price — internal
   detail*. Always exported (no checkbox); drawn from the same builders as the PowerPoint appendix
   (`derivationSlide`, `methodologySlide`, `flowMathSlide`, `romSellPriceSlide` in `slideContent.ts`).
-  The screening verdicts, gate grid and cost detail are exported but not previewed.
+  The screening verdicts, gate grid and cost detail are listed (and can be left out) but not drawn yet.
 - **Template slides show as pictures** (owner, 2026-12-10): Cover, Company & Approach, the product
   overviews, Services & Support, Why TAL and Thank you are pictures of the TAL template's own slides,
   rendered with LibreOffice in Toyota Type by `npm run render:template` (→ `public/templates/slides/`).

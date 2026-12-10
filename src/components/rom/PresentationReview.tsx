@@ -15,7 +15,7 @@ import { downloadXlsx } from '@/src/lib/downloadXlsx'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { computeFleetModel, type FleetModel } from '@/src/lib/fleetModel'
-import { PPTX_SECTIONS, VEHICLE_SLIDE } from '@/src/lib/pptx/sections'
+import { PPTX_SECTIONS, VEHICLE_SLIDE, APPENDIX_SLIDES, appendixOn, type AppendixKey } from '@/src/lib/pptx/sections'
 import { exportBrandedRomPptx, fleetVehicleIds, defaultSelection } from '@/src/lib/pptxTemplateExport'
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
@@ -32,7 +32,8 @@ import {
 interface Item {
   key: string
   label: string
-  always?: boolean
+  /** An appendix slide — its include box is keyed by this (all cycle-math pages share one). */
+  appKey?: AppendixKey
   vehicleId?: string
   /** TAL template slides used as is — shown as pictures rendered from the template (npm run render:template). */
   native?: number[]
@@ -91,26 +92,31 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const vehicleById = useMemo(() => new Map(vehicles.map(v => [v.id, v])), [vehicles])
   const base = `/projects/${project.id}`
 
-  // The appendix's worked sizing — the fleet's formulas with this project's numbers, as the deck prints them.
+  // The appendix, as the exporter builds it: each slide with its content when the preview can draw
+  // it (the worked sizing with this project's numbers, methodology, cycle math, sell price).
   const appendix = useMemo(() => {
-    const out = new Map<string, SlideContent>()
-    // The deck's appendix order: sizing derivations · methodology · cycle math · sell price.
-    for (const tier of buildTierDerivations(model, vehicles, names)) {
-      if (tier.deriv) out.set(`app:${tier.name}`, derivationSlide(tier))
-    }
-    out.set('app:method', methodologySlide())
+    const out: Array<{ key: string; appKey: AppendixKey; label: string; c?: SlideContent }> = []
+    const add = (appKey: AppendixKey, c?: SlideContent, key: string = appKey) =>
+      out.push({ key: `app:${key}`, appKey, label: c ? slideTitle(c) : APPENDIX_SLIDES.find(a => a.key === appKey)!.label, c })
+    add('verdicts')
+    add('grid')
+    for (const tier of buildTierDerivations(model, vehicles, names)) if (tier.deriv) add(tier.name, derivationSlide(tier))
+    add('method', methodologySlide())
     const pages = flowMathPages(model)
-    pages.forEach((flows, i) => out.set(`app:math${i}`, flowMathSlide(model, vehicles, names, flows, pages.length > 1 ? ` (${i + 1}/${pages.length})` : '')))
+    pages.forEach((flows, i) => add('math', flowMathSlide(model, vehicles, names, flows, pages.length > 1 ? ` (${i + 1}/${pages.length})` : ''), `math${i}`))
+    if (model.rom.pricing.totalMid > 0) add('cost')
     const sell = romSellPriceSlide(model.quote.lines, model.quote.total, model.gate)
-    if (sell) out.set('app:sell', sell)
+    if (sell) add('sell', sell)
     return out
   }, [model, vehicles, names])
+  const appendixContent = useMemo(() => new Map(appendix.flatMap(a => (a.c ? [[a.key, a.c] as const] : []))), [appendix])
 
   // Deck order: cover · company · product overviews (fleet only) · data sections · closing · appendix.
+  // Every slide has a box (owner, 2026-12-10) — nothing is forced in.
   const items = useMemo<Item[]>(() => {
     const out: Item[] = []
     for (const s of PPTX_SECTIONS) {
-      out.push({ key: s.key, label: s.label, always: s.always, native: NATIVE.has(s.key) ? s.slides : undefined })
+      out.push({ key: s.key, label: s.label, native: NATIVE.has(s.key) ? s.slides : undefined })
       if (s.key === 'company') {
         for (const id of fleetVehicleIds(project)) {
           const n = VEHICLE_SLIDE[id]
@@ -118,7 +124,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         }
       }
     }
-    for (const [key, c] of appendix) out.push({ key, label: `Appendix — ${slideTitle(c)}`, always: true })
+    for (const a of appendix) out.push({ key: a.key, label: `Appendix — ${a.label}`, appKey: a.appKey })
     return out
   }, [project, names, appendix])
 
@@ -134,10 +140,19 @@ export default function PresentationReview({ project, onPatch, backHref }: {
     return null
   }
 
-  const included = (it: Item) => it.always || (it.vehicleId ? !!sel.vehicles[it.vehicleId] : !!sel.sections[it.key])
-  const toggle = (it: Item) => setSel(s => it.vehicleId
-    ? { ...s, vehicles: { ...s.vehicles, [it.vehicleId]: !s.vehicles[it.vehicleId] } }
-    : { ...s, sections: { ...s.sections, [it.key]: !s.sections[it.key] } })
+  const included = (it: Item) => it.appKey ? appendixOn(sel, it.appKey)
+    : it.vehicleId ? !!sel.vehicles[it.vehicleId] : !!sel.sections[it.key]
+  const toggle = (it: Item) => setSel(s => it.appKey
+    ? { ...s, appendix: { ...s.appendix, [it.appKey]: !appendixOn(s, it.appKey) } }
+    : it.vehicleId
+      ? { ...s, vehicles: { ...s.vehicles, [it.vehicleId]: !s.vehicles[it.vehicleId] } }
+      : { ...s, sections: { ...s.sections, [it.key]: !s.sections[it.key] } })
+  /** Tick or clear every slide at once. */
+  const setAll = (on: boolean) => setSel(s => ({
+    sections: Object.fromEntries(PPTX_SECTIONS.map(x => [x.key, on])),
+    vehicles: Object.fromEntries(Object.keys(s.vehicles).map(id => [id, on])),
+    appendix: Object.fromEntries(APPENDIX_SLIDES.map(a => [a.key, on])),
+  }))
 
   const shown = items.filter(included)
   const pending = shown.filter(it => fixFor(it.key)).length
@@ -152,6 +167,24 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   }
   const atStart = index === 0 && sub === 0
   const atEnd = index === items.length - 1 && sub === pics - 1
+
+  // The mouse wheel over the slide pages through the deck (owner, 2026-12-10): one slide per
+  // gesture — a short pause between steps so a trackpad's stream of events doesn't skip ahead. A
+  // slide whose table overflows scrolls itself first.
+  const wheelAt = useRef(0)
+  const onWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (Math.abs(e.deltaY) < 8 || window.matchMedia('(max-width: 900px)').matches) return
+    const sheet = e.currentTarget.querySelector<HTMLElement>('.pres-sheet')
+    if (sheet && sheet.scrollHeight > sheet.clientHeight + 1) {
+      const atTop = sheet.scrollTop <= 0
+      const atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 1
+      if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) return
+    }
+    const now = Date.now()
+    if (now - wheelAt.current < 450) { wheelAt.current = now; return }
+    wheelAt.current = now
+    go(e.deltaY > 0 ? 1 : -1)
+  }
 
   // Keep the current slide visible in the list as you page.
   useEffect(() => {
@@ -179,12 +212,18 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   }
 
   const coverTokens = useMemo(() => buildCoverTokens(project), [project])
-  const slide = (it: Item, at = 0) => <Slide item={it} at={at} model={model} content={content} appendix={appendix} names={names} />
+  const slide = (it: Item, at = 0) => <Slide item={it} at={at} model={model} content={content} appendix={appendixContent} names={names} />
 
   return (
     <div className="pres" ref={root}>
       <nav className="pres-list" aria-label="Slides">
-        <p className="pres-list-head">{shown.length} of {items.length} sections · {pending === 0 ? 'all ready' : `${pending} need input`}</p>
+        <div className="pres-list-head">
+          <span>{shown.length} of {items.length} included · {pending === 0 ? 'all ready' : `${pending} need input`}</span>
+          <span className="pres-list-all">
+            <button type="button" className="inv-link" onClick={() => setAll(true)}>All</button>
+            <button type="button" className="inv-link" onClick={() => setAll(false)}>None</button>
+          </span>
+        </div>
         <ol>
           {items.map(it => {
             const fix = fixFor(it.key)
@@ -192,8 +231,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
             return (
               <li key={it.key} className={`pres-item${it.key === current ? ' is-current' : ''}${on ? '' : ' is-off'}`}>
                 <input
-                  type="checkbox" checked={on} disabled={it.always} onChange={() => toggle(it)}
-                  aria-label={`Include ${it.label}`} title={it.always ? 'Always included' : undefined}
+                  type="checkbox" checked={on} onChange={() => toggle(it)} aria-label={`Include ${it.label}`}
                 />
                 <button type="button" onClick={() => select(it.key)} aria-current={it.key === current ? 'true' : undefined}>
                   <span className="pres-item-name">{it.label}</span>
@@ -227,7 +265,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
           )}
         </div>
         {/* The slide scales to the room it has — width or height, whichever runs out first. */}
-        <div className="pres-fit">{slide(currentItem, sub)}</div>
+        <div className="pres-fit" onWheel={onWheel}>{slide(currentItem, sub)}</div>
         <div className="pres-pager">
           <button type="button" className="btn sm ghost" onClick={() => go(-1)} disabled={atStart} aria-label="Previous slide">
             <Icon name="arrowL" size={13} /> Previous
@@ -331,7 +369,9 @@ function Slide({ item, at, model, content, appendix, names }: {
   return (
     <div className="pres-sheet pres-sheet-std">
       <h3>{label}</h3>
-      <p className="pres-std-note">TAL template slide, used as is.</p>
+      <p className="pres-std-note">
+        {item.appKey ? 'Built from the project when you download the .pptx — not drawn here yet.' : 'TAL template slide, used as is.'}
+      </p>
     </div>
   )
 }

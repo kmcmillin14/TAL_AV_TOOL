@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — ROM Presentation: every slide selectable; wheel pages through slides
+
+- Every slide has an include box — Cover and Thank you are no longer forced in, and each appendix
+  slide (screening, sizing derivations, methodology, cycle math, cost detail, sell price) can be left
+  out. *All* / *None* at the top of the list. The .pptx, the PDF and the header's section picker follow
+  the ticks. **Deck output moves only when a box is unticked** — everything is ticked by default.
+- The mouse wheel over the slide preview moves one slide per scroll.
+
 ## 2026-12-10 — ROM Presentation: template slides as pictures; more of the appendix
 
 - The template's own slides (Cover, Company & Approach, product overviews, Services, Why TAL, Thank you)

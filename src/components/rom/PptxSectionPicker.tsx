@@ -53,11 +53,11 @@ export default function PptxSectionPicker({ project, onClose }: Props) {
     }
   }
 
-  const Row = ({ on, label, onToggle, disabled }: { on: boolean; label: string; onToggle?: () => void; disabled?: boolean }) => (
-    <label className={`chk pptx-pick-row${on ? ' on' : ''}${disabled ? ' disabled' : ''}`}>
-      <input type="checkbox" checked={on} disabled={disabled} onChange={onToggle} />
+  const Row = ({ on, label, onToggle }: { on: boolean; label: string; onToggle?: () => void }) => (
+    <label className={`chk pptx-pick-row${on ? ' on' : ''}`}>
+      <input type="checkbox" checked={on} onChange={onToggle} />
       <span className="box">{on && <Icon name="check" size={10} />}</span>
-      <span>{label}{disabled && <span className="pptx-pick-always"> · always</span>}</span>
+      <span>{label}</span>
     </label>
   )
 
@@ -66,7 +66,7 @@ export default function PptxSectionPicker({ project, onClose }: Props) {
           <div className="pptx-pick-hint">Choose the sections to include. The TAL template’s theme and layout are preserved.</div>
           <div className="pptx-pick-grid">
             {PPTX_SECTIONS.map(s => (
-              <Row key={s.key} label={s.label} on={s.always || !!sel.sections[s.key]} disabled={s.always} onToggle={() => toggleSection(s.key)} />
+              <Row key={s.key} label={s.label} on={!!sel.sections[s.key]} onToggle={() => toggleSection(s.key)} />
             ))}
           </div>
 

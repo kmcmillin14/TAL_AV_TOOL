@@ -9,7 +9,6 @@ export interface PptxSection {
   key: string
   label: string
   slides: number[]      // 1-based template slide numbers
-  always?: boolean      // always included, not user-toggleable
 }
 
 /** Sections in deck order. Product Overviews (S11–S17) are handled separately
@@ -17,7 +16,7 @@ export interface PptxSection {
  *  never removed (absent from every section). Retired slides S20/S22/S23/S26
  *  are NOT listed here — they are always removed via RETIRED_SLIDES. */
 export const PPTX_SECTIONS: readonly PptxSection[] = [
-  { key: 'cover',        label: 'Cover',                   slides: [1], always: true },
+  { key: 'cover',        label: 'Cover',                   slides: [1] },
   { key: 'company',      label: 'Company & Approach',      slides: [2, 3, 4, 5, 6, 7, 8, 9, 10] },
   { key: 'appReq',       label: 'Application Requirements', slides: [18] },
   { key: 'matrix',       label: 'Vehicle Selection',        slides: [19] },
@@ -28,7 +27,7 @@ export const PPTX_SECTIONS: readonly PptxSection[] = [
   { key: 'roi',          label: 'ROI Calculation',         slides: [28] },
   { key: 'services',     label: 'Services & Support',      slides: [29, 30, 31, 32] },
   { key: 'whyTal',       label: 'Why TAL',                 slides: [33] },
-  { key: 'contact',      label: 'Thank You / Contact',     slides: [34], always: true },
+  { key: 'contact',      label: 'Thank You / Contact',     slides: [34] },
 ]
 
 /** app vehicleId → its overview slide number. Cleanfix (S17) has no app vehicle
@@ -65,22 +64,42 @@ export const ALL_VEHICLE_SLIDES: readonly number[] = [11, 12, 13, 14, 15, 16, 17
 
 export const TOTAL_SLIDES = 35
 
-/** A user's section/vehicle selections, by key/id. */
+/** The appendix slides the exporter adds after Thank you, in deck order. Each can be left out
+ *  (owner, 2026-12-10: every slide is selectable). Cycle math is one key for all its pages. */
+export const APPENDIX_SLIDES = [
+  { key: 'verdicts', label: 'Vehicle screening — verdicts' },
+  { key: 'grid', label: 'Vehicle screening — gate results' },
+  { key: 'RAW FLEET', label: 'Fleet sizing — raw fleet' },
+  { key: 'CHARGING', label: 'Fleet sizing — charging' },
+  { key: 'FLEET BUILD-UP', label: 'Fleet sizing — fleet build-up' },
+  { key: 'method', label: 'Methodology — how the fleet is calculated' },
+  { key: 'math', label: 'Cycle math — per flow' },
+  { key: 'cost', label: 'Cost model detail' },
+  { key: 'sell', label: 'ROM sell price — internal detail' },
+] as const
+export type AppendixKey = typeof APPENDIX_SLIDES[number]['key']
+
+/** A user's section/vehicle/appendix selections, by key/id. */
 export interface PptxSelection {
   sections: Record<string, boolean>     // section key → included
   vehicles: Record<string, boolean>     // app vehicleId → included
+  /** Appendix key → included. Absent (older callers) or a missing key = included. */
+  appendix?: Partial<Record<AppendixKey, boolean>>
 }
+
+/** Whether an appendix slide is in the export. */
+export const appendixOn = (sel: PptxSelection, key: AppendixKey): boolean => sel.appendix?.[key] !== false
 
 /**
  * Resolve which 1-based slide numbers to REMOVE for a given selection.
- * Keeps: always-on sections, selected sections, selected fleet vehicles, and
+ * Keeps: selected sections, selected fleet vehicles, and
  * any slide not owned by a section/vehicle (e.g. trailing S35). Removes the rest
  * — including every non-selected vehicle overview and always Cleanfix (S17).
  */
 export function slidesToRemove(selection: PptxSelection): number[] {
   const keep = new Set<number>()
   for (const s of PPTX_SECTIONS) {
-    if (s.always || selection.sections[s.key]) s.slides.forEach(n => keep.add(n))
+    if (selection.sections[s.key]) s.slides.forEach(n => keep.add(n))
   }
   for (const [id, slide] of Object.entries(VEHICLE_SLIDE)) {
     if (selection.vehicles[id]) keep.add(slide)
