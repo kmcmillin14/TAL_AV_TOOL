@@ -1829,8 +1829,8 @@ Questions on the list today — Software: WMS integration (how it connects; test
 Storage tracking (locations tracked), Scanning (scan type), Other AGV traffic (how the fleets share the
 site), Automation interface (equipment it waits on). Professional services: Pick/drop style, Stacking or
 destacking pallets (how the stack sits; pallets per stack), Load checks at pick-up, Pedestrian traffic
-(how much), Manual forklift traffic (where they meet), Ramps (steepest ramp), Install while production
-runs, Wi-Fi not ready, No CAD layout, New to AGVs, Facility size, Pick/drop locations, Fleet size,
+(how much), Manual forklift traffic (where they meet), Ramps (steepest ramp), Brownfield site (install
+window: with production running, weekends only, holiday shutdowns only — choose any; No = greenfield), Wi-Fi not ready, No CAD layout, New to AGVs, Facility size, Pick/drop locations, Fleet size,
 Custom load. Point values and the tier cut-offs are placeholders under owner review.
 
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Pricing: greenfield / brownfield and the install window
+
+- *Install while production runs* became **Brownfield site** (No = greenfield, +1), with a choose-any
+  follow-up **Install window**: with production running (+2), weekends only (+2), holiday shutdowns
+  only (+3). Placeholder points.
+- **Output moves:** only for projects that answer it; nothing was answered under the old question
+  outside test data.
+
 ## 2026-12-10 — Pricing: follow-up questions, one editable question list
 
 - The Configure Software / Professional services cards ask **follow-up questions under each Yes**

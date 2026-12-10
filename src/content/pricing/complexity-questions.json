@@ -186,8 +186,19 @@
       ]
     },
     {
-      "id": "installLive", "label": "Install while production runs", "kind": "yesno",
-      "answer": { "store": "installLive" }, "points": 2
+      "id": "brownfield", "label": "Brownfield site (No = greenfield)", "kind": "yesno",
+      "answer": { "store": "brownfield" }, "points": 1,
+      "followUps": [
+        {
+          "id": "window", "label": "Install window", "pick": "any", "scores": "add",
+          "answer": { "store": "installWindow" },
+          "options": [
+            { "value": "production_running", "label": "With production running", "points": 2 },
+            { "value": "weekends", "label": "Weekends only", "points": 2 },
+            { "value": "holidays", "label": "Holiday shutdowns only", "points": 3 }
+          ]
+        }
+      ]
     },
     {
       "id": "wifiNotReady", "label": "Wi-Fi not ready on the route", "kind": "yesno",
