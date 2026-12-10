@@ -28,7 +28,7 @@ name for file compatibility and still means *Pricing reviewed*.
 
 | Dashboard content | New home |
 |---|---|
-| Financials hero (ROM CAPEX, net benefit, payback, labor offset, annual OPEX, TCO, cost / move), ROM pricing, payback and TCO charts, CAPEX chart | **06 ROM Presentation**, under the Financials and ROI slides (*Financial detail*, folded) — moved from 05 Pricing 2026-12-10 |
+| Financials hero (ROM CAPEX, net benefit, payback, labor offset, annual OPEX, TCO, cost / move), ROM pricing, payback and TCO charts, CAPEX chart | **06 ROM Presentation**, beside the Financials and ROI slides (*Financial detail* dialog) — moved from 05 Pricing 2026-12-10 |
 | Economic inputs edited only through the drivers rail — **maintenance % of CAPEX** and **service life** | **06 ROM Presentation**, *Inputs on this slide* under the Financials and ROI slides (2026-12-10) |
 | Fleet & flow hero, operation map, *What the fleet does*, utilization, availability / charging gauges, battery state of charge and runtime, redundancy, *How the fleet is calculated* | **04 Simulation**, its first stage, **Overview** (`RomOperations`) — the static estimate. It opens there until a layout is drawn, then on Layout; the stage strip moves between them. Estimate beside simulated after a run comes with the Results stage. |
 | The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **Retired (2026-12-10).** The Financials and ROI slide titles carry the claim. |
@@ -140,11 +140,15 @@ exports it**. Pricing stays Step 05; this step follows it.
 - **Export bar (bottom):** **Presentation (.pptx)** — editable, the included sections only;
   **Presentation (PDF)** — the included slides' previews through the browser's print dialog (*Save as
   PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**.
-- **Return on investment lives here** (owner, 2026-12-10; moved from 05 Pricing). Under the
-  **Financials** and **ROI** slide previews, *Inputs on this slide* edits what drives them — operators
+- **Fits the window** (owner, 2026-12-10): on desktop the step needs no page scroll — the slide
+  list scrolls inside itself, the slide scales to the room it has (width or height, whichever runs
+  out first, kept 16:9), and one bottom bar holds *Back to Pricing* and the four exports. A phone
+  stacks and scrolls.
+- **Return on investment lives here** (owner, 2026-12-10; moved from 05 Pricing). Beside the
+  **Financials** and **ROI** slide previews, *Inputs on this slide* (a rail to the right) edits what drives them — operators
   displaced (Step 1's operators per shift × shifts), fully-burdened labor rate, operating days per
   year, maintenance % of CAPEX, service life — and the slide redraws. The financial detail (KPI row,
-  ROM pricing table, CAPEX chart) is one click below, folded. **CAPEX is the Pricing summary's total**
+  ROM pricing table, CAPEX chart) opens from *Financial detail* in a dialog. **CAPEX is the Pricing summary's total**
   (`computeFleetModel` → `rom.pricing` totals = the sell-price band), so Pricing, the deck and ROI
   quote one number.
 

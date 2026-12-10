@@ -1,12 +1,10 @@
 'use client'
 
 import { lastStepNumber, stepNumber } from '@/src/lib/features'
-import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
-import Icon from '@/src/design-system/components/Icon'
 import { useFleetData } from '@/src/lib/useFleetData'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import { updateProject, type StoredProject } from '@/src/lib/storage'
@@ -34,13 +32,9 @@ export default function ExportPage() {
           <h1 className="eh-title">ROM Presentation</h1>
         </div>
 
-        <PresentationReview project={project} onPatch={patch} />
+        {/* Its bottom bar carries Back to Pricing and the exports — one bar, so the step fits the window. */}
+        <PresentationReview project={project} onPatch={patch} backHref={`/projects/${id}/step5`} />
 
-        <div className="step-nav">
-          <Link href={`/projects/${id}/step5`} className="btn ghost">
-            <Icon name="arrowL" size={13} /> Back to Pricing
-          </Link>
-        </div>
       </div>
     </div>
   )

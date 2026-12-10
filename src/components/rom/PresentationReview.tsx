@@ -7,7 +7,7 @@
 // through the browser's print dialog — no server. The Financials and ROI slides carry their inputs
 // (operators, labor rate, operating days, maintenance, service life) beneath the preview.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Icon from '@/src/design-system/components/Icon'
 import { downloadProject, type StoredProject } from '@/src/lib/storage'
@@ -43,12 +43,36 @@ const STANDARD = new Set(['company', 'services', 'whyTal'])
 /** Slides whose numbers rest on the economic assumptions — their inputs sit on the slide (owner, 2026-12-10). */
 const ROI_SLIDES = new Set(['kpis', 'roi'])
 
-export default function PresentationReview({ project, onPatch }: { project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void }) {
+export default function PresentationReview({ project, onPatch, backHref }: {
+  project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void
+  /** The step before — its link sits at the left of the one bottom bar. */
+  backHref: string
+}) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [sel, setSel] = useState(() => defaultSelection(project))
   const [current, setCurrent] = useState('cover')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [detail, setDetail] = useState(false)
+
+  // The step fits the window (owner, 2026-12-10): no page scroll to reach the slide, its inputs or
+  // the exports. The layout fills the height below wherever it starts.
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    const place = () => el.style.setProperty('--pres-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [])
+
+  useEffect(() => {
+    if (!detail) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDetail(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [detail])
 
   useEffect(() => {
     fetchVehiclesCached().then(setVehicles).catch(() => { /* names fall back to ids */ })
@@ -102,7 +126,7 @@ export default function PresentationReview({ project, onPatch }: { project: Stor
   const slide = (it: Item) => <Slide item={it} project={project} model={model} content={content} names={names} />
 
   return (
-    <div className="pres">
+    <div className="pres" ref={root}>
       <nav className="pres-list" aria-label="Slides">
         <p className="pres-list-head">{shown.length} of {items.length} sections · {pending === 0 ? 'all ready' : `${pending} need input`}</p>
         <ol>
@@ -125,33 +149,52 @@ export default function PresentationReview({ project, onPatch }: { project: Stor
         </ol>
       </nav>
 
-      <section className="pres-stage" aria-label="Slide preview">
-        {(() => {
-          const fix = fixFor(currentItem.key)
-          return fix && (
-            <p className="pres-fix">
-              <Icon name="warn" size={14} />
-              <span>{fix.why}.</span>
-              <Link href={fix.href}>Fix on {fix.where}</Link>
-            </p>
-          )
-        })()}
-        {!included(currentItem) && <p className="pres-off-note">Not included in the export.</p>}
-        {slide(currentItem)}
+      <section className={`pres-stage${ROI_SLIDES.has(currentItem.key) ? ' has-inputs' : ''}`} aria-label="Slide preview">
+        <div className="pres-notes">
+          {(() => {
+            const fix = fixFor(currentItem.key)
+            return fix && (
+              <p className="pres-fix">
+                <Icon name="warn" size={14} />
+                <span>{fix.why}.</span>
+                <Link href={fix.href}>Fix on {fix.where}</Link>
+              </p>
+            )
+          })()}
+          {!included(currentItem) && <p className="pres-off-note">Not included in the export.</p>}
+        </div>
+        {/* The slide scales to the room it has — width or height, whichever runs out first. */}
+        <div className="pres-fit">{slide(currentItem)}</div>
         {ROI_SLIDES.has(currentItem.key) && (
           // Return on investment moved here from Pricing: edit what drives the slide, see it redraw.
-          <div className="pres-inputs">
+          <aside className="pres-inputs" aria-label="Inputs on this slide">
             <h3>Inputs on this slide</h3>
             <AssumptionsPanel project={project} only="Economics" onPatch={onPatch} />
-            <details className="pres-detail">
-              <summary>Financial detail</summary>
-              <RomFinanceDetail project={project} vehicleById={vehicleById} />
-            </details>
-          </div>
+            <button type="button" className="inv-link pres-detail-btn" onClick={() => setDetail(true)} aria-haspopup="dialog">
+              <Icon name="expand" size={13} /> Financial detail
+            </button>
+          </aside>
         )}
       </section>
 
+      {detail && (
+        <div className="cmp-overlay" onClick={() => setDetail(false)} role="dialog" aria-modal="true" aria-label="Financial detail">
+          <div className="cmp-modal pres-detail-modal" onClick={e => e.stopPropagation()}>
+            <div className="cmp-head">
+              <h2>Financial detail</h2>
+              <button type="button" className="cmp-close" aria-label="Close" onClick={() => setDetail(false)}>
+                <Icon name="x" size={16} />
+              </button>
+            </div>
+            <div className="cmp-scroll"><RomFinanceDetail project={project} vehicleById={vehicleById} /></div>
+          </div>
+        </div>
+      )}
+
       <footer className="pres-bar">
+        <Link href={backHref} className="btn ghost pres-back">
+          <Icon name="arrowL" size={13} /> Back to Pricing
+        </Link>
         {error && <span className="pres-error">{error}</span>}
         <button type="button" className="btn primary" onClick={downloadPptx} disabled={busy}>
           <Icon name="download" size={14} /> {busy ? 'Building…' : 'Presentation (.pptx)'}

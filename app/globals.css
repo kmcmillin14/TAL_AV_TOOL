@@ -4645,11 +4645,17 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 /* 06 ROM Presentation (2026-12-10): the running order on the left, the selected slide on a white 16:9
    sheet on the right (the deck's own anatomy — claim title, eyebrow, red rule, proof, caption), and
    one export bar. The sheet stays white in dark mode: it is a picture of the customer's slide. */
+/* It fits the window (owner, 2026-12-10): --pres-top is where it starts (set by the component), so the
+   list, the slide, its inputs and the one bottom bar all show without a page scroll. */
+.workspace:has(> .pres) { padding-bottom: 0; }
 .pres {
-  display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: "list stage" "bar bar";
-  gap: 20px 28px; margin-top: 16px; align-items: start;
+  display: grid; grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "list stage" "bar bar"; gap: 0 24px; margin-top: 12px;
+  /* --pres-top is on-screen px; the root zoom scales this box, so divide it back out. */
+  height: calc((100dvh - var(--pres-top, 150px)) / var(--root-zoom, 1)); min-height: 420px;
 }
-.pres-list { grid-area: list; position: sticky; top: 16px; }
+.pres-list { grid-area: list; display: flex; flex-direction: column; min-height: 0; padding-bottom: 12px; }
+.pres-list ol { flex: 1; min-height: 0; overflow-y: auto; }
 .pres-list-head { margin: 0 0 10px; font-size: 12.5px; color: var(--text-tertiary); }
 .pres-list ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
 .pres-item { display: flex; align-items: center; gap: 10px; padding: 0 8px; border-bottom: 1px solid var(--border); }
@@ -4668,18 +4674,33 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-status::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
 .pres-status.is-ok { color: var(--good); }
 .pres-status.is-warn { color: var(--warn); }
-.pres-stage { grid-area: stage; display: grid; gap: 12px; min-width: 0; }
+.pres-stage {
+  grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px 20px; min-width: 0; min-height: 0; padding-bottom: 12px;
+}
+.pres-stage.has-inputs { grid-template-columns: minmax(0, 1fr) 250px; }
+.pres-notes { display: grid; gap: 8px; }
+.pres-notes:empty { display: none; }
+.pres-notes:empty + .pres-fit { grid-row: 1 / -1; }
+/* The slide takes whichever runs out first, width or height, and keeps 16:9. */
+.pres-fit { grid-column: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: flex-start; }
+.pres-fit > .pres-sheet { flex: none; width: min(100cqw, calc(100cqh * 16 / 9)); }
 .pres-fix { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--warn-soft); font-size: 13px; color: var(--text-primary); }
 .pres-fix svg { color: var(--warn); flex: none; }
 .pres-fix a { margin-left: auto; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .pres-off-note { margin: 0; font-size: 12.5px; color: var(--text-tertiary); }
-.pres-inputs { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); }
+.pres-inputs {
+  grid-column: 2; grid-row: 1 / -1; align-self: start; max-height: 100%; overflow-y: auto; box-sizing: border-box;
+  display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface);
+}
 .pres-inputs h3 { margin: 0; font-size: 14px; font-weight: 700; }
 .pres-inputs .rv-assume2 { grid-template-columns: 1fr; }
 .pres-inputs .rv-assume2-head { display: none; }
-.pres-inputs .rv-assume2-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); column-gap: 24px; }
-.pres-detail > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--accent); }
-.pres-detail[open] > summary { margin-bottom: 12px; }
+.pres-inputs .rv-assume2-row { padding: 6px 0; }
+.pres-inputs .rv-assume2-edit { width: 100%; }
+.pres-detail-btn { justify-self: start; }
+.pres-detail-modal { width: min(1100px, 94vw); }
+.pres-detail-modal .cmp-scroll { padding: 16px 20px 20px; }
 .pres-sheet {
   --s-ink: #2b2b2b; --s-gray: #8a8a8e; --s-line: #e4e4e7; --s-red: #eb0a1e;
   aspect-ratio: 16 / 9; min-height: 0; padding: 4.5% 5.5%; overflow: auto;
@@ -4720,16 +4741,22 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-tokens dt { color: var(--s-gray); }
 .pres-tokens dd { margin: 0; font-weight: 700; }
 .pres-bar {
-  grid-area: bar; position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px;
-  padding: 14px 0; border-top: 1px solid var(--border); background: var(--bg-base);
+  grid-area: bar; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px;
+  padding: 12px 0; border-top: 1px solid var(--border); background: var(--bg-base);
 }
-.pres-error { margin-right: auto; align-self: center; font-size: 12.5px; color: var(--bad); }
+.pres-back { margin-right: auto; }
+.pres-error { align-self: center; font-size: 12.5px; color: var(--bad); }
 .pres-print { display: none; }
 @media (max-width: 900px) {
-  .pres { grid-template-columns: 1fr; grid-template-areas: "list" "stage" "bar"; }
-  .pres-list { position: static; }
+  /* A phone scrolls: the slide list, the slide, its inputs, then the bar. */
+  .pres { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "list" "stage" "bar"; height: auto; gap: 16px; }
+  .pres-list ol { overflow: visible; }
+  .pres-stage, .pres-stage.has-inputs { grid-template-columns: 1fr; grid-template-rows: none; }
+  .pres-fit { container-type: normal; display: block; }
+  .pres-fit > .pres-sheet { width: auto; }
+  .pres-inputs { grid-column: 1; grid-row: auto; max-height: none; }
   .pres-sheet { aspect-ratio: auto; min-height: 56vw; }
-  .pres-bar { position: static; }
+  .workspace:has(> .pres) { padding-bottom: 24px; }
   .pres-table { min-width: 560px; }
   .pres-bar .btn { flex: 1 1 calc(50% - 10px); justify-content: center; }
 }

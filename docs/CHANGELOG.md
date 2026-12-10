@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — ROM Presentation fits the window
+
+- On desktop the step needs no page scroll: the slide list scrolls inside itself, the slide scales to
+  fit, the ROI inputs sit in a rail beside the Financials and ROI slides, and one bottom bar holds
+  *Back to Pricing* with the exports (the export bar was hidden behind the old sticky Back bar).
+  *Financial detail* opens in a dialog. No numbers or exports move.
+
 ## 2026-12-10 — Return on investment moves to ROM Presentation; S27 is the Pricing summary
 
 - **ROI moves from 05 Pricing to 06 ROM Presentation.** Under the Financials and ROI slide previews,
