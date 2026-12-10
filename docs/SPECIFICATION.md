@@ -1837,7 +1837,7 @@ Custom load. Point values and the tier cut-offs are placeholders under owner rev
 project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered
 section (Software, Professional services) carries its axis's **matrix**: every question on the list as
 one row — its answer, its name and its points — all live, with its follow-ups under it joined by an
-L-shaped rule, each option a chip showing its points (`+3`) or its flag (*Review*, *N/A*). The tier and
+L-shaped rule, each option a chip showing its points (`+3`) or its flag (*Review*, *Not available*). The tier and
 score stay pinned at the top of the card while the questions scroll. The card leads with the
 **tier** (with its rate multiplier once priced) and the **score** of the most the axis can score (every
 driver at its top band), side by side on one baseline. Under them a **gauge**: one track from 0 to that

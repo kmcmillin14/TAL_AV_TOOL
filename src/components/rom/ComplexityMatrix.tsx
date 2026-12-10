@@ -119,7 +119,7 @@ function Opt({ o, on, fixed, disabled, onToggle }: {
     >
       <span>{o.label}</span>
       {o.flag
-        ? <span className="cx-opt-flag">{o.flag === 'review' ? 'Review' : 'N/A'}</span>
+        ? <span className="cx-opt-flag">{o.flag === 'review' ? 'Review' : 'Not available'}</span>
         : o.points != null && <span className="cx-opt-pts mono">{o.points ? `+${o.points}` : '0'}</span>}
     </button>
   )
