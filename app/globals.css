@@ -355,7 +355,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   }
   .hero-meta-item { padding: 4px 8px; flex-shrink: 0; justify-content: center; }
   .hero-meta-sep { display: none; }
-  /* Page titles read centered on a phone (Vehicle Compatibility, ROM Dashboard…). */
+  /* Page titles read centered on a phone (Vehicle library, Pricing…). */
   .page-header { align-items: center; text-align: center; }
   .page-title { align-items: center; text-align: center; }
   .page-title h1, .page-title .desc, .page-title .step-num { text-align: center; }

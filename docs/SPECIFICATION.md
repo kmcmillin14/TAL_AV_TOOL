@@ -13,7 +13,7 @@ one figure; no step requires the one before it to be finished (partial projects 
 |---|---|---|---|---|
 | 00 | Start | Import or create | `step0` | unchanged |
 | 01 | Intake | Load, transfer, environment, economics inputs | `step1` | unchanged |
-| 02 | Compatibility | Which vehicles qualify; requirements met | `step2` | unchanged (gains *Requirements met*) |
+| 02 | Vehicle library | Which vehicles qualify; requirements met | `step2` | unchanged (gains *Requirements met*) |
 | 03 | Sizing | How many vehicles — the **estimate** | `step3` | unchanged (gains *04 Verification*) |
 | 04 | Simulation | Can they keep up, and how they operate — **verified or suggested** | `step4` | the un-numbered `simulate` page + the Dashboard's operations tiles |
 | 05 | Pricing | What it costs and what it returns | `step5` | Step 4 *ROM Configuration* + the Dashboard's financial tiles |
@@ -32,7 +32,7 @@ name for file compatibility and still means *Pricing reviewed*.
 | Economic inputs edited only through the drivers rail — **maintenance % of CAPEX** and **service life** | **05 Pricing**, as plain baseline inputs (*Economic assumptions*) beside the financials |
 | Fleet & flow hero, operation map, *What the fleet does*, utilization, availability / charging gauges, battery state of charge and runtime, redundancy, *How the fleet is calculated* | **04 Simulation**, its first stage, **Overview** (`RomOperations`) — the static estimate. It opens there until a layout is drawn, then on Layout; the stage strip moves between them. Estimate beside simulated after a run comes with the Results stage. |
 | The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **05 Pricing**, the first line of *Return on investment* |
-| Requirements met | **02 Compatibility**, a *Requirements met by the sized fleet* disclosure below the cards once Sizing assigns vehicles |
+| Requirements met | **02 Vehicle library**, a *Requirements met by the sized fleet* disclosure below the cards once Sizing assigns vehicles |
 | Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* in 05 — where maintenance % and service life are edited in place |
 | Export bar (Customer deck, Internal model, Save revision) | **06 Export** |
 | **Scenario drivers** (rail, Baseline / Scenario toggle, *Scenario vs baseline*, `src/lib/scenario.ts`) | **Removed (owner, 2026-11-18).** The baseline inputs they could edit live in Step 1 (operators, shifts, labor rate), Step 3 (target utilization) and 05 Pricing (maintenance, service life). Throughput boost had no baseline; a what-if on volume is now an edit to the flows in Sizing. |
@@ -67,7 +67,7 @@ steps*, *Step 04 — Simulation*, *Later revisions — simulation*) describe tha
 
 On `main`:
 
-- **Six steps.** The ribbon numbers by position: Start 00, Intake 01, Compatibility 02, Sizing 03,
+- **Six steps.** The ribbon numbers by position: Start 00, Intake 01, Vehicle library 02, Sizing 03,
   **Pricing 04, Export 05** (routes keep their ids — Pricing is still `step5`; `src/lib/features.ts`).
   Every eyebrow reads *Step NN / 05*; the help, its step figure and the walkthrough follow.
 - An old `/step4` link opens **Pricing**. Sizing's *Continue* goes to Pricing; Pricing's *Back* to Sizing.
@@ -1622,7 +1622,7 @@ configured" state rather than crashing.
 ## Dashboard — retired 2026-11-18 (content moved; reference)
 
 > **2026-11-18 (owner):** the Dashboard step is retired. Its financial tiles move to **05 Pricing**,
-> its operations tiles to **04 Simulation**, *Requirements met* to **02 Compatibility**, the export
+> its operations tiles to **04 Simulation**, *Requirements met* to **02 Vehicle library**, the export
 > bar to **06 Export**; the **scenario drivers are removed**. The tile behaviour below still
 > describes those tiles in their new homes; the driver rail, Baseline / Scenario toggle and delta
 > chips no longer apply. See *Workflow — seven steps*.
@@ -2079,6 +2079,10 @@ replace any one later via `figure.shot` (HelpMock prefers the screenshot when se
 Closes on outside-click, `Escape`, or the × in the header.
 
 ## Step 2 — Vehicle qualification matrix
+
+**Named *Vehicle library* (owner, 2026-12-10)** in the ribbon and page title — formerly *Compatibility*. The
+step is where the library is browsed; each card carries its fit verdict. Exported documents keep their
+*Vehicle Compatibility* section name.
 
 Three-column card grid (2 at 1000 px, 1 at 600 px). Each card is one vehicle from
 `src/content/vehicles/*.json`. The grid updates live as Step 1 fields change.

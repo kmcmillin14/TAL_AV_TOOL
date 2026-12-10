@@ -188,7 +188,7 @@ export default function Step2Page() {
         <div className="page-header">
           <div className="page-title">
             <span className="step-num">Step 02 / {lastStepNumber()}</span>
-            <h1>Vehicle Compatibility</h1>
+            <h1>Vehicle library</h1>
             <div className="desc">Every vehicle, checked against your requirements.</div>
           </div>
           {/* The counts, as a tally rule rather than tinted capsules. The

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Step 02 renamed Vehicle library
+
+- The ribbon tab and page title read **Vehicle library** instead of *Compatibility* / *Vehicle
+  Compatibility*, matching the Start screen and Pricing copy. Fit verdicts on the cards are unchanged.
+- **Output:** none — the PDF's *Vehicle Compatibility* section keeps its name.
+
 ## 2026-12-10 — Start screen: project title block
 
 - The project details on the Start screen become a **title block**: the project name as the headline, the
