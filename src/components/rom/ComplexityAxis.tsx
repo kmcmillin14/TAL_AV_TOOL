@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Icon from '@/src/design-system/components/Icon'
 import type { TierResult } from '@/src/calc/scoreTier'
-import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { complexityDriverPhrase, tierName } from '@/src/lib/romComplexityLabels'
 import ComplexityMatrix, { type MatrixProps } from './ComplexityMatrix'
@@ -38,46 +38,14 @@ export function TierMeter({ tier }: { tier: number }) {
   )
 }
 
-/** The three-step scale with the project's own score placed on it — answers
- *  "which score buys which tier" directly, instead of asking the reader to
- *  hold two threshold numbers in their head and do the comparison. */
-function TierScale({ result, thresholds }: { result: TierResult; thresholds: { tier2: number; tier3: number } }) {
-  const bands: Array<{ tier: 1 | 2 | 3; range: string }> = [
-    { tier: 1, range: `0–${thresholds.tier2 - 1}` },
-    { tier: 2, range: `${thresholds.tier2}–${thresholds.tier3 - 1}` },
-    { tier: 3, range: `${thresholds.tier3}+` },
-  ]
-  return (
-    <ol className="rom-cx-scale">
-      {bands.map(b => {
-        const here = b.tier === result.tier
-        return (
-          <li key={b.tier} className={here ? 'is-here' : undefined}>
-            <span className="rom-cx-scale-name">{tierName(b.tier)}</span>
-            <span className="rom-cx-scale-range mono">{b.range}</span>
-            {here && (
-              <span className="rom-cx-scale-you mono">
-                scored {result.score}
-                {result.flooredBy ? ' · raised by vehicle minimum' : ''}
-              </span>
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
-/** The audit trail for one complexity axis: the scale, what drove it, and the
- *  matrix of every driver (tick it here to answer it — the same field as Step 1),
- *  behind a disclosure of its own. While the section is withheld it opens on the
- *  matrix: answering it is the way to a price.
+/** The audit trail for one complexity axis: what drove it, the tier scale, and the matrix of every
+ *  driver (tick it here to answer it — the same field as Step 1), in a pop-up card opened from one line
+ *  in the section. While the section is withheld that line asks for the answers instead.
  *
  *  The score itself is NOT here — it rides in the section header as a
  *  `TierMeter`, visible without opening anything. What is here is only the
  *  arithmetic behind it, which matters to one reader in ten and cost four
- *  paragraphs of the page to everyone else. Closed by default: this is the
- *  second level of a disclosure that is already one level down.
+ *  paragraphs of the page to everyone else — so it opens only on request.
  *
  *  Both axes score from project-level answers and the program's total fleet
  *  size — nothing vehicle-specific — so this is ONE fleet-wide result, never
@@ -85,30 +53,40 @@ function TierScale({ result, thresholds }: { result: TierResult; thresholds: { t
 export default function ComplexityAxis({
   axis, result, multiplier, withheld = false, project, onPatch,
 }: { axis: GateAxis; result: TierResult; multiplier: number; withheld?: boolean } & Omit<MatrixProps, 'axis' | 'result'>) {
-  const [open, setOpen] = useState(withheld)
-  // Keyed on the axis id, never the visible heading — renaming the heading used
-  // to silently swap in the other axis's thresholds with no type error.
-  const thresholds = axis === 'software'
-    ? PRICING_ASSUMPTIONS.softwareScoring.thresholds
-    : PRICING_ASSUMPTIONS.integrationScoring.thresholds
+  const [open, setOpen] = useState(false)
+  const title = `${axis === 'software' ? 'Software' : 'Professional services'} complexity`
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   return (
-    <div className={`rom-cx-axis${open ? ' is-open' : ''}`}>
-      <button type="button" className="rom-cx-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+    <div className="rom-cx-axis">
+      <button type="button" className="rom-cx-toggle" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <span className="rom-cx-toggle-name">
           {withheld ? 'Complexity — answer to price' : `${tierName(result.tier)} complexity`}
         </span>
         {!withheld && <span className="rom-cx-toggle-mult mono">{multiplier}× base rate</span>}
-        <span className="rom-cx-toggle-more">{withheld ? 'Questions' : 'How this scored'}</span>
+        <span className="rom-cx-toggle-more">{withheld ? 'Answer questions' : 'How this scored'}</span>
       </button>
 
       {open && (
-        <div className="rom-cx-detail">
-          <TierScale result={result} thresholds={thresholds} />
-
-          <p className="rom-cx-driver">{driverSentence(result)}</p>
-
-          <ComplexityMatrix axis={axis} result={result} project={project} onPatch={onPatch} />
+        <div className="cmp-overlay" onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label={title}>
+          <div className="cmp-modal cx-modal" onClick={e => e.stopPropagation()}>
+            <div className="cmp-head">
+              <h2>{title}</h2>
+              <button type="button" className="cmp-close" aria-label="Close" onClick={() => setOpen(false)}>
+                <Icon name="x" size={16} />
+              </button>
+            </div>
+            <div className="cmp-scroll cx-modal-body">
+              <p className="rom-cx-driver">{driverSentence(result)}</p>
+              <ComplexityMatrix axis={axis} result={result} project={project} onPatch={onPatch} />
+            </div>
+          </div>
         </div>
       )}
     </div>

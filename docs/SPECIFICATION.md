@@ -1782,10 +1782,16 @@ scanning) still widen the band rather than blocking.
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a
 project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered
 section (Software, Professional services) carries its axis's **matrix**: every driver in the point table
-(`global-assumptions.json`) as one row — its tick, its name and its points — under the tier scale with
-the axis's score, thresholds and tier, all live. It sits in the section's *How this scored* disclosure;
-while the section is **Not priced**, the section and the disclosure open on it, since answering it is
-the way to a price.
+(`global-assumptions.json`) as one row — its tick, its name and its points — all live. Above the rows
+sits the axis's **scale**: one bar from 0 to the most the axis can score (every driver at its top band),
+split into the three tier bands (one grey ramp, light → dark), with the threshold numbers, the tier name
+and a marker at the score — which tier, and how far to the next, at a glance. The rows carry each
+driver's points as text; there is no per-row chart (owner, 2026-12-10). 
+Every row fills the same five fixed columns — **control · driver · answer · band · points** — under a
+column header, so checkboxes, inputs, units and points each sit on one vertical line; on a narrow screen
+the answer and band drop under the driver. It opens in a **pop-up card** from one line in the section
+(*How this scored*, or *Answer questions* while the section is **Not priced**, which also opens the
+section itself); Escape, the close button or a click outside closes it.
 
 - **One source.** A row reads and writes the same project field Step 1 does — no second copy. Ticking
   *Pedestrian traffic* adds *Pedestrians* to the shared-traffic answer; *No AGV/AMR experience* is

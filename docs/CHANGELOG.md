@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-10 — Complexity as a scale
+
+- The complexity matrix opens on a **scale**: one bar of the three tier bands, the threshold numbers and
+  a marker at the score. Replaces the stacked tier list. The driver rows keep their points as text.
+- The matrix moves into a **pop-up card** opened from the section's complexity line, and every row is
+  laid on the same five columns (control · driver · answer · band · points) under a header, so the
+  checkboxes, inputs and points line up.
+- **Output:** none — display only.
+
 ## 2026-12-10 — Complexity matrix on Pricing
 
 - Software and Professional services each show their **complexity matrix**: every driver with a tick and

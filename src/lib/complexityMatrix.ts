@@ -63,8 +63,8 @@ export const MATRIX_ROWS: Record<GateAxis, MatrixRow[]> = {
       keys: ['sqftBand100kTo250k', 'sqftBand250kTo500k', 'sqftBand500kPlus'] },
     { kind: 'number', field: 'pickDropLocationCount', label: 'Pick/drop locations', unit: 'locations',
       keys: ['pickDropBand10to25', 'pickDropBand25to50', 'pickDropBand50plus'] },
-    { kind: 'fleet', label: 'Fleet size (from Sizing)', keys: ['fleetBand6to10', 'fleetBand11to20', 'fleetBand21plus'] },
-    { kind: 'load', label: 'Custom load (Step 1 load types)', keys: ['customLoad'] },
+    { kind: 'fleet', label: 'Fleet size', keys: ['fleetBand6to10', 'fleetBand11to20', 'fleetBand21plus'] },
+    { kind: 'load', label: 'Custom load', keys: ['customLoad'] },
   ],
   software: [
     yes('wmsRequired', 'wmsIntegration', 'WMS integration'),
