@@ -4,6 +4,13 @@ Owner decision (2026-12-09): **Option A** — beta ships from `feature/fleet-sim
 **hidden**; Simulation continues as a second revision on its own branch. Hosting is **internal**
 (company Azure). Editing continues in VS Code with GitHub Copilot (Claude Opus) and/or Claude Code.
 
+**What goes to production (owner, 2026-12-10):** everything built so far **except Simulation** — light/dark,
+the Help menu and walkthrough, Sizing's tabs and Operations section, the investment summary, pricing
+tiers, the lint and security fixes. It all ships from `feature/fleet-simulation` → `main`, built with
+Simulation **off**. Simulation stays on `feature/simulation-v2` only and is not part of the beta.
+(The non-Simulation work is interleaved with Simulation commits over 139 commits, so a Simulation-free
+copy of the code is not practical; the build switch hides it, and its pages redirect.)
+
 Tick items as they land. **Owner** = decision or data only the owner can give. Risks and rationale for
 hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 
@@ -11,8 +18,8 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 
 ## 0. Decisions (owner)
 
-- [ ] Operations view (the former Dashboard's operation map, utilization, battery, redundancy) while
-      Simulation is hidden: **under Sizing** (recommended) or Pricing?
+- [x] Operations view while Simulation is hidden: **under Sizing**, section 04 (2026-12-10); its fleet
+      math and assumptions fold into one collapsed card.
 - [x] Lint's 84 pre-existing errors: fix, or accept for beta? — **Fixed** (2026-12-10): 0 errors.
 - [ ] Feedback route in the **?** menu: an email address or a form?
 - [ ] May everyone with app access see the price book? (The app runs in the browser — anyone who can
@@ -20,9 +27,37 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 - [ ] Hosting: **App Service (Linux, Node 20+) + Easy Auth** (recommended) vs Container Apps vs SWA.
 - [ ] Are any beta users on VDI / non-persistent desktops? (Projects live in browser storage; VDI wipes it.)
 
+## 0b. Before beta — owner's list (2026-12-10)
+
+The features the beta needs. Each starts with the owner's answer to its question, then spec → build.
+
+- [ ] **Finish the Investment Summary UI** (Pricing's return-on-investment section, and slide 27 of the
+      deck). *Owner:* what is missing or wrong today — a list or a marked-up screenshot.
+- [ ] **Export UI with preview and selection** (Export step):
+  - [ ] Choose what to export: deck (.pptx), deck as PDF, workbook (.xlsx), project file (.json).
+  - [ ] Choose the slides (the deck's sections are already listed in `src/lib/pptx/sections.ts`).
+  - [ ] A preview of the chosen slides before downloading.
+  - *Owner:* is a PDF of the deck needed, or is "open the .pptx and save as PDF" acceptable for beta?
+- [ ] **Vehicle data on the cards:** speeds (loaded / unloaded), acceleration, deceleration, lift speed,
+      shown on the Step 2 cards and spec sheet. The fields exist for all 6 vehicles
+      (`src/content/vehicles/*.json`); acceleration and deceleration are estimates today (`calc.sim.dataNote`).
+      *Owner:* the cut-sheet or OEM values for each vehicle.
+- [ ] **Intake forms:** customers fill a form; the answers import into Step 1. Options:
+  - Microsoft Forms → its Excel export → import into the app (needs a column mapping).
+  - The app's own questionnaire page (`QUESTIONNAIRE_ONLY` deployment; already exports a .pdf/.json the
+    app imports).
+  - *Owner:* which one — and is the questionnaire public, or sign-in only?
+- [ ] **3D vehicle views on the cards** (made in Blender): a rendered image per vehicle on its card, and
+      the interactive 3D model in the vehicle's detail view (as the CB18 viewer demo).
+      *Owner:* a 3D model or CAD file per vehicle (the CB18 model exists).
+- [ ] **Tier selection logic:** how a project lands in tier 1 / 2 / 3 (today: integration points against
+      thresholds 5 / 11 and software 4 / 9 in `src/content/pricing/global-assumptions.json`).
+      *Owner:* the rules — what counts as a point, and the thresholds.
+- [ ] **Real prices in every placeholder:** see section 3 (price book). *Owner:* the price book.
+
 ## 1. Branches and release
 
-- [ ] Push `dce0589` (docs) to `feature/fleet-simulation`.
+- [x] Push `dce0589` (docs) to `feature/fleet-simulation`.
 - [x] Create `feature/simulation-v2` from `feature/fleet-simulation` — Simulation work continues there
       (the *Later revisions — simulation* section of `docs/SPECIFICATION.md`: simpler path, 3D, exports).
 - [ ] Beta work (sections 2–5) on `feature/fleet-simulation`; then merge to `main`, tag `v1.0.0-beta.1`.
