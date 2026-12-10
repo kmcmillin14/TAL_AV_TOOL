@@ -48,21 +48,20 @@ The features the beta needs. Each starts with the owner's answer to its question
         questions to price* open the questions.
   - [ ] **Beta review:** option prices (placeholders), whether the list is right for a ROM, and
         whether the table reads like TAL's real quotes.
-- [ ] **Step 05 as the *ROM Presentation*?** (owner idea, 2026-12-10) — rename Pricing and make it the
-      place the customer-facing result is reviewed before export. To decide and review:
-  - [ ] Name: *Pricing* → *ROM Presentation* (or *ROM*), and whether Export (06) folds into it.
+- [ ] **06 ROM Presentation** (owner, 2026-12-10: Pricing stays 05; Export becomes ROM Presentation).
+  - [x] Slide list with include boxes and *Ready* / *Needs input* + a link to the fix.
+  - [x] On-screen preview of each slide, from the same content the PowerPoint uses (option A).
+  - [x] Four outputs: editable .pptx, PDF (print → Save as PDF), .xlsx, .json.
+  - [x] Fix: withheld prices no longer leak into the Financials / Investment / ROI slide titles.
+  - [ ] **Decide: the deck's Investment slide (S27) still prices each vehicle from its catalogue
+        range** (`rom.pricing`), not the Pricing step's investment summary (hardware set price +
+        software / services ranges + options). Should S27 become the summary table?
   - [ ] **ROI section:** CAPEX, payback, net benefit, cost of ownership — check the inputs, the wording
-        and that they follow the new set-price / range totals.
-  - [ ] **Slide preview:** see the slides that will be exported, and confirm they stay **editable** in
-        PowerPoint (native text and tables, not pictures). Overlaps the Export item below.
+        and that they follow the new set-price / range totals (same question as S27).
   - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
         that they match the on-screen summary (items, Qty, set prices, ranges, options).
-  - *Owner:* rename or not, and keep Export as its own step or merge it.
-- [ ] **Export UI with preview and selection** (Export step):
-  - [ ] Choose what to export: deck (.pptx), deck as PDF, workbook (.xlsx), project file (.json).
-  - [ ] Choose the slides (the deck's sections are already listed in `src/lib/pptx/sections.ts`).
-  - [ ] A preview of the chosen slides before downloading.
-  - *Owner:* is a PDF of the deck needed, or is "open the .pptx and save as PDF" acceptable for beta?
+- [x] **Export UI with preview and selection** — done as *06 ROM Presentation* (above): all four
+      outputs, slide choice, on-screen preview; PDF through the browser's print dialog.
 - [ ] **Vehicle data on the cards:** speeds (loaded / unloaded), acceleration, deceleration, lift speed,
       shown on the Step 2 cards and spec sheet. The fields exist for all 6 vehicles
       (`src/content/vehicles/*.json`); acceleration and deceleration are estimates today (`calc.sim.dataNote`).

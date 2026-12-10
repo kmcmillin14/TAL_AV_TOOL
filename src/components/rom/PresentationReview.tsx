@@ -1,0 +1,265 @@
+'use client'
+
+// 06 ROM Presentation (owner, 2026-12-10; was 06 Export). The apps engineer reviews what the customer
+// will see, slide by slide, then exports it. The slide list (include box + Ready / Needs input) sits
+// beside an on-screen preview of the selected slide. The preview draws the SAME content the PowerPoint
+// fillers write (src/lib/pptx/slideContent.ts), so the two can't drift. PDF = the included previews
+// through the browser's print dialog — no server.
+
+import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import Icon from '@/src/design-system/components/Icon'
+import { downloadProject, type StoredProject } from '@/src/lib/storage'
+import { downloadXlsx } from '@/src/lib/downloadXlsx'
+import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
+import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import { computeFleetModel, type FleetModel } from '@/src/lib/fleetModel'
+import { PPTX_SECTIONS } from '@/src/lib/pptx/sections'
+import { exportBrandedRomPptx, fleetVehicleIds, defaultSelection } from '@/src/lib/pptxTemplateExport'
+import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
+import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
+import type { TableCell } from '@/src/lib/pptx/ooxml'
+import {
+  requirementsSlide, vehiclesSlide, fleetSizingSlide, materialFlowSlide, financialsSlide,
+  investmentSlide, roiSlide, slideTitle, type SlideContent,
+} from '@/src/lib/pptx/slideContent'
+
+interface Item {
+  key: string
+  label: string
+  always?: boolean
+  vehicleId?: string
+}
+
+/** What the engineer must fix before a slide reads right, and where. */
+interface Fix { why: string; href: string; where: string }
+
+/** Template sections that carry no project data — shown as such, not drawn. */
+const STANDARD = new Set(['company', 'services', 'whyTal'])
+
+export default function PresentationReview({ project }: { project: StoredProject }) {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  const [sel, setSel] = useState(() => defaultSelection(project))
+  const [current, setCurrent] = useState('cover')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetchVehiclesCached().then(setVehicles).catch(() => { /* names fall back to ids */ })
+  }, [])
+
+  const model = useMemo(() => computeFleetModel(project, vehicles), [project, vehicles])
+  const names = useMemo(() => Object.fromEntries(vehicles.map(v => [v.id, v.name])), [vehicles])
+  const base = `/projects/${project.id}`
+
+  // Deck order: cover · company · product overviews (fleet only) · data sections · closing.
+  const items = useMemo<Item[]>(() => {
+    const out: Item[] = []
+    for (const s of PPTX_SECTIONS) {
+      out.push({ key: s.key, label: s.label, always: s.always })
+      if (s.key === 'company') {
+        for (const id of fleetVehicleIds(project)) out.push({ key: `veh:${id}`, label: `Product overview — ${names[id] ?? id}`, vehicleId: id })
+      }
+    }
+    return out
+  }, [project, names])
+
+  const content = useMemo(() => contentFor(project, model, vehicles, names), [project, model, vehicles, names])
+
+  const fixFor = (key: string): Fix | null => {
+    if (key === 'appReq' && content.appReq.empty) return { why: 'No requirements answered yet', href: `${base}/step1`, where: 'Intake' }
+    if (key === 'matrix' && !content.matrix.cards?.length) return { why: 'No vehicles assigned — the slide is left out', href: `${base}/step3`, where: 'Sizing' }
+    if ((key === 'fleetEngine' || key === 'materialFlow') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
+    if ((key === 'kpis' || key === 'investment' || key === 'roi') && model.gate.blocked) {
+      return { why: `Prices withheld: ${model.gate.missingAll.join(', ')}`, href: `${base}/step5`, where: 'Pricing' }
+    }
+    return null
+  }
+
+  const included = (it: Item) => it.always || (it.vehicleId ? !!sel.vehicles[it.vehicleId] : !!sel.sections[it.key])
+  const toggle = (it: Item) => setSel(s => it.vehicleId
+    ? { ...s, vehicles: { ...s.vehicles, [it.vehicleId]: !s.vehicles[it.vehicleId] } }
+    : { ...s, sections: { ...s.sections, [it.key]: !s.sections[it.key] } })
+
+  const shown = items.filter(included)
+  const pending = shown.filter(it => fixFor(it.key)).length
+  const currentItem = items.find(i => i.key === current) ?? items[0]
+
+  const downloadPptx = async () => {
+    setBusy(true); setError(null)
+    try { await exportBrandedRomPptx(project, sel) }
+    catch (e) { setError(e instanceof Error ? e.message : 'Export failed') }
+    finally { setBusy(false) }
+  }
+
+  const slide = (it: Item) => <Slide item={it} project={project} model={model} content={content} names={names} />
+
+  return (
+    <div className="pres">
+      <nav className="pres-list" aria-label="Slides">
+        <p className="pres-list-head">{shown.length} of {items.length} sections · {pending === 0 ? 'all ready' : `${pending} need input`}</p>
+        <ol>
+          {items.map(it => {
+            const fix = fixFor(it.key)
+            const on = included(it)
+            return (
+              <li key={it.key} className={`pres-item${it.key === current ? ' is-current' : ''}${on ? '' : ' is-off'}`}>
+                <input
+                  type="checkbox" checked={on} disabled={it.always} onChange={() => toggle(it)}
+                  aria-label={`Include ${it.label}`} title={it.always ? 'Always included' : undefined}
+                />
+                <button type="button" onClick={() => setCurrent(it.key)} aria-current={it.key === current ? 'true' : undefined}>
+                  <span className="pres-item-name">{it.label}</span>
+                  <span className={`pres-status ${fix ? 'is-warn' : 'is-ok'}`}>{fix ? 'Needs input' : 'Ready'}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
+
+      <section className="pres-stage" aria-label="Slide preview">
+        {(() => {
+          const fix = fixFor(currentItem.key)
+          return fix && (
+            <p className="pres-fix">
+              <Icon name="warn" size={14} />
+              <span>{fix.why}.</span>
+              <Link href={fix.href}>Fix on {fix.where}</Link>
+            </p>
+          )
+        })()}
+        {!included(currentItem) && <p className="pres-off-note">Not included in the export.</p>}
+        {slide(currentItem)}
+      </section>
+
+      <footer className="pres-bar">
+        {error && <span className="pres-error">{error}</span>}
+        <button type="button" className="btn primary" onClick={downloadPptx} disabled={busy}>
+          <Icon name="download" size={14} /> {busy ? 'Building…' : 'Presentation (.pptx)'}
+        </button>
+        <button type="button" className="btn ghost" onClick={() => window.print()} title="Opens the print dialog — choose Save as PDF">
+          <Icon name="export" size={14} /> Presentation (PDF)
+        </button>
+        <button type="button" className="btn ghost" onClick={() => downloadXlsx(project)} title="Live-formula workbook for internal review">
+          <Icon name="formula" size={14} /> Internal model (.xlsx)
+        </button>
+        <button type="button" className="btn ghost" onClick={() => downloadProject(project.id)} title="Re-import it from Step 00 → Import previous revision">
+          <Icon name="save" size={14} /> Project file (.json)
+        </button>
+      </footer>
+
+      {/* Print only: every included slide, one per page — the PDF. */}
+      <div className="pres-print" aria-hidden="true">
+        {shown.map(it => <div key={it.key} className="pres-print-page">{slide(it)}</div>)}
+      </div>
+    </div>
+  )
+}
+
+type DataKey = 'appReq' | 'matrix' | 'fleetEngine' | 'materialFlow' | 'kpis' | 'investment' | 'roi'
+type Contents = Record<DataKey, SlideContent> & { appReq: SlideContent & { empty: boolean } }
+
+function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle[], names: Record<string, string>): Contents {
+  return {
+    appReq: requirementsSlide(project),
+    matrix: vehiclesSlide(project, vehicles),
+    fleetEngine: fleetSizingSlide(model, names),
+    materialFlow: materialFlowSlide(model, names),
+    kpis: financialsSlide(model),
+    investment: investmentSlide(model, names),
+    roi: roiSlide(model, project.serviceLifeYears ?? 10),
+  }
+}
+
+/** One slide, drawn in the deck's anatomy on a 16:9 sheet. */
+function Slide({ item, project, model, content, names }: {
+  item: Item; project: StoredProject; model: FleetModel; content: Contents; names: Record<string, string>
+}) {
+  if (item.key in content) return <DataSlide c={content[item.key as DataKey]} model={model} />
+  if (item.key === 'cover' || item.key === 'contact') {
+    const tokens = buildCoverTokens(project)
+    return (
+      <div className="pres-sheet pres-sheet-std">
+        <h3>{item.key === 'cover' ? 'Cover' : 'Thank you / contact'}</h3>
+        <p className="pres-std-note">TAL template slide, with these fields filled from the project:</p>
+        {tokens.length ? (
+          <dl className="pres-tokens">
+            {tokens.map(([k, v]) => <div key={k}><dt>{k.replace(/[[\]]/g, '')}</dt><dd>{v}</dd></div>)}
+          </dl>
+        ) : <p className="pres-std-note">No project details yet (Start).</p>}
+      </div>
+    )
+  }
+  const label = item.vehicleId ? (names[item.vehicleId] ?? item.vehicleId) : item.label
+  return (
+    <div className="pres-sheet pres-sheet-std">
+      <h3>{item.vehicleId ? `${label}` : label}</h3>
+      <p className="pres-std-note">
+        {item.vehicleId ? 'TAL product slide for this vehicle, used as is.' : STANDARD.has(item.key) ? 'TAL standard slides, used as is.' : 'TAL template slide.'}
+      </p>
+    </div>
+  )
+}
+
+function DataSlide({ c, model }: { c: SlideContent; model: FleetModel }) {
+  const chartUrl = useMemo(() => {
+    if (!c.chart) return null
+    const png = renderPaybackChartPng(model.rom)
+    return png ? URL.createObjectURL(new Blob([png as BlobPart], { type: 'image/png' })) : null
+  }, [c.chart, model.rom])
+  useEffect(() => () => { if (chartUrl) URL.revokeObjectURL(chartUrl) }, [chartUrl])
+
+  return (
+    <div className="pres-sheet">
+      <h3 className="pres-title">{slideTitle(c)}</h3>
+      <p className="pres-eyebrow">{c.eyebrow}</p>
+      <span className="pres-rule" />
+      {c.tiles && (
+        <div className="pres-tiles" style={{ gridTemplateColumns: `repeat(${c.tiles.length}, minmax(0, 1fr))` }}>
+          {c.tiles.map(t => (
+            <div key={t.label} className={`pres-tile${t.accent ? ' is-accent' : ''}`}>
+              <b>{t.value}{t.unit && <small> {t.unit}</small>}</b>
+              <span>{t.label}</span>
+              {t.desc && <p>{t.desc}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+      {c.cards && (
+        <div className="pres-cards">
+          {c.cards.length === 0 && <p className="pres-std-note">No vehicles assigned — this slide is left out of the deck.</p>}
+          {c.cards.map(card => (
+            <div key={card.id} className="pres-card">
+              <b>{card.name}</b>
+              <span className="pres-card-cat">{card.category}</span>
+              <dl>{card.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+              <span className="pres-card-cat">{card.served}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element -- a generated blob URL, nothing to optimise */}
+      {chartUrl && <img className="pres-chart" src={chartUrl} alt="Payback curve" />}
+      {c.table && <SlideTableView rows={c.table.rows} />}
+      {c.caption && <p className="pres-caption">{[c.caption].flat().join(' · ')}</p>}
+    </div>
+  )
+}
+
+const ALIGN = { l: 'left', ctr: 'center', r: 'right' } as const
+
+function SlideTableView({ rows }: { rows: TableCell[][] }) {
+  const [head, ...body] = rows
+  const cell = (c: TableCell, i: number, Tag: 'th' | 'td') => (
+    <Tag key={i} style={{ textAlign: ALIGN[c.align ?? 'l'] }} className={`${c.bold ? 'is-bold' : ''}${c.fill ? ' is-total' : ''}`}>{c.t}</Tag>
+  )
+  return (
+    <div className="pres-table-wrap">
+      <table className="pres-table">
+        <thead><tr>{head.map((c, i) => cell(c, i, 'th'))}</tr></thead>
+        <tbody>{body.map((r, ri) => <tr key={ri}>{r.map((c, i) => cell(c, i, 'td'))}</tr>)}</tbody>
+      </table>
+    </div>
+  )
+}

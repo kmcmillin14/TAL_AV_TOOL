@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-10 — 06 Export becomes ROM Presentation: review slide by slide, then export
+
+- The last step is renamed **ROM Presentation**. A slide list (include box + *Ready* / *Needs input*
+  with a link to the fix) sits beside an on-screen preview of the selected slide, built from the same
+  content the PowerPoint uses (`src/lib/pptx/slideContent.ts`, now shared by the preview and the
+  fillers — no change to the exported deck).
+- **Fix (deck output moves):** while prices are withheld, the Financials, Investment and ROI slide
+  *titles* no longer state a dollar figure (they fell back to the slide name only for the tables;
+  the claim title still printed e.g. *$2.24M – $2.34M for 14 vehicles*). Found through the preview.
+- Four outputs in one bar: editable PowerPoint, PDF (print the previews, *Save as PDF*), the internal
+  Excel model, and the project file.
+
 ## 2026-12-10 — Pricing: investment summary as a table, quick remove, Tier 1/2/3
 
 - The investment summary is one table with clear columns (Item · Qty · Unit price · Amount); bucket

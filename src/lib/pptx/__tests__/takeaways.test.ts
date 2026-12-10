@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { loadVehicleLibrary, type Vehicle } from '../../vehicleLibrary'
-import { computeFleetModel } from '../../fleetModel'
+import { computeFleetModel, type FleetModel } from '../../fleetModel'
 import type { StoredProject } from '../../storage'
 import {
   requirementsTitle, vehiclesTitle, fleetTitle, flowTitle,
@@ -22,12 +22,15 @@ const NO_LABOR = { ...FULL, numberOfOperators: undefined } as unknown as StoredP
 
 const EMPTY = { projectName: 'Empty' } as unknown as StoredProject
 
+/** The fixtures don't answer the pricing questions; open the gate to test the priced claims. */
+const priced = (m: FleetModel): FleetModel => ({ ...m, gate: { ...m.gate, blocked: false } })
+
 describe('slide title claims', () => {
   let vehicles: Vehicle[]
   beforeAll(async () => { vehicles = await loadVehicleLibrary() })
 
   it('full model → short second-person claims (≤ 60 chars, no trailing period)', () => {
-    const m = computeFleetModel(FULL, vehicles)
+    const m = priced(computeFleetModel(FULL, vehicles))
     const titles = [
       fleetTitle(m), flowTitle(m), financialsTitle(m), investmentTitle(m), roiTitle(m, 10),
     ]
@@ -71,7 +74,7 @@ describe('slide title claims', () => {
   })
 
   it('degrades: no payback → investment-range financials claim; nulls when empty', () => {
-    const m = computeFleetModel(NO_LABOR, vehicles)
+    const m = priced(computeFleetModel(NO_LABOR, vehicles))
     expect(financialsTitle(m)).toMatch(/^A \$.+ ROM investment$/)
     expect(roiTitle(m, 10)).toBeNull()
 
@@ -81,6 +84,14 @@ describe('slide title claims', () => {
     expect(financialsTitle(e)).toBeNull()
     expect(investmentTitle(e)).toBeNull()
     expect(vehiclesTitle(0)).toBeNull()
+  })
+
+  it('a withheld price never reaches a title', () => {
+    const m = { ...computeFleetModel(FULL, vehicles), gate: { ...computeFleetModel(FULL, vehicles).gate, blocked: true } }
+    expect(financialsTitle(m)).toBeNull()
+    expect(investmentTitle(m)).toBeNull()
+    expect(roiTitle(m, 10)).toBeNull()
+    expect(fleetTitle(m)).toBeTruthy()
   })
 
   it('every slide has a descriptive fallback', () => {

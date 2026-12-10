@@ -5,29 +5,19 @@
 import type PizZip from 'pizzip'
 import type { FleetModel } from '@/src/lib/fleetModel'
 import { ROM_SLIDE } from './sections'
-import { frame, setTitle, usd, usdRange, priced, type TileSpec } from './layout'
-import { financialsTitle, FALLBACK_TITLE } from './takeaways'
+import { financialsSlide } from './slideContent'
+import { frame, setTitle, usd, priced } from './layout'
 import type { TableCell } from './ooxml'
 
 /** S25 — ROM investment · labor offset/yr · simple payback, nothing else. */
 export function fillFinancials(zip: PizZip, model: FleetModel): void {
-  const { rom } = model
-  const blocked = model.gate.blocked
-  setTitle(zip, ROM_SLIDE.financials, financialsTitle(model), FALLBACK_TITLE.financials)
+  const c = financialsSlide(model)
+  setTitle(zip, ROM_SLIDE.financials, c.claim, c.fallback)
   const f = frame(zip, ROM_SLIDE.financials)
-  f.eyebrow('05 — FINANCIALS')
+  f.eyebrow(c.eyebrow)
   f.rule()
-  const payback = rom.payback.paybackYears
-  const tiles: TileSpec[] = [
-    { value: priced(blocked, usdRange(rom.pricing.totalMin, rom.pricing.totalMax)), label: 'ROM INVESTMENT', accent: true, figSz: 2400 },
-    // Labor offset is CAPEX-free, so it survives the gate.
-    { value: rom.payback.annualLaborOffset > 0 ? usd(rom.payback.annualLaborOffset) : '—', label: 'LABOR OFFSET / YR', figSz: 2400 },
-    { value: priced(blocked, payback == null ? '—' : payback.toFixed(1)), unit: blocked ? undefined : 'yr', label: 'SIMPLE PAYBACK' },
-  ]
-  f.tiles(tiles, { h: 1500000 })
-  f.caption(blocked
-    ? `Not priced — ${model.gate.blockedLabels.join(' and ')} need the intake answers listed in the appendix`
-    : 'ROM estimate pending final configuration · cost detail in appendix')
+  f.tiles(c.tiles ?? [], { h: c.tilesH })
+  if (c.caption) f.caption(c.caption)
 }
 
 /** Appendix — the financial figures relocated off S25/S26: net benefit, OPEX,

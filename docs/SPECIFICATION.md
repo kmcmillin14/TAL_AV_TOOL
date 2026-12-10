@@ -34,7 +34,7 @@ name for file compatibility and still means *Pricing reviewed*.
 | The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **05 Pricing**, the first line of *Return on investment* |
 | Requirements met | **02 Vehicle library**, a *Requirements met by the sized fleet* disclosure below the cards once Sizing assigns vehicles |
 | Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* in 05 — where maintenance % and service life are edited in place |
-| Export bar (Customer deck, Internal model, Save revision) | **06 Export** |
+| Export bar (Customer deck, PDF, Internal model, Save revision) | **06 ROM Presentation** |
 | **Scenario drivers** (rail, Baseline / Scenario toggle, *Scenario vs baseline*, `src/lib/scenario.ts`) | **Removed (owner, 2026-11-18).** The baseline inputs they could edit live in Step 1 (operators, shifts, labor rate), Step 3 (target utilization) and 05 Pricing (maintenance, service life). Throughput boost had no baseline; a what-if on volume is now an edit to the flows in Sizing. |
 
 **Upstream → downstream (one figure each):**
@@ -121,6 +121,25 @@ project; no walkthrough starts (see Walkthrough).
 
 Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped accepted); every import
 mints a fresh project id and lands on the vehicle library. Import failures show an inline error note.
+
+### 06 ROM Presentation (2026-12-10 — replaces *06 Export*)
+
+The last step is where the apps engineer **reviews what the customer will see, slide by slide, then
+exports it**. Pricing stays Step 05; this step follows it.
+
+- **Slide list (left):** the deck's sections in deck order (`PPTX_SECTIONS`), then one *Product
+  overview* per fleet vehicle. Each row has an include checkbox and a status: **Ready**, or **Needs
+  input** with what is missing and a link to the step that fixes it (no requirements → Step 1; no
+  vehicles assigned or no flows → Sizing; prices withheld → Pricing). Cover and Thank you are always
+  included. Template sections that carry no project data (Company & approach, Services & support, Why
+  TAL) read *TAL standard slides, used as is*.
+- **Preview (right):** the selected slide drawn on screen in the deck's anatomy — title (the slide's
+  claim), eyebrow, tiles and/or table, caption — from the **same content builders the PowerPoint
+  fillers use** (`src/lib/pptx/slideContent.ts`), so the preview cannot drift from the export. It
+  updates as soon as an answer changes. Not a picture of the .pptx (option A, owner 2026-12-10).
+- **Export bar (bottom):** **Presentation (.pptx)** — editable, the included sections only;
+  **Presentation (PDF)** — the included slides' previews through the browser's print dialog (*Save as
+  PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**.
 
 ### Persistent header — Save Revision / Export to Customer
 
@@ -2063,7 +2082,7 @@ Qty · Unit Price (ROM range) · Line Total (ROM range) + red TOTAL row, from `r
 pure `paybackSeries`) over a 3-row metrics table (simple payback · annual labor offset · annual
 OPEX); table-only fallback when no DOM. Canvas image placed at native aspect ratio.
 
-A **Section Picker** (`PptxSectionPicker`, inline on 06 Export, and from the header menu)
+A **Section Picker** (the slide list on 06 ROM Presentation, and `PptxSectionPicker` from the header menu)
 chooses which sections to include; **Product Overview slides are auto-limited to the
 engineer-assigned fleet chassis** (Cleanfix always dropped). The builder removes unselected and
 retired slides via OOXML (`presentation.xml` sldIdLst + rels + `[Content_Types]`). Cover (S1)

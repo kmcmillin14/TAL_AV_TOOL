@@ -68,6 +68,8 @@ export function flowTitle(model: FleetModel): string | null {
 
 /** S25 — "Payback in about 2.3 years", else the investment range. */
 export function financialsTitle(model: FleetModel): string | null {
+  // A withheld price never reaches a title — the slide's own figures read Not priced.
+  if (model.gate.blocked) return null
   const { rom } = model
   if (rom.payback.paybackYears != null) {
     return `Payback in about ${rom.payback.paybackYears.toFixed(1)} years`
@@ -79,6 +81,7 @@ export function financialsTitle(model: FleetModel): string | null {
 /** S27 — "$980K – $1.2M for 13 vehicles". */
 export function investmentTitle(model: FleetModel): string | null {
   const { rom, fleet } = model
+  if (model.gate.blocked) return null
   if (rom.pricing.lines.length === 0 || rom.pricing.totalMid <= 0) return null
   return `${usdRange(rom.pricing.totalMin, rom.pricing.totalMax)} for ${plural(fleet.totalFleetSold, 'vehicle')}`
 }
@@ -90,7 +93,7 @@ export function investmentTitle(model: FleetModel): string | null {
  */
 export function roiTitle(model: FleetModel, serviceLifeYears: number): string | null {
   const payback = model.rom.payback.paybackYears
-  if (payback == null) return null
+  if (payback == null || model.gate.blocked) return null
   const { points } = paybackSeries(model.rom, serviceLifeYears)
   const last = points[points.length - 1]?.cumulative
   if (last != null && last > 0) return `${usd(last)} back over ${serviceLifeYears} years`

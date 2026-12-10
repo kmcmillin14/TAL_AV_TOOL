@@ -48,8 +48,8 @@ const ALL_STEPS: (Omit<GuideStep, 'target'> & { target?: string })[] = [
   },
   {
     step: 6,
-    title: 'Export',
-    body: 'Choose the presentation’s sections and download it, with the internal workbook and the project file.',
+    title: 'ROM Presentation',
+    body: 'Review each slide the customer will see, fix what needs input, then download the presentation, a PDF, the workbook or the project file.',
   },
 ]
 

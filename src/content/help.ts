@@ -45,7 +45,7 @@ const OVERVIEW_STEPS: [number, string, string][] = [
   [2, 'Vehicles', 'see which vehicles qualify, shown as traffic lights. This step is just information — you don’t pick a vehicle here.'],
   [3, 'Fleet Engine', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
   [5, 'Pricing', 'the quotation, then the return: CAPEX, payback, net benefit and cost of ownership.'],
-  [6, 'Export', 'choose the presentation’s sections and download it, with the internal workbook and the project file.'],
+  [6, 'ROM Presentation', 'review each slide the customer will see, then download the presentation, a PDF, the workbook or the project file.'],
 ]
 
 export const HELP: HelpSection[] = [
@@ -201,16 +201,16 @@ export const HELP: HelpSection[] = [
   {
     id: 'step6',
     eyebrow: 'Step 06',
-    title: 'Export',
+    title: 'ROM Presentation',
     summary:
-      'Where the work leaves the tool. The customer presentation comes first: choose its sections, then download it. The internal Excel model and the project file to re-import later sit beside it.',
+      'Where the work leaves the tool. Review the presentation slide by slide — the preview shows exactly what each slide will say — then download it.',
     howTo: [
-      'Tick the sections the presentation should include; the product slides list only the vehicles in the fleet.',
-      'Press Download presentation to build the PowerPoint in the TAL template.',
-      'Download the Internal model for a live-formula workbook, or Save revision for the .json that Step 00 imports.',
+      'Click a slide in the list to preview it. Untick a slide to leave it out; the product slides list only the vehicles in the fleet.',
+      'A slide marked Needs input says what is missing, with a link to the step that fixes it.',
+      'Download the PowerPoint (editable, in the TAL template), a PDF (choose Save as PDF in the print dialog), the Internal model workbook, or the project file Step 00 imports.',
     ],
     tips: [
-      'If the quote is withheld for missing Step 1 answers, the presentation still builds and reads “Not priced” where a figure would be.',
+      'If the quote is withheld for missing answers, the presentation still builds and reads “Not priced” where a figure would be.',
       'The header’s Export menu offers the same files on every step.',
     ],
   },

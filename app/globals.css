@@ -3951,23 +3951,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 }
 .cx-tierctl select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.rom-export-btn {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
-  padding: 0 16px; border-radius: 10px; border: 1px solid var(--border);
-  background: var(--bg-surface-2); color: var(--text-primary);
-  font-family: var(--tal-font-family); font-size: 13px; font-weight: 600; cursor: pointer;
-  transition: transform 0.12s ease, background 0.18s ease;
-}
-.rom-export-btn:hover { background: color-mix(in srgb, var(--bg-surface-2) 70%, var(--text-primary) 6%); }
-.rom-export-btn:active { transform: scale(0.97); }
-.rom-export-btn:disabled { opacity: 0.5; cursor: default; }
-/* Secondary export — the re-importable save file; present but quieter than the deck. */
-.rom-export-secondary {
-  min-height: 50px; padding: 0 20px; font-size: 14px; font-weight: 700;
-  border-color: var(--border-strong);
-}
-.rom-export-secondary:hover { background: var(--bg-hover); border-color: var(--accent); }
-
 /* ─── ROM Dashboard visuals ─── */
 
 /* Console treatment (scoped to the dashboard; Fleet Engine step3 unaffected):
@@ -4659,16 +4642,100 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 
 /* Pricing's return, Export, Compatibility's requirements (2026-11-18). */
 .pricing-return { margin-top: 32px; display: grid; gap: 16px; }
-.export-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; margin-top: 16px; }
-.export-deck { display: grid; gap: 16px; padding: 24px; }
 .step-section-h { margin: 0; font-size: 20px; font-weight: 700; color: var(--text-primary); }
-.pptx-inline .pptx-pick-foot { padding-top: 16px; border-top: 1px solid var(--border); }
-.export-side { display: grid; gap: 12px; }
-.export-side .rom-export-btn { justify-content: flex-start; text-align: left; min-height: 64px; width: 100%; }
-.export-side .rom-export-btn span { display: grid; gap: 2px; }
-.export-side .rom-export-btn small { font-weight: 500; font-size: 12px; color: var(--text-secondary); }
-.rom-export-blocked { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 16px; border-radius: 10px; background: var(--warn-soft); color: var(--text-primary); font-size: 13px; }
-.rom-export-blocked svg { color: var(--warn); flex: none; margin-top: 2px; }
-@media (max-width: 900px) { .export-grid { grid-template-columns: 1fr; } }
+/* 06 ROM Presentation (2026-12-10): the running order on the left, the selected slide on a white 16:9
+   sheet on the right (the deck's own anatomy — claim title, eyebrow, red rule, proof, caption), and
+   one export bar. The sheet stays white in dark mode: it is a picture of the customer's slide. */
+.pres {
+  display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: "list stage" "bar bar";
+  gap: 20px 28px; margin-top: 16px; align-items: start;
+}
+.pres-list { grid-area: list; position: sticky; top: 16px; }
+.pres-list-head { margin: 0 0 10px; font-size: 12.5px; color: var(--text-tertiary); }
+.pres-list ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.pres-item { display: flex; align-items: center; gap: 10px; padding: 0 8px; border-bottom: 1px solid var(--border); }
+.pres-item input { flex: none; width: 15px; height: 15px; accent-color: var(--accent); }
+.pres-item button {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0;
+  padding: 10px 0; border: 0; background: none; cursor: pointer; text-align: left;
+  font: 400 13.5px var(--tal-font-family); color: var(--text-primary);
+}
+.pres-item.is-current { background: var(--bg-base); box-shadow: inset 3px 0 0 var(--accent); }
+.pres-item.is-current .pres-item-name { font-weight: 700; }
+.pres-item.is-off .pres-item-name { color: var(--text-tertiary); text-decoration: line-through; }
+.pres-item button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pres-item-name { min-width: 0; overflow-wrap: anywhere; }
+.pres-status { flex: none; font-size: 11.5px; }
+.pres-status::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+.pres-status.is-ok { color: var(--good); }
+.pres-status.is-warn { color: var(--warn); }
+.pres-stage { grid-area: stage; display: grid; gap: 12px; min-width: 0; }
+.pres-fix { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--warn-soft); font-size: 13px; color: var(--text-primary); }
+.pres-fix svg { color: var(--warn); flex: none; }
+.pres-fix a { margin-left: auto; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.pres-off-note { margin: 0; font-size: 12.5px; color: var(--text-tertiary); }
+.pres-sheet {
+  --s-ink: #2b2b2b; --s-gray: #8a8a8e; --s-line: #e4e4e7; --s-red: #eb0a1e;
+  aspect-ratio: 16 / 9; min-height: 0; padding: 4.5% 5.5%; overflow: auto;
+  background: #fff; color: var(--s-ink); border: 1px solid var(--border); border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-family: var(--tal-font-family); container-type: inline-size;
+}
+.pres-title { margin: 0 0 1.6cqw; font-size: max(22px, 2.6cqw); font-weight: 700; color: var(--s-ink); }
+.pres-eyebrow { margin: 0; font: 700 max(10px, 1.05cqw) var(--tal-font-numeric); letter-spacing: 0.06em; color: var(--s-gray); }
+.pres-rule { display: block; width: 5.5cqw; height: 0.35cqw; margin: 0.8cqw 0 1.8cqw; background: var(--s-red); }
+.pres-tiles { display: grid; gap: 1.6cqw; margin-bottom: 1.8cqw; }
+.pres-tile { padding: 1.6cqw; border: 1px solid var(--s-line); border-radius: 0.6cqw; }
+.pres-tile b { display: block; font-size: max(27px, 3.2cqw); line-height: 1.1; }
+.pres-tile b small { font-size: max(12px, 1.4cqw); font-weight: 400; color: var(--s-gray); }
+.pres-tile span { display: block; margin-top: 0.6cqw; font: 700 max(10px, 1cqw) var(--tal-font-numeric); letter-spacing: 0.06em; color: var(--s-gray); }
+.pres-tile p { margin: 0.6cqw 0 0; font-size: max(10px, 1.2cqw); color: var(--s-ink); }
+.pres-tile.is-accent { border-color: var(--s-red); }
+.pres-tile.is-accent b { color: var(--s-red); }
+.pres-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 1.6cqw; margin-bottom: 1.8cqw; }
+.pres-card { display: grid; gap: 0.5cqw; align-content: start; padding: 1.4cqw; border: 1px solid var(--s-line); border-radius: 0.6cqw; font-size: max(11px, 1.25cqw); }
+.pres-card b { font-size: max(14px, 1.7cqw); }
+.pres-card-cat { color: var(--s-gray); font-size: max(10px, 1.15cqw); }
+.pres-card dl { margin: 0.6cqw 0; display: grid; gap: 0.3cqw; }
+.pres-card dl div { display: flex; gap: 0.8cqw; }
+.pres-card dt { min-width: 7cqw; color: var(--s-gray); }
+.pres-card dd { margin: 0; }
+.pres-chart { display: block; width: 100%; max-height: 22cqw; object-fit: contain; margin-bottom: 1.4cqw; }
+.pres-table-wrap { overflow-x: auto; }
+.pres-table { width: 100%; border-collapse: collapse; font-size: max(11px, 1.25cqw); }
+.pres-table th { padding: 0.6cqw 0.8cqw; border-bottom: 2px solid var(--s-ink); font-weight: 700; color: var(--s-ink); }
+.pres-table td { padding: 0.55cqw 0.8cqw; border-bottom: 1px solid var(--s-line); }
+.pres-table .is-bold { font-weight: 700; }
+.pres-table td.is-total { background: var(--s-red); color: #fff; font-weight: 700; }
+.pres-caption { margin: 1.4cqw 0 0; font-size: max(10px, 1.1cqw); color: var(--s-gray); }
+.pres-sheet-std h3 { margin: 0 0 1cqw; font-size: max(22px, 2.6cqw); font-weight: 700; color: var(--s-ink); }
+.pres-std-note { margin: 0 0 1.2cqw; font-size: max(12px, 1.4cqw); color: var(--s-gray); }
+.pres-tokens { display: grid; gap: 0.8cqw; margin: 0; font-size: max(13px, 1.5cqw); }
+.pres-tokens div { display: grid; grid-template-columns: 22cqw 1fr; gap: 1.6cqw; padding-bottom: 0.8cqw; border-bottom: 1px solid var(--s-line); }
+.pres-tokens dt { color: var(--s-gray); }
+.pres-tokens dd { margin: 0; font-weight: 700; }
+.pres-bar {
+  grid-area: bar; position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px;
+  padding: 14px 0; border-top: 1px solid var(--border); background: var(--bg-base);
+}
+.pres-error { margin-right: auto; align-self: center; font-size: 12.5px; color: var(--bad); }
+.pres-print { display: none; }
+@media (max-width: 900px) {
+  .pres { grid-template-columns: 1fr; grid-template-areas: "list" "stage" "bar"; }
+  .pres-list { position: static; }
+  .pres-sheet { aspect-ratio: auto; min-height: 56vw; }
+  .pres-bar { position: static; }
+  .pres-table { min-width: 560px; }
+  .pres-bar .btn { flex: 1 1 calc(50% - 10px); justify-content: center; }
+}
+/* The PDF: print only the included slides, one landscape page each. */
+@media print {
+  @page { size: landscape; margin: 0; }
+  body * { visibility: hidden; }
+  .pres-print, .pres-print * { visibility: visible; }
+  .pres-print { display: block; position: absolute; inset: 0 auto auto 0; width: 100%; }
+  .pres-print-page { break-after: page; }
+  html, body { background: #fff !important; }
+  .pres-print .pres-sheet { aspect-ratio: auto; height: 100vh; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; }
+}
 .req-met { margin-top: 32px; }
 .rv-assume2-edit { margin: 0; width: 200px; }

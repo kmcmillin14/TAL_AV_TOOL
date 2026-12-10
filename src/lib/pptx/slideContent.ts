@@ -1,0 +1,270 @@
+// What each data slide SAYS — title claim, eyebrow, tiles, table rows, caption — as plain data.
+// One source for two renderers: the PowerPoint fillers (tables.ts / content.ts write it into the
+// template) and the on-screen preview on 06 ROM Presentation (PresentationReview.tsx draws it).
+// So the preview can't drift from the export. Pure: no zip, no DOM, no fetch.
+import type { StoredProject } from '@/src/lib/storage'
+import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import type { FleetModel } from '@/src/lib/fleetModel'
+import type { RouteLayout } from '@/src/calc/types'
+import { money } from '@/src/lib/vehicleDisplay'
+import { TAL_RED, type TableCell } from './ooxml'
+import { usd, usdRange, priced, type TileSpec } from './layout'
+import {
+  requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, financialsTitle,
+  investmentTitle, roiTitle, FALLBACK_TITLE,
+} from './takeaways'
+
+export interface SlideTable {
+  colW: number[]
+  rows: TableCell[][]
+  center?: boolean
+  rowH?: number
+}
+
+export interface VehicleCard {
+  id: string
+  name: string
+  category: string
+  specs: Array<[label: string, value: string]>
+  served: string
+}
+
+export interface SlideContent {
+  /** The takeaway claim, or null when it isn't computable (the fallback title is used). */
+  claim: string | null
+  fallback: string
+  eyebrow: string
+  tiles?: TileSpec[]
+  tilesH?: number
+  /** ROI only: the payback chart sits between the rule and the table. */
+  chart?: boolean
+  cards?: VehicleCard[]
+  table?: SlideTable
+  caption?: string | string[]
+}
+
+export const slideTitle = (c: SlideContent): string => c.claim ?? c.fallback
+
+const ft = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} ft`
+const TEMP_LABEL: Record<string, string> = { ambient: 'Ambient', refrigerated: 'Refrigerated', freezer: 'Freezer' }
+const ROUTE_LABEL: Record<RouteLayout, string> = { low: 'Congested', medium: 'Mixed', high: 'Open' }
+const redCell = (t: string, align: TableCell['align'] = 'r'): TableCell => ({ t, align, fill: TAL_RED, color: 'FFFFFF', bold: true })
+
+const MAX_REQ_ROWS = 8
+export const WATERFALL_H = 1600000
+const MAX_FLOW_ROWS = 6
+
+/** S18 — the ~8 requirements that drive the design. An empty table means Step 1 has no answers. */
+export function requirementsSlide(project: StoredProject): SlideContent & { empty: boolean } {
+  const rows: TableCell[][] = [[{ t: 'Requirement' }, { t: 'Value' }]]
+  const add = (k: string, v?: string | null) => {
+    if (v && rows.length <= MAX_REQ_ROWS) rows.push([{ t: k, bold: true }, { t: v }])
+  }
+  if ((project.maxLoadWeightLbs ?? 0) > 0) add('Max load', `${project.maxLoadWeightLbs!.toLocaleString()} lbs`)
+  add('Payload / unit type', project.typicalUnitType?.trim())
+  add('Transfer method', project.transferMethod?.trim())
+  const pick = project.pickHeightFt, drop = project.dropHeightFt
+  if (pick != null || drop != null) add('Lift / transfer', `${ft(pick ?? 0)} → ${ft(drop ?? 0)}`)
+  else if ((project.maxLiftHeightFt ?? 0) > 0) add('Lift / transfer', `to ${ft(project.maxLiftHeightFt!)}`)
+  const hrPerDay = Math.min(24, (project.shiftsPerDay ?? 0) * (project.hoursPerShift ?? 0))
+  if (hrPerDay > 0) add('Schedule', `${hrPerDay} hr/day (${project.shiftsPerDay} × ${project.hoursPerShift})`)
+  const env = project.temperatureEnvironment ?? (project.freezerCapable ? 'freezer' : undefined)
+  if (env) add('Temperature', TEMP_LABEL[env] ?? env)
+  if (project.outdoorRequired != null) add('Operating environment', project.outdoorRequired ? 'Outdoor' : 'Indoor')
+  if (project.rampRequired != null || (project.maxRampGrade ?? 0) > 0) {
+    const yes = project.rampRequired === true || (project.maxRampGrade ?? 0) > 0
+    add('Ramp on site', yes ? ((project.maxRampGrade ?? 0) > 0 ? `Yes — ${project.maxRampGrade}% grade` : 'Yes') : 'No')
+  }
+  const empty = rows.length === 1
+  if (empty) rows.push([{ t: '—' }, { t: 'No requirements captured yet (Step 1).' }])
+  return {
+    claim: requirementsTitle(project), fallback: FALLBACK_TITLE.requirements, eyebrow: '01 — APPLICATION',
+    table: { colW: [3600000, 7220400], rows, rowH: 360000 },
+    caption: 'Captured in discovery · the project file holds the full input set',
+    empty,
+  }
+}
+
+/** Distinct chassis the engineer assigned to flows, in first-assignment order. */
+export function assignedVehicleIds(project: StoredProject): string[] {
+  const ids: string[] = []
+  for (const fl of project.flows ?? []) {
+    if (fl.vehicleId && !ids.includes(fl.vehicleId)) ids.push(fl.vehicleId)
+  }
+  return ids
+}
+
+/** S19 — one card per assigned chassis (4 max). No cards → the exporter drops the slide. */
+export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): SlideContent {
+  const vById = new Map(vehicles.map(v => [v.id, v]))
+  const assigned = assignedVehicleIds(project).filter(id => vById.has(id))
+  const flowsTotal = (project.flows ?? []).length
+  const cards: VehicleCard[] = assigned.slice(0, 4).map(id => {
+    const v = vById.get(id)!
+    const lift = v.calc.liftClass === 'floor' || v.calc.maxLiftHeightFt == null ? 'Floor-to-floor' : `To ${v.calc.maxLiftHeightFt} ft`
+    const served = (project.flows ?? []).filter(fl => fl.vehicleId === id).length
+    return {
+      id, name: v.name, category: v.display.category,
+      specs: [
+        ['Capacity', `${v.calc.maxWeightLbs.toLocaleString()} lbs`],
+        ['Transfer', v.transferMethods.map(m => m.method).join(', ')],
+        ['Lift', lift],
+        ['Battery', `${v.calc.voltageV} V · ${v.calc.ratedAh} Ah`],
+      ],
+      served: `Serves ${served} of ${flowsTotal} flow${flowsTotal === 1 ? '' : 's'}`,
+    }
+  })
+  const screenedOut = vehicles.length - assigned.length
+  return {
+    claim: vehiclesTitle(assigned.length), fallback: FALLBACK_TITLE.vehicles, eyebrow: '02 — VEHICLE SELECTION',
+    cards,
+    caption: `Selected from ${vehicles.length} chassis screened`
+      + (screenedOut > 0 ? ` (${screenedOut} not selected)` : '')
+      + ' · screening matrix in appendix',
+  }
+}
+
+/** S21 — Workload + Charging + Headroom = Fleet. */
+export function fleetSizingSlide(model: FleetModel, names: Record<string, string>): SlideContent {
+  const { fleet, flows, settings } = model
+  const thru = Math.round(flows.reduce((s, fl) => s + (fl.thruPerHr || 0), 0))
+  const chg = fleet.totalChargingDelta
+  const mix = fleet.groups.map(g => `${names[g.vehicleId] ?? g.vehicleId} ×${g.fleetSold}`).join('   ·   ')
+  return {
+    claim: fleetTitle(model), fallback: FALLBACK_TITLE.fleet, eyebrow: '03 — FLEET SIZING',
+    tiles: [
+      { value: String(fleet.totalBaseFleet), label: 'WORKLOAD', compact: true,
+        desc: `vehicles to carry ${thru} moves/hr across ${flows.length} flow${flows.length === 1 ? '' : 's'}` },
+      { value: chg > 0 ? `+${chg}` : '+0', label: '+ CHARGING', compact: true,
+        desc: 'keeps the fleet moving while batteries recover' },
+      { value: fleet.totalUtilizationDelta > 0 ? `+${fleet.totalUtilizationDelta}` : '+0', label: '+ HEADROOM', compact: true,
+        desc: `headroom to run at ${Math.round(settings.targetUtilization * 100)}% of available time` },
+      { value: String(fleet.totalFleetSold), label: '= FLEET', accent: true, compact: true,
+        desc: 'recommended fleet size' },
+    ],
+    tilesH: WATERFALL_H,
+    caption: [
+      mix ? `Fleet mix — ${mix}` : 'Assign vehicles to material flows (Step 3) to size the fleet.',
+      'Sized from your throughput, distances, and shift pattern · full derivation in appendix',
+    ],
+  }
+}
+
+/** S24 — the trimmed flow list with the per-flow output chain and a TOTAL row. */
+export function materialFlowSlide(model: FleetModel, names: Record<string, string>): SlideContent {
+  const { flows, fleet, settings, derivedByFlowId } = model
+  const groupByVeh = new Map(fleet.groups.map(g => [g.vehicleId, g]))
+  const n2 = (x: number | null) => (x == null ? '—' : x.toFixed(2))
+  const rows: TableCell[][] = [[
+    { t: '#', align: 'ctr' }, { t: 'Route' }, { t: 'Distance', align: 'r' },
+    { t: 'Moves/hr', align: 'r' }, { t: 'Layout', align: 'ctr' }, { t: 'Lift', align: 'r' },
+    { t: 'Vehicle' }, { t: 'Raw', align: 'r' }, { t: '+ Chg', align: 'r' }, { t: 'Vehicles', align: 'r' },
+  ]]
+  flows.slice(0, MAX_FLOW_ROWS).forEach((flow, i) => {
+    const raw = derivedByFlowId.get(flow.id)?.rawVehicles ?? null
+    const grp = flow.vehicleId ? groupByVeh.get(flow.vehicleId) : undefined
+    const chg = raw != null && grp && grp.groupRaw > 0 ? grp.chargingDelta * (raw / grp.groupRaw) : null
+    const buffered = raw != null ? (raw + (chg ?? 0)) / settings.targetUtilization : null
+    rows.push([
+      { t: String(i + 1), align: 'ctr' },
+      { t: `${flow.origin || '—'} → ${flow.destination || '—'}` },
+      { t: ft(flow.distanceFt), align: 'r' },
+      { t: String(flow.thruPerHr ?? 0), align: 'r' },
+      { t: ROUTE_LABEL[flow.routeLayout] ?? flow.routeLayout, align: 'ctr' },
+      { t: ft(flow.liftHeightFt), align: 'r' },
+      { t: flow.vehicleId ? (names[flow.vehicleId] ?? flow.vehicleId) : 'Unassigned' },
+      { t: n2(raw), align: 'r' },
+      { t: chg == null ? '—' : `+${chg.toFixed(2)}`, align: 'r' },
+      { t: n2(buffered), align: 'r', bold: true },
+    ])
+  })
+  if (flows.length === 0) rows.push([{ t: '—', align: 'ctr' }, { t: 'No material flows defined yet (Step 3).' }, ...Array(8).fill({ t: '' })])
+  if (flows.length > MAX_FLOW_ROWS) {
+    const more = flows.length - MAX_FLOW_ROWS
+    rows.push([{ t: '' }, { t: `+ ${more} more material flow${more === 1 ? '' : 's'}…` }, ...Array(8).fill({ t: '' })])
+  }
+  if (flows.length > 0) {
+    const totThru = Math.round(flows.reduce((s, fl) => s + (fl.thruPerHr || 0), 0))
+    const totRaw = fleet.groups.reduce((s, g) => s + g.groupRaw, 0)
+    const chgTot = fleet.totalChargingDelta
+    rows.push([
+      redCell('', 'ctr'), redCell('TOTAL', 'l'), redCell(''), redCell(String(totThru)),
+      redCell('', 'ctr'), redCell(''), redCell(''),
+      redCell(totRaw > 0 ? totRaw.toFixed(2) : '—'),
+      redCell(chgTot > 0 ? `+${chgTot}` : '+0'),
+      redCell(String(fleet.totalFleetSold)),
+    ])
+  }
+  return {
+    claim: flowTitle(model), fallback: FALLBACK_TITLE.flow, eyebrow: '04 — MATERIAL FLOW',
+    table: { colW: [430000, 2100400, 950000, 900000, 900000, 750000, 1560000, 830000, 830000, 1570000], rows, rowH: 320000 },
+    caption: 'Per-flow figures are unrounded; charging and buffer are allocated by share of raw demand · chassis totals round up · full cycle math in the appendix',
+  }
+}
+
+/** S25 — ROM investment · labor offset/yr · simple payback. */
+export function financialsSlide(model: FleetModel): SlideContent {
+  const { rom } = model
+  const blocked = model.gate.blocked
+  const payback = rom.payback.paybackYears
+  return {
+    claim: financialsTitle(model), fallback: FALLBACK_TITLE.financials, eyebrow: '05 — FINANCIALS',
+    tiles: [
+      { value: priced(blocked, usdRange(rom.pricing.totalMin, rom.pricing.totalMax)), label: 'ROM INVESTMENT', accent: true, figSz: 2400 },
+      // Labor offset is CAPEX-free, so it survives the gate.
+      { value: rom.payback.annualLaborOffset > 0 ? usd(rom.payback.annualLaborOffset) : '—', label: 'LABOR OFFSET / YR', figSz: 2400 },
+      { value: priced(blocked, payback == null ? '—' : payback.toFixed(1)), unit: blocked ? undefined : 'yr', label: 'SIMPLE PAYBACK' },
+    ],
+    tilesH: 1500000,
+    caption: blocked
+      ? `Not priced — ${model.gate.blockedLabels.join(' and ')} need the intake answers listed in the appendix`
+      : 'ROM estimate pending final configuration · cost detail in appendix',
+  }
+}
+
+/** S27 — per-line CAPEX pricing (a range, never a single quote) with a TOTAL row. */
+export function investmentSlide(model: FleetModel, names: Record<string, string>): SlideContent {
+  const { rom, fleet } = model
+  const blocked = model.gate.blocked
+  const rows: TableCell[][] = [[
+    { t: 'Vehicle' }, { t: 'Qty', align: 'ctr' }, { t: 'Unit Price (ROM)', align: 'r' }, { t: 'Line Total (ROM)', align: 'r' },
+  ]]
+  for (const l of rom.pricing.lines) {
+    rows.push([
+      { t: names[l.vehicleId] ?? l.vehicleId, bold: true },
+      { t: String(l.fleetSold), align: 'ctr' },
+      { t: priced(blocked, `${money(l.unitMin)} – ${money(l.unitMax)}`), align: 'r' },
+      { t: priced(blocked, `${money(l.lineMin)} – ${money(l.lineMax)}`), align: 'r' },
+    ])
+  }
+  if (rom.pricing.lines.length === 0) rows.push([{ t: '—' }, { t: '', align: 'ctr' }, { t: '' }, { t: 'Assign vehicles to material flows (Step 3).', align: 'r' }])
+  rows.push([redCell('TOTAL', 'l'), redCell(String(fleet.totalFleetSold), 'ctr'), redCell('', 'l'),
+    redCell(priced(blocked, `${money(rom.pricing.totalMin)} – ${money(rom.pricing.totalMax)}`), 'r')])
+  return {
+    claim: investmentTitle(model), fallback: FALLBACK_TITLE.investment, eyebrow: '06 — INVESTMENT',
+    table: { colW: [4200000, 1200000, 2710200, 2710200], rows, center: true },
+    caption: 'ROM pricing range pending final configuration — not a quote',
+  }
+}
+
+/** S28 — payback chart over a 3-row metrics table. The chart is omitted while prices are withheld. */
+export function roiSlide(model: FleetModel, serviceLifeYears: number): SlideContent {
+  const { rom } = model
+  const blocked = model.gate.blocked
+  const payback = rom.payback.paybackYears
+  return {
+    claim: roiTitle(model, serviceLifeYears), fallback: FALLBACK_TITLE.roi, eyebrow: '06 — RETURN ON INVESTMENT',
+    chart: !blocked,
+    table: {
+      colW: [5000000, 5820400],
+      rows: [
+        [{ t: 'Metric' }, { t: 'Value', align: 'r' }],
+        [{ t: 'Simple payback', bold: true }, { t: priced(blocked, payback == null ? '—' : `${payback.toFixed(1)} years`), align: 'r' }],
+        [{ t: 'Annual labor offset', bold: true }, { t: money(rom.payback.annualLaborOffset), align: 'r' }],
+        [{ t: 'Annual operating cost', bold: true }, { t: priced(blocked, money(rom.opex.annualOpex)), align: 'r' }],
+      ],
+      rowH: 320000,
+    },
+    caption: 'Labor offset is gross of operating cost \xb7 simple payback, undiscounted',
+  }
+}

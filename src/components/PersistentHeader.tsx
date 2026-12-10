@@ -36,7 +36,7 @@ const STEPS: ReadonlyArray<{ id: StepId; label: string; desc: string }> = [
   { id: 2, label: 'Vehicle library',         desc: 'Vehicles and site fit' },
   { id: 3, label: 'Sizing',                  desc: 'Material flows, charging & buffer' },
   { id: 5, label: 'Pricing',                 desc: 'Sell price & return' },
-  { id: 6, label: 'Export',                  desc: 'Customer presentation' },
+  { id: 6, label: 'ROM Presentation',        desc: 'Review and export' },
 ]
 
 const META_FIELDS = new Set<EditField>(['versionNumber', 'createdAt'])

@@ -11,8 +11,8 @@ import {
 
 interface Props {
   project: StoredProject
-  /** A dialog with Cancel (the header menu); without it the picker renders in place (06 Export). */
-  onClose?: () => void
+  /** Closes the dialog (the header's export menu; 06 ROM Presentation has its own slide list). */
+  onClose: () => void
 }
 
 /** Pre-build picker: choose which sections (and which fleet-vehicle overview
@@ -32,7 +32,6 @@ export default function PptxSectionPicker({ project, onClose }: Props) {
   }, [])
 
   useEffect(() => {
-    if (!onClose) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -47,7 +46,7 @@ export default function PptxSectionPicker({ project, onClose }: Props) {
     setBusy(true); setError(null)
     try {
       await exportBrandedRomPptx(project, sel)
-      if (onClose) onClose(); else setBusy(false)
+      onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Export failed')
       setBusy(false)
@@ -63,7 +62,7 @@ export default function PptxSectionPicker({ project, onClose }: Props) {
   )
 
   const sections = (
-        <div className={onClose ? 'cmp-scroll pptx-pick-body' : undefined}>
+        <div className="cmp-scroll pptx-pick-body">
           <div className="pptx-pick-hint">Choose the sections to include. The TAL template’s theme and layout are preserved.</div>
           <div className="pptx-pick-grid">
             {PPTX_SECTIONS.map(s => (
@@ -83,20 +82,6 @@ export default function PptxSectionPicker({ project, onClose }: Props) {
           )}
         </div>
   )
-
-  if (!onClose) {
-    return (
-      <div className="pptx-inline">
-        {sections}
-        <div className="pptx-pick-foot">
-          {error && <span className="pptx-pick-error">{error}</span>}
-          <button type="button" className="btn primary" onClick={build} disabled={busy}>
-            <Icon name="download" size={14} /> {busy ? 'Building…' : 'Download presentation'}
-          </button>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="cmp-overlay" onClick={busy ? undefined : onClose} role="dialog" aria-modal="true" aria-label="Choose PowerPoint sections">

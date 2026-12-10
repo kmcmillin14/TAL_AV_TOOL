@@ -60,7 +60,7 @@ export default function RomConfigurationPage() {
                 : `${fleet.groups.length} vehicle ${fleet.groups.length === 1 ? 'type' : 'types'} configured`}
             </span>
             <Link href={`/projects/${id}/step6`} className="btn primary">
-              Continue to Export <Icon name="arrowR" size={13} />
+              Continue to ROM Presentation <Icon name="arrowR" size={13} />
             </Link>
           </div>
         </div>
