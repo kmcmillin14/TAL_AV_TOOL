@@ -88,8 +88,7 @@ with every price removed — `calc.priceRange`, `romInputs` and accessory amount
 
 The entry screen (`app/projects/[id]/step0/page.tsx`), reached when the root route
 finds-or-creates an entry project and redirects. The page fills the viewport
-(`.step0-fill`) and has two parts: a **Project Details** panel and **three large
-entry cards**.
+(`.step0-fill`) and has two parts: a **Project Details** panel and the **entry route**.
 
 **Project Details panel** — inline-editable fields (Rev, Opp + OPP/LEAD prefix,
 Customer, Project, TAL Engineer) so the project header can be filled in up front.
@@ -100,29 +99,28 @@ the field being actively typed is never overwritten). `versionNumber` is saved a
 project metadata; the rest as form fields. The header meta line is page-centered (via
 `hero-top`'s equal `1fr` side columns) so it aligns with the centered page title.
 
-**Three peer ways to begin**, one large card each:
+**Three ways in, drawn as one route (owner, 2026-12-10).** Below the details panel the three entries are
+drawn as stations on a single route, like an AGV path, that **meets at the vehicle library** and runs
+on to Sizing, Pricing and Export. The drawing itself says no path skips the library.
 
-1. **Start New** — go straight to Step 01 on the current empty project and fill the
-   questionnaire manually.
-2. **Import Customer Questionnaire** — upload a completed customer questionnaire
-   (`.json`) to auto-fill Step 01. The customer-facing questionnaire is a separate
-   artifact (a standalone web form that exports the wrapped JSON this app imports);
-   it is a **pending follow-up sub-project** and not yet built. The Step 00 picker
-   accepts `.json` for this mode and parses it via `importProjectFromJson`. This app
-   is qualification + fleet sizing only, so the questionnaire carries just the subset
-   of fields the app uses.
-3. **Import Previous Revision** — upload a prior export of this app (`.pdf` with
-   embedded JSON, or `.json`) to make a new revision. Parsed via `parseProjectPdf`
-   (PDF) or `importProjectFromJson` (JSON).
+1. **Import a questionnaire** — a completed customer questionnaire or a saved project (`.pdf` with
+   embedded JSON, or `.json`); parsed via `parseProjectPdf` / `importProjectFromJson`. Its track passes
+   a *Facts from file* station and **lands on the vehicle library (Step 02)** with fit verdicts shown.
+2. **Answer site questions** — opens Step 01 on the current project; its track passes a *Site facts*
+   station before joining.
+3. **Go to vehicles** — opens the vehicle library directly; fit is checked once site facts exist.
 
-**Load sample project** — a ghost-pill button (bordered, icon-prefixed, clearly secondary to the two main cards) centered below the entry grid ("Load the sample project — Company A (guided)") creates a NEW project from the bundled Company A DC sample (`src/content/samples/company-a-project.json`, same `{schemaVersion, project}` envelope as JSON import) via the normal Zod/storage path, then navigates to Step 1 — no walkthrough starts (see Walkthrough). Never touches the current project.
+Hovering or focusing an entry lights its track and the library station in the accent colour (motion
+that answers the user's own action; none under reduced motion). Below 760 px the route turns
+vertical: the entries stack on a rail that ends at the library station.
 
-**Entry screen fits in a normal window** — the layout does not use `grid-auto-rows: minmax(380px,1fr)` (which pushed the sample pill below the fold at 1440×800). Cards have a `min-height: 280px` and reduced padding so the PROJECT DETAILS bar + both cards + the sample pill all fit in an 800 px-tall viewport without scrolling.
+**Example project** — a secondary pill under the route creates a NEW project from the bundled Company A
+DC sample (`src/content/samples/company-a-project.json`, same `{schemaVersion, project}` envelope as
+JSON import) via the normal Zod/storage path and opens the vehicle library. Never touches the current
+project; no walkthrough starts (see Walkthrough).
 
-Both import modes reuse the same parsers and the wrapped `{schemaVersion, project}`
-envelope (legacy unwrapped accepted); every import mints a fresh project id and lands
-on Step 01. Import failures show an inline error note. The only difference between
-modes 2 and 3 is the accepted file types and framing — there is no separate parser.
+Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped accepted); every import
+mints a fresh project id and lands on the vehicle library. Import failures show an inline error note.
 
 ### Persistent header — Save Revision / Export to Customer
 

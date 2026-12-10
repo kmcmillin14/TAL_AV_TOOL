@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
+import EntryRoute from '@/src/components/EntryRoute'
 import { importProjectFromJson, updateProject, type StoredProject } from '@/src/lib/storage'
 import { useStoredProject } from '@/src/lib/useProjectState'
 import { lastStepNumber } from '@/src/lib/features'
@@ -95,7 +96,7 @@ export default function Step0Page() {
       // Show the "loaded ✓" confirmation briefly before opening the project.
       setImportedName(file.name)
       setImportState('success')
-      setTimeout(() => router.push(`/projects/${imported.id}/step1`), 1000)
+      setTimeout(() => router.push(`/projects/${imported.id}/step2`), 1000)
     } catch (err) {
       setImportState('idle')
       setImportError(err instanceof Error ? err.message : 'Could not parse file.')
@@ -131,8 +132,7 @@ export default function Step0Page() {
               <span className="step-num">Step 00 / {lastStepNumber()}</span>
               <h1>Project Setup</h1>
               <div className="desc">
-                Add the project details, then choose how to begin. These fields are also
-                editable inline in the bar above.
+                Add the project details, then choose how to begin.
               </div>
             </div>
           </div>
@@ -200,61 +200,27 @@ export default function Step0Page() {
             </div>
           </div>
 
-          <div className="entry-grid">
-            <button
-              type="button"
-              className="entry-card"
-              onClick={() => router.push(`/projects/${project.id}/step1`)}
-            >
-              <span className="entry-card-index" aria-hidden>01</span>
-              <span className="entry-card-icon" aria-hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
-                  <rect x="9" y="3" width="6" height="4" rx="1" />
-                  <path d="M9 12h6" /><path d="M9 16h6" />
-                </svg>
-              </span>
-              <h3>Start New</h3>
-              <p>Fill the application questionnaire manually, from scratch.</p>
-              <span className="entry-card-cta">
-                Start from scratch
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><polyline points="9 18 15 12 9 6" /></svg>
-              </span>
-            </button>
+          <EntryRoute
+            onImport={openPicker}
+            onAnswer={() => router.push(`/projects/${project.id}/step1`)}
+            onVehicles={() => router.push(`/projects/${project.id}/step2`)}
+          />
 
-            <button type="button" className="entry-card" onClick={() => openPicker()}>
-              <span className="entry-card-index" aria-hidden>02</span>
-              <span className="entry-card-icon" aria-hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-              </span>
-              <h3>Import a File</h3>
-              <p>Open a customer questionnaire or a prior revision — .pdf or .json.</p>
-              <span className="entry-card-cta">
-                Import &amp; continue
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><polyline points="9 18 15 12 9 6" /></svg>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="entry-sample-link"
-              onClick={() => {
-                try {
-                  const imported = importProjectFromJson(JSON.stringify(sampleProject))
-                  router.push(`/projects/${imported.id}/step1`)
-                } catch {
-                  setImportError('Could not load the sample project.')
-                }
-              }}
-            >
-              <Icon name="eye" size={14} />
-              Example Project
-            </button>
-          </div>
+          <button
+            type="button"
+            className="entry-sample-link"
+            onClick={() => {
+              try {
+                const imported = importProjectFromJson(JSON.stringify(sampleProject))
+                router.push(`/projects/${imported.id}/step2`)
+              } catch {
+                setImportError('Could not load the sample project.')
+              }
+            }}
+          >
+            <Icon name="eye" size={14} />
+            Example project
+          </button>
 
           {importState === 'loading' && (
             <div className="decision-note" style={{ marginTop: 18 }}>
@@ -266,7 +232,7 @@ export default function Step0Page() {
           {importState === 'success' && (
             <div className="decision-note" style={{ marginTop: 18, borderColor: 'var(--good)', color: 'var(--good)', background: 'var(--good-soft)' }}>
               <Icon name="check" size={16} />
-              <div><strong>Loaded</strong> — {importedName} imported. Opening Step 1…</div>
+              <div><strong>Loaded</strong> — {importedName} imported. Opening the vehicle library…</div>
             </div>
           )}
 
@@ -277,13 +243,6 @@ export default function Step0Page() {
             </div>
           )}
 
-          <div className="decision-note" style={{ marginTop: 18 }}>
-            <Icon name="info" size={16} />
-            <div>
-              <strong>Tip:</strong> Step 2 (Vehicle Evaluation) is <strong>optional</strong> if you already know
-              which vehicles to use — you can skip to Step 3 (Fleet Engine) from the ribbon above.
-            </div>
-          </div>
         </div>
 
         <input

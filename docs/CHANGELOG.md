@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-10 — Start screen: three ways in, one route
+
+- The Start screen's entry cards become **one route** with three entries — **Import a questionnaire**,
+  **Answer site questions**, **Go to vehicles** — that meet at the **vehicle library**, then run on to
+  Sizing, Pricing and Export. Hovering an entry lights its path.
+- **Import** and the **Example project** now open the **vehicle library** instead of Step 01.
+- The tip saying Step 2 can be skipped is gone: every path passes the library.
+- **Output:** none.
+
 ## 2026-12-10 — Pricing: configure rows
 
 - Software and Professional services each get a **configure row**: *Not configured* with **Configure …
