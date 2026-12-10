@@ -22,29 +22,25 @@ describe('section status — partial, never falsely complete', () => {
   })
 
   it('counts a tri-state "No" as answered, not as blank', () => {
-    // Every one of these is false; before the fix the section could never
-    // complete no matter what the engineer chose.
-    const answeredNo = v({
-      wmsRequired: false, barcodeScanningRequired: false,
-      storageTrackingRequired: false, hasAgvExperience: false,
-    })
-    expect(sectionStatus(sec('section-09'), answeredNo)).toBe('complete')
+    // Both are false; before the fix a section of No answers could never
+    // move off untouched no matter what the engineer chose.
+    expect(sectionStatus(sec('section-03'), v({ outdoorRequired: false, rampRequired: false }))).toBe('partial')
   })
 
   it('is untouched when nothing is answered, partial once something is', () => {
-    expect(sectionStatus(sec('section-09'), v({}))).toBe('untouched')
-    expect(sectionStatus(sec('section-09'), v({ wmsRequired: true }))).toBe('partial')
+    expect(sectionStatus(sec('section-05'), v({}))).toBe('untouched')
+    expect(sectionStatus(sec('section-05'), v({ shiftsPerDay: 2 }))).toBe('partial')
   })
 
   it("'optional' means the section marks nothing required, not that it is blank", () => {
-    for (const id of ['section-04', 'section-07', 'section-10', 'section-11', 'section-12']) {
+    for (const id of ['section-04', 'section-07', 'section-08', 'section-09', 'section-10']) {
       expect(sec(id).requiredFields).toHaveLength(0)
       expect(sectionStatus(sec(id), v({}))).toBe('optional')
     }
     // Certifications is deliberately in that list: an empty selection is the
     // normal answer, the gate skips on it, and so it carries no marker either.
     // ...and sections that DO mark fields never report optional.
-    for (const id of ['section-01', 'section-03', 'section-08', 'section-09']) {
+    for (const id of ['section-01', 'section-02', 'section-03', 'section-05']) {
       expect(sectionStatus(sec(id), v({}))).not.toBe('optional')
     }
   })
@@ -58,7 +54,7 @@ describe('section status — partial, never falsely complete', () => {
   it('no section claims complete while a gate or price input behind it is blank', () => {
     // The contract: every section that shows an asterisk must be able to report
     // something other than 'optional'.
-    const gated = ['section-01', 'section-02', 'section-03', 'section-05', 'section-08', 'section-09']
+    const gated = ['section-01', 'section-02', 'section-03', 'section-05']
     for (const id of gated) expect(sec(id).requiredFields.length).toBeGreaterThan(0)
   })
 })

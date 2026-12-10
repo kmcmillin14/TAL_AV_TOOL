@@ -1523,56 +1523,93 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 }
 .decision-note strong { color: var(--text-primary); font-weight: 600; }
 
-/* ===== Step 00 — three ways in, drawn as one route (spec: Step 00) =====
-   Entries on the left, each with a track to a shared bus; the bus meets the vehicle library station,
-   and the line runs on to Sizing, Pricing, Export. Fixed row height, so the bus spans exactly from the
-   first track to the last. Hover or focus lights an entry's own path in the accent colour. */
-.route { --line: var(--border-strong); --row: 92px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 32%); margin-top: 32px; }
-.route-entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.route-row { display: grid; grid-template-columns: minmax(280px, 400px) minmax(48px, 1fr); align-items: center; height: var(--row); }
-.route-entry {
-  display: flex; align-items: center; gap: 16px; height: 100%; padding: 0 20px; text-align: left;
-  background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font: inherit; color: inherit;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+/* ===== Step 00 — three ways in (spec: Step 00) =====
+   Three peer cards that fill the height left under the details panel (never below 280px). */
+.step0-fill .entry-grid { flex: 1; }
+.step0-fill .entry-card { min-height: max(280px, calc(100dvh - 360px)); }
+.entry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 24px;
 }
-.route-entry:hover, .route-entry:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
-.route-entry-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
-.route-entry-icon svg { width: 22px; height: 22px; }
-.route-entry-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.route-entry-text b { font-size: 16px; font-weight: 700; color: var(--text-primary); }
-.route-entry-text span { font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
-.route-track { position: relative; height: 100%; }
-.route-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--line); transition: background 0.2s ease; }
-.route-row:hover .route-track, .route-row:focus-within .route-track { --line: var(--accent); }
-.route-station { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -6px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.route-station i, .route-stop i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-surface); border: 2px solid var(--line); transition: border-color 0.2s ease; }
-.route-station span, .route-stop span { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
-.route-hub { position: relative; }
-.route-bus { position: absolute; left: 0; top: calc(var(--row) / 2 - 1px); bottom: calc(var(--row) / 2 - 1px); width: 2px; background: var(--line); transition: background 0.2s ease; }
-.route:has(.route-entry:hover, .route-entry:focus-visible) .route-lib i { border-color: var(--accent); }
-.route-lib { position: absolute; z-index: 1; left: 1px; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; }
-.route-lib i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-surface); border: 5px solid var(--text-primary); transition: border-color 0.2s ease; }
-.route-lib b { position: absolute; left: 0; bottom: 30px; padding: 7px 14px; border-radius: 8px; background: var(--text-primary); color: var(--bg-surface); font-size: 14px; font-weight: 700; white-space: nowrap; }
-.route-line { position: absolute; left: 0; right: 0; top: 50%; margin-top: -6px; display: flex; justify-content: space-evenly; padding-left: 24px; }
-.route-line::before { content: ''; position: absolute; left: 0; right: 0; top: 5px; height: 2px; background: var(--border); }
-.route-stop { position: relative; top: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.route-stop i { border-color: var(--border-strong); }
-@media (max-width: 860px) {
-  .route { grid-template-columns: 1fr; }
-  .route-entries { position: relative; padding-left: 30px; }
-  .route-entries::before { content: ''; position: absolute; left: 9px; top: calc(var(--row) / 2); bottom: -52px; width: 2px; background: var(--line); }
-  .route-row { grid-template-columns: 1fr; height: auto; min-height: var(--row); position: relative; }
-  .route-row::before { content: ''; position: absolute; left: -26px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--bg-surface); border: 2px solid var(--line); }
-  .route-row:hover::before, .route-row:focus-within::before { border-color: var(--accent); }
-  .route-track { display: none; }
-  .route-entry { padding: 14px 16px; }
-  .route-hub { height: 96px; margin-top: 52px; }
-  .route-bus { display: none; }
-  .route-lib { left: 10px; top: 0; }
-  .route-lib b { left: 26px; bottom: auto; top: 50%; transform: translateY(-50%); }
-  .route-line { left: 10px; top: 0; margin-top: 46px; padding-left: 24px; justify-content: space-between; }
+.entry-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  min-height: 280px;
+  padding: 32px 32px 28px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
-@media (prefers-reduced-motion: reduce) { .route-entry, .route-track::before, .route-bus, .route-lib i, .route-station i { transition: none; } }
+.entry-card:hover,
+.entry-card:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-4px);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.03), 0 22px 48px rgba(0,0,0,0.22);
+  outline: none;
+}
+
+.entry-card-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 68px; height: 68px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 20px;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+.entry-card-icon svg { width: 38px; height: 38px; }
+.entry-card:hover .entry-card-icon,
+.entry-card:focus-visible .entry-card-icon {
+  background: var(--accent); color: #fff; transform: scale(1.04);
+}
+.entry-card h3 {
+  font-size: 21px; font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  margin: 0 0 10px 0;
+}
+.entry-card p {
+  font-size: 14px; line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 0;
+  max-width: 30ch;
+}
+.entry-card-cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-top: 20px;
+  padding: 11px 20px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--tal-font-numeric);
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  transition: background 0.16s ease, gap 0.16s ease;
+}
+.entry-card:hover .entry-card-cta,
+.entry-card:focus-visible .entry-card-cta { background: var(--accent-hover); gap: 12px; }
+.entry-card-cta svg { width: 14px; height: 14px; }
+@media (max-width: 880px) {
+  .entry-grid { grid-template-columns: 1fr; gap: 16px; }
+  .step0-fill .entry-grid { flex: 0 0 auto; }
+  .step0-fill .entry-card { min-height: 0; }
+  .entry-card { padding: 36px 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .entry-card, .entry-card-icon, .entry-card-cta { transition: none; } }
 
 /* ===== Step 00 — page wrapper ===== */
 .entry-wrap {
@@ -4006,6 +4043,9 @@ button.q-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offs
 /* Rows: one fixed grid — driver · answer · band · points. Fixed tracks and a fixed row height, so every
    control, unit and number holds one vertical line and answering never reflows the card. */
 .cx-group { margin: 22px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); }
+.cx-details { display: grid; gap: 16px; margin-top: 14px; }
+.cx-details .cx-seg { align-self: flex-start; }
+.cx-details input[type="text"] { max-width: 420px; }
 .cx-matrix ul { list-style: none; margin: 0; padding: 0; }
 .cx-row {
   display: grid; grid-template-columns: minmax(0, 1fr) 172px 112px 44px; column-gap: 16px;

@@ -11,7 +11,7 @@ import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
-import { TYPICAL_UNIT_TYPES, CERTIFICATIONS, TRANSFER_TYPE_OPTIONS, SHARED_TRAFFIC_TYPES, INTERLOCKS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { TYPICAL_UNIT_TYPES, CERTIFICATIONS, TRANSFER_TYPE_OPTIONS, SHARED_TRAFFIC_TYPES, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
@@ -259,10 +259,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const transferTypeValue = watch('transferType')
   const showTransferHeight = transferTypeValue === 'forklift' || transferTypeValue === 'lift_table'
   const oemDealer = watch('oemDealer')
-  const otherAGVs = watch('otherAGVs')
-  const wmsRequired = watch('wmsRequired')
   const certifications = watch('certifications') || []
-  const interlocks = watch('interlocks') || []
   const sharedTrafficTypes = watch('sharedTrafficTypes') || []
   const palletStacking = watch('palletStacking')
   const shiftsPerDay = watch('shiftsPerDay')
@@ -397,10 +394,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const iLabel = unitSystem === 'metric' ? 'mm' : 'in'
   const tLabel = unitSystem === 'metric' ? '°C' : '°F'
 
-  const toggleArrayItem = (fieldName: 'certifications' | 'interlocks' | 'sharedTrafficTypes', value: string) => {
-    const current = fieldName === 'certifications' ? certifications
-      : fieldName === 'interlocks' ? interlocks
-      : sharedTrafficTypes
+  const toggleArrayItem = (fieldName: 'certifications' | 'sharedTrafficTypes', value: string) => {
+    const current = fieldName === 'certifications' ? certifications : sharedTrafficTypes
     const next = current.includes(value)
       ? current.filter(x => x !== value)
       : [...current, value]
@@ -1285,151 +1280,10 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        {/* ===== Section 08: Automation interlocks ===== */}
-        <FormSection {...secProps('section-08')}>
-          <div className="fld-grid-4">
-            <div className="fld span-4">
-              <label>Equipment the fleet must interlock with <Mark roles={['gate']} /></label>
-              <div className="cert-grid">
-                {INTERLOCKS.map(item => {
-                  const on = interlocks.includes(item)
-                  return (
-                    <label
-                      key={item}
-                      className={`chk${on ? ' on' : ''}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => toggleArrayItem('interlocks', item)}
-                      />
-                      <span className="box">
-                        {on && <Icon name="check" size={10} />}
-                      </span>
-                      <span>{item}</span>
-                    </label>
-                  )
-                })}
-              </div>
-              <div className="help">Anything the vehicles must talk to or wait on — doors, lifts, conveyors, controls, alarms.</div>
-            </div>
-          </div>
-        </FormSection>
-
-        {/* ===== Section 09: Software & integration ===== */}
-        <FormSection {...secProps('section-09')}>
-          <div className="fld-grid-4">
-            <div className="fld">
-              <label>WMS Required? <Mark roles={['gate']} /> <FollowUpMarker /></label>
-              <Controller
-                name="wmsRequired"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => { field.onChange(true); onBlurSave() }}>Yes</button>
-                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => { field.onChange(false); onBlurSave() }}>No</button>
-                  </div>
-                )}
-              />
-              {wmsRequired && (
-                <SubQuestions>
-                  <div className="fld">
-                    <label>WMS Vendor / System</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Manhattan, SAP EWM"
-                      {...register('wmsVendor', { onBlur: onBlurSave })}
-                    />
-                  </div>
-                </SubQuestions>
-              )}
-            </div>
-            <div className="fld">
-              <label>Barcode Scanning Required? <Mark roles={['widens']} /></label>
-              <Controller
-                name="barcodeScanningRequired"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => { field.onChange(true); onBlurSave() }}>Yes</button>
-                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => { field.onChange(false); onBlurSave() }}>No</button>
-                  </div>
-                )}
-              />
-            </div>
-
-            <div className="fld">
-              <label>Storage Tracking Required? <Mark roles={['gate']} /></label>
-              <Controller
-                name="storageTrackingRequired"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => { field.onChange(true); onBlurSave() }}>Yes</button>
-                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => { field.onChange(false); onBlurSave() }}>No</button>
-                  </div>
-                )}
-              />
-            </div>
-            <div className="fld">
-              <label>Customer Has AGV/AMR Experience? <Mark roles={['gate']} /></label>
-              <Controller
-                name="hasAgvExperience"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => { field.onChange(true); onBlurSave() }}>Yes</button>
-                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => { field.onChange(false); onBlurSave() }}>No</button>
-                  </div>
-                )}
-              />
-            </div>
-            <div className="fld">
-              <label>Other AGVs on Site? <FollowUpMarker /></label>
-              <Controller
-                name="otherAGVs"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    <button
-                      type="button"
-                      className={`seg-btn${field.value ? ' on' : ''}`}
-                      onClick={() => { field.onChange(true); onBlurSave() }}
-                    >
-                      Yes
-                    </button>
-                    <button
-                      type="button"
-                      className={`seg-btn${!field.value ? ' on' : ''}`}
-                      onClick={() => { field.onChange(false); onBlurSave() }}
-                    >
-                      No
-                    </button>
-                  </div>
-                )}
-              />
-              {otherAGVs && (
-                <SubQuestions>
-                  <div className="fld">
-                    <label>Other AGV Vendor(s)</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Linde, Jungheinrich"
-                      {...register('otherAGVVendor', { onBlur: onBlurSave })}
-                    />
-                  </div>
-                </SubQuestions>
-              )}
-            </div>
-
-
-          </div>
-        </FormSection>
-
         <TierBand label={TIER_LABELS.proposal} hint="Captured for the proposal PDF — does not affect any gate or price" />
 
-        {/* ===== Section 10: Dealer & contact ===== */}
-        <FormSection {...secProps('section-10')}>
+        {/* ===== Section 08: Dealer & contact ===== */}
+        <FormSection {...secProps('section-08')}>
           <div className="fld-grid-4">
             <div className="fld">
               <label>Facility Location</label>
@@ -1509,8 +1363,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        {/* ===== Section 11: Timeline ===== */}
-        <FormSection {...secProps('section-11')}>
+        {/* ===== Section 09: Timeline ===== */}
+        <FormSection {...secProps('section-09')}>
           <div className="fld-grid-4">
             <div className="fld">
               <label>Desired Install Date</label>
@@ -1525,8 +1379,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        {/* ===== Section 12: Project notes ===== */}
-        <FormSection {...secProps('section-12')}>
+        {/* ===== Section 10: Project notes ===== */}
+        <FormSection {...secProps('section-10')}>
           <div className="fld-grid-4">
             <div className="fld span-4">
               <label>Notes</label>

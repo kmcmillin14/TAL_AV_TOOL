@@ -1,6 +1,6 @@
 import type { ProjectFormData } from '@/src/lib/validations/schemas'
 
-// All 12 sections of the Step 1 intake form, grouped into three tiers
+// All 10 sections of the Step 1 intake form, grouped into three tiers
 // (qualification → sizing → proposal). The order here is the order they
 // render on the page and in the SectionNav. `requiredFields` mirrors the visible
 // red asterisks ONE FOR ONE — that is the contract. When they drifted apart
@@ -54,30 +54,17 @@ export const FORM_SECTIONS: ReadonlyArray<SectionMeta> = [
     tier: 'sizing', requiredFields: [] },
   { id: 'section-07', num: '07', label: 'Labor', short: 'Labor',
     tier: 'sizing', requiredFields: [] },
-  // The old single 'Integration' section was Tier 3 ("proposal only", collapsed,
-  // badged "not matched in any downstream calc") until 2026-09-11 — which became
-  // flatly untrue once the ROM pricing engine started scoring it. It holds some
-  // of the biggest pricing drivers in the app: wmsRequired (+5),
-  // storageTrackingRequired (+3), interlocks/PLC (+3), hasAgvExperience (+2),
-  // barcodeScanningRequired (+2). Anything that moves a gate or a price is
-  // Tier 1/2 and starts EXPANDED — an input that changes the quote must never be
-  // hidden behind a disclosure.
-  //
-  // Split in two 2026-09-14 to mirror the questionnaire: what the fleet must
-  // physically wait on / talk to, vs. what it must integrate with in software.
-  { id: 'section-08', num: '08', label: 'Automation interlocks', short: 'Interlocks',
-    tier: 'sizing', requiredFields: ['interlocks'] },
-  { id: 'section-09', num: '09', label: 'Software & integration', short: 'Software',
-    tier: 'sizing', requiredFields: ['wmsRequired', 'barcodeScanningRequired', 'storageTrackingRequired', 'hasAgvExperience'] },
+  // Automation interlocks and Software & integration (former 08–09) moved to the
+  // Pricing configure cards 2026-12-10: complexity questions are asked once, there.
   // ── Tier 3 — PROPOSAL DETAILS (no gate or price depends on these) ──
   // Expanded like everything else (2026-09-11): no section on Step 1 starts
   // collapsed. An engineer should be able to read the whole intake top to
   // bottom without hunting for a disclosure triangle.
-  { id: 'section-10', num: '10', label: 'Dealer & contact', short: 'Dealer',
+  { id: 'section-08', num: '08', label: 'Dealer & contact', short: 'Dealer',
     tier: 'proposal', requiredFields: [] },
-  { id: 'section-11', num: '11', label: 'Timeline', short: 'Timeline',
+  { id: 'section-09', num: '09', label: 'Timeline', short: 'Timeline',
     tier: 'proposal', requiredFields: [] },
-  { id: 'section-12', num: '12', label: 'Project notes', short: 'Notes',
+  { id: 'section-10', num: '10', label: 'Project notes', short: 'Notes',
     tier: 'proposal', requiredFields: [] },
 ] as const
 

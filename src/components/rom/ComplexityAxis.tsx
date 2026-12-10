@@ -6,6 +6,7 @@ import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import ComplexityMatrix, { type MatrixProps } from './ComplexityMatrix'
+import SoftwareDetails from './SoftwareDetails'
 
 /** Where a category landed on the three-step scale, as three segments.
  *
@@ -87,7 +88,9 @@ export default function ComplexityAxis({
               <ComplexityMatrix
                 axis={axis} result={result} project={project} onPatch={onPatch}
                 multiplier={withheld ? undefined : multiplier} onDone={() => onOpenChange(false)}
-              />
+              >
+                {axis === 'software' && <SoftwareDetails project={project} onPatch={onPatch} />}
+              </ComplexityMatrix>
             </div>
           </div>
         </div>

@@ -8,6 +8,7 @@
 // one vertical line and nothing shifts as rows are answered. The gauge on top is one continuous track;
 // its fill and knob glide to a new score instead of jumping.
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import type { TierResult } from '@/src/calc/scoreTier'
 import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
@@ -24,6 +25,8 @@ export interface MatrixProps {
   multiplier?: number
   /** Closes the card the matrix sits in. */
   onDone?: () => void
+  /** Further questions for this axis that don't score, shown above the footer. */
+  children?: ReactNode
 }
 
 /** The band a scored value landed in, without its driver name: "(100K–250K sq ft)" → "100K–250K sq ft". */
@@ -66,7 +69,7 @@ function Gauge({ result, max, t2, t3 }: { result: TierResult; max: number; t2: n
 }
 
 /** Yes / No for a driver — neither lit until it is answered. */
-function YesNo({ value, onChange, label }: { value: boolean | undefined; onChange: (on: boolean) => void; label: string }) {
+export function YesNo({ value, onChange, label }: { value: boolean | undefined; onChange: (on: boolean) => void; label: string }) {
   return (
     <span className="seg-toggle cx-seg" role="group" aria-label={label}>
       {([true, false] as const).map(v => (
@@ -101,7 +104,7 @@ function NumberAnswer({ id, value, unit, onCommit }: { id: string; value: number
   )
 }
 
-export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, onDone }: MatrixProps) {
+export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, onDone, children }: MatrixProps) {
   const table = axis === 'software' ? PRICING_ASSUMPTIONS.softwareScoring : PRICING_ASSUMPTIONS.integrationScoring
   const points = (k: string) => table.points[k as keyof typeof table.points] ?? 0
   const scored = new Map(result.reasons.map(r => [r.label, r.points]))
@@ -178,6 +181,7 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
         <h3 className="cx-group">From the project</h3>
         <ul>{shown.map(row)}</ul>
       </>}
+      {children}
 
       {(onDone || hasUnanswered(axis, project)) && (
         <div className="cx-foot">

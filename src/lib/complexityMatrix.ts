@@ -30,7 +30,7 @@ export type MatrixRow = TickRow | NumberRow | ShownRow
 
 /** A list answer ('None' means "asked, none apply"): add or remove one value. Removing the last one
  *  leaves 'None' — unticking is an answer, never a blank. */
-function toggleIn(list: string[] | undefined, value: string, on: boolean): string[] {
+export function toggleIn(list: string[] | undefined, value: string, on: boolean): string[] {
   const rest = (list ?? []).filter(v => v !== value && v !== 'None')
   const next = on ? [...rest, value] : rest
   return next.length ? next : ['None']

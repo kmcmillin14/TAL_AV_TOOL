@@ -1,12 +1,21 @@
 # Changelog
 
-## 2026-12-10 — Start screen: three ways in, one route
+## 2026-12-10 — Complexity questions move to Pricing
 
-- The Start screen's entry cards become **one route** with three entries — **Import a questionnaire**,
-  **Answer site questions**, **Go to vehicles** — that meet at the **vehicle library**, then run on to
-  Sizing, Pricing and Export. Hovering an entry lights its path.
+- Step 1 drops **Automation interlocks** and **Software & integration**. Their questions are answered
+  only in the Pricing configure cards (one question, asked once). Dealer, Timeline and Notes are now
+  sections 08–10.
+- The **Software** card gains **Proposal details**: other interlocked equipment, WMS vendor, other AGVs
+  on site and vendor — the non-scoring facts those sections held.
+- Fields, the customer questionnaire, import and the PDF export are unchanged.
+- **Output:** none.
+
+## 2026-12-10 — Start screen: three ways in
+
+- Three full-height cards side by side, each opening its own step: **Import Intake Form** (→ vehicle
+  library), **Evaluate Chassis Compatibility** (→ Step 01), **Straight to Fleet Size** (→ Sizing).
 - **Import** and the **Example project** now open the **vehicle library** instead of Step 01.
-- The tip saying Step 2 can be skipped is gone: every path passes the library.
+- The tip about skipping Step 2 is gone (the third card is that path).
 - **Output:** none.
 
 ## 2026-12-10 — Pricing: configure rows

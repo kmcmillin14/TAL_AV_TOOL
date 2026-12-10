@@ -15,29 +15,29 @@ describe('FORM_SECTIONS tiers', () => {
     expect(tiers.slice(firstProposal).every(t => t === 'proposal')).toBe(true)
   })
 
-  it('has 12 sections: 4 qualification, 5 sizing, 3 proposal', () => {
-    expect(FORM_SECTIONS).toHaveLength(12)
+  it('has 10 sections: 4 qualification, 3 sizing, 3 proposal', () => {
+    expect(FORM_SECTIONS).toHaveLength(10)
     expect(FORM_SECTIONS.filter(s => s.tier === 'qualification')).toHaveLength(4)
-    // 08 Site details and 09 Integration moved sizing-ward 2026-09-11 — they
-    // hold the ROM pricing drivers, so they're no longer "proposal only".
-    expect(FORM_SECTIONS.filter(s => s.tier === 'sizing')).toHaveLength(5)
+    // Interlocks and Software & integration left for the Pricing configure
+    // cards 2026-12-10 — complexity questions are asked once, there.
+    expect(FORM_SECTIONS.filter(s => s.tier === 'sizing')).toHaveLength(3)
     expect(FORM_SECTIONS.filter(s => s.tier === 'proposal')).toHaveLength(3)
   })
 
   it('starts every section expanded — nothing on Step 1 hides behind a disclosure', () => {
-    // 08/09 were collapsed AND badged "not matched in any downstream calc"
-    // while holding the biggest pricing drivers in the app; 10–12 were
-    // collapsed too. An engineer should read the whole intake top to bottom.
+    // The old interlocks/software sections were collapsed AND badged "not matched in any downstream calc"
+    // while holding the biggest pricing drivers in the app; the proposal
+    // sections were collapsed too. An engineer should read the whole intake top to bottom.
     for (const sec of FORM_SECTIONS) {
       expect(sec.startCollapsed, `${sec.id} must start expanded`).toBeFalsy()
     }
   })
 
-  it('never badges a pricing-driving section as "not matched" downstream', () => {
-    for (const id of ['section-08', 'section-09']) {
-      const sec = FORM_SECTIONS.find(s => s.id === id)!
-      expect(sec.notMatched, `${id} feeds ROM pricing — cannot be badged "not matched"`).toBeFalsy()
-    }
+  it('asks no complexity-only question — those live in the Pricing configure cards', () => {
+    const pricingOnly = ['interlocks', 'wmsRequired', 'barcodeScanningRequired', 'storageTrackingRequired', 'hasAgvExperience']
+    const asked = FORM_SECTIONS.flatMap(s => s.requiredFields as string[])
+    for (const f of pricingOnly) expect(asked, f).not.toContain(f)
+    expect(FORM_SECTIONS.map(s => s.num)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'])
   })
 })
 

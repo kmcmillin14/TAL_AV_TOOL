@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
-import EntryRoute from '@/src/components/EntryRoute'
+import EntryCards from '@/src/components/EntryCards'
 import { importProjectFromJson, updateProject, type StoredProject } from '@/src/lib/storage'
 import { useStoredProject } from '@/src/lib/useProjectState'
 import { lastStepNumber } from '@/src/lib/features'
@@ -200,10 +200,10 @@ export default function Step0Page() {
             </div>
           </div>
 
-          <EntryRoute
+          <EntryCards
             onImport={openPicker}
-            onAnswer={() => router.push(`/projects/${project.id}/step1`)}
-            onVehicles={() => router.push(`/projects/${project.id}/step2`)}
+            onEvaluate={() => router.push(`/projects/${project.id}/step1`)}
+            onSize={() => router.push(`/projects/${project.id}/step3`)}
           />
 
           <button

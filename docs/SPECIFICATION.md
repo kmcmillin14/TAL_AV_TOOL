@@ -99,22 +99,20 @@ the field being actively typed is never overwritten). `versionNumber` is saved a
 project metadata; the rest as form fields. The header meta line is page-centered (via
 `hero-top`'s equal `1fr` side columns) so it aligns with the centered page title.
 
-**Three ways in, drawn as one route (owner, 2026-12-10).** Below the details panel the three entries are
-drawn as stations on a single route, like an AGV path, that **meets at the vehicle library** and runs
-on to Sizing, Pricing and Export. The drawing itself says no path skips the library.
+**Three ways in (owner, 2026-12-10).** Below the details panel, three cards side by side, each filling
+the available height and each opening its own step directly:
 
-1. **Import a questionnaire** — a completed customer questionnaire or a saved project (`.pdf` with
-   embedded JSON, or `.json`); parsed via `parseProjectPdf` / `importProjectFromJson`. Its track passes
-   a *Facts from file* station and **lands on the vehicle library (Step 02)** with fit verdicts shown.
-2. **Answer site questions** — opens Step 01 on the current project; its track passes a *Site facts*
-   station before joining.
-3. **Go to vehicles** — opens the vehicle library directly; fit is checked once site facts exist.
+1. **Import Intake Form** — a completed customer questionnaire or a saved project (`.pdf` with embedded
+   JSON, or `.json`); parsed via `parseProjectPdf` / `importProjectFromJson`. Lands on the **vehicle
+   library (Step 02)**, with fit verdicts from the imported facts.
+2. **Evaluate Chassis Compatibility** — opens **Step 01** to answer the site questions that decide which
+   vehicles fit; the vehicle library follows.
+3. **Straight to Fleet Size** — opens **Sizing (Step 03)** directly. Every step stays reachable from the
+   ribbon; nothing is required to move on.
 
-Hovering or focusing an entry lights its track and the library station in the accent colour (motion
-that answers the user's own action; none under reduced motion). Below 760 px the route turns
-vertical: the entries stack on a rail that ends at the library station.
+Below 880 px the cards stack.
 
-**Example project** — a secondary pill under the route creates a NEW project from the bundled Company A
+**Example project** — a secondary pill under the cards creates a NEW project from the bundled Company A
 DC sample (`src/content/samples/company-a-project.json`, same `{schemaVersion, project}` envelope as
 JSON import) via the normal Zod/storage path and opens the vehicle library. Never touches the current
 project; no walkthrough starts (see Walkthrough).
@@ -288,13 +286,19 @@ engineer can see which answers move the Step 2 traffic lights:
    03 *General Site Info* (temp min/max, outdoor, freezer, ramp grade + ramp distance,
    aisle width — informational only, floor condition, dust/moisture, **facility size**,
    **shared traffic**), 04 *Certifications* (soft gate).
-2. **FLEET SIZING & ECONOMICS** — 05 schedule, 06 throughput & distance, 07 labor,
-   08 *Automation interlocks* (the equipment the fleet must wait on or talk to),
-   09 *Software & integration* (WMS, **barcode scanning**, storage tracking, AGV
-   experience, other AGVs).
-3. **PROPOSAL DETAILS** — 10 dealer & contact (facility, TAL
-   engineer, proposal date, OEM dealer, dealership, rep), 11 timeline (install date),
-   12 notes. Nothing here feeds a gate or a price.
+2. **FLEET SIZING & ECONOMICS** — 05 schedule, 06 throughput & distance, 07 labor.
+3. **PROPOSAL DETAILS** — 08 dealer & contact (facility, TAL
+   engineer, proposal date, OEM dealer, dealership, rep), 09 timeline (install date),
+   10 notes. Nothing here feeds a gate or a price.
+
+**Complexity questions live on Pricing only (owner, 2026-12-10; one question, asked once).** The
+former sections *Automation interlocks* and *Software & integration* left Step 1: every question in
+them is answered in the **Configure Software** / **Configure Professional services** cards on Pricing
+(see Step 05, *Configure rows*). The fields stay in the data model, the customer questionnaire still
+asks them, and an import still fills them. Facts that don't score — the other interlocked equipment
+(doors, elevators, conveyors, fire alarms, other), the WMS vendor, and other AGVs on site with their
+vendor — sit under **Proposal details** in the Software card, so nothing the intake captured is lost.
+Step 1 now has 10 sections (`section-01` … `section-10`).
 
 **Pricing inputs are marked `*required`.** Every label whose field feeds a complexity point
 table carries the same red `*` used for qualification-required fields, with a legend on the
@@ -311,8 +315,8 @@ applied here so an engineer transcribing a returned questionnaire answers one se
 section rather than hunting across the form: *Environment & site* + *Site details* merged
 into **03 General Site Info**, and *Integration* split into **08 Automation interlocks** and
 **09 Software & integration**. `sharedTrafficTypes` moved with it into General Site Info,
-matching where the questionnaire asks it. Step 1 stays at 12 sections (one merged, one
-split); anchor ids (`section-01` … `section-12`) and the `section-06` flow-list special case
+matching where the questionnaire asks it. (Both halves later moved to Pricing — see above.)
+Anchor ids and the `section-06` flow-list special case
 in `sectionStatus` are unchanged.
 
 **Tri-state discipline:** any optional input counted by `pricingInputConfidence` must stay
@@ -1790,6 +1794,9 @@ sections carries one **configure row** under its included items:
   — the row adds an amber *Engineering review: custom load* chip. The driver keeps its complexity
   points (owner, 2026-12-10); the flag says the solution needs TAL engineering to confirm it, never that
   the tool has priced a custom build. The matrix row reads *outside standard* with the same amber dot.
+- **Proposal details (Software card only):** below the scored questions, the facts the proposal records
+  but no price reads — other equipment the fleet interlocks with, WMS vendor (when WMS is Yes), other
+  AGVs on site and their vendor. They write the same project fields Step 1 used to.
 - **Configure** opens the section's complexity card (below). It can also be opened from the status line
   above the sections: *Not priced: configure* **Software** *and* **Professional services** *to price*, or
   *Placeholder pricing: N of M inputs confirmed. Finish* **Software** · **Professional services**, each
