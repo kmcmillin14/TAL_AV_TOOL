@@ -15,6 +15,8 @@ import {
 interface Props {
   vehicle: Vehicle
   result: QualificationResult
+  /** False before Intake is answered: specs only, no verdict or checks. */
+  showFit?: boolean
   unitSystem: UnitSystem
   compared: boolean
   compareDisabled: boolean
@@ -33,7 +35,7 @@ function gateStatus(g: GateResult): 'pass' | 'fail' | 'soft' | 'skip' {
  * tappable), quick specs, and the full spec sheet. Mirrors the Step-3 FlowSheet
  * shell so the two steps feel identical on a phone.
  */
-export default function VehicleSheet({ vehicle, result, unitSystem, compared, compareDisabled, onToggleCompare, onClose }: Props) {
+export default function VehicleSheet({ vehicle, result, showFit = true, unitSystem, compared, compareDisabled, onToggleCompare, onClose }: Props) {
   const { status } = result
   const barGates = [...result.hardGates, ...result.softPreferences.filter(g => !g.skipped)]
   const passedCount = barGates.filter(g => !g.skipped && g.passed).length
@@ -63,17 +65,17 @@ export default function VehicleSheet({ vehicle, result, unitSystem, compared, co
         </button>
       </div>
 
-      <div className="m-outbar">
+      {showFit && <div className="m-outbar">
         <div className="m-outcell m-out-accent">
           {evalInProcess
             ? <><b className="m-out-wip"><Icon name="warn" size={15} /></b><span>Eval in process</span></>
             : <><b className="m-out-tl"><TrafficLight status={status} /></b><span>{vehicle.display.manufacturer}</span></>}
         </div>
         <div className="m-outcell"><b>{passedCount}/{barGates.length}</b><span>Checks pass</span></div>
-      </div>
+      </div>}
 
       <div className="m-fs-body">
-        {barGates.length > 0 && (
+        {showFit && barGates.length > 0 && (
           <>
             <div className="m-group">Requirement checks</div>
             <div className="m-gatelist">

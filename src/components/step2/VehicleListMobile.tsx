@@ -14,6 +14,8 @@ export interface QualifiedEntry { vehicle: Vehicle; result: QualificationResult 
 
 interface Props {
   entries: QualifiedEntry[]           // already filtered
+  /** False before Intake is answered: no verdicts, no status filter. */
+  showFit?: boolean
   unitSystem: UnitSystem
   counts: { green: number; yellow: number; red: number; incomplete: number }
   categories: string[]
@@ -42,7 +44,7 @@ const STATUS_TABS: { id: StatusFilter; label: string }[] = [
 /** Phone-native Step 2: a scannable vehicle list; tapping a row opens VehicleSheet. */
 export default function VehicleListMobile(props: Props) {
   const {
-    entries, unitSystem, counts, categories, manufacturers,
+    entries, showFit = true, unitSystem, counts, categories, manufacturers,
     search, onSearch, statusFilter, onStatusFilter,
     categoryFilter, onCategoryFilter, manufacturerFilter, onManufacturerFilter,
     compareIds, maxCompare, onToggleCompare, onOpenCompare, onClearCompare,
@@ -73,7 +75,7 @@ export default function VehicleListMobile(props: Props) {
         </button>
       </div>
 
-      <div className="m-segbar" role="tablist" aria-label="Status filter">
+      {showFit && <div className="m-segbar" role="tablist" aria-label="Status filter">
         {STATUS_TABS.map(t => (
           <button
             key={t.id}
@@ -89,7 +91,7 @@ export default function VehicleListMobile(props: Props) {
         <span className="m-segbar-counts mono">
           <span className="good">{counts.green}</span>·<span className="warn">{counts.yellow}</span>·<span className="bad">{counts.red}</span>
         </span>
-      </div>
+      </div>}
 
       {/* List */}
       {entries.length === 0 ? (
@@ -110,10 +112,10 @@ export default function VehicleListMobile(props: Props) {
                 </span>
                 <span className="m-vrow-main">
                   <span className="m-vrow-name">{vehicle.name}</span>
-                  <span className="m-vrow-sub">{vehicle.display.manufacturer} · {passed}/{barGates.length} checks</span>
+                  <span className="m-vrow-sub">{vehicle.display.manufacturer}{showFit && ` · ${passed}/${barGates.length} checks`}</span>
                 </span>
                 {compareIds.includes(vehicle.id) && <span className="m-vrow-cmp" aria-label="In comparison">⇄</span>}
-                {wip ? <Icon name="warn" size={15} /> : <TrafficLight status={result.status} />}
+                {showFit && (wip ? <Icon name="warn" size={15} /> : <TrafficLight status={result.status} />)}
                 <span className="m-vrow-chev" aria-hidden>›</span>
               </button>
             )
@@ -160,6 +162,7 @@ export default function VehicleListMobile(props: Props) {
         <VehicleSheet
           vehicle={active.vehicle}
           result={active.result}
+          showFit={showFit}
           unitSystem={unitSystem}
           compared={compareIds.includes(active.vehicle.id)}
           compareDisabled={compareIds.length >= maxCompare}

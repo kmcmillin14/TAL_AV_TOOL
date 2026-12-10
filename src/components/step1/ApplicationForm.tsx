@@ -1418,7 +1418,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
             className="btn primary"
             onClick={handleContinue}
           >
-            Continue to Vehicles <Icon name="arrowR" size={13} />
+            Continue to Vehicle library <Icon name="arrowR" size={13} />
           </button>
         </div>
       </div>

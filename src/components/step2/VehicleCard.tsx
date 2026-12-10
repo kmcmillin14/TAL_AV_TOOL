@@ -16,6 +16,8 @@ import {
 interface VehicleCardProps {
   vehicle: Vehicle
   result: QualificationResult
+  /** False before Intake is answered: a plain catalogue card — no verdict, no gate bar. */
+  showFit?: boolean
   unitSystem: UnitSystem
   filterKey: string
 }
@@ -26,11 +28,11 @@ function isTAL(partnership: string) {
   return partnership === 'TAL Integrated' || partnership === 'TAL 3rd Party'
 }
 
-export default function VehicleCard({ vehicle, result, unitSystem, filterKey }: VehicleCardProps) {
+export default function VehicleCard({ vehicle, result, showFit = true, unitSystem, filterKey }: VehicleCardProps) {
   const [face, setFace] = useState<Face>('front')
   const [imgError, setImgError] = useState(false)
   const { status } = result
-  const statusCls = status.toLowerCase() as 'green' | 'yellow' | 'red'
+  const statusCls = showFit ? status.toLowerCase() as 'green' | 'yellow' | 'red' : 'no-fit'
 
   // Reset to front face whenever the filter signature changes,
   // so a card doesn't stay on the back after filter narrows the visible set.
@@ -43,7 +45,7 @@ export default function VehicleCard({ vehicle, result, unitSystem, filterKey }: 
   // The bar always shows EVERY hard gate (answered or not) so the full set of
   // hard requirements is visible; soft gates appear only once they're in play.
   // Unanswered hard gates render as a neutral "incomplete" segment.
-  const barGates = [
+  const barGates = !showFit ? [] : [
     ...result.hardGates,
     ...result.softPreferences.filter(g => !g.skipped),
   ]
@@ -56,7 +58,7 @@ export default function VehicleCard({ vehicle, result, unitSystem, filterKey }: 
   }
   // Evaluation is still "in process" when a hard requirement hasn't been answered
   // yet (a skipped hard gate) — unless something already fails hard (RED is final).
-  const evalInProcess = status !== 'RED' && result.hardGates.some(g => g.skipped)
+  const evalInProcess = showFit && status !== 'RED' && result.hardGates.some(g => g.skipped)
   // Spec display strings — shared with the comparison modal (src/lib/vehicleDisplay.ts)
   const capDisplay = capacityDisplay(vehicle, unitSystem)
   const transfers = transferDisplay(vehicle)
@@ -101,7 +103,7 @@ export default function VehicleCard({ vehicle, result, unitSystem, filterKey }: 
                 <div className="name">{vehicle.name}</div>
                 <div className="mfr">{vehicle.display.manufacturer}</div>
               </div>
-              {evalInProcess ? (
+              {!showFit ? null : evalInProcess ? (
                 <span className="veh-eval-wip" title="Not all requirements are answered yet — finish Step 1 for a final verdict">
                   <Icon name="warn" size={13} />
                   Eval in process
@@ -152,7 +154,7 @@ export default function VehicleCard({ vehicle, result, unitSystem, filterKey }: 
               </div>
             )}
 
-            {result.perLoad && result.perLoad.length > 1 && (
+            {showFit && result.perLoad && result.perLoad.length > 1 && (
               <div className="veh-load-chips" aria-label="Per-load compatibility">
                 {result.perLoad.map(l => (
                   <span key={l.loadId} className={`veh-load-chip ${l.passed ? 'pass' : 'fail'}`}>

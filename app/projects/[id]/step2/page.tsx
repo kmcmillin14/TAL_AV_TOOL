@@ -37,7 +37,7 @@ const REQ_SHORT: Record<string, string> = {
   pallet_stacking: 'Stacking',
   certifications: 'Certs',
 }
-import type { ApplicationRequirements } from '@/src/calc/types'
+import { appRequirementsFromProject } from '@/src/lib/appRequirements'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import { type StoredProject } from '@/src/lib/storage'
@@ -79,33 +79,11 @@ export default function Step2Page() {
   // Re-read storage on same-tab mutations (undo, header meta edits), other tabs and focus return.
   useProjectSync(id, setProject)
 
-  const appReq = useMemo((): ApplicationRequirements => ({
-    maxLoadWeightLbs: project?.maxLoadWeightLbs ?? 0,
-    typicalUnitType: project?.typicalUnitType ?? '',
-    transferType: project?.transferType ?? null,
-    transferHeightFt: project?.transferHeightFt ?? null,
-    transferMethod: project?.transferMethod ?? '',
-    deliveryPattern: project?.deliveryPattern ?? '',
-    liftTypeNeeded: project?.liftTypeNeeded ?? null,
-    maxLiftHeightFt: project?.maxLiftHeightFt,
-    pickHeightFt: project?.pickHeightFt,
-    dropHeightFt: project?.dropHeightFt,
-    minAisleWidthFt: project?.minAisleWidthFt ?? 0,
-    certifications: Array.isArray(project?.certifications) ? project.certifications : [],
-    tempMinF: project?.tempMinF,
-    tempMaxF: project?.tempMaxF,
-    rampRequired: project?.rampRequired,
-    maxRampGrade: project?.maxRampGrade ?? 0,
-    outdoorRequired: project?.outdoorRequired,
-    freezerCapable: project?.freezerCapable,
-    temperatureEnvironment: project?.temperatureEnvironment,
-    loadLengthIn: project?.loadLengthIn,
-    loadWidthIn: project?.loadWidthIn,
-    loadHeightIn: project?.loadHeightIn,
-  }), [project])
+  // The same requirements the deck, PDF and Sizing's fit flag read — one source (appRequirements.ts).
+  const appReq = useMemo(() => (project ? appRequirementsFromProject(project) : null), [project])
 
   const qualifiedVehicles = useMemo(
-    () => vehicles.map(vehicle => ({ vehicle, result: qualifyVehicle(vehicle, appReq) })),
+    () => appReq ? vehicles.map(vehicle => ({ vehicle, result: qualifyVehicle(vehicle, appReq) })) : [],
     [vehicles, appReq]
   )
 
@@ -157,7 +135,7 @@ export default function Step2Page() {
   const fleet = useMemo(() => (project ? fleetFromFlows(project.flows ?? [], vehicleById, projectFleetSettings(project)).fleet : null), [project, vehicleById])
 
   const activeReqs = useMemo(
-    () => activeRequirements(appReq, vehicles),
+    () => (appReq ? activeRequirements(appReq, vehicles) : []),
     [appReq, vehicles],
   )
 
@@ -189,7 +167,9 @@ export default function Step2Page() {
           <div className="page-title">
             <span className="step-num">Step 02 / {lastStepNumber()}</span>
             <h1>Vehicle library</h1>
-            <div className="desc">Every vehicle, checked against your requirements.</div>
+            <div className="desc">
+              {hasRequirements ? 'Every vehicle, checked against this site’s answers.' : 'TAL’s standard vehicles — browse and compare.'}
+            </div>
           </div>
           {/* The counts, as a tally rule rather than tinted capsules. The
               capsules were the only soft-filled rounded pills in the app, and
@@ -197,7 +177,7 @@ export default function Step2Page() {
               directly above a requirements strip we had just de-coloured.
               Colour survives as the status square alone, which is the same
               shape TrafficLight uses on every card below. */}
-          <div className="status-tally">
+          {hasRequirements && <div className="status-tally">
             {([
               ['GREEN', 'good', counts.green, 'Compatible'],
               ['GREEN+YELLOW', 'warn', counts.yellow, 'Review'],
@@ -215,12 +195,18 @@ export default function Step2Page() {
                 <span className="tally-k"><span className="tally-dot" aria-hidden="true" />{label}</span>
               </button>
             ))}
-          </div>
+          </div>}
         </div>
 
         {/* Requirements summary — every live gate, derived from GATES so the
             strip cannot drift from what is actually being checked. */}
-        <div className="req-summary">
+        {/* No site answers: a plain catalogue — no verdicts, no tally (spec: Step 02, *Before Intake*). */}
+        {!hasRequirements ? (
+          <div className="req-summary">
+            <span className="req-tag muted">No site answers yet, so no fit verdicts.</span>
+            <Link href={`/projects/${id}/step1`} className="req-summary-link">Answer the intake questions to check fit</Link>
+          </div>
+        ) : <div className="req-summary">
           <span className="req-summary-label">
             <Icon name="info" size={12} /> Active Requirements
             {activeReqs.length > 0 && <span className="req-count mono">{activeReqs.length}</span>}
@@ -245,14 +231,12 @@ export default function Step2Page() {
               <span className="req-info">info</span>
             </span>
           )}
-          {!hasRequirements && (
-            <span className="req-tag muted">No requirements set — all vehicles shown as compatible</span>
-          )}
-        </div>
+        </div>}
 
         {narrow ? (
           <VehicleListMobile
             entries={filtered}
+            showFit={hasRequirements}
             unitSystem={unitSystem}
             counts={counts}
             categories={categories}
@@ -304,6 +288,7 @@ export default function Step2Page() {
                     key={vehicle.id}
                     vehicle={vehicle}
                     result={result}
+                    showFit={hasRequirements}
                     unitSystem={unitSystem}
                     filterKey={filterKey}
                   />
@@ -323,12 +308,12 @@ export default function Step2Page() {
         {/* Bottom nav */}
         <div className="step-nav">
           <Link href={`/projects/${id}/step1`} className="btn ghost">
-            <Icon name="arrowL" size={13} /> Back to Requirements
+            <Icon name="arrowL" size={13} /> Back to Intake
           </Link>
           <div className="row">
-            <span className="hint">Informational — no selection required</span>
+            <span className="hint">Vehicles are chosen per flow in Sizing</span>
             <Link href={`/projects/${id}/step3`} className="btn primary">
-              Continue to Fleet Engine <Icon name="arrowR" size={13} />
+              Continue to Sizing <Icon name="arrowR" size={13} />
             </Link>
           </div>
         </div>
@@ -337,6 +322,7 @@ export default function Step2Page() {
       {compareOpen && compareEntries.length >= 2 && (
         <ComparisonModal
           entries={compareEntries}
+          showFit={hasRequirements}
           unitSystem={unitSystem}
           onClose={() => setCompareOpen(false)}
           onRemove={toggleCompare}

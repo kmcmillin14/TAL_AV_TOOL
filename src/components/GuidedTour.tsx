@@ -23,18 +23,18 @@ interface GuideStep {
 const ALL_STEPS: (Omit<GuideStep, 'target'> & { target?: string })[] = [
   {
     target: '.hero-nav .step-dots',
-    title: 'Seven steps, one flow',
-    body: 'This tool sizes, verifies and prices an AGV/AMR fleet in seven steps. The engineering discipline behind it: Cut waste → Connect the moves → Add the economics. Here is where each step lives.',
+    title: 'Six steps, one ROM deck',
+    body: 'Every project ends in the same ROM deck. Start at Intake to check compatibility, or go straight to the library and size — you can go back to any step later, and the steps after it update themselves.',
   },
   {
     step: 1,
-    title: 'Requirements',
-    body: 'Capture what you move, how it transfers, and the environment. These answers qualify vehicles — nothing here is required to move on.',
+    title: 'Intake (optional)',
+    body: 'The compatibility check: what you move, how it transfers, and the environment. Answer it and the library shows which vehicles fit; skip it and come back any time.',
   },
   {
     step: 2,
-    title: 'Vehicles',
-    body: 'See which vehicles pass your requirements (green / yellow / red). Informational — you never pick a vehicle here; you just learn the candidates.',
+    title: 'Vehicle library',
+    body: 'Browse and compare every vehicle. With site answers, each shows green / yellow / red; without, specs only. You never pick a vehicle here — that happens per flow in Sizing.',
   },
   {
     step: 3,

@@ -104,13 +104,18 @@ row under them (owner, 2026-12-10).
 **Three ways in (owner, 2026-12-10).** Below the title block, three cards side by side, each filling
 the available height and each opening its own step directly:
 
-1. **Import Intake Form** — a completed customer questionnaire or a saved project (`.pdf` with embedded
+1. **Import intake form** — a completed customer questionnaire or a saved project (`.pdf` with embedded
    JSON, or `.json`); parsed via `parseProjectPdf` / `importProjectFromJson`. Lands on the **vehicle
    library (Step 02)**, with fit verdicts from the imported facts.
-2. **Evaluate Chassis Compatibility** — opens **Step 01** to answer the site questions that decide which
+2. **Check compatibility** — opens **Step 01 Intake** to answer the questions that decide which
    vehicles fit; the vehicle library follows.
-3. **Straight to Fleet Size** — opens **Sizing (Step 03)** directly. Every step stays reachable from the
-   ribbon; nothing is required to move on.
+3. **Size a fleet** — opens the **vehicle library (Step 02)** with no fit verdicts (a plain catalogue),
+   then Sizing (owner, 2026-12-10; was *Straight to Fleet Size* → Step 03). Every step stays reachable
+   from the ribbon; nothing is required to move on.
+
+Each card names where it opens (*Opens at 02 · Vehicle library, no fit markers*); the page's lead says
+every route ends in the same ROM deck and any step can be revisited. The ribbon itself is unchanged
+(owner, 2026-12-10: a road-style bar with status chips was tried and not kept).
 
 Below 880 px the cards stack.
 
@@ -488,6 +493,12 @@ Step 1 sizing data seeds downstream values only while the user hasn't overridden
 ---
 
 ## Fleet Engine (Step 3)
+
+**Fit note (owner, 2026-12-10).** Above the engine, one note names each flow whose vehicle is RED at this
+site (`src/lib/roadStatus.ts` — the library's requirements and gates; the list folds when there are
+several) with a link to the library. With no site answers and vehicles assigned it reads *Vehicles were
+chosen without a site fit check · Check compatibility*. Sizing never swaps a vehicle itself; answering
+Intake later re-judges both pages at once, because every figure is derived from the current inputs.
 
 The sizing calculation lives in **one scrolling page** (`app/projects/[id]/step3`) with **all three
 sub-stages always visible** — **01 Raw Fleet · 02 Charging · 03 Buffer** — sharing a single live
@@ -2251,6 +2262,16 @@ step is where the library is browsed; each card carries its fit verdict. Exporte
 
 Three-column card grid (2 at 1000 px, 1 at 600 px). Each card is one vehicle from
 `src/content/vehicles/*.json`. The grid updates live as Step 1 fields change.
+
+**Before Intake (owner, 2026-12-10).** With no live gate answered, the library is a plain catalogue:
+no verdict, gate bar, tally, requirements strip, status filter or comparison status row — specs, spec
+sheet and comparison only, and one line *No site answers yet, so no fit verdicts · Answer the intake
+questions to check fit*. (It used to show every vehicle as compatible, implying a check that never ran.) Verdicts
+appear as soon as one gate is answered. Display only — gates, sizing and prices are unaffected.
+
+**One requirements source.** The library judges with `appRequirementsFromProject` — the same mapping the
+deck, PDF and Sizing's fit note use (it previously built its own copy, which left out declared loads and
+pallet entry / stacking).
 
 **Status tally (2026-10-10).** The Compatible / Review / Incompatible counts in
 the page header double as the status filter — one control that reports and acts

@@ -15,12 +15,14 @@ export interface CompareEntry {
 
 interface Props {
   entries: CompareEntry[]
+  /** False before Intake is answered: no status row. */
+  showFit?: boolean
   unitSystem: UnitSystem
   onClose: () => void
   onRemove: (id: string) => void
 }
 
-export default function ComparisonModal({ entries, unitSystem, onClose, onRemove }: Props) {
+export default function ComparisonModal({ entries, showFit = true, unitSystem, onClose, onRemove }: Props) {
   // Close on Escape.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -71,15 +73,15 @@ export default function ComparisonModal({ entries, unitSystem, onClose, onRemove
               </tr>
             </thead>
             <tbody>
-              {/* Status row */}
-              <tr>
+              {/* Status row — only once there is a site to judge against */}
+              {showFit && <tr>
                 <td className="cmp-rowhead">Status</td>
                 {entries.map(({ vehicle, result }) => (
                   <td key={vehicle.id} className="cmp-cell">
                     <TrafficLight status={result.status} />
                   </td>
                 ))}
-              </tr>
+              </tr>}
 
               {/* Full spec sheet, grouped by section */}
               {layout.map((section, si) => (

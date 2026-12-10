@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-10 — Start routes, library without verdicts until Intake, Sizing fit note
+
+- **Start:** *Check compatibility* → Intake; *Import intake form* → library with fit markers; *Size a
+  fleet* → library without them (was straight to Sizing). Each card says where it opens.
+- **Vehicle library** with no site answers is a plain catalogue — no verdicts (it used to show every
+  vehicle as compatible). It now judges with the shared `appRequirementsFromProject` (declared loads and
+  pallet entry / stacking included, as the deck already did); the sample project's verdicts are unchanged.
+- **Sizing** shows one fit note when a flow uses a vehicle that fails the site, or when vehicles were
+  chosen without a fit check. It never changes a vehicle itself.
+- The ribbon is unchanged (a road-style bar with status chips was tried and not kept). Help and tour say
+  Intake is optional and the library works without it. No change to calculations, prices or exports.
+
 ## 2026-12-10 — ROM Presentation: every appendix slide previewed; PDF vs PowerPoint note
 
 - The screening verdicts, gate grid and cost detail appendix slides are drawn in the preview, so every

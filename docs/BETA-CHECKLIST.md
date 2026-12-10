@@ -97,6 +97,10 @@ The features the beta needs. Each starts with the owner's answer to its question
           — pick one definition and label it.
   - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
         that they match the on-screen summary (items, Qty, set prices, ranges, options).
+- [x] **Clearer routes in** (owner, 2026-12-10): Start's three cards say where they open — Check
+      compatibility → Intake; Import intake form → library with fit markers; Size a fleet → library
+      without them. The library shows no verdicts until Intake has answers; Sizing notes any flow whose
+      vehicle fails the site. The ribbon stays as it was.
 - [x] **Export UI with preview and selection** — done as *06 ROM Presentation* (above): all four
       outputs, slide choice, on-screen preview; PDF through the browser's print dialog.
 - [ ] **Vehicle data on the cards:** speeds (loaded / unloaded), acceleration, deceleration, lift speed,

@@ -25,6 +25,7 @@ import { pricingGate } from '@/src/lib/romComplexityFromProject'
 import { projectFleetSettings } from '@/src/lib/fleetModel'
 import { RomOperations } from '@/src/components/rom/RomView'
 import { lastStepNumber } from '@/src/lib/features'
+import { roadStatus } from '@/src/lib/roadStatus'
 
 export default function FleetEnginePage() {
   const params = useParams()
@@ -52,6 +53,9 @@ export default function FleetEnginePage() {
 
   // Whether Step 4 will actually be able to price this project.
   const gate = useMemo(() => (project ? pricingGate(project) : null), [project])
+
+  // The fit check on what Sizing uses (spec: Fleet Engine, *Fit note*) — read, never swapped.
+  const road = useMemo(() => (project ? roadStatus(project, vehicles) : null), [project, vehicles])
 
   const persistPatch = (patch: EnginePatch) => {
     if (!project) return
@@ -91,6 +95,25 @@ export default function FleetEnginePage() {
             <h1 className="eh-title">Fleet Engine</h1>
           </div>
         </div>
+
+        {/* One note, however many flows: the first named, the rest one click away. */}
+        {road && road.misfits.length > 0 && (
+          <div className="road-note bad" role="status">
+            {road.misfits.length === 1
+              ? <span><b>{road.misfits[0].vehicleName}</b>, used on <b>{road.misfits[0].route}</b>, fails {road.misfits[0].gate} at this site. Change its vehicle below.</span>
+              : <details>
+                  <summary>{road.misfits.length} flows use a vehicle that doesn’t fit this site. Change their vehicles below.</summary>
+                  <ul>{road.misfits.map(m => <li key={m.flowId}><b>{m.route}</b> — {m.vehicleName} fails {m.gate}</li>)}</ul>
+                </details>}
+            <Link href={`/projects/${id}/step2`}>See the fit in the library</Link>
+          </div>
+        )}
+        {road && !road.answered && flows.some(f => f.vehicleId) && (
+          <div className="road-note">
+            <span>Vehicles were chosen without a site fit check.</span>
+            <Link href={`/projects/${id}/step1`}>Check compatibility</Link>
+          </div>
+        )}
 
         <div className="form-with-nav engine-layout">
           <ScrollSpyNav
@@ -245,7 +268,7 @@ export default function FleetEnginePage() {
 
         <div className="step-nav">
           <Link href={`/projects/${id}/step2`} className="btn ghost">
-            <Icon name="arrowL" size={13} /> Back to Vehicles
+            <Icon name="arrowL" size={13} /> Back to Vehicle library
           </Link>
           <div className="row">
             {/* Told here, before the click — arriving on a step that prices
