@@ -139,7 +139,7 @@ export default function RomQuotation({
   /** A configured bucket's range and line items; until then only its header shows, with the
    *  *+ Inputs for pricing* button in the Amount column, where its price will appear (owner, 2026-12-10). */
   const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? range(r) : (
-    <button type="button" className="btn sm primary"
+    <button type="button" className="btn sm primary inv-adder"
       onClick={() => onConfigure(axis)} aria-haspopup="dialog">
       <Icon name="plus" size={13} /> Inputs for pricing
     </button>
@@ -209,7 +209,7 @@ export default function RomQuotation({
         <Bucket
           name="Options"
           amount={optionRows.length > 0 ? fullUsd(fleetTotal.optionsTotal) : (
-            <button type="button" className="btn sm primary" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+            <button type="button" className="btn sm primary inv-adder" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
               <Icon name="plus" size={13} /> Add option
             </button>
           )}
