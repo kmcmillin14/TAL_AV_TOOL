@@ -31,8 +31,8 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 
 The features the beta needs. Each starts with the owner's answer to its question, then spec → build.
 
-- [ ] **Finish the Investment Summary UI** (Pricing's return-on-investment section, and slide 27 of the
-      deck). *Owner:* what is missing or wrong today — a list or a marked-up screenshot.
+- [ ] **Finish the Investment Summary UI** (Pricing's investment summary, and slide 27 of the deck;
+      return on investment moved to 06 ROM Presentation). *Owner:* what is missing or wrong today — a list or a marked-up screenshot.
   - [x] **Quote-style summary (2026-12-10, pushed):** one table — Item · Qty · Unit price · Amount —
         with Hardware, Software, Professional services and Options as tinted section rows, subtotals
         and *Total investment* in the Amount column. Capped at ~1,100px and centred; Unit price hides
@@ -44,8 +44,15 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [x] **ROM options list** (`rom-options.json`): extended warranty 2–5 yr, remote support 2–5 yr,
         24-hour go-live support, additional vehicle (hardware only, Qty), additional training (Qty).
         Added in a pop-up; **×** removes one in a click. Spare batteries / accessories sit here.
-  - [x] Complexity shown as **Tier 1 / 2 / 3** with a three-step scale; *Edit answers* / *Answer
-        questions to price* open the questions.
+  - [x] Complexity shown as **Tier 1 / 2 / 3** with a three-step scale; *Edit answers* opens the
+        questions.
+  - [x] **One tier per bucket for the whole fleet** (no vehicle floors); a small **Priced at** drop-down
+        in the question pop-up's corner sets it manually, no reason field.
+  - [x] **Unpriced buckets fold to their header** until their questions are answered; the line items
+        appear after.
+  - [x] **Adders in one column (2026-12-10, pushed):** *+ Inputs for pricing* (Software, Professional
+        services) and *+ Add option* are the same red button, same width, in the Amount column. Once an
+        option is added the total takes that spot and *Add option* moves beside the header.
   - [ ] **Beta review:** option prices (placeholders), whether the list is right for a ROM, and
         whether the table reads like TAL's real quotes.
 - [ ] **06 ROM Presentation** (owner, 2026-12-10: Pricing stays 05; Export becomes ROM Presentation).
@@ -55,8 +62,14 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [x] Fix: withheld prices no longer leak into the Financials / Investment / ROI slide titles.
   - [x] S27 Investment is the Pricing summary (owner, 2026-12-10): hardware set prices, software /
         services ranges, options, total range.
-  - [x] ROI moved here from Pricing, with its inputs under the Financials and ROI slides; CAPEX is the
-        Pricing total. **Check:** the inputs, the wording, and the payback figures on a real project.
+  - [x] ROI moved here from Pricing (2026-12-10, pushed): *Inputs on this slide* beside the Financials
+        and ROI slides — operators per shift (Step 1's answer), labor rate, operating days,
+        maintenance %, service life; the slide redraws. *Financial detail* (KPIs, pricing table, CAPEX
+        chart) opens in a dialog. CAPEX is the Pricing total.
+        **Check:** the inputs, the wording, and the payback figures on a real project.
+  - [x] **Fits the window (2026-12-10, pushed):** no page scroll on desktop — the slide scales to fit,
+        the slide list scrolls inside itself, one bottom bar holds *Back to Pricing* and the exports
+        (fixes the export bar hidden behind the old Back bar). Phones stack and scroll.
   - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
         that they match the on-screen summary (items, Qty, set prices, ranges, options).
 - [x] **Export UI with preview and selection** — done as *06 ROM Presentation* (above): all four
