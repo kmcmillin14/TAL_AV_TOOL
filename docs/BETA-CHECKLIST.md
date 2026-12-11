@@ -117,7 +117,8 @@ The features the beta needs. Each starts with the owner's answer to its question
       check reads; grey *Pricing* / *Sizing* / *Info* tags on the rest. The side rail shows "N / 11 fit
       checks answered · X compatible · Y incompatible · See the library".
 - [x] **Load size check (soft)** (owner, 2026-12-11): a load over a vehicle's max L × W × H → *Review*.
-  - [ ] *Owner:* load-size limits for the **8TB50A** and **M10** (show *Not set* until filled).
+  - [x] **M10**: frame + 20 in (98.7 × 34.6 in). **CB18**: 60 × 81 in.
+  - [ ] *Owner:* load-size limits for the **8TB50A** (shows *Not set* until filled).
   - [ ] *Owner:* the **E7** limit is 47 × 47 in, so a 48 × 40 GMA pallet shows *Review* on it — confirm the
         cutsheet figure.
 - [x] **Stacking on the deck and PDF** requirement tables (owner, 2026-12-11).

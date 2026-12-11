@@ -3392,7 +3392,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "— × — × — in",
+        "vehicleValue": "98.7 × 34.6 × — in",
       },
       {
         "gateId": "ramp",
@@ -3529,7 +3529,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "— × — × — in",
+        "vehicleValue": "98.7 × 34.6 × — in",
       },
       {
         "gateId": "ramp",
@@ -3664,7 +3664,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "— × — × — in",
+        "vehicleValue": "98.7 × 34.6 × — in",
       },
       {
         "gateId": "ramp",
@@ -3794,14 +3794,12 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       {
         "gateId": "load_size",
         "name": "Load Size",
-        "passed": true,
-        "reason": "Not evaluated — no load-size limits in the vehicle data",
-        "requiredValue": "—",
+        "passed": false,
+        "reason": "Standard Pallet 48 × 40 × 60 in exceeds the vehicle's 98.7 × 34.6 × — in — TAL to review physical fit",
+        "requiredValue": "48 × 40 × 60 in",
         "severity": "soft",
-        "skipReason": "No load-size limits in the vehicle data",
-        "skipped": true,
-        "unit": undefined,
-        "vehicleValue": "Not on file",
+        "skipped": false,
+        "vehicleValue": "98.7 × 34.6 × — in",
       },
       {
         "delta": 2,
@@ -3942,7 +3940,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "— × — × — in",
+        "vehicleValue": "98.7 × 34.6 × — in",
       },
       {
         "gateId": "ramp",
@@ -4083,7 +4081,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "— × — × — in",
+        "vehicleValue": "98.7 × 34.6 × — in",
       },
       {
         "gateId": "ramp",
