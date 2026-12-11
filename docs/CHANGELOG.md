@@ -15,6 +15,8 @@
   check itself.
 - **Stacking in exports.** The deck's requirements table and the PDF show the stacking answer
   (e.g. "Yes — 3 high, Flat bottom"). The workbook has no requirements table and is unchanged.
+- **CB18 load size** (owner): max load 60 in deep × 81 in wide (was 48 × 48); height 72 in unchanged.
+  Shows on its spec sheet and in the load size check.
 
 ## 2026-12-10 — Start: each way in shows its path; the fleet-sizing path shows plain cards
 

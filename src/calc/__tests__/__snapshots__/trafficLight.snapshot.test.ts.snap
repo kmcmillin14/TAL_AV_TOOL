@@ -1740,7 +1740,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "48 × 48 × 72 in",
+        "vehicleValue": "60 × 81 × 72 in",
       },
       {
         "gateId": "ramp",
@@ -1877,7 +1877,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "48 × 48 × 72 in",
+        "vehicleValue": "60 × 81 × 72 in",
       },
       {
         "gateId": "ramp",
@@ -2012,7 +2012,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "48 × 48 × 72 in",
+        "vehicleValue": "60 × 81 × 72 in",
       },
       {
         "gateId": "ramp",
@@ -2143,11 +2143,11 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "gateId": "load_size",
         "name": "Load Size",
         "passed": true,
-        "reason": "Every load fits within 48 × 48 × 72 in",
+        "reason": "Every load fits within 60 × 81 × 72 in",
         "requiredValue": "48 × 40 × 60 in",
         "severity": "soft",
         "skipped": false,
-        "vehicleValue": "48 × 48 × 72 in",
+        "vehicleValue": "60 × 81 × 72 in",
       },
       {
         "delta": 5,
@@ -2288,7 +2288,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "48 × 48 × 72 in",
+        "vehicleValue": "60 × 81 × 72 in",
       },
       {
         "gateId": "ramp",
@@ -2429,7 +2429,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "48 × 48 × 72 in",
+        "vehicleValue": "60 × 81 × 72 in",
       },
       {
         "gateId": "ramp",
