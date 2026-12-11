@@ -77,6 +77,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -202,6 +214,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -324,6 +348,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -449,6 +485,16 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Every load fits within 48 × 48 × 72 in",
+        "requiredValue": "48 × 40 × 60 in",
+        "severity": "soft",
+        "skipped": false,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
       {
         "delta": -2,
         "gateId": "ramp",
@@ -579,6 +625,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -708,6 +766,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -832,6 +902,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -958,6 +1040,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -1080,6 +1174,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -1205,6 +1311,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no load-size limits in the vehicle data",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No load-size limits in the vehicle data",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "Not on file",
+      },
       {
         "delta": -2,
         "gateId": "ramp",
@@ -1335,6 +1453,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -1464,6 +1594,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -1588,6 +1730,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -1714,6 +1868,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -1836,6 +2002,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -1961,6 +2139,16 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Every load fits within 48 × 48 × 72 in",
+        "requiredValue": "48 × 40 × 60 in",
+        "severity": "soft",
+        "skipped": false,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
       {
         "delta": 5,
         "gateId": "ramp",
@@ -2091,6 +2279,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -2220,6 +2420,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "48 × 48 × 72 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -2344,6 +2556,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "47 × 47 × 59 in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -2470,6 +2694,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "47 × 47 × 59 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -2592,6 +2828,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "47 × 47 × 59 in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -2717,6 +2965,16 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": false,
+        "reason": "Standard Pallet 48 × 40 × 60 in exceeds the vehicle's 47 × 47 × 59 in — TAL to review physical fit",
+        "requiredValue": "48 × 40 × 60 in",
+        "severity": "soft",
+        "skipped": false,
+        "vehicleValue": "47 × 47 × 59 in",
+      },
       {
         "delta": -2,
         "gateId": "ramp",
@@ -2847,6 +3105,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "47 × 47 × 59 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -2976,6 +3246,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "47 × 47 × 59 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -3100,6 +3382,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -3226,6 +3520,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -3348,6 +3654,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -3473,6 +3791,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no load-size limits in the vehicle data",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No load-size limits in the vehicle data",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "Not on file",
+      },
       {
         "delta": 2,
         "gateId": "ramp",
@@ -3603,6 +3933,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -3732,6 +4074,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "— × — × — in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -3856,6 +4210,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "24 × 16 × 14 in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -3982,6 +4348,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "24 × 16 × 14 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -4104,6 +4482,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "24 × 16 × 14 in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",
@@ -4229,6 +4619,16 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": false,
+        "reason": "Standard Pallet 48 × 40 × 60 in exceeds the vehicle's 24 × 16 × 14 in — TAL to review physical fit",
+        "requiredValue": "48 × 40 × 60 in",
+        "severity": "soft",
+        "skipped": false,
+        "vehicleValue": "24 × 16 × 14 in",
+      },
       {
         "delta": 0,
         "gateId": "ramp",
@@ -4359,6 +4759,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
     ],
     "softPreferences": [
       {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "24 × 16 × 14 in",
+      },
+      {
         "gateId": "ramp",
         "name": "Ramp",
         "passed": true,
@@ -4487,6 +4899,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
       },
     ],
     "softPreferences": [
+      {
+        "gateId": "load_size",
+        "name": "Load Size",
+        "passed": true,
+        "reason": "Not evaluated — no requirement provided",
+        "requiredValue": "—",
+        "severity": "soft",
+        "skipReason": "No requirement provided",
+        "skipped": true,
+        "unit": undefined,
+        "vehicleValue": "24 × 16 × 14 in",
+      },
       {
         "gateId": "ramp",
         "name": "Ramp",

@@ -65,9 +65,27 @@ describe('activeRequirements', () => {
       outdoorRequired: true, temperatureEnvironment: 'freezer',
       rampRequired: true, palletEntryType: 'stringer',
       palletStacking: 'yes', palletStackingType: 'pin_post',
-      certifications: ['FM Approved'],
+      certifications: ['FM Approved'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 48,
     } as ApplicationRequirements
     const ids = new Set(activeRequirements(full, veh).map(r => r.id))
     for (const g of GATES) expect(ids.has(g.id), g.id).toBe(true)
+  })
+})
+
+describe('load_size gate (soft, 2026-12-11)', () => {
+  const run = (app: Partial<ApplicationRequirements>, calc: Record<string, unknown>) =>
+    GATES.find(g => g.id === 'load_size')!.run({ calc } as never, { ...EMPTY, ...app } as ApplicationRequirements)
+  const lim = { maxLoadLengthIn: 48, maxLoadWidthIn: 40, maxLoadHeightIn: 60 }
+  it('passes a load within the limits, turned or not', () => {
+    expect(run({ loadLengthIn: 40, loadWidthIn: 48, loadHeightIn: 50 }, lim)).toMatchObject({ passed: true, skipped: false, severity: 'soft' })
+  })
+  it('fails (soft) a load over any limit — every declared load is checked', () => {
+    const r = run({ loads: [{ loadId: 'a', unitType: 'Pallet', lengthIn: 48, widthIn: 40, heightIn: 48 }, { loadId: 'b', unitType: 'Crate', lengthIn: 60, widthIn: 40, heightIn: 20 }] }, lim)
+    expect(r).toMatchObject({ passed: false, skipped: false, severity: 'soft' })
+    expect(r.reason).toContain('Crate')
+  })
+  it('skips when no size is answered, or the vehicle has no limits on file', () => {
+    expect(run({}, lim).skipped).toBe(true)
+    expect(run({ loadLengthIn: 48 }, {}).skipped).toBe(true)
   })
 })

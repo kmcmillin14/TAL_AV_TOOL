@@ -7,6 +7,7 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { FleetModel } from '@/src/lib/fleetModel'
 import type { RouteLayout } from '@/src/calc/types'
 import { money } from '@/src/lib/vehicleDisplay'
+import { stackingSummary } from '@/src/lib/constants/enums'
 import { METHODOLOGY } from '@/src/content/methodology'
 import type { RomSellPriceLine } from '@/src/lib/romSellPriceLine'
 import type { FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
@@ -69,6 +70,7 @@ export function requirementsSlide(project: StoredProject): SlideContent & { empt
   }
   if ((project.maxLoadWeightLbs ?? 0) > 0) add('Max load', `${project.maxLoadWeightLbs!.toLocaleString()} lbs`)
   add('Payload / unit type', project.typicalUnitType?.trim())
+  add('Stacking', stackingSummary(project))
   add('Transfer method', project.transferMethod?.trim())
   const pick = project.pickHeightFt, drop = project.dropHeightFt
   if (pick != null || drop != null) add('Lift / transfer', `${ft(pick ?? 0)} → ${ft(drop ?? 0)}`)

@@ -520,6 +520,14 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   color: var(--text-tertiary);
   margin: 4px 0 10px;
 }
+.section-nav-progress-of { font-size: 14px; font-weight: 500; color: var(--text-tertiary); }
+.section-nav-fit {
+  margin-top: 10px;
+  font-size: 12px; line-height: 1.5;
+  color: var(--text-secondary);
+}
+.section-nav-fit a { display: block; color: var(--accent); font-weight: 600; text-decoration: none; }
+.section-nav-fit a:hover { text-decoration: underline; }
 .section-nav-progress-bar {
   height: 6px;
   background: var(--bg-surface-3);
@@ -632,6 +640,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   .section-nav-progress-pct { font-size: 17px; }
   .section-nav-progress-stat { margin: 0; flex: 1; }
   .section-nav-progress-bar { flex: 0 0 84px; }
+  .section-nav-fit { display: none; }   /* the strip keeps the count; the library is one tab away */
   .section-nav-list { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 6px; padding-bottom: 2px; }
   .section-nav-item { flex: 0 0 auto; white-space: nowrap; padding: 7px 10px; }
   .section-nav-tier { display: none; }   /* dividers don't belong in a horizontal strip */
@@ -801,6 +810,14 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .fld-range-sep { color: var(--text-tertiary); font-size: 14px; flex-shrink: 0; line-height: 1; }
 .fld label { font-size: 13px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
 .req { color: var(--accent); }
+/* Grey tag for inputs another step reads (Pricing / Sizing / Info) — the red
+   asterisk is kept for the fit check alone. */
+.fld-tag {
+  display: inline-block; margin-left: 6px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: 999px;
+  font-size: 10px; font-weight: 500; line-height: 16px;
+  color: var(--text-tertiary); vertical-align: 1px; cursor: help;
+}
 
 /* Conditional follow-up fields, nested inside their parent's .fld (see
    src/components/SubQuestions.tsx). The left rule + indent say "these belong

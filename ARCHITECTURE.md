@@ -68,6 +68,10 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   not cold-rated); **Ramps on Site = Yes** (any ramp is a site-walk review regardless of rated
   grade); **required certifications** (review if any selected cert is missing). *Why:* these are
   "verify / review" concerns, not absolute disqualifiers.
+  **Load size (2026-12-11)** is soft too: a load larger than the vehicle's max load
+  L × W × H (turning it 90° allowed) → YELLOW, "TAL to review physical fit". Unanswered
+  dimensions, or a vehicle with no load-size data, skip. The hard L/W/H gates removed
+  2026-06-13 stay removed — an oversized load is a review, never a RED.
 
 - **Tri-state environment fields & answer-driven severity.** Operating Environment, Temperature
   Environment, and Ramps are **tri-state**: unset → SKIPPED ("Not set", nothing pre-selected);

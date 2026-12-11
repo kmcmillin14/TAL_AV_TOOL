@@ -1,6 +1,7 @@
 import { SCHEMA_VERSION, type StoredProject } from './storage'
 import { winAnsiSafe } from './utils/winAnsi'
 import { money } from './vehicleDisplay'
+import { stackingSummary } from './constants/enums'
 import { qualifyVehicle } from '../calc/trafficLight'
 import { appRequirementsFromProject } from './appRequirements'
 import type { Vehicle } from './vehicleLibrary'
@@ -362,6 +363,8 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
         project.loadHeightIn ? `${project.loadHeightIn} in` : null,
       ]))
     }
+
+    row('Stacking', stackingSummary(project))
 
     sec('Section 2 — How is it transferred?')
     row('Transfer method', project.transferMethod)

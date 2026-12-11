@@ -439,16 +439,15 @@ Where both ask the same thing they must use the identical schema key; where they
 talRepName`, `desiredInstallDate || targetGoLiveDate`) and every consumer reads the
 canonical key first.
 
-**Qualification readiness meter** (SectionNav): counts answered gate inputs —
-`maxLoadWeightLbs, typicalUnitType, loadLengthIn, loadWidthIn, loadHeightIn,
-transferType, maxRampGrade, minAisleWidthFt`
-(8, always — `tempMinF`/`tempMaxF` left the count 2026-07-11 when the numeric temperature
-gates were retired; Temperature Environment is the single temperature qualifier).
-Transfer height is **not** counted (optional; floor-to-floor is a valid
-answer, not a gap). "Answered" = non-empty string / finite **nonzero** number — 0 is the app-wide
-"no requirement" sentinel. Cleared fields don't count.
-Checkboxes (outdoor/freezer) and certifications are excluded — unchecked is an answer.
-The meter is informational; no field is required to advance (architecture rule).
+**Fit check panel** (SectionNav, 2026-12-11 — replaces the qualification readiness meter):
+`N / {gate count}` fit checks answered, with a bar, and once anything is answered
+"X compatible · Y incompatible" and a **See the library** link to Step 2. It counts the fit
+check's own list — `fitSummary` (`src/lib/roadStatus.ts`) runs `activeRequirements` over
+`appRequirementsFromProject` and `qualifyVehicle` over the library — so it can never disagree
+with the verdicts the library shows (the old meter counted a hand-kept list of 8 fields that
+had drifted: it counted aisle width, which is no gate). Compatible = GREEN, incompatible = RED;
+review and in-progress vehicles are in neither count. On a phone the strip keeps the count and
+hides the verdict line. Informational; no field is required to advance (architecture rule).
 
 **Canonical vocabularies** (`src/lib/constants/enums.ts` — single source of truth,
 asserted against the vehicle JSONs by `src/lib/__tests__/enumAlignment.test.ts`):
@@ -2103,8 +2102,11 @@ S21 `03 — FLEET SIZING` · S24 `04 — MATERIAL FLOW` · S25 `05 — FINANCIAL
 S27 `06 — INVESTMENT` · S28 `06 — RETURN ON INVESTMENT`.
 
 **S18 Application Requirements** — proof: a native `<a:tbl>` requirement → value table,
-≤ 8 rows, only the fields that drive the design (max load, unit type, transfer method,
-throughput, distance/shifts, environment); rows with no captured value are omitted.
+≤ 8 rows, only the fields that drive the design (max load, unit type, stacking, transfer method,
+throughput, distance/shifts, environment); rows with no captured value are omitted. **Stacking**
+(2026-12-11) reads "Yes — 3 high, Flat bottom" / "No" / "Not sure" (`stackingSummary`,
+`src/lib/constants/enums.ts`); the PDF's Section 1 carries the same row. The workbook has no
+requirements table, so it has no stacking row.
 
 **S19 Vehicle Selection fit cards** — proof: one card per distinct chassis the engineer
 assigned to flows: vehicle photo, name, category, and a short spec block (Capacity ·
@@ -2340,19 +2342,30 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
 
 ### Field markers (Step 1)
 
-The questionnaire avoids "gate" jargon (2026-06-24): the per-field `<GatePill>` badges
-were removed to declutter the form. The core qualification-driving fields keep the plain
-red asterisk (`*`) marker (Max Load Weight, Unit/Load Type, Transfer Method, Delivery
-Pattern); the help text explains that `*` fields drive Step 2 matching. The underlying
-qualification still works the same in the engine — these fields feed the gate engine
-(`src/calc/gates.ts`), which is internal architecture, not user-facing copy.
+**The red asterisk means one thing (2026-12-11): the Step 2 fit check reads this answer.**
+Starred: max load weight, unit/load type, load length/width/height, pallet entry, stacking,
+transfer type, transfer height, pick and drop height, operating environment, temperature
+environment, ramps. Answers another step reads get a small grey tag instead, so the star
+count matches what the fit check uses:
+- **Pricing** — pick/drop location count, facility size, shared traffic (the pricing gate
+  inputs, `PRICING_GATE_INPUTS`).
+- **Sizing** — shifts per day, hours per shift, operating days.
+- **Info** — min aisle width (aisle width is never a gate).
+
+Each marker's tooltip says what reads it. The tier band legend reads "* used by the fit
+check". Section badges (`requiredFields` in `src/lib/constants/sections.ts`) count the
+starred fields plus the Sizing tags; Pricing and Info tags do not hold a section at partial.
+(History: 2026-06-24 removed the per-field `<GatePill>` badges; until 2026-12-11 the star
+also covered pricing and schedule inputs.)
 
 The environment toggles remain **tri-state** (nothing pre-selected; unset → skipped "Not
 set"): **Operating Environment** (Indoor → PASS, Outdoor → RED if not outdoor-rated);
 **Temperature Environment** (Ambient → PASS, Refrigerated → **soft** YELLOW, Freezer →
 **hard** RED — one answer-driven gate); **Ramps on Site?** (No → PASS, Yes → **soft**
-YELLOW site review regardless of grade). Min Aisle Width and load dimensions are
-informational. Certifications are a **soft** preference (missing → YELLOW review).
+YELLOW site review regardless of grade). Min Aisle Width is informational. Load dimensions
+feed the soft **Load Size** gate (2026-12-11): a load larger than the vehicle's max load
+L × W × H, turned 90° allowed, is a YELLOW review ("TAL to review physical fit"); unanswered
+dimensions or a vehicle with no load-size data skip ("Not set"). Certifications are a **soft** preference (missing → YELLOW review).
 7. **"View details →"** flips the card.
 
 ### Card back face

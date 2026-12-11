@@ -154,6 +154,37 @@ export const GATES: readonly GateSpec[] = [
       }
     } },
 
+  // Load size (owner, 2026-12-11): SOFT — an oversized load is a YELLOW review, the engineer still judges
+  // physical fit (the 2026-06-13 hard L/W/H gates stay retired). Every declared load (or the singular legacy
+  // fields) against the vehicle's max load L/W/H; length and width may swap (the load can turn). A vehicle
+  // with no limits on file skips — not ruled in, not ruled out.
+  { id: 'load_size', name: 'Load Size', severity: 'soft',
+    run(vehicle, app) {
+      const c = vehicle.calc
+      const fmtLim = `${c.maxLoadLengthIn ?? '—'} × ${c.maxLoadWidthIn ?? '—'} × ${c.maxLoadHeightIn ?? '—'} in`
+      const loads = (app.loads?.length ? app.loads : [{ loadId: '', unitType: app.typicalUnitType, lengthIn: app.loadLengthIn, widthIn: app.loadWidthIn, heightIn: app.loadHeightIn }])
+        .filter(l => (l.lengthIn ?? 0) > 0 || (l.widthIn ?? 0) > 0 || (l.heightIn ?? 0) > 0)
+      if (!loads.length) return skippedGate('load_size', 'Load Size', 'soft', fmtLim)
+      if (c.maxLoadLengthIn == null && c.maxLoadWidthIn == null && c.maxLoadHeightIn == null) {
+        return skippedGate('load_size', 'Load Size', 'soft', 'Not on file', undefined, 'No load-size limits in the vehicle data')
+      }
+      const within = (v: number | null | undefined, max: number | null | undefined) => !(v && max != null && v > max)
+      const fits = (l: typeof loads[number]) => within(l.heightIn, c.maxLoadHeightIn) && (
+        (within(l.lengthIn, c.maxLoadLengthIn) && within(l.widthIn, c.maxLoadWidthIn)) ||
+        (within(l.widthIn, c.maxLoadLengthIn) && within(l.lengthIn, c.maxLoadWidthIn)))
+      const size = (l: typeof loads[number]) => `${l.lengthIn ?? '—'} × ${l.widthIn ?? '—'} × ${l.heightIn ?? '—'} in`
+      const over = loads.filter(l => !fits(l))
+      const passed = over.length === 0
+      return {
+        gateId: 'load_size', name: 'Load Size', severity: 'soft', passed, skipped: false,
+        vehicleValue: fmtLim, requiredValue: loads.map(size).join(', '),
+        reason: passed
+          ? `Every load fits within ${fmtLim}`
+          : `${over.map(l => `${l.unitType || 'Load'} ${size(l)}`).join(', ')} exceeds the vehicle's ${fmtLim} — TAL to review physical fit`,
+      }
+    },
+  },
+
   // ── TRANSFER ──
   { id: 'transfer_method', name: 'Transfer Method', severity: 'hard',
     run(vehicle, app) {

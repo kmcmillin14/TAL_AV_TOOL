@@ -177,3 +177,14 @@ export const PALLET_STACKING_TYPES = [
 
 export const PALLET_STACKING_LABELS: Record<string, string> =
   Object.fromEntries(PALLET_STACKING_TYPES.map(t => [t.value, t.label]))
+
+/** One-line stacking answer for the exported requirement tables (deck + PDF):
+ *  "Yes — 3 high, Flat bottom", "No", "Not sure". Null when unanswered. */
+export function stackingSummary(p: { palletStacking?: 'yes' | 'no' | 'not_sure'; palletStackingType?: string; palletStackCount?: number }): string | null {
+  if (p.palletStacking === 'no') return 'No'
+  if (p.palletStacking === 'not_sure') return 'Not sure'
+  if (p.palletStacking !== 'yes') return null
+  const detail = [p.palletStackCount ? `${p.palletStackCount} high` : null,
+    p.palletStackingType ? PALLET_STACKING_LABELS[p.palletStackingType] : null].filter(Boolean)
+  return detail.length ? `Yes — ${detail.join(', ')}` : 'Yes'
+}

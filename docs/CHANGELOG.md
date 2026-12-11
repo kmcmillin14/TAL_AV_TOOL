@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-11 — Intake: the asterisk means "fit check"; fit panel; load size check; stacking in exports
+
+- **Load size check (soft).** A load larger than a vehicle's max load L × W × H (turning it allowed)
+  now shows that vehicle as *Review* (YELLOW), "TAL to review physical fit". Unanswered sizes, and
+  vehicles with no load-size data (8TB50A, M10), show *Not set*. This brings back, as a review only,
+  the load-size check removed 2026-06-13; it never makes a vehicle RED. Existing verdicts move only
+  where a load is oversized; the sample project is unchanged.
+- **Asterisks.** The red `*` now marks only questions the fit check reads (load L/W/H gained one).
+  Pricing inputs (pick/drop count, facility size, shared traffic) show a grey *Pricing* tag, the
+  schedule a *Sizing* tag, aisle width an *Info* tag. Section badges no longer wait on Pricing/Info fields.
+- **Fit panel.** The Intake side rail's "N of 8 qualification inputs" meter is replaced by
+  "N / 11 fit checks answered · X compatible · Y incompatible · See the library", counted from the fit
+  check itself.
+- **Stacking in exports.** The deck's requirements table and the PDF show the stacking answer
+  (e.g. "Yes — 3 high, Flat bottom"). The workbook has no requirements table and is unchanged.
+
 ## 2026-12-10 — Start: each way in shows its path; the fleet-sizing path shows plain cards
 
 - Under each Start card, its steps to the ROM: *Upload* / *User Input* / *Fleet Library* → … → ROM.

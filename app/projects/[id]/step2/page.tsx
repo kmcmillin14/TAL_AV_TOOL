@@ -28,6 +28,7 @@ import { activeRequirements } from '@/src/calc/gates'
 const REQ_SHORT: Record<string, string> = {
   weight: 'Weight',
   payload_type: 'Payload',
+  load_size: 'Size',
   transfer_method: 'Transfer',
   lift_height: 'Lift',
   outdoor: 'Env',

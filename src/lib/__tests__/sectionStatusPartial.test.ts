@@ -6,11 +6,13 @@ const sec = (id: string) => FORM_SECTIONS.find(s => s.id === id)!
 const v = (o: Record<string, unknown>) => o as Partial<ProjectFormData>
 
 describe('section status — partial, never falsely complete', () => {
-  it('REGRESSION: section 03 is partial on one of six required fields', () => {
+  it('REGRESSION: section 03 is partial on one of its required fields', () => {
     // It reported COMPLETE here before the 2026-10-03 audit, because
     // requiredFields listed only minAisleWidthFt while the form showed six
     // asterisks.
-    expect(sectionStatus(sec('section-03'), v({ minAisleWidthFt: 12 }))).toBe('partial')
+    expect(sectionStatus(sec('section-03'), v({ outdoorRequired: false }))).toBe('partial')
+    // Aisle width is an Info tag since 2026-12-11 — answering it alone leaves the section untouched.
+    expect(sectionStatus(sec('section-03'), v({ minAisleWidthFt: 12 }))).toBe('untouched')
   })
 
   it('reaches complete only when every required field is answered', () => {

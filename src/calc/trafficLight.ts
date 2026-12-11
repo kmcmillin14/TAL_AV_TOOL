@@ -2,7 +2,7 @@
 // PURE FUNCTION — no React, no database, no side effects.
 // Gate definitions live in ./gates as a declarative registry; this file walks
 // them and applies the GREEN/YELLOW/RED rollup — including the multi-load
-// rollup: the 5 load-coupled gates run once per declared load, everything else
+// rollup: the 2 load-coupled gates run once per declared load, everything else
 // runs once.
 
 import type {
@@ -20,7 +20,7 @@ export { deliveryPatternRequiresLift }
 
 /** The gates whose inputs belong to a LOAD (not the application/site). With
  *  multiple loads these run once per load; all other gates run once. */
-const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type', 'load_length', 'load_width', 'load_height'])
+const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type'])
 
 /** Project one load onto the requirements shape so the existing gate specs run
  *  unchanged. Per-load weight falls back to the project-wide max weight. */

@@ -29,6 +29,14 @@ describe('one source for the deck and the 06 ROM Presentation preview', () => {
     expect(filled.table?.rows.map(r => r[0].t)).toEqual(['Requirement', 'Max load', 'Schedule'])
   })
 
+  it('requirements: the stacking answer reaches the deck, with count and interlock (2026-12-11)', () => {
+    const row = (p: Partial<StoredProject>) => requirementsSlide(p as StoredProject).table?.rows.find(r => r[0].t === 'Stacking')?.[1].t
+    expect(row({ palletStacking: 'yes', palletStackCount: 3, palletStackingType: 'flat' })).toBe('Yes — 3 high, Flat bottom')
+    expect(row({ palletStacking: 'yes' })).toBe('Yes')
+    expect(row({ palletStacking: 'no' })).toBe('No')
+    expect(row({})).toBeUndefined()
+  })
+
   it('S27 is the Pricing summary: hardware lines, an unconfigured bucket says Not priced, total is the band', () => {
     const model = {
       fleet: { totalFleetSold: 2 },

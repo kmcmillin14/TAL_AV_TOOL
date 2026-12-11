@@ -1,11 +1,18 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { FORM_SECTIONS, TIER_LABELS, sectionStatus, qualificationInputsTotal, qualificationInputsFilled, type SectionStatus } from '@/src/lib/constants/sections'
+import Link from 'next/link'
+import { FORM_SECTIONS, TIER_LABELS, sectionStatus, type SectionStatus } from '@/src/lib/constants/sections'
 import type { ProjectFormData } from '@/src/lib/validations/schemas'
+import type { StoredProject } from '@/src/lib/storage'
+import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
+import { fitSummary } from '@/src/lib/roadStatus'
 
 interface Props {
   values: Partial<ProjectFormData>
+  /** Links the fit panel to this project's library; omitted on an unsaved project. */
+  projectId?: string
 }
 
 function dotClass(status: SectionStatus): string {
@@ -17,8 +24,13 @@ function dotClass(status: SectionStatus): string {
   }
 }
 
-export default function SectionNav({ values }: Props) {
+export default function SectionNav({ values, projectId }: Props) {
   const [activeId, setActiveId] = useState<string>(FORM_SECTIONS[0].id)
+  const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  useEffect(() => { fetchVehiclesCached().then(setVehicles).catch(() => {}) }, [])
+  // The fit panel counts the fit check's own list (spec: Step 1, *Fit check panel*),
+  // so it can never disagree with the verdicts the library shows.
+  const fit = fitSummary(values as StoredProject, vehicles)
 
   useEffect(() => {
     // Highlight the section currently closest to the top of the viewport.
@@ -46,18 +58,22 @@ export default function SectionNav({ values }: Props) {
     setActiveId(id)
   }
 
-  const total = qualificationInputsTotal(values)
-  const filled = qualificationInputsFilled(values)
-  const pct = total === 0 ? 100 : Math.round((filled / total) * 100)
+  const pct = Math.round((fit.answered / fit.total) * 100)
 
   return (
     <nav className="section-nav" aria-label="Section navigation">
       <div className="section-nav-progress">
-        <div className="section-nav-progress-pct">{pct}%</div>
-        <div className="section-nav-progress-stat">{filled} of {total} qualification inputs</div>
+        <div className="section-nav-progress-pct">{fit.answered}<span className="section-nav-progress-of"> / {fit.total}</span></div>
+        <div className="section-nav-progress-stat">Fit checks answered</div>
         <div className="section-nav-progress-bar">
           <div className="section-nav-progress-fill" style={{ width: `${pct}%` }} />
         </div>
+        {fit.answered > 0 && vehicles.length > 0 && (
+          <div className="section-nav-fit">
+            {fit.compatible} compatible · {fit.incompatible} incompatible
+            {projectId && <Link href={`/projects/${projectId}/step2`}>See the library</Link>}
+          </div>
+        )}
       </div>
       <ul className="section-nav-list">
         {FORM_SECTIONS.map((s, i) => {

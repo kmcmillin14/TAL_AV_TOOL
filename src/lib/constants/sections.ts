@@ -3,7 +3,9 @@ import type { ProjectFormData } from '@/src/lib/validations/schemas'
 // All 10 sections of the Step 1 intake form, grouped into three tiers
 // (qualification → sizing → proposal). The order here is the order they
 // render on the page and in the SectionNav. `requiredFields` mirrors the visible
-// red asterisks ONE FOR ONE — that is the contract. When they drifted apart
+// markers ONE FOR ONE — red asterisks (fit check) plus the grey Sizing tags on
+// the schedule — that is the contract. Pricing and Info tags are not listed:
+// those answers are optional here (2026-12-11). When they drifted apart
 // (2026-10-03 audit) section 03 showed six asterisks but listed one required
 // field, so it reported COMPLETE with five of them blank. Add a marker in the
 // form, add the field here.
@@ -33,16 +35,16 @@ export interface SectionMeta {
 export const FORM_SECTIONS: ReadonlyArray<SectionMeta> = [
   // ── Tier 1 — VEHICLE QUALIFICATION ──────────────────────────────────────
   { id: 'section-01', num: '01', label: 'What are you moving?', short: 'Load',
-    tier: 'qualification', requiredFields: ['maxLoadWeightLbs', 'typicalUnitType', 'palletEntryType', 'palletStacking'] },
+    tier: 'qualification', requiredFields: ['maxLoadWeightLbs', 'typicalUnitType', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletStacking'] },
   { id: 'section-02', num: '02', label: 'How is it transferred?', short: 'Transfer',
-    tier: 'qualification', requiredFields: ['transferType', 'pickDropLocationCount'] },
+    tier: 'qualification', requiredFields: ['transferType'] },
   // 'Environment & site' and the old Tier-2 'Site details' were one subject split
   // across two sections half the form apart — aisle width and temperature here,
   // floor condition and facility size six sections later. Merged 2026-09-14 to
   // mirror the customer questionnaire's 'General Site Info', so an engineer
   // transcribing a returned questionnaire answers one section, not two.
   { id: 'section-03', num: '03', label: 'General Site Info', short: 'Site',
-    tier: 'qualification', requiredFields: ['minAisleWidthFt', 'outdoorRequired', 'temperatureEnvironment', 'rampRequired', 'facilitySizeSqFt', 'sharedTrafficTypes'] },
+    tier: 'qualification', requiredFields: ['outdoorRequired', 'temperatureEnvironment', 'rampRequired'] },
   { id: 'section-04', num: '04', label: 'Certifications', short: 'Certs',
     tier: 'qualification', requiredFields: [] },
   // ── Tier 2 — FLEET SIZING & ECONOMICS ───────────────────────────────────
@@ -114,37 +116,4 @@ export function sectionStatus(meta: SectionMeta, values: Partial<ProjectFormData
   const filled = meta.requiredFields.filter(f => isFilled(values[f])).length
   if (filled === meta.requiredFields.length) return 'complete'
   return filled === 0 ? 'untouched' : 'partial'
-}
-
-// ── Qualification readiness meter ────────────────────────────────────────────
-// Counts the gate-engine inputs (src/calc/gates.ts) that have an answer.
-// Excluded by design: outdoorRequired/freezerCapable (unchecked is an answer,
-// not a gap), certifications (optional soft gate), and pick/drop heights
-// (floor-to-floor — both 0 — is a valid, common answer, not a gap).
-
-// tempMinF/tempMaxF left the list 2026-07-11: the numeric temperature gates were
-// retired — Temperature Environment (Ambient/Refrigerated/Freezer) is the single
-// temperature qualifier, and the numeric temps are informational only.
-const QUALIFICATION_INPUTS: ReadonlyArray<keyof ProjectFormData> = [
-  'maxLoadWeightLbs', 'typicalUnitType',
-  'loadLengthIn', 'loadWidthIn', 'loadHeightIn',
-  'transferType',
-  'maxRampGrade', 'minAisleWidthFt',
-]
-
-// Unlike isFilled (badge semantics, number > 0), negative numbers are real
-// answers here. 0 stays the app-wide "unset" sentinel, matching the gate engine.
-function isAnswered(value: unknown): boolean {
-  if (value == null) return false
-  if (typeof value === 'string') return value.trim().length > 0
-  if (typeof value === 'number') return Number.isFinite(value) && value !== 0
-  return false
-}
-
-export function qualificationInputsTotal(_values: Partial<ProjectFormData>): number {
-  return QUALIFICATION_INPUTS.length
-}
-
-export function qualificationInputsFilled(values: Partial<ProjectFormData>): number {
-  return QUALIFICATION_INPUTS.filter(f => isAnswered(values[f])).length
 }

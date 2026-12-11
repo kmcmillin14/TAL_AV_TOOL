@@ -140,25 +140,32 @@ export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFo
   ) as Partial<ProjectFormData>
 }
 
-/** The single required-field marker. All three roles render the same red
- *  asterisk — the owner's rule — so the role lives in the tooltip, and a field
- *  with two roles gets ONE star carrying both reasons rather than `* *`.
+/** Field markers. The red asterisk means one thing only: the Step 2 fit check
+ *  reads this answer (mirrors the gate engine in src/calc/gates.ts). Inputs
+ *  that feed other steps get a small grey tag instead, so the asterisk count
+ *  matches what the fit check actually uses.
  *
- *  `gate` mirrors PRICING_GATE_INPUTS in src/lib/romComplexityFromProject.ts;
- *  `compat` mirrors the gate engine in src/calc/gates.ts. */
-const MARK_TITLES: Record<string, string> = {
-  gate: 'Required for pricing — until this is answered, Professional services and Software show $0 on Pricing',
-  compat: 'Required for compatibility — Step 2 matches this against every vehicle, and a blank leaves the vehicle In Progress rather than Compatible',
+ *  `pricing` mirrors PRICING_GATE_INPUTS in src/lib/romComplexityFromProject.ts. */
+const MARK_TITLES = {
+  compat: 'Used by the fit check — Step 2 matches this against every vehicle, and a blank leaves the vehicle In Progress rather than Compatible',
   widens: 'Feeds ROM pricing — leaving it blank scores as "simple" and widens the quoted range',
-}
+  pricing: 'Used by Pricing — until this is answered, Professional services and Software show $0',
+  sizing: 'Used by Fleet Sizing — sets the hours the fleet runs',
+  info: 'For reference only — not a fit check; TAL engineering reviews aisle clearance',
+} as const
 
-function Mark({ roles }: { roles: Array<'gate' | 'compat' | 'widens'> }) {
-  return <span className="req" title={roles.map(r => MARK_TITLES[r]).join(' · ')}>*</span>
+type MarkRole = keyof typeof MARK_TITLES
+const TAG_TEXT: Partial<Record<MarkRole, string>> = { pricing: 'Pricing', sizing: 'Sizing', info: 'Info' }
+
+function Mark({ roles }: { roles: MarkRole[] }) {
+  const title = roles.map(r => MARK_TITLES[r]).join(' · ')
+  if (roles.includes('compat')) return <span className="req" title={title}>*</span>
+  return <span className="fld-tag" title={title}>{roles.map(r => TAG_TEXT[r]).filter(Boolean).join(' · ')}</span>
 }
 
 /* Six words. Each marker's own tooltip already says what that field decides —
    a paragraph here repeated it for all of them at once. */
-const MARK_LEGEND = '* needed for an accurate result'
+const MARK_LEGEND = '* used by the fit check'
 
 function TierBand({ label, hint }: { label: string; hint?: string }) {
   return (
@@ -429,7 +436,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
       </div>
 
       <div className="form-with-nav">
-        <SectionNav values={formValues} />
+        <SectionNav values={formValues} projectId={projectId} />
 
       <div className="form-stack">
 
@@ -610,7 +617,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
                 <div className="fld-row-3" style={{ marginTop: 14 }}>
                   <div className="fld">
-                    <label>Load Length ({iLabel})</label>
+                    <label>Load Length ({iLabel}) {i === 0 && <Mark roles={['compat']} />}</label>
                     <input
                       type="number"
                       step="0.1"
@@ -625,7 +632,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                     <div className="help">Optional — auto-fills from pallet type</div>
                   </div>
                   <div className="fld">
-                    <label>Load Width ({iLabel})</label>
+                    <label>Load Width ({iLabel}) {i === 0 && <Mark roles={['compat']} />}</label>
                     <input
                       type="number"
                       step="0.1"
@@ -639,7 +646,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                     />
                   </div>
                   <div className="fld">
-                    <label>Load Height ({iLabel})</label>
+                    <label>Load Height ({iLabel}) {i === 0 && <Mark roles={['compat']} />}</label>
                     <input
                       type="number"
                       step="0.1"
@@ -753,7 +760,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
             </div>
 
             <div className="fld">
-              <label>Pick/Drop Location Count <Mark roles={['gate']} /></label>
+              <label>Pick/Drop Location Count <Mark roles={['pricing']} /></label>
               <input
                 type="number"
                 step="1"
@@ -772,7 +779,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         <FormSection {...secProps('section-03')}>
           <div className="fld-row-3">
             <div className="fld">
-              <label>Min Aisle Width ({dLabel}) <span className="req">*</span></label>
+              <label>Min Aisle Width ({dLabel}) <Mark roles={['info']} /></label>
               <div className="input-with-unit">
                 <input
                   type="number"
@@ -947,7 +954,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 2026-09-11 — a project arriving without a questionnaire could
                 never confirm it, and unanswered scores as zero. */}
             <div className="fld">
-              <label>Facility size <Mark roles={['gate']} /></label>
+              <label>Facility size <Mark roles={['pricing']} /></label>
               <div className="input-with-unit">
                 <input
                   type="number"
@@ -967,7 +974,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 under Software because it describes the operating area, which is
                 also where the questionnaire asks it. */}
             <div className="fld span-4">
-              <label>Shared Traffic in the Operating Area <Mark roles={['gate']} /></label>
+              <label>Shared Traffic in the Operating Area <Mark roles={['pricing']} /></label>
               <div className="cert-grid">
                 {SHARED_TRAFFIC_TYPES.map(item => {
                   const on = sharedTrafficTypes.includes(item)
@@ -1037,7 +1044,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         <FormSection {...secProps('section-05')}>
           <div className="fld-row-3">
             <div className="fld">
-              <label>Shifts per Day <span className="req">*</span></label>
+              <label>Shifts per Day <Mark roles={['sizing']} /></label>
               <input
                 type="number"
                 min="1"
@@ -1053,7 +1060,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
             </div>
 
             <div className="fld">
-              <label>Hours per Shift <span className="req">*</span></label>
+              <label>Hours per Shift <Mark roles={['sizing']} /></label>
               <input
                 type="number"
                 min="4"
@@ -1083,7 +1090,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
           <div className="fld-row-3">
             <div className="fld">
-              <label>Operating Days Pattern <span className="req">*</span></label>
+              <label>Operating Days Pattern <Mark roles={['sizing']} /></label>
               <Controller
                 name="operatingDaysPattern"
                 control={control}

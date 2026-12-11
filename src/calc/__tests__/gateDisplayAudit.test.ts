@@ -29,7 +29,7 @@ const FULL = {
   outdoorRequired: true, temperatureEnvironment: 'freezer',
   rampRequired: true, palletEntryType: 'stringer',
   palletStacking: 'yes', palletStackingType: 'pin_post',
-  certifications: ['FM Approved'],
+  certifications: ['FM Approved'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 48,
 } as ApplicationRequirements
 
 describe('gate display audit', () => {

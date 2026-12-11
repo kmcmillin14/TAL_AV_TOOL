@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   FORM_SECTIONS,
-  qualificationInputsTotal,
-  qualificationInputsFilled,
 } from '../constants/sections'
 
 describe('FORM_SECTIONS tiers', () => {
@@ -38,28 +36,5 @@ describe('FORM_SECTIONS tiers', () => {
     const asked = FORM_SECTIONS.flatMap(s => s.requiredFields as string[])
     for (const f of pricingOnly) expect(asked, f).not.toContain(f)
     expect(FORM_SECTIONS.map(s => s.num)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'])
-  })
-})
-
-describe('qualification readiness meter', () => {
-  it('counts 8 inputs (temps left 2026-07-11 with the numeric temperature gates)', () => {
-    expect(qualificationInputsTotal({})).toBe(8)
-    expect(qualificationInputsTotal({ transferType: 'forklift' })).toBe(8)
-  })
-
-  it('counts answered strings and nonzero numbers (0 = unset sentinel)', () => {
-    expect(qualificationInputsFilled({})).toBe(0)
-    expect(qualificationInputsFilled({ maxLoadWeightLbs: 2000 })).toBe(1)
-    expect(qualificationInputsFilled({ tempMinF: -10 })).toBe(0)     // temps no longer counted (informational)
-    expect(qualificationInputsFilled({ maxRampGrade: 0 })).toBe(0)   // 0 = unset sentinel
-    expect(qualificationInputsFilled({ typicalUnitType: '  ' })).toBe(0) // blank string is not
-    expect(qualificationInputsFilled({ maxLoadWeightLbs: NaN })).toBe(0) // cleared field is not
-  })
-
-  it('counts transfer type but not the optional transfer height or legacy fields', () => {
-    expect(qualificationInputsFilled({ transferType: 'forklift' })).toBe(1)
-    expect(qualificationInputsFilled({ transferHeightFt: 14 })).toBe(0)        // height is optional, not a gap
-    expect(qualificationInputsFilled({ deliveryPattern: 'Floor-Height' })).toBe(0) // legacy field no longer counted
-    expect(qualificationInputsFilled({ transferMethod: 'Lift' })).toBe(0)     // legacy field no longer counted
   })
 })
