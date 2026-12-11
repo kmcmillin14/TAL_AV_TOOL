@@ -76,12 +76,12 @@
       "overallLengthFt": null,
       "forkLengthFt": null,
       "pathRefPointFt": null,
-      "accelFps2": null,
-      "decelFps2": null,
+      "accelFps2": 2.30,
+      "decelFps2": 2.30,
       "turnSpeedFps": null,
       "approachSpeedFps": null,
       "approachDistanceFt": null,
-      "reverseSpeedFps": null,
+      "reverseSpeedFps": 0.98,
       "travelDirection": null,
       "preferredTravel": null,
       "reorientSec": null,
@@ -91,7 +91,7 @@
       "spriteAsset": null,
       "spriteRefPx": null,
       "provisional": true,
-      "dataNote": "Not yet sourced — every value is null, so the simulation uses its stated fallbacks and flags them (body length for the footprint, pace % for motion, not double-deep capable). Source: BlueBotics ANT configuration or the OEM."
+      "dataNote": "reverseSpeedFps 0.3 m/s and accel/decel 0.7 m/s2 from the UVT export, 2026-12-11 (not on the cutsheet; the accel value is a template default across all files). Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
     }
   },
   "specs": {
@@ -100,6 +100,7 @@
     "outdoorCapable": false,
     "freezerCapable": false,
     "maxRampGrade": 3,
+    "vehicleWeightLbs": 1244,
     "certifications": [
       "ANSI B56.5",
       "VDA 5050"

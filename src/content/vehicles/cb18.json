@@ -18,8 +18,8 @@
   "transferMethods": [
     {
       "method": "Lift",
-      "loadTimeSec": 5,
-      "unloadTimeSec": 5,
+      "loadTimeSec": 20,
+      "unloadTimeSec": 20,
       "lifts": true
     }
   ],
@@ -66,15 +66,15 @@
     "batteryDataNote": "usableCapacityPct 70 -> 80 (2026-10-09). The platform's own three numbers force it: usable kWh = runtime x draw, so 16.67 h x 1.30 kW = 21.67 kWh = 80% of the 27.07 kWh pack, not 70%. 80% also matches the sheet's own 20->100% Recommended SOC band. runTimeHr and chargeTimeMin are now DERIVED from capacity / draw and capacity / charge input and reproduce the sheet exactly (16.66 h, 448 min). Still unreconciled: 564 Ah vs the sheet's 28.8 kWh, which would imply 600 Ah.",
     "batterySpecProvisional": false,
     "sim": {
-      "overallLengthFt": 9.63,
-      "forkLengthFt": 3.5,
+      "overallLengthFt": 10.12,
+      "forkLengthFt": 4,
       "pathRefPointFt": null,
-      "accelFps2": null,
-      "decelFps2": null,
+      "accelFps2": 2.30,
+      "decelFps2": 2.30,
       "turnSpeedFps": null,
       "approachSpeedFps": null,
       "approachDistanceFt": null,
-      "reverseSpeedFps": null,
+      "reverseSpeedFps": 6.56,
       "travelDirection": null,
       "preferredTravel": null,
       "reorientSec": null,
@@ -84,7 +84,7 @@
       "spriteAsset": null,
       "spriteRefPx": null,
       "provisional": true,
-      "dataNote": "overallLengthFt / forkLengthFt: engineer assumption (owner, 2026-11-10) — 6.13 ft body + 42 in standard forks; confirm against the cutsheet. Every other value is not yet sourced (null): the simulation uses its stated fallbacks and flags them. Kinematics source: BlueBotics ANT configuration or Bastian engineering."
+      "dataNote": "overallLengthFt / forkLengthFt: 6.13 ft body (cutsheet 1867 mm to fork face) + 48 in forks = 10.12 ft (UVT 3.086 m; owner chose 48 in forks, 2026-12-11). reverseSpeedFps 2.0 m/s forks leading (UVT and cutsheet agree). accel/decel 0.7 m/s2 from the UVT export -- the same value appears in every UVT file, so treat it as a template default until BlueBotics confirms. Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
     }
   },
   "specs": {
@@ -93,6 +93,7 @@
     "outdoorCapable": false,
     "freezerCapable": false,
     "maxRampGrade": 10,
+    "vehicleWeightLbs": 11570,
     "certifications": [
       "ANSI B56.5",
       "VDA 5050"

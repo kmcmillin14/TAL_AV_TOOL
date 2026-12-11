@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-11 — Vehicle data from the UVT exports, cross-checked against the cutsheets
+
+- **CB18 transfer time 5 s → 20 s** load and unload (UVT export; owner decision). **This raises
+  CB18 fleet counts in Sizing.**
+- **CB18 overall length 9.63 → 10.12 ft** (6.13 ft body + 48 in forks; fork length 3.5 → 4 ft).
+  Simulation only.
+- **Reverse speed and accel/decel** filled in `calc.sim` for CB18, ML2, 8TB50A, 8HBC40A and M10.
+  ML2 reverse uses the cutsheet's 1.8 m/s (the UVT export said 0.3). The 0.7 m/s² acceleration is
+  identical in every export, so it stays `provisional`. Simulation only.
+- **New `specs.vehicleWeightLbs`** (cutsheet unit weight without battery) for all six vehicles,
+  shown as *Vehicle weight* on the spec sheet.
+- **Kept unchanged on purpose:** travel speeds (the cutsheets confirm the app's 8TB50A 5.87 ft/s and
+  8HBC40A 7.33 ft/s; the exports' 2.0 m/s was a placeholder), heights (the exports used the CB18's
+  mast-extended height and the tuggers' handle height), and load areas (the exports carry the
+  default 1.2 × 1.2 m pallet area).
+- Data notes: the 8HBC40A and 8TB50A cutsheet PDFs are one shared Toyota brochure. The CB18
+  cutsheet's "3 m/s (9.8 mph)" should read 9.8 ft/s.
+
 ## 2026-12-11 — Intake: the asterisk means "fit check"; fit panel; load size check; stacking in exports
 
 - **Load size check (soft).** A load larger than a vehicle's max load L × W × H (turning it allowed)

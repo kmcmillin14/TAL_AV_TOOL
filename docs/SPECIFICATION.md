@@ -978,8 +978,11 @@ step ribbon is unchanged.
   `simSettings` (fleet per type, demand %, seed, replications, overrides, B56.5 clearance rule) and
   per-flow `fromPointId` / `toPointId` / `distanceSource` / `hourlyProfile` / `batchSize` /
   `priority` — all optional with no defaults, so existing projects load and export unchanged. Each
-  vehicle JSON carries a `calc.sim` block (every value `null` until sourced; CB18 overall length
-  9.63 ft as an owner assumption) and transfer methods may state an `orientation`.
+  vehicle JSON carries a `calc.sim` block (every value `null` until sourced; reverse speed and
+  accel/decel from the UVT exports, cross-checked against the cutsheets, 2026-12-11; CB18 overall
+  length 10.12 ft = body + 48 in forks) and transfer methods may state an `orientation`. Each
+  vehicle's `specs.vehicleWeightLbs` (unit weight without battery, from the cutsheet) shows as
+  *Vehicle weight* in the spec sheet's Physical group.
 - **Page (built, Milestone 3).** Sizing's page head has a **Simulate** button that opens
   `/projects/[id]/simulate`. The page keeps the persistent header with Sizing current, a **Back to
   Sizing** link and a **Run** button. Run stays disabled — and the canvas names the next step —

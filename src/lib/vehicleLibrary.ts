@@ -178,6 +178,8 @@ export interface VehicleSpecs {
   outdoorCapable: boolean
   freezerCapable: boolean
   maxRampGrade: number
+  /** Unit weight without battery, lbs (cutsheet). Optional — `null`/absent shows "—". */
+  vehicleWeightLbs?: number | null
   certifications: string[]
 }
 

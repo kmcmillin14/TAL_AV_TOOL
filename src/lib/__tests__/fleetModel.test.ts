@@ -4,7 +4,8 @@ import type { StoredProject } from '../storage'
 import type { Vehicle } from '../vehicleLibrary'
 import cb18 from '../../content/vehicles/cb18.json'
 
-const vehicles = [cb18 as unknown as Vehicle]
+// Spec verification table fixture: CB18 load+unload = 10 s (representative, not the live JSON's).
+const vehicles = [{ ...(cb18 as unknown as Vehicle), transferMethods: [{ method: 'Lift', loadTimeSec: 5, unloadTimeSec: 5, lifts: true }] } as Vehicle]
 
 const project = {
   id: 'p1', createdAt: '', updatedAt: '', versionNumber: 'v1',

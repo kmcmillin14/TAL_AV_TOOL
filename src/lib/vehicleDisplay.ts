@@ -113,6 +113,7 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
         { label: 'Length', value: len(calc.lengthFt) },
         { label: 'Height', value: len(calc.heightFt) },
         { label: 'Turning radius', value: len(calc.turningRadiusFt), compare: cmp(calc.turningRadiusFt, 'lower') },
+        { label: 'Vehicle weight', value: specs.vehicleWeightLbs == null ? DASH : metric ? `${lbsToKg(specs.vehicleWeightLbs)} kg` : `${specs.vehicleWeightLbs.toLocaleString()} lbs` },
       ],
     },
     {
