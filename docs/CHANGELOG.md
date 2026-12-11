@@ -11,6 +11,11 @@
   identical in every export, so it stays `provisional`. Simulation only.
 - **New `specs.vehicleWeightLbs`** (cutsheet unit weight without battery) for all six vehicles,
   shown as *Vehicle weight* on the spec sheet.
+- **E7 from Oppent's digital-twin export:** reverse 0.98 ft/s (0.3 m/s), accel/decel 1.64 ft/s²
+  (0.5 m/s²), travel direction *single* (forward primary). Docking side left unset — the export's
+  station rules are the shared template. The app keeps the cutsheet top speed of 1.4 m/s (the export
+  says 1.5).
+- **Spec sheet Performance group** gains *Speed (reverse)* and *Direction of travel*.
 - **Kept unchanged on purpose:** travel speeds (the cutsheets confirm the app's 8TB50A 5.87 ft/s and
   8HBC40A 7.33 ft/s; the exports' 2.0 m/s was a placeholder), heights (the exports used the CB18's
   mast-extended height and the tuggers' handle height), and load areas (the exports carry the

@@ -83,13 +83,13 @@
       "overallLengthFt": null,
       "forkLengthFt": null,
       "pathRefPointFt": null,
-      "accelFps2": null,
-      "decelFps2": null,
+      "accelFps2": 1.64,
+      "decelFps2": 1.64,
       "turnSpeedFps": null,
       "approachSpeedFps": null,
       "approachDistanceFt": null,
-      "reverseSpeedFps": null,
-      "travelDirection": null,
+      "reverseSpeedFps": 0.98,
+      "travelDirection": "single",
       "preferredTravel": null,
       "reorientSec": null,
       "doubleDeep": null,
@@ -98,7 +98,7 @@
       "spriteAsset": null,
       "spriteRefPx": null,
       "provisional": true,
-      "dataNote": "Not yet sourced — every value is null, so the simulation uses its stated fallbacks and flags them (body length for the footprint, pace % for motion, not double-deep capable). Source: BlueBotics ANT configuration or the OEM."
+      "dataNote": "From Oppent's digital-twin UVT export (2026-12-11): reverse 0.3 m/s, accel/decel 0.5 m/s2, travelDirection single (forward primary; reverse is a fifth of forward and it rotates in place). Docking side not confirmed -- the export's station-entry rules match the template in every other file. Open with Oppent: export top speed 1.5 m/s vs cutsheet 1.4 m/s (app keeps 1.4); footprint 1460 x 830 mm vs cutsheet 1400 x 820; lift speeds given in mm/s, not the schema's m/s. Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
     }
   },
   "specs": {

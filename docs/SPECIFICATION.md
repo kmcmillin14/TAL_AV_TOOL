@@ -982,7 +982,10 @@ step ribbon is unchanged.
   accel/decel from the UVT exports, cross-checked against the cutsheets, 2026-12-11; CB18 overall
   length 10.12 ft = body + 48 in forks) and transfer methods may state an `orientation`. Each
   vehicle's `specs.vehicleWeightLbs` (unit weight without battery, from the cutsheet) shows as
-  *Vehicle weight* in the spec sheet's Physical group.
+  *Vehicle weight* in the spec sheet's Physical group. The Performance group shows *Speed (reverse)*
+  (`calc.sim.reverseSpeedFps`) and *Direction of travel* (`calc.sim.travelDirection`: single →
+  "Forward primary", bi → "Both directions", unset → "—"). Only the E7 has a direction so far;
+  how the simulation uses direction of travel is still to be planned.
 - **Page (built, Milestone 3).** Sizing's page head has a **Simulate** button that opens
   `/projects/[id]/simulate`. The page keeps the persistent header with Sizing current, a **Back to
   Sizing** link and a **Run** button. Run stays disabled — and the canvas names the next step —

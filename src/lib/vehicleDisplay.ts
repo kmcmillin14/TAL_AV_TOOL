@@ -86,6 +86,7 @@ export const money = (n: number) =>
   : `$${Math.round(n).toLocaleString()}`
 
 const DASH = '—'
+const TRAVEL_DIRECTION_LABEL = { single: 'Forward primary', bi: 'Both directions', unset: DASH } as const
 const orDash = (s: string | null | undefined) => (s == null || s === '' ? DASH : s)
 
 /**
@@ -133,6 +134,8 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
       rows: [
         { label: 'Speed (loaded)', value: speed(calc.speedLoadedFps), compare: cmp(calc.speedLoadedFps, 'higher') },
         { label: 'Speed (unloaded)', value: speed(calc.speedUnloadedFps), compare: cmp(calc.speedUnloadedFps, 'higher') },
+        { label: 'Speed (reverse)', value: speed(calc.sim?.reverseSpeedFps) },
+        { label: 'Direction of travel', value: TRAVEL_DIRECTION_LABEL[calc.sim?.travelDirection ?? 'unset'] },
         { label: 'Max ramp grade', value: `${specs.maxRampGrade}%`, compare: cmp(specs.maxRampGrade, 'higher') },
       ],
     },
