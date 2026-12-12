@@ -50,7 +50,7 @@ const MARKUP = `
     </g>
   </g>
   <g data-k="endlogo" opacity="0">
-    <image href="/assets/TAL-Logo.svg" x="110" y="131" width="420" height="138"/>
+    <image href="/assets/TAL-Logo-Original.svg" x="110" y="131" width="420" height="138"/>
   </g>
   <g data-k="check" opacity="0">
     <rect x="170" y="34" width="300" height="332" rx="14" fill="var(--bg-surface)" stroke="var(--border)"/>

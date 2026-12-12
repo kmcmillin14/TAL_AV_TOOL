@@ -2,8 +2,8 @@
 
 ## 2026-12-12 — TAL logo from the official SVG
 
-- **The logo is now the official vector** (`public/assets/TAL-Logo.svg`, 5.4 KB), replacing the PNG: the
-  red mark with white *Automated Logistics* in the red band, the same in both themes. Used through one
+- **The logo is now the official vector** (`public/assets/TAL-Logo-Original.svg`, 5.4 KB), replacing the PNG: the
+  red mark with *Automated Logistics* cut out of the red band (it shows the page: white on light, dark on dark), one file for both themes. Used through one
   `TalLogo` component in the header, opening page, questionnaire bar and vehicle card badge, and as the
   opening animation's end logo. `TAL-Logo-Red.png` deleted; PDFs keep `TAL-Logo-Black.png`.
 
