@@ -6,6 +6,7 @@
   Intake) and **Import questionnaire** (→ 02 Vehicles with verdicts) as its two buttons; the other card is
   **I already know the vehicle** (→ Open library). Descriptions and *Starts at* lines are gone from the
   cards; each button's accessible name says where it goes. Routing is unchanged.
+- *I already know the vehicle* uses a forklift AGV icon (traced from the owner's icon, in TAL red).
 - The project title block is as wide as the left card (full width on a phone).
 
 ## 2026-12-12 — TAL logo from the official SVG
