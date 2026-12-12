@@ -1,9 +1,10 @@
 # Changelog
 
-## 2026-12-12 — Header name
+## 2026-12-12 — Tool name on the opening page
 
-- **The header reads "TAL Autonomous Vehicle Sales Tool"** (was *Fleet Calculator*), on the opening page
-  and every step; the browser tab title matches. Exported file metadata is unchanged.
+- **The opening page headline is "TAL Autonomous Vehicle Sales Tool"** (was *Size an AGV fleet, from site
+  fit to ROM.*); the browser tab title matches. The header bar keeps *Fleet Calculator*, so the name
+  isn't shown twice. Exported file metadata is unchanged.
 
 ## 2026-12-12 — Opening page drawing; Vehicle Qualification; 02 Vehicles
 

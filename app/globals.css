@@ -1648,7 +1648,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: center; gap: 80px;
   max-width: 1480px; margin: 0 auto; padding: 48px 56px 56px;
 }
-.start-copy h1 { margin: 0; font-size: 64px; line-height: 1.02; letter-spacing: -0.02em; font-weight: 800; color: var(--text-primary); max-width: 13ch; }
+.start-copy h1 { margin: 0; font-size: 56px; line-height: 1.04; letter-spacing: -0.02em; font-weight: 800; color: var(--text-primary); text-wrap: balance; }
 .start-copy > p { margin: 20px 0 0; font-size: 19px; line-height: 1.5; color: var(--text-secondary); max-width: 44ch; }
 .start-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 40px; max-width: 480px; }
 .start-action {

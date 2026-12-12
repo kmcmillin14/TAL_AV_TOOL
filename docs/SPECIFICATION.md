@@ -86,8 +86,8 @@ with every price removed — `calc.priceRange`, `romInputs` and accessory amount
 
 ## Opening page (owner, 2026-12-12)
 
-The root route (`app/page.tsx`) is the first screen: the brand bar, then a headline (*Size an AGV
-fleet, from site fit to ROM.*), one line on what the tool does, and the two actions as wide buttons —
+The root route (`app/page.tsx`) is the first screen: the brand bar, then the headline *TAL Autonomous Vehicle
+Sales Tool*, one line on what the tool does, and the two actions as wide buttons —
 no step strips here. Beside them, an abstract floor plan (`FloorPlanArt`: walls, racking, dock doors,
 one red route from a dock to a pick face that draws itself once on load; none with reduced motion). It
 is deliberately generic — no vehicle types — so new vehicles never date it (owner, 2026-12-12). On a

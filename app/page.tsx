@@ -74,14 +74,14 @@ export default function HomePage() {
             {/* eslint-disable-next-line @next/next/no-img-element -- fixed-height brand logo, static asset */}
             <img className="logo" src={theme === 'dark' ? '/assets/TAL-Logo-White.png' : '/assets/TAL-Logo-Black.png'} alt="TAL" />
             <div className="divider" />
-            <div className="app-name"><div className="product">TAL Autonomous Vehicle Sales Tool</div></div>
+            <div className="app-name"><div className="product">Fleet Calculator</div></div>
           </div>
         </div>
       </header>
 
       <div className="workspace start-page">
         <div className="start-copy">
-          <h1>Size an AGV fleet, from site fit to ROM.</h1>
+          <h1>TAL Autonomous Vehicle Sales Tool</h1>
           <p>Qualify vehicles against a customer’s site, size the fleet, and build the estimate.</p>
 
           <div className="start-actions">
