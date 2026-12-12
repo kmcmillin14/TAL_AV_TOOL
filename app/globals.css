@@ -1670,9 +1670,10 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .steps-anim text { font-family: var(--tal-font-family); }
 .steps-anim .sa-num { font-variant-numeric: tabular-nums; }
 .sa-steps { display: flex; gap: 6px; margin-top: 14px; transition: opacity 300ms ease; }
-.sa-steps span { flex: 1; min-width: 0; padding-top: 7px; border-top: 3px solid var(--border); font-size: 12px; color: var(--text-tertiary); transition: color 200ms ease, border-color 200ms ease; }
-.sa-steps span.is-on { border-color: var(--accent); color: var(--text-primary); font-weight: 700; }
-.sa-steps span.is-done { border-color: var(--text-primary); color: var(--text-secondary); }
+.sa-steps span { flex: 1; min-width: 0; padding-top: 8px; border-top: 3px solid var(--border); font-size: 13px; font-weight: 700; white-space: nowrap; color: transparent; transition: color 200ms ease, border-color 200ms ease; }
+/* one label: only the current step is named, under its segment */
+.sa-steps span.is-on { border-color: var(--accent); color: var(--text-primary); }
+.sa-steps span.is-done { border-color: var(--text-primary); }
 .steps-anim.is-done .sa-steps { opacity: 0; }
 .sa-replay { position: absolute; left: 50%; bottom: 0; translate: -50% 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--accent); background: none; color: var(--accent); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 300ms cubic-bezier(.23, 1, .32, 1), transform 160ms cubic-bezier(.23, 1, .32, 1); }
 .steps-anim.is-done .sa-replay { opacity: 1; pointer-events: auto; }

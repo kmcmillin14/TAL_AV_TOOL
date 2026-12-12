@@ -7,6 +7,7 @@
   → quote → purchase order → red TAL logo, with a step strip and Replay. Figures are illustrative.
 - At the end the logo grows and stops, and only a replay arrow shows (no caption bar). The red logo is the
   high-resolution one from the deck template, background made transparent.
+- **The step strip names only the current step** (under its segment); the other six are unlabeled segments.
 - **Replays itself after 30 s idle** on the logo (any activity restarts the wait); not with reduced motion.
 - New assets: `public/images/anim/` (small vehicle renders and a top-view CB18) and
   `public/assets/TAL-Logo-Red.png`.
