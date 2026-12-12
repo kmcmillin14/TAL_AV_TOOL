@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-12 — Opening page drawing; Vehicle Qualification; 02 Vehicles
+
+- **Opening page:** headline, one line on what the tool does, and the two actions as wide buttons beside
+  an abstract floor plan whose one red route draws itself once on load. Generic on purpose (no vehicle
+  types). No step strips on this page.
+- **Step 00:** *Check compatibility* is now **Vehicle Qualification**. Each card's strip names step 02 by
+  its mode on that path — *Vehicle fit* (Qualification, Import) or *Vehicle library* (Size a fleet).
+- **Step 02 is "02 Vehicles" in the ribbon** (was *Vehicle library*); its page heading reads *Vehicle
+  fit* when fit verdicts show and *Vehicle library* when they don't. Help, tour and Sizing's link
+  ("Run vehicle qualification") follow.
+
 ## 2026-12-12 — Opening page: Create new project / Upload previous revision
 
 - **The app opens on a two-choice page** instead of redirecting into Step 00. *Create new project* opens

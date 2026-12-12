@@ -86,8 +86,12 @@ with every price removed — `calc.priceRange`, `romInputs` and accessory amount
 
 ## Opening page (owner, 2026-12-12)
 
-The root route (`app/page.tsx`) is the first screen: the brand bar and two peer cards (the shared
-`EntryCardGrid`, each with its path to the ROM under it).
+The root route (`app/page.tsx`) is the first screen: the brand bar, then a headline (*Size an AGV
+fleet, from site fit to ROM.*), one line on what the tool does, and the two actions as wide buttons —
+no step strips here. Beside them, an abstract floor plan (`FloorPlanArt`: walls, racking, dock doors,
+one red route from a dock to a pick face that draws itself once on load; none with reduced motion). It
+is deliberately generic — no vehicle types — so new vehicles never date it (owner, 2026-12-12). On a
+phone the drawing is hidden.
 
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
    (`findOrCreateEntryProject`, which reuses an untouched blank project rather than piling up empties).
@@ -138,13 +142,16 @@ At the foot of each card, a **step strip** (owner, 2026-12-12; was a text path u
 ribbon of the workflow with the ribbon's numbers and short names (Intake, Library, Sizing, Pricing, ROM). The step the card opens
 is red; steps it skips are greyed with a dashed bar; an *Upload* lead-in marks the import cards.
 
-Cards run in order of the step they start at (owner, 2026-12-12):
+Cards run in order of the step they start at (owner, 2026-12-12). Step 02 is named by its mode on
+each path: **Vehicle fit** where fit verdicts show, **Vehicle library** where they don't.
 
-1. **Check compatibility** — **01 Intake**, 02 Vehicle library, 03 … 05
-2. **Import intake form** — Upload, ~~01 Intake~~, **02 Vehicle library**, 03 Sizing, 04 Pricing, 05 ROM
+1. **Vehicle Qualification** (was *Check compatibility*) — **01 Intake**, 02 Vehicle fit, 03 … 05
+2. **Import intake form** — Upload, ~~01 Intake~~, **02 Vehicle fit**, 03 Sizing, 04 Pricing, 05 ROM
 3. **Size a fleet** — ~~01 Intake~~, **02 Vehicle library**, 03 … 05
 
-The opening page's cards use the same strip (*Create new project* opens at **00 Start**). Cards are a
+**Step 02 naming (owner, 2026-12-12):** the ribbon calls the step **02 Vehicles** on every path; the
+page heading says which mode it is in — **Vehicle fit** when verdicts show, **Vehicle library** when
+they don't (no Intake answers, or the *Size a fleet* path). Step 01 keeps the name *Intake*. Cards are a
 fixed, comfortable height (340 px min) on both pages rather than stretched to the window (owner chose
 this over full-height columns, 2026-12-12). *Import intake form* shows an upload arrow.
 

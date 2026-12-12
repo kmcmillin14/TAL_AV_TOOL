@@ -26,7 +26,7 @@ function Mock({ id }: { id: MockId }) {
     case 'app-flow':
       return (
         <div className="hm-flowrow">
-          {['Start', 'Intake', 'Vehicle library', 'Sizing', 'Pricing', 'ROM Presentation'].map((s, i, all) => (
+          {['Start', 'Intake', 'Vehicles', 'Sizing', 'Pricing', 'ROM Presentation'].map((s, i, all) => (
             <div className="hm-flowstep" key={s}>
               <span className="hm-chip">{`0${i}`}</span>
               <span className="hm-flowlbl">{s}</span>

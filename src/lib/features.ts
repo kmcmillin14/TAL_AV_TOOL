@@ -21,5 +21,5 @@ export function lastStepNumber(): string {
 
 /** Each step's name as the ribbon shows it — shared with Start's step strips. */
 export const STEP_LABEL: Record<number, string> = {
-  0: 'Start', 1: 'Intake', 2: 'Vehicle library', 3: 'Sizing', 5: 'Pricing', 6: 'ROM Presentation',
+  0: 'Start', 1: 'Intake', 2: 'Vehicles', 3: 'Sizing', 5: 'Pricing', 6: 'ROM Presentation',
 }

@@ -6,7 +6,7 @@ import { findOrCreateEntryProject, undoLastChange } from '@/src/lib/storage'
 import { importProjectFile } from '@/src/lib/projectImport'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import Icon from '@/src/design-system/components/Icon'
-import { EntryCardGrid, entrySvg, type EntryCardSpec } from '@/src/components/EntryCards'
+import FloorPlanArt from '@/src/components/FloorPlanArt'
 
 /** Opening page (spec: *Opening page*): start a blank project or keep iterating on a saved revision. */
 export default function HomePage() {
@@ -66,17 +66,6 @@ export default function HomePage() {
     }
   }
 
-  const cards: EntryCardSpec[] = [
-    { title: 'Create new project', detail: 'Start blank. Add the project details, then choose how to begin.',
-      startStep: 0, cta: 'Create project',
-      onClick: () => router.push(`/projects/${findOrCreateEntryProject().id}/step0`),
-      icon: entrySvg(<><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><polyline points="14 3 14 9 20 9" /><line x1="12" y1="12" x2="12" y2="18" /><line x1="9" y1="15" x2="15" y2="15" /></>) },
-    { title: 'Upload previous revision', detail: 'Pick up a saved revision (.json) and keep iterating.',
-      startStep: 2, via: 'Upload', cta: 'Choose a .json file', secondary: true,
-      onClick: () => { setImportError(null); fileRef.current?.click() },
-      icon: entrySvg(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></>) },
-  ]
-
   return (
     <div className="app-shell">
       <header className="hero-bar">
@@ -91,14 +80,22 @@ export default function HomePage() {
       </header>
 
       <div className="workspace start-page">
-        <div className="page-header">
-          <div className="page-title">
-            <h1>Open a project</h1>
-            <div className="desc">Start a new estimate, or upload a saved revision to keep working on it.</div>
-          </div>
-        </div>
+        <div className="start-copy">
+          <h1>Size an AGV fleet, from site fit to ROM.</h1>
+          <p>Qualify vehicles against a customer’s site, size the fleet, and build the estimate.</p>
 
-        <EntryCardGrid cards={cards} />
+          <div className="start-actions">
+            <button type="button" className="start-action is-primary"
+              onClick={() => router.push(`/projects/${findOrCreateEntryProject().id}/step0`)}>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><polyline points="14 3 14 9 20 9" /><line x1="12" y1="12" x2="12" y2="18" /><line x1="9" y1="15" x2="15" y2="15" /></svg>
+              <span><strong>Create new project</strong><small>Start blank at Project Setup</small></span>
+            </button>
+            <button type="button" className="start-action"
+              onClick={() => { setImportError(null); fileRef.current?.click() }}>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+              <span><strong>Upload previous revision</strong><small>A saved .json, to keep iterating</small></span>
+            </button>
+          </div>
 
         {importState === 'loading' && (
           <div className="decision-note" style={{ marginTop: 18 }}>
@@ -119,6 +116,8 @@ export default function HomePage() {
           </div>
         )}
 
+        </div>
+        <FloorPlanArt />
         <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={onFile} />
       </div>
 

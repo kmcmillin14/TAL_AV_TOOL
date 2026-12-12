@@ -111,7 +111,7 @@ export default function FleetEnginePage() {
         {road && !road.answered && flows.some(f => f.vehicleId) && (
           <div className="road-note">
             <span>Vehicles were chosen without a site fit check.</span>
-            <Link href={`/projects/${id}/step1`}>Check compatibility</Link>
+            <Link href={`/projects/${id}/step1`}>Run vehicle qualification</Link>
           </div>
         )}
 

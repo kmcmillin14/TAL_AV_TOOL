@@ -170,7 +170,8 @@ export default function Step2Page() {
         <div className="page-header">
           <div className="page-title">
             <span className="step-num">Step 02 / {lastStepNumber()}</span>
-            <h1>Vehicle library</h1>
+            {/* One step (02 Vehicles), two modes: the heading says which (spec: Step 02). */}
+            <h1>{hasRequirements ? 'Vehicle fit' : 'Vehicle library'}</h1>
             <div className="desc">
               {hasRequirements ? 'Every vehicle, checked against this site’s answers.' : 'TAL’s standard vehicles — browse and compare.'}
             </div>

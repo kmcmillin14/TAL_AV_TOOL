@@ -33,8 +33,8 @@ const ALL_STEPS: (Omit<GuideStep, 'target'> & { target?: string })[] = [
   },
   {
     step: 2,
-    title: 'Vehicle library',
-    body: 'Browse and compare every vehicle. With site answers, each shows green / yellow / red; without, specs only. You never pick a vehicle here — that happens per flow in Sizing.',
+    title: 'Vehicles',
+    body: 'Vehicle fit (with site answers) or the vehicle library (without). Browse and compare every vehicle. With site answers, each shows green / yellow / red; without, specs only. You never pick a vehicle here — that happens per flow in Sizing.',
   },
   {
     step: 3,

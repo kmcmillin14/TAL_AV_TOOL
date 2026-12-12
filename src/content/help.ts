@@ -42,7 +42,7 @@ export interface HelpSection {
 const OVERVIEW_STEPS: [number, string, string][] = [
   [0, 'Start', 'choose how to begin — check compatibility, import an intake form, or size a fleet. Every route ends in the same ROM deck.'],
   [1, 'Intake', 'optional — the compatibility check: what you move, how, the site, the schedule, and throughput. Skip it and come back any time.'],
-  [2, 'Vehicle library', 'browse and compare TAL’s vehicles. Once Intake has answers, each one shows whether it fits (traffic lights). You don’t pick a vehicle here.'],
+  [2, 'Vehicles', 'browse and compare TAL’s vehicles. Once Intake has answers, each one shows whether it fits (traffic lights). You don’t pick a vehicle here.'],
   [3, 'Fleet Engine', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
   [5, 'Pricing', 'the investment summary: hardware, software, professional services and options.'],
   [6, 'ROM Presentation', 'review each slide the customer will see, set the return-on-investment inputs, then download the presentation, a PDF, the workbook or the project file.'],
@@ -123,7 +123,7 @@ export const HELP: HelpSection[] = [
   {
     id: 'step2',
     eyebrow: 'Step 02',
-    title: 'Vehicle library',
+    title: 'Vehicles',
     summary:
       'TAL’s vehicles to browse and compare. Before Intake is answered it is a plain catalogue; once it is, each card shows whether it meets those requirements. It’s informational — no vehicle is chosen here. Selection happens later, implicitly, when you assign vehicles to material flows in the Fleet Engine.',
     howTo: [
