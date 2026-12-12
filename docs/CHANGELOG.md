@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12 — Step 00 project details as wide as one card
+
+- The project title block on Step 00 is now the width of the first entry card (full width on a phone).
+
 ## 2026-12-12 — TAL logo from the official SVG
 
 - **The logo is now the official vector** (`public/assets/TAL-Logo-Original.svg`, 5.4 KB), replacing the PNG: the

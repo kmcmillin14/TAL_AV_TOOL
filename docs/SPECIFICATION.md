@@ -120,7 +120,7 @@ project*. The page fills the viewport
 **Project title block (owner, 2026-12-10)** — the project details shown once, laid out like an
 engineering drawing's title block: the **project name** as the headline and the **customer** under it,
 both typed in place (no box until hover or focus), over a ruled strip of three cells — **Revision**,
-**Opportunity** (with the OPP/LEAD prefix) and **TAL engineer**. Empty fields show their placeholder.
+**Opportunity** (with the OPP/LEAD prefix) and **TAL engineer**. Empty fields show their placeholder. The block is as wide as one entry card (the first column), full width once the cards stack (owner, 2026-12-12).
 Each field saves on change via `updateProject`; `versionNumber` is saved as project metadata, the rest as
 form fields. **On Step 00 the persistent header hides its meta line** (Rev / Opp / Customer / Project /
 TAL Engineer) so the details appear once; every other step shows and edits them in the header, which

@@ -1667,6 +1667,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 }
 @media (max-width: 880px) {
   .entry-grid { grid-template-columns: 1fr; gap: 16px; }
+  .title-block { width: auto; }
   .entry-card { min-height: 0; }
   .entry-card { padding: 36px 28px; }
 }
@@ -1686,6 +1687,8 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 /* Project title block (spec: Step 00) — the project details once, like a drawing's title block:
    name and customer typed in place, then a ruled strip of small cells. */
 .title-block {
+  /* As wide as one entry card: (row − two 24px gaps) / 3 (owner, 2026-12-12). */
+  width: calc((100% - 48px) / 3);
   margin-top: 22px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
