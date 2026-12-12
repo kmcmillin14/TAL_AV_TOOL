@@ -33,7 +33,7 @@ const STRIP_LABEL: Record<number, string> = { 0: 'Start', 1: 'Intake', 2: 'Libra
 
 /** The workflow in miniature, one segment per step: the step the card opens in red, steps it skips
  *  greyed. Start (00) shows only when the card opens there. Inside the card's button, so it is plain
- *  spans and hidden from screen readers; the button names the starting step instead. */
+ *  spans and hidden from screen readers; the button's label names the starting step instead. */
 function StepStrip({ startStep, via }: { startStep: number; via?: string }) {
   const ids = visibleSteps().filter(id => id !== 0 || startStep === 0)
   return (
@@ -56,7 +56,7 @@ export function EntryCardGrid({ cards }: { cards: EntryCardSpec[] }) {
     <div className="entry-grid" style={{ '--entry-cols': cards.length } as React.CSSProperties}>
       {cards.map(c => (
         <button key={c.title} type="button" className="entry-card" onClick={c.onClick}
-          aria-description={`Starts at ${stepNumber(c.startStep)} ${STEP_LABEL[c.startStep]}`}>
+          aria-label={`${c.title}. ${c.detail} Starts at ${stepNumber(c.startStep)} ${STEP_LABEL[c.startStep]}.`}>
           <span className="entry-card-body">
             <span className="entry-card-icon" aria-hidden>{c.icon}</span>
             <h3>{c.title}</h3>
