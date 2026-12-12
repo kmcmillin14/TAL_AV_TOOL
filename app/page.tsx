@@ -6,7 +6,7 @@ import { findOrCreateEntryProject, undoLastChange } from '@/src/lib/storage'
 import { importProjectFile } from '@/src/lib/projectImport'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import Icon from '@/src/design-system/components/Icon'
-import { EntryCardGrid, ROAD_AFTER, entrySvg, type EntryCardSpec } from '@/src/components/EntryCards'
+import { EntryCardGrid, entrySvg, type EntryCardSpec } from '@/src/components/EntryCards'
 
 /** Opening page (spec: *Opening page*): start a blank project or keep iterating on a saved revision. */
 export default function HomePage() {
@@ -68,11 +68,11 @@ export default function HomePage() {
 
   const cards: EntryCardSpec[] = [
     { title: 'Create new project', detail: 'Start blank. Add the project details, then choose how to begin.',
-      path: ['Project Setup', ...ROAD_AFTER], cta: 'Create project',
+      startStep: 0, cta: 'Create project',
       onClick: () => router.push(`/projects/${findOrCreateEntryProject().id}/step0`),
       icon: entrySvg(<><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><polyline points="14 3 14 9 20 9" /><line x1="12" y1="12" x2="12" y2="18" /><line x1="9" y1="15" x2="15" y2="15" /></>) },
     { title: 'Upload previous revision', detail: 'Pick up a saved revision (.json) and keep iterating.',
-      path: ['Upload', ...ROAD_AFTER], cta: 'Choose a .json file', secondary: true,
+      startStep: 2, via: 'Upload', cta: 'Choose a .json file', secondary: true,
       onClick: () => { setImportError(null); fileRef.current?.click() },
       icon: entrySvg(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></>) },
   ]

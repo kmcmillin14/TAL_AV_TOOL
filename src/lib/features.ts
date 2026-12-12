@@ -18,3 +18,8 @@ export function stepNumber(id: number): string {
 export function lastStepNumber(): string {
   return String(STEPS.length - 1).padStart(2, '0')
 }
+
+/** Each step's name as the ribbon shows it — shared with Start's step strips. */
+export const STEP_LABEL: Record<number, string> = {
+  0: 'Start', 1: 'Intake', 2: 'Vehicle library', 3: 'Sizing', 5: 'Pricing', 6: 'ROM Presentation',
+}

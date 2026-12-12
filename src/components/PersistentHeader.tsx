@@ -12,7 +12,7 @@ import GuidedTour from './GuidedTour'
 import AppVersionLog from './AppVersionLog'
 import { APP_VERSION } from '@/src/content/appVersions'
 import { prefetchVehicles } from '@/src/lib/vehicleCache'
-import { stepNumber, visibleSteps } from '@/src/lib/features'
+import { STEP_LABEL, stepNumber, visibleSteps } from '@/src/lib/features'
 import PptxSectionPicker from './rom/PptxSectionPicker'
 import { downloadXlsx } from '@/src/lib/downloadXlsx'
 import HoldToClearButton from './HoldToClearButton'
@@ -31,17 +31,16 @@ type EditField = 'projectName' | 'customerName' | 'facilityLocation' | 'bastianR
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 const STEPS: ReadonlyArray<{ id: StepId; label: string; desc: string }> = [
-  { id: 0, label: 'Start',                   desc: 'Import or create' },
-  { id: 1, label: 'Intake',                  desc: 'Load, transfer, environment' },
-  { id: 2, label: 'Vehicle library',         desc: 'Vehicles and site fit' },
-  { id: 3, label: 'Sizing',                  desc: 'Material flows, charging & buffer' },
-  { id: 5, label: 'Pricing',                 desc: 'Sell price & return' },
-  { id: 6, label: 'ROM Presentation',        desc: 'Review and export' },
+  { id: 0, label: STEP_LABEL[0], desc: 'Import or create' },
+  { id: 1, label: STEP_LABEL[1], desc: 'Load, transfer, environment' },
+  { id: 2, label: STEP_LABEL[2], desc: 'Vehicles and site fit' },
+  { id: 3, label: STEP_LABEL[3], desc: 'Material flows, charging & buffer' },
+  { id: 5, label: STEP_LABEL[5], desc: 'Sell price & return' },
+  { id: 6, label: STEP_LABEL[6], desc: 'Review and export' },
 ]
 
 const META_FIELDS = new Set<EditField>(['versionNumber', 'createdAt'])
 
-/** sessionStorage key carrying a just-cleared project's id to Start's header (its Undo toast). */
 
 export default function PersistentHeader({
   project,
