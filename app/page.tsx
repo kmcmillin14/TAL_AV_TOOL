@@ -74,7 +74,7 @@ export default function HomePage() {
             {/* eslint-disable-next-line @next/next/no-img-element -- fixed-height brand logo, static asset */}
             <img className="logo" src={theme === 'dark' ? '/assets/TAL-Logo-White.png' : '/assets/TAL-Logo-Black.png'} alt="TAL" />
             <div className="divider" />
-            <div className="app-name"><div className="product">Fleet Calculator</div></div>
+            <div className="app-name"><div className="product">TAL Autonomous Vehicle Sales Tool</div></div>
           </div>
         </div>
       </header>

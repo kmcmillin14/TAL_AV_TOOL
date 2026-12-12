@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TAL Fleet Calculator",
+  title: "TAL Autonomous Vehicle Sales Tool",
   description: "Enterprise AGV/AMR fleet sizing tool — Toyota Automated Logistics",
 };
 

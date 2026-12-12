@@ -337,7 +337,7 @@ export default function PersistentHeader({
           />
           <div className="divider" />
           <div className="app-name">
-            <div className="product">Fleet Calculator</div>
+            <div className="product">TAL Autonomous Vehicle Sales Tool</div>
             {/* Prefixed: the app version and the project REV sat three tokens
                 apart in the same bar, both reading "v1.0", and nothing said
                 which was which. */}
