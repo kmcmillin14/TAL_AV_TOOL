@@ -82,6 +82,7 @@ const STEPS = ['Qualification', 'Vehicle fit', 'Fleet size', 'Routes', 'Fleet ch
 const MARKS = [0, 1.8, 3.7, 5.3, 8.1, 10.5, 12.8] // timeline second each step starts
 const END = 18.6                                  // timeline seconds; the logo has grown and stopped by ~18.2
 const SLOW = 1.8                                  // wall-clock seconds per timeline second
+const IDLE_MS = 30_000                             // replay after this long on the logo with no activity
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
 // cubic-bezier(x1,y1,x2,y2), solved by bisection on x
@@ -251,7 +252,8 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
 
 /** Opening-page explainer (spec: Opening page): site information → vehicle fit → fleet size → routes →
  *  fleet check → quote → purchase order, ending on the TAL logo, which grows and stops. Plays once on load;
- *  at the end only the logo and a replay arrow remain. Reduced motion plays the same sequence as fades only. */
+ *  at the end only the logo and a replay arrow remain, and it replays itself after 30 s idle. Reduced motion
+ *  plays the same sequence as fades only and doesn't auto-replay. */
 export default function StepsAnimation() {
   const svgRef = useRef<SVGSVGElement>(null)
   const stepsRef = useRef<HTMLDivElement>(null)
@@ -274,6 +276,17 @@ export default function StepsAnimation() {
     playRef.current()
     return () => cancelAnimationFrame(raf)
   }, [])
+
+  // Kiosk-style: once finished, replay after IDLE_MS with no mouse, key, touch or scroll; any activity
+  // restarts the wait. Not with reduced motion.
+  useEffect(() => {
+    if (!done || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let timer = window.setTimeout(() => playRef.current(), IDLE_MS)
+    const reset = () => { window.clearTimeout(timer); timer = window.setTimeout(() => playRef.current(), IDLE_MS) }
+    const events = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'] as const
+    events.forEach(e => window.addEventListener(e, reset, { passive: true }))
+    return () => { window.clearTimeout(timer); events.forEach(e => window.removeEventListener(e, reset)) }
+  }, [done])
 
   return (
     <figure className={`steps-anim${done ? ' is-done' : ''}`}>

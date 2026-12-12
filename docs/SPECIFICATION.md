@@ -94,7 +94,8 @@ library vehicles get fit lights (4 of 6 qualify) → fleet count climbs to × 5 
 between receiving, racking, a production line, stretch wrap and shipping (each route turns in at both
 ends) → *Fleet fits* card with simulated data → quote with the range counting up → approved purchase
 order → the red TAL logo, which grows and stops. A seven-step strip under it tracks the step; at the end
-the strip fades and only the logo and a replay arrow remain. Figures are illustrative. Motion follows the animate skill: strong ease-out entrances,
+the strip fades and only the logo and a replay arrow remain; after 30 s with no mouse, key, touch or
+scroll activity it replays itself (not with reduced motion). Figures are illustrative. Motion follows the animate skill: strong ease-out entrances,
 ease-in-out travel; with reduced motion it plays as fades only. On a phone the animation is hidden.
 
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
