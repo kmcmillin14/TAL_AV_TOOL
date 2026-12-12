@@ -122,11 +122,11 @@ row under them (owner, 2026-12-10).
 **Three ways in (owner, 2026-12-10).** Below the title block, three cards side by side, each filling
 the available height and each opening its own step directly:
 
-1. **Import intake form** — a completed customer questionnaire or a saved project (`.pdf` with embedded
+1. **Check compatibility** — opens **Step 01 Intake** to answer the questions that decide which
+   vehicles fit; the vehicle library follows.
+2. **Import intake form** — a completed customer questionnaire or a saved project (`.pdf` with embedded
    JSON, or `.json`); parsed via `parseProjectPdf` / `importProjectFromJson`. Lands on the **vehicle
    library (Step 02)**, with fit verdicts from the imported facts.
-2. **Check compatibility** — opens **Step 01 Intake** to answer the questions that decide which
-   vehicles fit; the vehicle library follows.
 3. **Size a fleet** — opens the **vehicle library (Step 02)** as plain cards, then Sizing (owner,
    2026-12-10; was *Straight to Fleet Size* → Step 03). It opens `step2?fit=off`: no evaluation bars,
    verdicts, tally or compatibility panels **even if Intake has answers** — one line *Fit verdicts hidden
@@ -138,8 +138,10 @@ Under each card, a **step strip** (owner, 2026-12-12; was a text path): a mini r
 with the ribbon's own numbers and names (`STEP_LABEL`, `src/lib/features.ts`). The step the card opens
 is red; steps it skips are greyed with a dashed bar; an *Upload* lead-in marks the import cards.
 
-1. **Import intake form** — Upload, ~~01 Intake~~, **02 Vehicle library**, 03 Sizing, 04 Pricing, 05 ROM
-2. **Check compatibility** — **01 Intake**, 02 Vehicle library, 03 … 05
+Cards run in order of the step they start at (owner, 2026-12-12):
+
+1. **Check compatibility** — **01 Intake**, 02 Vehicle library, 03 … 05
+2. **Import intake form** — Upload, ~~01 Intake~~, **02 Vehicle library**, 03 Sizing, 04 Pricing, 05 ROM
 3. **Size a fleet** — ~~01 Intake~~, **02 Vehicle library**, 03 … 05
 
 The opening page's cards use the same strip (*Create new project* opens at **00 Start**). Cards fill the
