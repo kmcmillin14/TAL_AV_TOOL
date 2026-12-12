@@ -1547,31 +1547,29 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 
 /* ===== Step 00 — three ways in (spec: Step 00) =====
    Three peer cards that fill the height left under the details panel (never below 280px). */
-.step0-fill .entry-grid { flex: 1; }
 .entry-grid {
   display: grid;
   grid-template-columns: repeat(var(--entry-cols, 3), 1fr);
   gap: 24px;
   margin-top: 24px;
 }
-/* Each column spans the grid's two rows (card, strip) through a subgrid, so every card in a row ends on
-   the same line however its strip wraps. */
-.entry-grid { grid-template-rows: 1fr auto; row-gap: 12px; }
-.entry-col { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
-/* The steps each way in takes to the ROM (spec: Step 00) — a mini ribbon: the step the card opens in
-   red, skipped steps greyed with a dashed bar. */
-.entry-road { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
-.entry-road li {
+/* The steps each way in takes to the ROM (spec: Step 00) — a mini ribbon at the foot of each card: the
+   step the card opens in red, skipped steps greyed with a dashed bar. */
+.entry-road {
+  display: flex; gap: 4px; width: 100%;
+  margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); text-align: left;
+}
+.entry-road-seg {
   flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px;
-  padding-top: 7px; border-top: 3px solid var(--border-strong);
-  font-size: 11px; line-height: 1.25; color: var(--text-secondary);
+  padding-top: 6px; border-top: 3px solid var(--border-strong);
+  font-size: 12px; line-height: 1.25; color: var(--text-secondary); white-space: nowrap;
 }
 .entry-road-n { font-family: var(--tal-font-numeric); font-size: 10px; color: var(--text-tertiary); }
-.entry-road li.is-start { border-top-color: var(--accent); color: var(--text-primary); font-weight: 700; }
-.entry-road li.is-start .entry-road-n { color: var(--accent); }
-.entry-road li.is-skipped { border-top-style: dashed; border-top-color: var(--border); color: var(--text-disabled); }
-.entry-road li.is-skipped .entry-road-n { color: var(--text-disabled); }
-.entry-road li.entry-road-via { flex: 0 0 auto; padding-right: 6px; border-top-color: var(--accent); color: var(--accent); font-weight: 700; justify-content: flex-end; }
+.entry-road-seg.is-start { border-top-color: var(--accent); color: var(--text-primary); font-weight: 700; }
+.entry-road-seg.is-start .entry-road-n { color: var(--accent); }
+.entry-road-seg.is-skipped { border-top-style: dashed; border-top-color: var(--border); color: var(--text-disabled); }
+.entry-road-seg.is-skipped .entry-road-n { color: var(--text-disabled); }
+.entry-road-seg.entry-road-via { flex: 0 0 auto; padding-right: 6px; border-top-color: var(--accent); color: var(--accent); font-weight: 700; justify-content: flex-end; }
 .entry-card {
   position: relative;
   display: flex;
@@ -1580,8 +1578,8 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   justify-content: center;
   text-align: center;
   width: 100%;
-  min-height: 280px;
-  padding: 32px 32px 28px;
+  min-height: 340px;
+  padding: 28px 28px 20px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -1600,6 +1598,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   outline: none;
 }
 
+.entry-card-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .entry-card-icon {
   display: flex; align-items: center; justify-content: center;
   width: 68px; height: 68px;
@@ -1624,7 +1623,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   font-size: 14px; line-height: 1.6;
   color: var(--text-secondary);
   margin: 0;
-  max-width: 30ch;
+  max-width: 38ch;
 }
 .entry-card-cta {
   display: inline-flex; align-items: center; gap: 8px;
@@ -1649,13 +1648,11 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 
 /* Opening page (spec: Opening page) — two choices filling the screen under the brand bar. */
 .hero-top.start-top { grid-template-columns: auto; }
-.workspace.start-page { display: flex; flex-direction: column; padding-top: 40px; padding-bottom: 32px; max-width: 1200px; margin: 0 auto; }
-.start-page .entry-grid { flex: 1; margin-top: 32px; }
+.workspace.start-page { padding-top: 40px; padding-bottom: 32px; max-width: 1200px; margin: 0 auto; }
+.start-page .entry-grid { margin-top: 32px; }
 @media (max-width: 880px) {
-  .entry-grid { grid-template-columns: 1fr; grid-template-rows: none; gap: 12px; }
-  .entry-col + .entry-col { margin-top: 16px; }
-  .step0-fill .entry-grid, .start-page .entry-grid { flex: 0 0 auto; }
-  .step0-fill .entry-card, .start-page .entry-card { min-height: 0; }
+  .entry-grid { grid-template-columns: 1fr; gap: 16px; }
+  .entry-card { min-height: 0; }
   .entry-card { padding: 36px 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .entry-card, .entry-card-icon, .entry-card-cta { transition: none; } }

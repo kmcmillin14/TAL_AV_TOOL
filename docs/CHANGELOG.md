@@ -9,12 +9,13 @@
   Intake's *Back to Projects* is now *Back to start*.
 - Shared: `importProjectFile` (Step 00 and the opening page) and `EntryCardGrid` (Step 00's three cards
   and the opening page's two).
-- **Step strip under each card** replaces the text path: the ribbon's numbered steps, the opening step
-  red, skipped steps greyed. Names now match the ribbon (was *User Input* / *Chassis Evaluation & Fleet
-  Library*).
-- **Cards fill the window's height** on Step 00 and the opening page. Cause: the app shell's
-  `min-height: 100vh` was scaled by the 80% root zoom, so it covered 80% of the window; it now divides by
-  `--root-zoom`, and the cards stretch by flex instead of an estimated height.
+- **Step strip at the foot of each card** replaces the text path under it: the ribbon's numbered steps
+  with short names, the opening step red, skipped steps greyed (was *User Input* / *Chassis Evaluation &
+  Fleet Library*). Cards are a fixed 340 px tall, no longer stretched into tall, narrow columns.
+- **Step 00 cards run in order of the step they start at:** Check compatibility (01), Import intake form
+  (02), Size a fleet (02). Import intake form shows an upload arrow.
+- **App shell fills the window:** its `min-height: 100vh` was scaled by the 80% root zoom, so it covered
+  only 80% of the window; it now divides by `--root-zoom`.
 
 ## 2026-12-11 — Vehicle data from the UVT exports, cross-checked against the cutsheets
 

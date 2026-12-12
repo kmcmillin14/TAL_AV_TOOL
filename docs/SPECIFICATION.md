@@ -134,8 +134,8 @@ the available height and each opening its own step directly:
    whenever Intake has answers. Every step stays reachable
    from the ribbon; nothing is required to move on.
 
-Under each card, a **step strip** (owner, 2026-12-12; was a text path): a mini ribbon of the workflow
-with the ribbon's own numbers and names (`STEP_LABEL`, `src/lib/features.ts`). The step the card opens
+At the foot of each card, a **step strip** (owner, 2026-12-12; was a text path under the card): a mini
+ribbon of the workflow with the ribbon's numbers and short names (Intake, Library, Sizing, Pricing, ROM). The step the card opens
 is red; steps it skips are greyed with a dashed bar; an *Upload* lead-in marks the import cards.
 
 Cards run in order of the step they start at (owner, 2026-12-12):
@@ -144,8 +144,9 @@ Cards run in order of the step they start at (owner, 2026-12-12):
 2. **Import intake form** — Upload, ~~01 Intake~~, **02 Vehicle library**, 03 Sizing, 04 Pricing, 05 ROM
 3. **Size a fleet** — ~~01 Intake~~, **02 Vehicle library**, 03 … 05
 
-The opening page's cards use the same strip (*Create new project* opens at **00 Start**). Cards fill the
-window's height on both pages (the shell is `100vh / --root-zoom`, since the root zoom does not scale vh).
+The opening page's cards use the same strip (*Create new project* opens at **00 Start**). Cards are a
+fixed, comfortable height (340 px min) on both pages rather than stretched to the window (owner chose
+this over full-height columns, 2026-12-12). *Import intake form* shows an upload arrow.
 
 The cards themselves are unchanged; the page's lead says every route ends in the same ROM deck and any
 step can be revisited. The ribbon itself is unchanged
