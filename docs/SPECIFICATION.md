@@ -93,8 +93,8 @@ drawing that plays the tool's path once on load, about 37 s — Site information
 library vehicles get fit lights (4 of 6 qualify) → fleet count climbs to × 5 → five CB18s run routes
 between receiving, racking, a production line, stretch wrap and shipping (each route turns in at both
 ends) → *Fleet fits* card with simulated data → quote with the range counting up → approved purchase
-order → the red TAL logo, which grows and stops. A seven-segment strip under it tracks the step, naming only the current one; at the end
-the strip fades and only the logo and a replay arrow remain; after 30 s with no mouse, key, touch or
+order → the red TAL logo, which grows and stops. A seven-segment strip under it tracks the step, naming only the current one, centred under its segment; the strip leaves
+with the purchase order and the logo ends alone (no replay button); after 30 s with no mouse, key, touch or
 scroll activity it replays itself (not with reduced motion). Figures are illustrative. Motion follows the animate skill: strong ease-out entrances,
 ease-in-out travel; with reduced motion it plays as fades only. On a phone the animation is hidden.
 

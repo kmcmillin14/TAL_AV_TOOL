@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Icon from '@/src/design-system/components/Icon'
 
 // Static parts of the drawing; build() adds the repeated parts and frame() poses everything.
 const MARKUP = `
@@ -247,12 +246,14 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     set($('endlogo'), 'opacity', seg(s, 13.35, 13.9)); set($('endlogo'), 'transform', around(M ? 0.6 + 0.4 * seg(s, 13.35, 14.6) : 1))
     const cur = MARKS.filter(m => t >= m).length - 1
     stepEls.forEach((e, i) => { e.className = i === cur ? 'is-on' : i < cur ? 'is-done' : '' })
+    // the strip leaves as the purchase order does, so the logo ends alone
+    if (stepEls[0]?.parentElement) stepEls[0].parentElement.style.opacity = String(1 - seg(s, 13.0, 13.4))
   }
 }
 
 /** Opening-page explainer (spec: Opening page): site information → vehicle fit → fleet size → routes →
  *  fleet check → quote → purchase order, ending on the TAL logo, which grows and stops. Plays once on load;
- *  at the end only the logo and a replay arrow remain, and it replays itself after 30 s idle. Reduced motion
+ *  the step strip leaves with the purchase order so the logo ends alone, and it replays itself after 30 s idle. Reduced motion
  *  plays the same sequence as fades only and doesn't auto-replay. */
 export default function StepsAnimation() {
   const svgRef = useRef<SVGSVGElement>(null)
@@ -289,15 +290,12 @@ export default function StepsAnimation() {
   }, [done])
 
   return (
-    <figure className={`steps-anim${done ? ' is-done' : ''}`}>
+    <figure className="steps-anim">
       <svg ref={svgRef} viewBox="0 0 640 400" role="img"
         aria-label="How the tool works: site information is entered, vehicles are checked for fit, the fleet is sized, vehicles run routes between receiving, racking, the production line, wrap and shipping, the fleet check passes, a quote is produced and a purchase order is approved." />
       <div className="sa-steps" ref={stepsRef} aria-hidden>
         {STEPS.map(s => <span key={s}>{s}</span>)}
       </div>
-      <button type="button" className="sa-replay" onClick={() => playRef.current()} aria-label="Replay" tabIndex={done ? 0 : -1}>
-        <Icon name="replay" size={22} />
-      </button>
     </figure>
   )
 }
