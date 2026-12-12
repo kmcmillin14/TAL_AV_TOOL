@@ -9,6 +9,7 @@
   high-resolution one from the deck template, background made transparent.
 - **The step strip names only the current step**, centred under its segment; it leaves with the purchase
   order so the logo ends alone. No replay button.
+- **Light/dark toggle on the opening page** too, at the right of the brand bar as on every step.
 - **Replays itself after 30 s idle** on the logo (any activity restarts the wait); not with reduced motion.
 - New assets: `public/images/anim/` (small vehicle renders and a top-view CB18) and
   `public/assets/TAL-Logo-Red.png`.

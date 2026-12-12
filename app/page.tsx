@@ -7,11 +7,12 @@ import { importProjectFile } from '@/src/lib/projectImport'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import Icon from '@/src/design-system/components/Icon'
 import StepsAnimation from '@/src/components/StepsAnimation'
+import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 
 /** Opening page (spec: *Opening page*): start a blank project or keep iterating on a saved revision. */
 export default function HomePage() {
   const router = useRouter()
-  const [theme] = useTheme()
+  const [theme, setTheme] = useTheme()
   const fileRef = useRef<HTMLInputElement>(null)
   const [importState, setImportState] = useState<'idle' | 'loading' | 'success'>('idle')
   const [importError, setImportError] = useState<string | null>(null)
@@ -76,6 +77,7 @@ export default function HomePage() {
             <div className="divider" />
             <div className="app-name"><div className="product">Fleet Calculator</div></div>
           </div>
+          <div className="hero-actions"><ThemeToggle theme={theme} onChange={setTheme} /></div>
         </div>
       </header>
 

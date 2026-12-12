@@ -86,7 +86,7 @@ with every price removed — `calc.priceRange`, `romInputs` and accessory amount
 
 ## Opening page (owner, 2026-12-12)
 
-The root route (`app/page.tsx`) is the first screen: the brand bar, then the headline *TAL Autonomous Vehicle
+The root route (`app/page.tsx`) is the first screen: the brand bar (with the light/dark toggle), then the headline *TAL Autonomous Vehicle
 Sales Tool*, one line on what the tool does, and the two actions as wide buttons —
 no step strips here. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12): one
 drawing that plays the tool's path once on load, about 37 s — Site information form fills in → six

@@ -1643,7 +1643,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .entry-card-cta svg { width: 14px; height: 14px; }
 /* Opening page (spec: Opening page) — headline and two actions on the left, an abstract floor plan
    (FloorPlanArt) on the right whose one route draws itself once on load. */
-.hero-top.start-top { grid-template-columns: auto; }
+.hero-top.start-top { grid-template-columns: auto 1fr; }
 .workspace.start-page {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: center; gap: 80px;
   max-width: 1480px; margin: 0 auto; padding: 48px 56px 56px;
