@@ -1,8 +1,12 @@
 # Changelog
 
-## 2026-12-12 — Step 00 project details as wide as one card
+## 2026-12-12 — Step 00: two cards; project details as wide as one
 
-- The project title block on Step 00 is now the width of the first entry card (full width on a phone).
+- **The first two ways in are one card, "Find which vehicles fit"**, with **Answer questions** (→ 01
+  Intake) and **Import questionnaire** (→ 02 Vehicles with verdicts) as its two buttons; the other card is
+  **I already know the vehicle** (→ Open library). Descriptions and *Starts at* lines are gone from the
+  cards; each button's accessible name says where it goes. Routing is unchanged.
+- The project title block is as wide as the left card (full width on a phone).
 
 ## 2026-12-12 — TAL logo from the official SVG
 

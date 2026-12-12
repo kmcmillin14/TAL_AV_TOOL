@@ -120,7 +120,7 @@ project*. The page fills the viewport
 **Project title block (owner, 2026-12-10)** — the project details shown once, laid out like an
 engineering drawing's title block: the **project name** as the headline and the **customer** under it,
 both typed in place (no box until hover or focus), over a ruled strip of three cells — **Revision**,
-**Opportunity** (with the OPP/LEAD prefix) and **TAL engineer**. Empty fields show their placeholder. The block is as wide as one entry card (the first column), full width once the cards stack (owner, 2026-12-12).
+**Opportunity** (with the OPP/LEAD prefix) and **TAL engineer**. Empty fields show their placeholder. The block is as wide as one entry card (the left column), full width once the cards stack (owner, 2026-12-12).
 Each field saves on change via `updateProject`; `versionNumber` is saved as project metadata, the rest as
 form fields. **On Step 00 the persistent header hides its meta line** (Rev / Opp / Customer / Project /
 TAL Engineer) so the details appear once; every other step shows and edits them in the header, which
@@ -128,30 +128,29 @@ mirrors the same saved values (`subscribeProjects`). The header meta line centre
 between the brand and the actions, so it never runs under either; at 1440 px and below it takes its own
 row under them (owner, 2026-12-10).
 
-**Three ways in (owner, 2026-12-12 rewrite).** Below the title block, one question — **How do you
-want to start?** — and three cards side by side, each named by the user's situation (not by a feature)
-and each opening its own step directly. Each card ends with one plain line, *Starts at 0N Step* (the
-ribbon's number and name), and its button. The first card is the primary (filled button); the other two
-have outlined buttons that fill on hover.
+**Ways in (owner, 2026-12-12).** Below the title block, one question — **How do you want to start?** —
+answered by two cards side by side, each just an icon, a title and its buttons:
 
-1. **I don’t know which vehicle fits yet** — *Answer questions*. Opens **Step 01 Intake** to answer the
-   site and load questions that decide which vehicles qualify; the vehicle library follows.
-2. **The customer filled in the questionnaire** — *Import file* (down-arrow icon). A completed customer
-   questionnaire or a saved project (`.pdf` with embedded JSON, or `.json`); parsed via
-   `parseProjectPdf` / `importProjectFromJson`. Lands on the **vehicle library (Step 02)** with fit
-   verdicts from the imported facts.
-3. **I already know the vehicle** — *Open library*. Opens the **vehicle library (Step 02)** as plain
-   cards, then Sizing. It opens `step2?fit=off`: no evaluation bars, verdicts, tally or compatibility
-   panels **even if Intake has answers** — one line *Fit verdicts hidden on the fleet-sizing path · Show
-   fit* restores them. Reaching the library any other way shows verdicts whenever Intake has answers.
+1. **Find which vehicles fit** — two buttons, because the site answers arrive one of two ways:
+   - **Answer questions** (filled) opens **Step 01 Intake** to answer the site and load questions; the
+     vehicle library follows with fit verdicts.
+   - **Import questionnaire** (outlined, download icon) takes a completed customer questionnaire or a saved
+     project (`.pdf` with embedded JSON, or `.json`; parsed via `parseProjectPdf` / `importProjectFromJson`)
+     and lands on the **vehicle library (Step 02)** with fit verdicts from the imported facts.
+2. **I already know the vehicle** — **Open library** opens the **vehicle library (Step 02)** as plain cards,
+   then Sizing. It opens `step2?fit=off`: no evaluation bars, verdicts, tally or compatibility panels
+   **even if Intake has answers** — one line *Fit verdicts hidden on the fleet-sizing path · Show fit*
+   restores them. Reaching the library any other way shows verdicts whenever Intake has answers.
 
-Every step stays reachable from the ribbon; nothing is required to move on. (The per-card step strips
-of 2026-12-12 were removed in this rewrite: the *Starts at* line says the same in one phrase.)
+The cards themselves are not clickable; only their buttons are. Each button's accessible name says where
+it goes. Every step stays reachable from the ribbon; nothing is required to move on. (Was three cards —
+typed answers, imported questionnaire and known vehicle — merged 2026-12-12 because the first two lead to
+the same result.)
 
 **Step 02 naming (owner, 2026-12-12):** the ribbon calls the step **02 Vehicles** on every path; the
 page heading says which mode it is in — **Vehicle fit** when verdicts show, **Vehicle library** when
 they don't (no Intake answers, or the *I already know the vehicle* path). Step 01 keeps the name
-*Intake*. Cards are a fixed, comfortable height (340 px min).
+*Intake*. Cards are a fixed height (280 px min).
 
 Below 880 px the cards stack.
 
