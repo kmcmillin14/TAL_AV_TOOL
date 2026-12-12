@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Icon from '@/src/design-system/components/Icon'
 
 // Static parts of the drawing; build() adds the repeated parts and frame() poses everything.
 const MARKUP = `
@@ -50,7 +51,7 @@ const MARKUP = `
     </g>
   </g>
   <g data-k="endlogo" opacity="0">
-    <image href="/assets/TAL-Logo-Red.png" x="210" y="149" width="220" height="102"/>
+    <image href="/assets/TAL-Logo-Red.png" x="110" y="131" width="420" height="138"/>
   </g>
   <g data-k="check" opacity="0">
     <rect x="170" y="34" width="300" height="332" rx="14" fill="var(--bg-surface)" stroke="var(--border)"/>
@@ -79,7 +80,7 @@ const SIDES = ['cb18', '8hbc40a', '8tb50a', 'ml2', 'm10', 'ebase7'].map(v => `/i
 const TOP = '/images/anim/cb18-top.png'
 const STEPS = ['Qualification', 'Vehicle fit', 'Fleet size', 'Routes', 'Fleet check', 'Quote', 'Purchase order']
 const MARKS = [0, 1.8, 3.7, 5.3, 8.1, 10.5, 12.8] // timeline second each step starts
-const END = 20.6                                  // timeline seconds; the logo holds from ~17.6
+const END = 18.6                                  // timeline seconds; the logo has grown and stopped by ~18.2
 const SLOW = 1.8                                  // wall-clock seconds per timeline second
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
@@ -241,21 +242,21 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     set($('stamp'), 'opacity', st); set($('stamp'), 'transform', `translate(392 330) rotate(-12) scale(${1 + 0.25 * (1 - st) * M})`)
     plan *= 1 - seg(s, 13.0, 13.6)
     set($('plan'), 'opacity', plan)
-    // the logo settles in and holds
-    const lg = seg(s, 13.35, 14.0)
-    set($('endlogo'), 'opacity', lg); set($('endlogo'), 'transform', around(M ? 0.96 + 0.04 * lg : 1))
+    // the logo fades in while it grows, then stops
+    set($('endlogo'), 'opacity', seg(s, 13.35, 13.9)); set($('endlogo'), 'transform', around(M ? 0.6 + 0.4 * seg(s, 13.35, 14.6) : 1))
     const cur = MARKS.filter(m => t >= m).length - 1
     stepEls.forEach((e, i) => { e.className = i === cur ? 'is-on' : i < cur ? 'is-done' : '' })
   }
 }
 
 /** Opening-page explainer (spec: Opening page): site information → vehicle fit → fleet size → routes →
- *  fleet check → quote → purchase order, ending on the TAL logo. Plays once on load; Replay restarts it.
- *  Figures are illustrative. Reduced motion plays the same sequence as fades only. */
+ *  fleet check → quote → purchase order, ending on the TAL logo, which grows and stops. Plays once on load;
+ *  at the end only the logo and a replay arrow remain. Reduced motion plays the same sequence as fades only. */
 export default function StepsAnimation() {
   const svgRef = useRef<SVGSVGElement>(null)
   const stepsRef = useRef<HTMLDivElement>(null)
   const playRef = useRef<() => void>(() => {})
+  const [done, setDone] = useState(false)
 
   useEffect(() => {
     const svg = svgRef.current, strip = stepsRef.current
@@ -267,23 +268,23 @@ export default function StepsAnimation() {
       const t = (now - start) / 1000 / SLOW
       frame(Math.min(t, END))
       if (t < END) raf = requestAnimationFrame(tick)
+      else setDone(true)
     }
-    playRef.current = () => { cancelAnimationFrame(raf); start = null; raf = requestAnimationFrame(tick) }
+    playRef.current = () => { cancelAnimationFrame(raf); start = null; setDone(false); raf = requestAnimationFrame(tick) }
     playRef.current()
     return () => cancelAnimationFrame(raf)
   }, [])
 
   return (
-    <figure className="steps-anim">
+    <figure className={`steps-anim${done ? ' is-done' : ''}`}>
       <svg ref={svgRef} viewBox="0 0 640 400" role="img"
         aria-label="How the tool works: site information is entered, vehicles are checked for fit, the fleet is sized, vehicles run routes between receiving, racking, the production line, wrap and shipping, the fleet check passes, a quote is produced and a purchase order is approved." />
       <div className="sa-steps" ref={stepsRef} aria-hidden>
         {STEPS.map(s => <span key={s}>{s}</span>)}
       </div>
-      <figcaption className="sa-bar">
-        <span>Figures are illustrative.</span>
-        <button type="button" className="sa-replay" onClick={() => playRef.current()}>Replay</button>
-      </figcaption>
+      <button type="button" className="sa-replay" onClick={() => playRef.current()} aria-label="Replay" tabIndex={done ? 0 : -1}>
+        <Icon name="replay" size={22} />
+      </button>
     </figure>
   )
 }

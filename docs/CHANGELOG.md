@@ -5,6 +5,8 @@
 - **The opening page's drawing is now the full steps animation** (`StepsAnimation`), replacing the static
   floor plan (`FloorPlanArt`, deleted): site information → vehicle fit → fleet size → routes → fleet check
   → quote → purchase order → red TAL logo, with a step strip and Replay. Figures are illustrative.
+- At the end the logo grows and stops, and only a replay arrow shows (no caption bar). The red logo is the
+  high-resolution one from the deck template, background made transparent.
 - New assets: `public/images/anim/` (small vehicle renders and a top-view CB18) and
   `public/assets/TAL-Logo-Red.png`.
 
