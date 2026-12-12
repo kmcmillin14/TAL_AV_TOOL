@@ -22,7 +22,7 @@ export default function QuestionnaireBrandBar() {
     <header className="q-brandbar">
       <div className="q-brandbar-inner">
         {/* eslint-disable-next-line @next/next/no-img-element -- fixed-height brand logo, static asset */}
-        <img className="logo" src={theme === 'dark' ? '/assets/TAL-Logo-White.png' : '/assets/TAL-Logo-Black.png'} alt="TAL" />
+        <img className="logo" src="/assets/TAL-Logo-Red.png" alt="TAL" />
         <span className="q-brandbar-divider" />
         <span className="q-brandbar-title">AV Questionnaire</span>
         <span className="q-brandbar-date">{today}</span>

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-12 — Step 00 cards say who they're for; red TAL logo; Import
+
+- **Step 00 asks "How do you want to start?"** and names each card by the user's situation: *I don’t know
+  which vehicle fits yet* (→ 01 Intake, primary), *The customer filled in the questionnaire* (import →
+  02), *I already know the vehicle* (→ 02 library, no fit verdicts). Each card says *Starts at 0N Step*
+  in one line; the per-card step strips are gone. Behaviour of each path is unchanged.
+- **The red TAL logo is used across the app UI** in both themes: opening page, step header,
+  questionnaire brand bar and the vehicle card badge (one image, no theme swap). Optimised to 7.7 KB
+  (was 18.7 KB). `TAL-Logo-White.png` deleted; PDF exports keep `TAL-Logo-Black.png`.
+- **Opening page: *Upload previous revision* is now *Import previous revision*** with a down-arrow icon.
+
 ## 2026-12-12 — Steps animation on the opening page
 
 - **The opening page's drawing is now the full steps animation** (`StepsAnimation`), replacing the static

@@ -66,7 +66,7 @@ export default function Step2Page() {
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [compareOpen, setCompareOpen] = useState(false)
   const narrow = useIsNarrow()
-  // Start's "Size a fleet" path opens the library as plain cards (?fit=off), whatever Intake holds.
+  // Step 00 "I already know the vehicle" path opens the library as plain cards (?fit=off), whatever Intake holds.
   const fitOff = useSearchParams().get('fit') === 'off'
 
   const MAX_COMPARE = 4

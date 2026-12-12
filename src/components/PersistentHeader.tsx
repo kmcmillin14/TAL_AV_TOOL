@@ -332,7 +332,7 @@ export default function PersistentHeader({
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed-height brand logo, static asset */}
           <img
             className="logo"
-            src={theme === 'dark' ? '/assets/TAL-Logo-White.png' : '/assets/TAL-Logo-Black.png'}
+            src="/assets/TAL-Logo-Red.png"
             alt="TAL"
           />
           <div className="divider" />

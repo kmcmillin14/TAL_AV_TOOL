@@ -86,13 +86,8 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
               <div className="veh-no-img">{vehicle.display.category}</div>
             )}
             {isTAL(vehicle.display.partnership)
-              ? <>
-                  {/* Theme-aware via CSS (data-theme), so it never desyncs from the live theme */}
-                  {/* eslint-disable-next-line @next/next/no-img-element -- static TAL badge sized by CSS */}
-                  <img src="/assets/TAL-Logo-White.png" alt="TAL" className="veh-tal-logo is-dark" />
-                  {/* eslint-disable-next-line @next/next/no-img-element -- static TAL badge sized by CSS */}
-                  <img src="/assets/TAL-Logo-Black.png" alt="" aria-hidden className="veh-tal-logo is-light" />
-                </>
+              /* eslint-disable-next-line @next/next/no-img-element -- static TAL badge sized by CSS */
+              ? <img src="/assets/TAL-Logo-Red.png" alt="TAL" className="veh-tal-logo" />
               : <div className="veh-integration int-3p">3rd Party</div>
             }
           </div>

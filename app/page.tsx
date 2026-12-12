@@ -73,7 +73,7 @@ export default function HomePage() {
         <div className="hero-top start-top">
           <div className="hero-brand">
             {/* eslint-disable-next-line @next/next/no-img-element -- fixed-height brand logo, static asset */}
-            <img className="logo" src={theme === 'dark' ? '/assets/TAL-Logo-White.png' : '/assets/TAL-Logo-Black.png'} alt="TAL" />
+            <img className="logo" src="/assets/TAL-Logo-Red.png" alt="TAL" />
             <div className="divider" />
             <div className="app-name"><div className="product">Fleet Calculator</div></div>
           </div>
@@ -94,8 +94,8 @@ export default function HomePage() {
             </button>
             <button type="button" className="start-action"
               onClick={() => { setImportError(null); fileRef.current?.click() }}>
-              <svg viewBox="0 0 24 24" aria-hidden><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
-              <span><strong>Upload previous revision</strong><small>A saved .json, to keep iterating</small></span>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+              <span><strong>Import previous revision</strong><small>A saved .json, to keep iterating</small></span>
             </button>
           </div>
 

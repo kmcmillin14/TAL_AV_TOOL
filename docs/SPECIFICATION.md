@@ -101,7 +101,7 @@ ease-in-out travel; with reduced motion it plays as fades only. On a phone the a
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
    (`findOrCreateEntryProject`, which reuses an untouched blank project rather than piling up empties).
    Step 00 is unchanged: details, then its three ways in.
-2. **Upload previous revision** (outlined) — a saved revision (`.json`, from *Save revision*) to keep
+2. **Import previous revision** (outlined, down-arrow icon; was *Upload*, 2026-12-12) — a saved revision (`.json`, from *Save revision*) to keep
    iterating. It opens the **vehicle library (Step 02)** with fit verdicts, so a revision is re-checked
    against current vehicle data first. `.json` only: a questionnaire `.pdf` is refused with a pointer to
    Step 00's *Import intake form*. The Rev field is left as uploaded. Parsing is shared with Step 00
@@ -128,41 +128,30 @@ mirrors the same saved values (`subscribeProjects`). The header meta line centre
 between the brand and the actions, so it never runs under either; at 1440 px and below it takes its own
 row under them (owner, 2026-12-10).
 
-**Three ways in (owner, 2026-12-10).** Below the title block, three cards side by side, each filling
-the available height and each opening its own step directly:
+**Three ways in (owner, 2026-12-12 rewrite).** Below the title block, one question — **How do you
+want to start?** — and three cards side by side, each named by the user's situation (not by a feature)
+and each opening its own step directly. Each card ends with one plain line, *Starts at 0N Step* (the
+ribbon's number and name), and its button. The first card is the primary (filled button); the other two
+have outlined buttons that fill on hover.
 
-1. **Check compatibility** — opens **Step 01 Intake** to answer the questions that decide which
-   vehicles fit; the vehicle library follows.
-2. **Import intake form** — a completed customer questionnaire or a saved project (`.pdf` with embedded
-   JSON, or `.json`); parsed via `parseProjectPdf` / `importProjectFromJson`. Lands on the **vehicle
-   library (Step 02)**, with fit verdicts from the imported facts.
-3. **Size a fleet** — opens the **vehicle library (Step 02)** as plain cards, then Sizing (owner,
-   2026-12-10; was *Straight to Fleet Size* → Step 03). It opens `step2?fit=off`: no evaluation bars,
-   verdicts, tally or compatibility panels **even if Intake has answers** — one line *Fit verdicts hidden
-   on the fleet-sizing path · Show fit* restores them. Reaching the library any other way shows verdicts
-   whenever Intake has answers. Every step stays reachable
-   from the ribbon; nothing is required to move on.
+1. **I don’t know which vehicle fits yet** — *Answer questions*. Opens **Step 01 Intake** to answer the
+   site and load questions that decide which vehicles qualify; the vehicle library follows.
+2. **The customer filled in the questionnaire** — *Import file* (down-arrow icon). A completed customer
+   questionnaire or a saved project (`.pdf` with embedded JSON, or `.json`); parsed via
+   `parseProjectPdf` / `importProjectFromJson`. Lands on the **vehicle library (Step 02)** with fit
+   verdicts from the imported facts.
+3. **I already know the vehicle** — *Open library*. Opens the **vehicle library (Step 02)** as plain
+   cards, then Sizing. It opens `step2?fit=off`: no evaluation bars, verdicts, tally or compatibility
+   panels **even if Intake has answers** — one line *Fit verdicts hidden on the fleet-sizing path · Show
+   fit* restores them. Reaching the library any other way shows verdicts whenever Intake has answers.
 
-At the foot of each card, a **step strip** (owner, 2026-12-12; was a text path under the card): a mini
-ribbon of the workflow with the ribbon's numbers and short names (Intake, Library, Sizing, Pricing, ROM). The step the card opens
-is red; steps it skips are greyed with a dashed bar; an *Upload* lead-in marks the import cards.
-
-Cards run in order of the step they start at (owner, 2026-12-12). Step 02 is named by its mode on
-each path: **Vehicle fit** where fit verdicts show, **Vehicle library** where they don't.
-
-1. **Vehicle Qualification** (was *Check compatibility*) — **01 Intake**, 02 Vehicle fit, 03 … 05
-2. **Import intake form** — Upload, ~~01 Intake~~, **02 Vehicle fit**, 03 Sizing, 04 Pricing, 05 ROM
-3. **Size a fleet** — ~~01 Intake~~, **02 Vehicle library**, 03 … 05
+Every step stays reachable from the ribbon; nothing is required to move on. (The per-card step strips
+of 2026-12-12 were removed in this rewrite: the *Starts at* line says the same in one phrase.)
 
 **Step 02 naming (owner, 2026-12-12):** the ribbon calls the step **02 Vehicles** on every path; the
 page heading says which mode it is in — **Vehicle fit** when verdicts show, **Vehicle library** when
-they don't (no Intake answers, or the *Size a fleet* path). Step 01 keeps the name *Intake*. Cards are a
-fixed, comfortable height (340 px min) on both pages rather than stretched to the window (owner chose
-this over full-height columns, 2026-12-12). *Import intake form* shows an upload arrow.
-
-The cards themselves are unchanged; the page's lead says every route ends in the same ROM deck and any
-step can be revisited. The ribbon itself is unchanged
-(owner, 2026-12-10: a road-style bar with status chips was tried and not kept).
+they don't (no Intake answers, or the *I already know the vehicle* path). Step 01 keeps the name
+*Intake*. Cards are a fixed, comfortable height (340 px min).
 
 Below 880 px the cards stack.
 
