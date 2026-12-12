@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-12 — Step 00 fills the screen
+
+- **Project details are one full-width row**: name and customer, then Revision, Opportunity and TAL engineer,
+  in the body font (no typewriter fields). Replaces the half-width drawing-style block.
+- **The two cards fill the rest of the window**, and their icon, title and buttons scale with the card's
+  height on a desktop. *Example project* moved up beside *How do you want to start?*.
+- The lead is one line: *Add the project details, then pick how to start.*
+
 ## 2026-12-12 — Step 00: two cards; project details as wide as one
 
 - **The first two ways in are one card, "Find which vehicles fit"**, with **Answer questions** (→ 01

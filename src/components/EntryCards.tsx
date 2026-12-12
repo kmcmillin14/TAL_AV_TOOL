@@ -16,12 +16,17 @@ const forklift = (
 )
 const download = svg(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>, 2.4)
 
-export default function EntryCards({ onImport, onEvaluate, onSize }: {
+export default function EntryCards({ onImport, onEvaluate, onSize, aside }: {
   onImport: () => void; onEvaluate: () => void; onSize: () => void
+  /** Shown at the right of the question (the example-project link). */
+  aside?: React.ReactNode
 }) {
   return (
-    <section aria-labelledby="entry-q">
-      <h2 id="entry-q" className="entry-q">How do you want to start?</h2>
+    <section className="entry-section" aria-labelledby="entry-q">
+      <div className="entry-head">
+        <h2 id="entry-q" className="entry-q">How do you want to start?</h2>
+        {aside}
+      </div>
       <div className="entry-grid">
         <div className="entry-card">
           <span className="entry-card-icon" aria-hidden>

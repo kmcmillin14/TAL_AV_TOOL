@@ -115,22 +115,22 @@ export default function Step0Page() {
               <span className="step-num">Step 00 / {lastStepNumber()}</span>
               <h1>Project Setup</h1>
               <div className="desc">
-                Add the project details, then choose how to begin. Every route ends in the same ROM deck,
-                and you can go back to any step later.
+                Add the project details, then pick how to start.
               </div>
             </div>
           </div>
 
           <section className="title-block" aria-label="Project details">
-            <input
-              className="tb-project" type="text" placeholder="Project name" aria-label="Project name"
-              {...fieldProps('projectName')}
-            />
-            <input
-              className="tb-customer" type="text" placeholder="Customer name" aria-label="Customer"
-              {...fieldProps('customerName')}
-            />
-            <div className="tb-strip">
+            <div className="tb-main">
+              <input
+                className="tb-project" type="text" placeholder="Project name" aria-label="Project name"
+                {...fieldProps('projectName')}
+              />
+              <input
+                className="tb-customer" type="text" placeholder="Customer name" aria-label="Customer"
+                {...fieldProps('customerName')}
+              />
+            </div>
               <div className="tb-cell">
                 <label htmlFor="tb-rev">Revision</label>
                 <input id="tb-rev" type="text" placeholder="v1.0" {...fieldProps('versionNumber')} />
@@ -153,30 +153,30 @@ export default function Step0Page() {
                 <label htmlFor="tb-eng">TAL engineer</label>
                 <input id="tb-eng" type="text" placeholder="Name" {...fieldProps('bastianRep')} />
               </div>
-            </div>
           </section>
 
           <EntryCards
             onImport={openPicker}
             onEvaluate={() => router.push(`/projects/${project.id}/step1`)}
             onSize={() => router.push(`/projects/${project.id}/step2?fit=off`)}
+            aside={
+              <button
+                type="button"
+                className="entry-sample-link"
+                onClick={() => {
+                  try {
+                    const imported = importProjectFromJson(JSON.stringify(sampleProject))
+                    router.push(`/projects/${imported.id}/step2`)
+                  } catch {
+                    setImportError('Could not load the sample project.')
+                  }
+                }}
+              >
+                <Icon name="eye" size={14} />
+                Example project
+              </button>
+            }
           />
-
-          <button
-            type="button"
-            className="entry-sample-link"
-            onClick={() => {
-              try {
-                const imported = importProjectFromJson(JSON.stringify(sampleProject))
-                router.push(`/projects/${imported.id}/step2`)
-              } catch {
-                setImportError('Could not load the sample project.')
-              }
-            }}
-          >
-            <Icon name="eye" size={14} />
-            Example project
-          </button>
 
           {importState === 'loading' && (
             <div className="decision-note" style={{ marginTop: 18 }}>

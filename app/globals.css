@@ -1637,7 +1637,6 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 }
 @media (max-width: 880px) {
   .entry-grid { grid-template-columns: 1fr; gap: 16px; }
-  .title-block { width: auto; }
   .entry-card { min-height: 0; padding: 32px 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .entry-cta { transition: none; } }
@@ -1653,19 +1652,16 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 /* The workspace's default 80px bottom padding is pure void on this screen. */
 .workspace.step0-fill { padding-bottom: 24px; }
 
-/* Project title block (spec: Step 00) — the project details once, like a drawing's title block:
-   name and customer typed in place, then a ruled strip of small cells. */
+/* Project details (spec: Step 00) — one full-width row: name and customer typed in place, then three
+   labelled cells. Fields are borderless until hover/focus. */
 .title-block {
-  /* As wide as one entry card: (row − one 24px gap) / 2 (owner, 2026-12-12). */
-  width: calc((100% - 24px) / 2);
-  margin-top: 22px;
+  display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  margin-top: 20px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: var(--shadow-card);
-  padding: 18px 24px 0;
 }
-@media (max-width: 880px) { .title-block { width: auto; } }
 .title-block input, .title-block select { font: inherit; color: var(--text-primary); background: transparent; }
 .title-block input {
   display: block; width: 100%; min-width: 0; border: none; padding: 2px 0;
@@ -1674,32 +1670,50 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .title-block input:hover { border-bottom-color: var(--border); }
 .title-block input:focus { outline: none; border-bottom-color: var(--accent); }
 .title-block input::placeholder { color: var(--text-disabled); }
-.title-block .tb-project { text-overflow: ellipsis; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
-.title-block .tb-customer { margin-top: 2px; font-size: 16px; color: var(--text-secondary); }
-.tb-strip {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  margin: 16px -24px 0; border-top: 1px solid var(--border);
-}
-.tb-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 24px 12px; }
-.tb-cell + .tb-cell { border-left: 1px solid var(--border); }
+.tb-main { padding: 14px 24px; min-width: 0; }
+.title-block .tb-project { text-overflow: ellipsis; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+.title-block .tb-customer { margin-top: 2px; font-size: 15px; color: var(--text-secondary); }
+.tb-cell { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 14px 20px; border-left: 1px solid var(--border); }
 .tb-cell label { font-size: 12px; color: var(--text-tertiary); }
-.tb-cell input { font-family: var(--tal-font-numeric); font-size: 14px; }
+.tb-cell input { font-size: 15px; }
 .tb-opp { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tb-opp select {
-  flex: none; font-family: var(--tal-font-numeric); font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
   color: var(--text-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 2px 4px; cursor: pointer;
 }
 .tb-opp select:focus { outline: none; border-color: var(--accent); }
+@media (max-width: 880px) {
+  .title-block { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tb-main { grid-column: 1 / -1; border-bottom: 1px solid var(--border); }
+  .tb-main + .tb-cell { border-left: none; }
+}
 @media (max-width: 600px) {
-  .title-block { padding: 16px 16px 0; }
-  .title-block .tb-project { font-size: 22px; }
-  .tb-strip { grid-template-columns: 1fr; margin: 14px -16px 0; }
-  .tb-cell { padding: 10px 16px; }
-  .tb-cell + .tb-cell { border-left: none; border-top: 1px solid var(--border); }
+  .title-block { grid-template-columns: 1fr; }
+  .tb-main { padding: 14px 16px; }
+  .tb-cell { padding: 10px 16px; border-left: none; }
+  .tb-cell + .tb-cell { border-top: 1px solid var(--border); }
+}
+
+/* "How do you want to start?" with the example project at the right; the two cards fill the rest of the
+   viewport (step0-fill), so the page has no dead space under them. */
+.entry-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.entry-section .entry-grid { flex: 1; }
+.entry-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 28px; }
+.entry-head .entry-q { margin: 0; }
+/* Tall cards grow their content with them (container query units), so a big screen isn't a small icon
+   in a large empty box. Desktop only: stacked phone cards size to their content. */
+@media (min-width: 881px) {
+  .entry-section .entry-card { container-type: size; }
+  .entry-section .entry-card-icon {
+    width: clamp(68px, 30cqh, 168px); height: clamp(68px, 30cqh, 168px);
+    border-radius: clamp(16px, 6cqh, 32px); margin-bottom: clamp(20px, 6cqh, 36px);
+  }
+  .entry-section .entry-card-icon svg { width: 58%; height: 58%; }
+  .entry-section .entry-card h3 { font-size: clamp(21px, 6cqh, 34px); }
+  .entry-section .entry-card-actions { margin-top: clamp(22px, 6cqh, 36px); gap: 14px; }
+  .entry-section .entry-cta { font-size: clamp(11px, 2.6cqh, 14px); padding: clamp(11px, 3cqh, 16px) clamp(20px, 5cqh, 30px); border-radius: 10px; }
 }
 .entry-sample-link {
-  align-self: center;
-  margin-top: 28px;
   width: fit-content;
   display: inline-flex;
   align-items: center;

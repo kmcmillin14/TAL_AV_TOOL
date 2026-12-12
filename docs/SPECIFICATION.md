@@ -117,10 +117,11 @@ The entry screen (`app/projects/[id]/step0/page.tsx`), reached from the opening 
 project*. The page fills the viewport
 (`.step0-fill`) and has two parts: a **project title block** and the **three entry cards**.
 
-**Project title block (owner, 2026-12-10)** — the project details shown once, laid out like an
-engineering drawing's title block: the **project name** as the headline and the **customer** under it,
-both typed in place (no box until hover or focus), over a ruled strip of three cells — **Revision**,
-**Opportunity** (with the OPP/LEAD prefix) and **TAL engineer**. Empty fields show their placeholder. The block is as wide as one entry card (the left column), full width once the cards stack (owner, 2026-12-12).
+**Project details (owner, 2026-12-12; was a drawing-style title block)** — the project details shown once,
+as one full-width row: the **project name** and the **customer** under it in the wide first cell, then
+three labelled cells — **Revision**, **Opportunity** (with the OPP/LEAD prefix) and **TAL engineer**. Fields
+are typed in place (no box until hover or focus) in the body font. Empty fields show their placeholder.
+Under 880 px the name takes its own row over the three cells; on a phone every cell stacks.
 Each field saves on change via `updateProject`; `versionNumber` is saved as project metadata, the rest as
 form fields. **On Step 00 the persistent header hides its meta line** (Rev / Opp / Customer / Project /
 TAL Engineer) so the details appear once; every other step shows and edits them in the header, which
@@ -142,7 +143,7 @@ answered by two cards side by side, each just an icon, a title and its buttons:
    **even if Intake has answers** — one line *Fit verdicts hidden on the fleet-sizing path · Show fit*
    restores them. Reaching the library any other way shows verdicts whenever Intake has answers.
 
-The cards themselves are not clickable; only their buttons are. Each button's accessible name says where
+The question has the **Example project** button at its right. The two cards fill the rest of the window, and on a desktop their icon, title and buttons grow with the card's height (container query) so a large screen is not a small icon in an empty box. The cards themselves are not clickable; only their buttons are. Each button's accessible name says where
 it goes. Every step stays reachable from the ribbon; nothing is required to move on. (Was three cards —
 typed answers, imported questionnaire and known vehicle — merged 2026-12-12 because the first two lead to
 the same result.)
@@ -150,11 +151,11 @@ the same result.)
 **Step 02 naming (owner, 2026-12-12):** the ribbon calls the step **02 Vehicles** on every path; the
 page heading says which mode it is in — **Vehicle fit** when verdicts show, **Vehicle library** when
 they don't (no Intake answers, or the *I already know the vehicle* path). Step 01 keeps the name
-*Intake*. Cards are a fixed height (280 px min).
+*Intake*. Cards fill the window's remaining height (280 px min).
 
 Below 880 px the cards stack.
 
-**Example project** — a secondary pill under the cards creates a NEW project from the bundled Company A
+**Example project** — a secondary pill beside the question, above the cards, creates a NEW project from the bundled Company A
 DC sample (`src/content/samples/company-a-project.json`, same `{schemaVersion, project}` envelope as
 JSON import) via the normal Zod/storage path and opens the vehicle library. Every flow runs on the CB18 AGF
 — the one vehicle that fits the sample site — so the demo opens with no fit note (owner, 2026-12-10;
