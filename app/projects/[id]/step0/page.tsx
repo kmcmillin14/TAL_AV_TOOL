@@ -6,8 +6,9 @@ import PersistentHeader from '@/src/components/PersistentHeader'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
 import EntryCards from '@/src/components/EntryCards'
-import { importProjectFromJson, updateProject, type StoredProject } from '@/src/lib/storage'
+import { importProjectFromJson, updateProject } from '@/src/lib/storage'
 import { useStoredProject } from '@/src/lib/useProjectState'
+import { importProjectFile } from '@/src/lib/projectImport'
 import { lastStepNumber } from '@/src/lib/features'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import sampleProject from '@/src/content/samples/company-a-project.json'
@@ -70,29 +71,12 @@ export default function Step0Page() {
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
     setImportError(null)
-
-    // Reject oversized uploads before parsing — a huge PDF/JSON would freeze the tab.
-    const MAX_IMPORT_BYTES = 25 * 1024 * 1024
-    if (file.size > MAX_IMPORT_BYTES) {
-      setImportError('File is too large to import (max 25 MB).')
-      e.target.value = ''
-      return
-    }
     setImportState('loading')
-
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
-
     try {
-      let imported: StoredProject
-      if (isPdf) {
-        const { parseProjectPdf } = await import('@/src/lib/pdfImport')
-        imported = await parseProjectPdf(file)
-      } else {
-        const text = await file.text()
-        imported = importProjectFromJson(text)
-      }
+      const imported = await importProjectFile(file)
       // Show the "loaded ✓" confirmation briefly before opening the project.
       setImportedName(file.name)
       setImportState('success')
@@ -101,7 +85,6 @@ export default function Step0Page() {
       setImportState('idle')
       setImportError(err instanceof Error ? err.message : 'Could not parse file.')
     }
-    e.target.value = ''
   }
 
   if (!loaded) return (

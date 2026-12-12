@@ -84,10 +84,28 @@ The questionnaire-only deployment (`QUESTIONNAIRE_ONLY`, served without sign-in)
 with every price removed — `calc.priceRange`, `romInputs` and accessory amounts (`withoutPricing`,
 `src/lib/vehicleLibrary.ts`). The signed-in app keeps the full records (Pricing needs them).
 
+## Opening page (owner, 2026-12-12)
+
+The root route (`app/page.tsx`) is the first screen: the brand bar and two peer cards (the shared
+`EntryCardGrid`, each with its path to the ROM under it).
+
+1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
+   (`findOrCreateEntryProject`, which reuses an untouched blank project rather than piling up empties).
+   Step 00 is unchanged: details, then its three ways in.
+2. **Upload previous revision** (outlined) — a saved revision (`.json`, from *Save revision*) to keep
+   iterating. It opens the **vehicle library (Step 02)** with fit verdicts, so a revision is re-checked
+   against current vehicle data first. `.json` only: a questionnaire `.pdf` is refused with a pointer to
+   Step 00's *Import intake form*. The Rev field is left as uploaded. Parsing is shared with Step 00
+   (`importProjectFile`, `src/lib/projectImport.ts`, 25 MB limit).
+
+**Clear** (header, any step) returns here; the page shows *Project cleared* with **Undo** (and
+Cmd/Ctrl+Z), which restores the project and opens its Step 00. Intake's *Back to start* also lands here.
+The *Example project* link stays on Step 00.
+
 ## Step 00 — Project Setup / Entry
 
-The entry screen (`app/projects/[id]/step0/page.tsx`), reached when the root route
-finds-or-creates an entry project and redirects. The page fills the viewport
+The entry screen (`app/projects/[id]/step0/page.tsx`), reached from the opening page's *Create new
+project*. The page fills the viewport
 (`.step0-fill`) and has two parts: a **project title block** and the **three entry cards**.
 
 **Project title block (owner, 2026-12-10)** — the project details shown once, laid out like an
@@ -215,7 +233,7 @@ export icon (single dropdown) is replaced by the two labeled buttons above.
 **Clear — press and hold (owner, 2026-12-10).** Clear has no confirm dialog: the user **presses and holds**
 it (pointer, or Space/Enter) for 0.9 s while a red fill sweeps across the button; letting go early cancels,
 and a quick click shows a *Press and hold to clear* hint. On completion every field of the project resets
-(`clearProject`, which keeps one undo snapshot) and the app **returns to Step 00 (Start)**. A toast there
+(`clearProject`, which keeps one undo snapshot) and the app **returns to the opening page** (owner, 2026-12-12; was Step 00). A toast there
 reads *Project cleared* with an **Undo** button; **Cmd/Ctrl+Z** does the same while focus is outside a text
 field. Undo restores the whole project in one step.
 

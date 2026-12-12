@@ -58,3 +58,6 @@ export function useTheme(): readonly [Theme, (next: Theme) => void] {
 
   return [theme, set] as const
 }
+
+/** sessionStorage key: Clear stores the cleared project's id so the opening page can offer Undo. */
+export const CLEARED_KEY = 'tal:cleared'

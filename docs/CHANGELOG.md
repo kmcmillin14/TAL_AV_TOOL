@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-12 — Opening page: Create new project / Upload previous revision
+
+- **The app opens on a two-choice page** instead of redirecting into Step 00. *Create new project* opens
+  Step 00 Project Setup (unchanged, with its three ways in). *Upload previous revision* takes a saved
+  `.json` and opens the vehicle library with fit verdicts. The Rev field is left as uploaded.
+- **Clear returns to the opening page** (was Step 00), with the *Project cleared* · Undo toast there.
+  Intake's *Back to Projects* is now *Back to start*.
+- Shared: `importProjectFile` (Step 00 and the opening page) and `EntryCardGrid` (Step 00's three cards
+  and the opening page's two).
+
 ## 2026-12-11 — Vehicle data from the UVT exports, cross-checked against the cutsheets
 
 - **CB18 transfer time 5 s → 20 s** load and unload (UVT export; owner decision). **This raises

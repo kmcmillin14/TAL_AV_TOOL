@@ -1416,7 +1416,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
       {/* Step navigation */}
       <div className="step-nav">
         <button type="button" className="btn ghost" onClick={() => router.push('/')}>
-          <Icon name="arrowL" size={13} /> Back to Projects
+          <Icon name="arrowL" size={13} /> Back to start
         </button>
         <div className="row">
           <span className="hint">Fill in any fields you have — you can return to complete later</span>

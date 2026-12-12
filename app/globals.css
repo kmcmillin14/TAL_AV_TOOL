@@ -1551,7 +1551,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .step0-fill .entry-card { min-height: max(280px, calc(100dvh - 500px)); }
 .entry-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(var(--entry-cols, 3), 1fr);
   gap: 24px;
   margin-top: 24px;
 }
@@ -1635,10 +1635,20 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .entry-card:hover .entry-card-cta,
 .entry-card:focus-visible .entry-card-cta { background: var(--accent-hover); gap: 12px; }
 .entry-card-cta svg { width: 14px; height: 14px; }
+/* The second of two choices (opening page): outlined, so one action leads. */
+.entry-card-cta.secondary { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.entry-card:hover .entry-card-cta.secondary,
+.entry-card:focus-visible .entry-card-cta.secondary { background: var(--accent-soft); }
+
+/* Opening page (spec: Opening page) — two choices filling the screen under the brand bar. */
+.hero-top.start-top { grid-template-columns: auto; }
+.workspace.start-page { padding-top: 40px; padding-bottom: 32px; max-width: 1200px; margin: 0 auto; }
+.start-page .entry-grid { margin-top: 32px; }
+.start-page .entry-card { min-height: 320px; }
 @media (max-width: 880px) {
   .entry-grid { grid-template-columns: 1fr; gap: 16px; }
   .step0-fill .entry-grid { flex: 0 0 auto; }
-  .step0-fill .entry-card { min-height: 0; }
+  .step0-fill .entry-card, .start-page .entry-card { min-height: 0; }
   .entry-card { padding: 36px 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .entry-card, .entry-card-icon, .entry-card-cta { transition: none; } }
