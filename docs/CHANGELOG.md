@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 — Flow calc in the opening animation
+
+- **The fleet-size step now shows how it gets to 5 vehicles**: a *Flow calc* card lists five flows
+  (Receiving → Racking … Racking → Shipping) with moves/hr and vehicles needed; the vehicles stack into five
+  slots (4.6 of work) and it rounds up to 5, then the × 5 count plays as before. Same card style; the
+  animation is ~4.7 s longer. Figures are illustrative.
+
 ## 2026-12-12 — Step 00 fills the screen
 
 - **Project details are one full-width row**: name and customer, then Revision, Opportunity and TAL engineer,

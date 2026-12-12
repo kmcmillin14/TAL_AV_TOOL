@@ -90,7 +90,8 @@ The root route (`app/page.tsx`) is the first screen: the brand bar (with the lig
 Sales Tool*, one line on what the tool does, and the two actions as wide buttons —
 no step strips here. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12): one
 drawing that plays the tool's path once on load, about 37 s — Site information form fills in → six
-library vehicles get fit lights (4 of 6 qualify) → fleet count climbs to × 5 → five CB18s run routes
+library vehicles get fit lights (4 of 6 qualify) → a *Flow calc* card (five flows with moves/hr and
+the vehicles each needs, stacking into five vehicle slots: 4.6 of work, round up to 5) → fleet count climbs to × 5 → five CB18s run routes
 between receiving, racking, a production line, stretch wrap and shipping (each route turns in at both
 ends) → *Fleet fits* card with simulated data → quote with the range counting up → approved purchase
 order → the red TAL logo, which grows and stops. A seven-segment strip under it tracks the step, naming only the current one, centred under its segment; the strip leaves

@@ -27,6 +27,19 @@ const MARKUP = `
   </g>
   <g data-k="fit"></g>
   <text data-k="fitNote" x="320" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text-primary)" opacity="0">4 of 6 qualify</text>
+  <g data-k="flow" opacity="0">
+    <rect x="120" y="40" width="400" height="320" rx="14" fill="var(--bg-surface)" stroke="var(--border)"/>
+    <text x="144" y="78" font-size="16" font-weight="700" fill="var(--text-primary)">Flow calc</text>
+    <text x="420" y="106" text-anchor="end" font-size="10" fill="var(--text-tertiary)">Moves/hr</text>
+    <text x="496" y="106" text-anchor="end" font-size="10" fill="var(--text-tertiary)">Vehicles</text>
+    <g data-k="flows"></g>
+    <rect x="144" y="282" width="352" height="14" rx="4" fill="var(--bg-base)" stroke="var(--border)"/>
+    <g data-k="stack"></g>
+    <g data-k="flowSum" opacity="0">
+      <text x="144" y="324" font-size="12" fill="var(--text-secondary)">4.6 vehicles of work</text>
+      <text x="496" y="324" text-anchor="end" font-size="15" font-weight="700" fill="var(--text-primary)">Round up: 5</text>
+    </g>
+  </g>
   <g data-k="fleet" opacity="0">
     <text data-k="count" x="320" y="170" text-anchor="middle" font-size="64" font-weight="700" fill="var(--text-primary)">× 1</text>
     <text x="320" y="200" text-anchor="middle" font-size="14" fill="var(--text-secondary)">vehicles to meet the throughput</text>
@@ -79,7 +92,9 @@ const SIDES = ['cb18', '8hbc40a', '8tb50a', 'ml2', 'm10', 'ebase7'].map(v => `/i
 const TOP = '/images/anim/cb18-top.png'
 const STEPS = ['Qualification', 'Vehicle fit', 'Fleet size', 'Routes', 'Fleet check', 'Quote', 'Purchase order']
 const MARKS = [0, 1.8, 3.7, 5.3, 8.1, 10.5, 12.8] // timeline second each step starts
-const END = 18.6                                  // timeline seconds; the logo has grown and stopped by ~18.2
+const HOLD = 4.0                                  // the flow calc plays here, between vehicle fit and the count
+const FLOW = 2.6                                  // timeline seconds the flow calc takes
+const END = 18.6 + FLOW                           // timeline seconds; the logo has grown and stopped by ~18.2 + FLOW
 const SLOW = 1.8                                  // wall-clock seconds per timeline second
 const IDLE_MS = 30_000                             // replay after this long on the logo with no activity
 
@@ -158,6 +173,24 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     return { g, light, c, misfit: c === 'var(--accent)' }
   })
 
+  // Flow calc: each flow's moves/hr and the vehicles it needs; they stack to 4.6 of 5 vehicle slots
+  const FLOWS: [string, number, number][] = [['Receiving → Racking', 20, 1.4], ['Racking → Line', 16, 1.1], ['Line → Wrap', 10, 0.6], ['Wrap → Shipping', 12, 0.9], ['Racking → Shipping', 10, 0.6]]
+  const SLOT = 352 / 5
+  // vehicle-slot ticks first, so the bars sit over them and only their ends show
+  for (let k = 1; k < 5; k++) el('line', { x1: 144 + k * SLOT, y1: 278, x2: 144 + k * SLOT, y2: 300, stroke: 'var(--border-strong)', 'stroke-width': 1 }, $('stack'))
+  let at = 144
+  const flows = FLOWS.map(([name, moves, veh], i) => {
+    const y = 134 + i * 28, g = el('g', { opacity: 0 }, $('flows'))
+    el('text', { x: 144, y, 'font-size': 12, fill: 'var(--text-secondary)' }, g).textContent = name
+    el('text', { x: 420, y, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 700, fill: 'var(--text-primary)' }, g).textContent = String(moves)
+    el('text', { x: 496, y, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 700, fill: 'var(--text-primary)' }, g).textContent = veh.toFixed(1)
+    el('line', { x1: 144, y1: y + 11, x2: 496, y2: y + 11, stroke: 'var(--border)' }, g)
+    const x = at, w = veh * SLOT
+    at += w
+    const bar = el('rect', { x: x + 1, y: 284, width: w - 2, height: 10, rx: 3, fill: 'var(--accent)', transform: 'scale(0 1)' }, $('stack'))
+    return { g, bar, x: x + 1 }
+  })
+
   const dots = [0, 1, 2, 3, 4].map(i => el('image', { href: TOP, x: 116 + i * 84, y: 234, width: 72, height: 28, opacity: 0 }, $('dots')))
 
   for (let x = 56; x < 300; x += 46) {
@@ -195,8 +228,9 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
   const around = (k: number) => `translate(320 200) scale(${k}) translate(-320 -200)`
 
   return function frame(clock: number) {
-    // the routes hold 1.5 s longer; T keeps the vehicles running through the hold
-    const T = clock, t = clock < 8.1 ? clock : Math.max(8.1, clock - 1.5)
+    // the flow calc holds the timeline at HOLD for FLOW seconds (c is its own clock); then the routes hold
+    // 1.5 s longer, and T keeps the vehicles running through that hold
+    const c = clock - HOLD, T = clock < HOLD ? clock : Math.max(HOLD, clock - FLOW), t = T < 8.1 ? T : Math.max(8.1, T - 1.5)
     // 1 Qualification: fields fill, ticks land
     rows.forEach((r, i) => { growX(r.fill, 200, seg(t, 0.2 + i * 0.3, 0.6 + i * 0.3)); set(r.tick, 'opacity', seg(t, 0.55 + i * 0.3, 0.75 + i * 0.3)) })
     const fOut = seg(t, 1.6, 2.0)
@@ -209,8 +243,13 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
       set(v.light, 'fill', lit > 0.5 ? v.c : 'var(--border)')
     })
     set($('fitNote'), 'opacity', seg(t, 3.2, 3.5) * (1 - seg(t, 3.7, 4.0)))
-    // 3 Fleet size: the count climbs, vehicles appear
-    set($('fleet'), 'opacity', seg(t, 3.9, 4.2) * (1 - seg(t, 5.3, 5.6)))
+    // 3 Fleet size: the flow calc — flows list in, their vehicles stack into the 5 slots, it rounds up
+    const fIn = seg(c, 0, 0.4)
+    set($('flow'), 'opacity', fIn * (1 - seg(c, FLOW - 0.35, FLOW))); set($('flow'), 'transform', `translate(0 ${16 * (1 - fIn) * M})`)
+    flows.forEach((f, i) => { set(f.g, 'opacity', seg(c, 0.25 + i * 0.12, 0.5 + i * 0.12)); growX(f.bar, f.x, seg(c, 0.9 + i * 0.16, 1.2 + i * 0.16)) })
+    set($('flowSum'), 'opacity', seg(c, 1.75, 2.0))
+    // then the count climbs and the vehicles appear
+    set($('fleet'), 'opacity', seg(t, 4.0, 4.3) * (1 - seg(t, 5.3, 5.6)))
     $('count').textContent = `× ${Math.max(1, Math.min(5, Math.ceil(clamp((t - 4.1) / 1.0) * 5)))}`
     dots.forEach((d, i) => { const k = seg(t, 4.1 + i * 0.2, 4.5 + i * 0.2); set(d, 'opacity', k); set(d, 'transform', `translate(0 ${8 * (1 - k) * M})`) })
     // 4 Routes: plan in, routes draw, vehicles run out and back; heading smoothed over ±7 units of path
@@ -251,7 +290,7 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
   }
 }
 
-/** Opening-page explainer (spec: Opening page): site information → vehicle fit → fleet size → routes →
+/** Opening-page explainer (spec: Opening page): site information → vehicle fit → fleet size (flow calc, then the count) → routes →
  *  fleet check → quote → purchase order, ending on the TAL logo, which grows and stops. Plays once on load;
  *  the step strip leaves with the purchase order so the logo ends alone, and it replays itself after 30 s idle. Reduced motion
  *  plays the same sequence as fades only and doesn't auto-replay. */
@@ -292,7 +331,7 @@ export default function StepsAnimation() {
   return (
     <figure className="steps-anim">
       <svg ref={svgRef} viewBox="0 0 640 400" role="img"
-        aria-label="How the tool works: site information is entered, vehicles are checked for fit, the fleet is sized, vehicles run routes between receiving, racking, the production line, wrap and shipping, the fleet check passes, a quote is produced and a purchase order is approved." />
+        aria-label="How the tool works: site information is entered, vehicles are checked for fit, a flow calc sizes the fleet at five vehicles, vehicles run routes between receiving, racking, the production line, wrap and shipping, the fleet check passes, a quote is produced and a purchase order is approved." />
       <div className="sa-steps" ref={stepsRef} aria-hidden>
         {STEPS.map(s => <span key={s}>{s}</span>)}
       </div>
