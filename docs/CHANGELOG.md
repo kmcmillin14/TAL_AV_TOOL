@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-12 — Steps animation on the opening page
+
+- **The opening page's drawing is now the full steps animation** (`StepsAnimation`), replacing the static
+  floor plan (`FloorPlanArt`, deleted): site information → vehicle fit → fleet size → routes → fleet check
+  → quote → purchase order → red TAL logo, with a step strip and Replay. Figures are illustrative.
+- New assets: `public/images/anim/` (small vehicle renders and a top-view CB18) and
+  `public/assets/TAL-Logo-Red.png`.
+
 ## 2026-12-12 — Tool name on the opening page
 
 - **The opening page headline is "TAL Autonomous Vehicle Sales Tool"** (was *Size an AGV fleet, from site

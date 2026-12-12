@@ -6,7 +6,7 @@ import { findOrCreateEntryProject, undoLastChange } from '@/src/lib/storage'
 import { importProjectFile } from '@/src/lib/projectImport'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import Icon from '@/src/design-system/components/Icon'
-import FloorPlanArt from '@/src/components/FloorPlanArt'
+import StepsAnimation from '@/src/components/StepsAnimation'
 
 /** Opening page (spec: *Opening page*): start a blank project or keep iterating on a saved revision. */
 export default function HomePage() {
@@ -117,7 +117,7 @@ export default function HomePage() {
         )}
 
         </div>
-        <FloorPlanArt />
+        <StepsAnimation />
         <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={onFile} />
       </div>
 

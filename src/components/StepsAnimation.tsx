@@ -1,0 +1,289 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+
+// Static parts of the drawing; build() adds the repeated parts and frame() poses everything.
+const MARKUP = `
+  <g data-k="plan" opacity="0">
+    <rect x="30" y="20" width="580" height="360" rx="6" fill="none" stroke="var(--border-strong)" stroke-width="1.5"/>
+    <g data-k="racks"></g>
+    <text x="56" y="34" font-size="10" fill="var(--text-tertiary)">Racking</text>
+    <rect x="370" y="60" width="220" height="24" rx="3" fill="var(--bg-surface)" stroke="var(--border-strong)"/>
+    <text x="372" y="52" font-size="10" fill="var(--text-tertiary)">Production line</text>
+    <circle cx="560" cy="160" r="16" fill="var(--bg-surface)" stroke="var(--border-strong)"/>
+    <text x="536" y="164" font-size="10" fill="var(--text-tertiary)" text-anchor="end">Wrap</text>
+    <rect x="48" y="300" width="166" height="50" fill="var(--bg-base)" stroke="var(--border)" stroke-dasharray="4 4"/>
+    <rect x="426" y="300" width="166" height="50" fill="var(--bg-base)" stroke="var(--border)" stroke-dasharray="4 4"/>
+    <g data-k="docks"></g>
+    <text x="56" y="364" font-size="10" fill="var(--text-tertiary)">Receiving</text>
+    <text x="584" y="364" font-size="10" fill="var(--text-tertiary)" text-anchor="end">Shipping</text>
+    <g data-k="routes"></g>
+    <g data-k="movers"></g>
+  </g>
+  <g data-k="form">
+    <rect x="170" y="40" width="300" height="320" rx="14" fill="var(--bg-surface)" stroke="var(--border)"/>
+    <text x="196" y="78" font-size="16" font-weight="700" fill="var(--text-primary)">Site information</text>
+    <g data-k="rows"></g>
+  </g>
+  <g data-k="fit"></g>
+  <text data-k="fitNote" x="320" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text-primary)" opacity="0">4 of 6 qualify</text>
+  <g data-k="fleet" opacity="0">
+    <text data-k="count" x="320" y="170" text-anchor="middle" font-size="64" font-weight="700" fill="var(--text-primary)">× 1</text>
+    <text x="320" y="200" text-anchor="middle" font-size="14" fill="var(--text-secondary)">vehicles to meet the throughput</text>
+    <g data-k="dots"></g>
+  </g>
+  <g data-k="po" opacity="0">
+    <rect x="180" y="34" width="280" height="332" rx="6" fill="var(--bg-surface)" stroke="var(--border)"/>
+    <text x="204" y="72" font-size="17" font-weight="700" fill="var(--text-primary)">Purchase order</text>
+    <text x="436" y="72" text-anchor="end" font-size="11" fill="var(--text-tertiary)">PO 4500-1187</text>
+    <text x="204" y="96" font-size="11" fill="var(--text-tertiary)">Against quote Rev 1.0</text>
+    <g data-k="polines"></g>
+    <line x1="204" y1="262" x2="436" y2="262" stroke="var(--text-primary)" stroke-width="1.2"/>
+    <text x="204" y="288" font-size="12" fill="var(--text-secondary)">Order total</text>
+    <text x="436" y="288" text-anchor="end" font-size="15" font-weight="700" fill="var(--text-primary)">$1,560,000</text>
+    <line x1="204" y1="336" x2="310" y2="336" stroke="var(--border-strong)"/>
+    <path data-k="sig" d="M208 330 c8 -14 14 -14 16 -2 s8 8 14 -6 s10 -6 12 4 s10 2 18 -8 s8 4 16 2" fill="none" stroke="var(--text-primary)" stroke-width="1.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <text x="204" y="352" font-size="10" fill="var(--text-tertiary)">Authorised signature</text>
+    <g data-k="stamp" opacity="0" transform="translate(392 330) rotate(-12)">
+      <rect x="-50" y="-18" width="100" height="36" rx="4" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+      <text x="0" y="6" text-anchor="middle" font-size="15" font-weight="700" fill="var(--accent)">Approved</text>
+    </g>
+  </g>
+  <g data-k="endlogo" opacity="0">
+    <image href="/assets/TAL-Logo-Red.png" x="210" y="149" width="220" height="102"/>
+  </g>
+  <g data-k="check" opacity="0">
+    <rect x="170" y="34" width="300" height="332" rx="14" fill="var(--bg-surface)" stroke="var(--border)"/>
+    <circle cx="320" cy="92" r="28" fill="none" stroke="var(--good)" stroke-width="4"/>
+    <path data-k="tick" d="M306 93 l10 10 l19 -21" fill="none" stroke="var(--good)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <text x="320" y="146" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text-primary)">Fleet fits</text>
+    <text x="320" y="166" text-anchor="middle" font-size="12" fill="var(--text-tertiary)">Simulated 8-hour shift</text>
+    <g data-k="data"></g>
+  </g>
+  <g data-k="quote" opacity="0">
+    <rect x="190" y="50" width="260" height="270" rx="14" fill="var(--bg-surface)" stroke="var(--border)"/>
+    <text x="214" y="88" font-size="16" font-weight="700" fill="var(--text-primary)">Quote</text>
+    <text x="426" y="88" text-anchor="end" font-size="11" fill="var(--text-tertiary)">Rev 1.0</text>
+    <g data-k="lines"></g>
+    <line x1="214" y1="246" x2="426" y2="246" stroke="var(--border)"/>
+    <text x="214" y="274" font-size="12" fill="var(--text-secondary)">Investment range</text>
+    <text data-k="price" class="sa-num" x="214" y="304" font-size="26" font-weight="700" fill="var(--text-primary)">$0.0M</text>
+  </g>
+`
+
+type Attrs = Record<string, string | number>
+type Ease = (x: number) => number
+
+const NS = 'http://www.w3.org/2000/svg'
+const SIDES = ['cb18', '8hbc40a', '8tb50a', 'ml2', 'm10', 'ebase7'].map(v => `/images/anim/${v}.png`)
+const TOP = '/images/anim/cb18-top.png'
+const STEPS = ['Qualification', 'Vehicle fit', 'Fleet size', 'Routes', 'Fleet check', 'Quote', 'Purchase order']
+const MARKS = [0, 1.8, 3.7, 5.3, 8.1, 10.5, 12.8] // timeline second each step starts
+const END = 20.6                                  // timeline seconds; the logo holds from ~17.6
+const SLOW = 1.8                                  // wall-clock seconds per timeline second
+
+const clamp = (x: number) => Math.max(0, Math.min(1, x))
+// cubic-bezier(x1,y1,x2,y2), solved by bisection on x
+const bez = (x1: number, y1: number, x2: number, y2: number): Ease => {
+  const f = (t: number, a: number, b: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
+  return x => {
+    if (x <= 0) return 0
+    if (x >= 1) return 1
+    let lo = 0, hi = 1, t = x
+    for (let i = 0; i < 24; i++) { t = (lo + hi) / 2; if (f(t, x1, x2) < x) lo = t; else hi = t }
+    return f(t, y1, y2)
+  }
+}
+const easeOut = bez(0.23, 1, 0.32, 1)           // entrances and exits
+const easeInOut = bez(0.77, 0, 0.175, 1)        // routes drawing on
+const easeInOutSine = bez(0.37, 0, 0.63, 1)     // vehicles travelling
+const linear: Ease = x => x                     // the pen
+const seg = (t: number, a: number, b: number, e: Ease = easeOut) => e(clamp((t - a) / (b - a)))
+
+// orthogonal route with rounded corners
+const poly = (pts: number[][], r = 16) => {
+  let d = `M${pts[0][0]} ${pts[0][1]}`
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], [x2, y2] = pts[i + 1]
+    const k = Math.min(r, (Math.abs(x1 - x0) + Math.abs(y1 - y0)) / 2, (Math.abs(x2 - x1) + Math.abs(y2 - y1)) / 2)
+    d += ` L${x1 - Math.sign(x1 - x0) * k} ${y1 - Math.sign(y1 - y0) * k} Q${x1} ${y1} ${x1 + Math.sign(x2 - x1) * k} ${y1 + Math.sign(y2 - y1) * k}`
+  }
+  const e = pts[pts.length - 1]
+  return `${d} L${e[0]} ${e[1]}`
+}
+// receiving → racking, racking → line, line → wrap, wrap → shipping, racking → shipping
+const ROUTES = [
+  [[78, 336], [110, 336], [110, 222], [136, 222], [136, 120], [124, 120]],
+  [[216, 90], [228, 90], [228, 222], [380, 222], [380, 104], [392, 92]],
+  [[568, 92], [580, 104], [580, 124], [560, 124], [560, 142]],
+  [[560, 178], [560, 222], [520, 222], [520, 336], [552, 336]],
+  [[262, 150], [274, 150], [274, 240], [470, 240], [470, 336], [440, 336]],
+]
+
+/** Builds the drawing inside `svg` and returns frame(t), which poses it at timeline second t. */
+function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
+  svg.innerHTML = MARKUP
+  const M = reduce ? 0 : 1 // reduced motion keeps the fades, drops the movement
+  const $ = (k: string) => svg.querySelector(`[data-k="${k}"]`) as SVGElement
+  const set = (e: Element, k: string, v: string | number) => e.setAttribute(k, String(v))
+  const el = (tag: string, attrs: Attrs, parent: Element) => {
+    const e = document.createElementNS(NS, tag)
+    for (const k in attrs) set(e, k, attrs[k])
+    parent.appendChild(e)
+    return e
+  }
+  const row = (parent: Element, x0: number, x1: number, y: number, label: string, value: string, size = 12) => {
+    const g = el('g', { opacity: 0 }, parent)
+    el('text', { x: x0, y, 'font-size': size, fill: 'var(--text-secondary)' }, g).textContent = label
+    el('text', { x: x1, y, 'text-anchor': 'end', 'font-size': size, 'font-weight': 700, fill: 'var(--text-primary)' }, g).textContent = value
+    return g
+  }
+
+  const rows = [0, 1, 2, 3].map(i => {
+    const y = 112 + i * 58, g = el('g', {}, $('rows'))
+    el('rect', { x: 196, y, width: 70 + i * 12, height: 7, rx: 3.5, fill: 'var(--border)' }, g)
+    el('rect', { x: 196, y: y + 16, width: 220, height: 22, rx: 5, fill: 'var(--bg-base)', stroke: 'var(--border)' }, g)
+    const fill = el('rect', { x: 200, y: y + 23, width: 120 + ((i * 53) % 90), height: 8, rx: 4, fill: 'var(--text-tertiary)', transform: 'scale(0 1)' }, g)
+    const tick = el('path', { d: `M432 ${y + 27} l5 5 l9 -10`, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, g)
+    return { fill, tick }
+  })
+
+  const LIGHTS = ['var(--good)', 'var(--good)', 'var(--warn)', 'var(--accent)', 'var(--good)', 'var(--accent)']
+  const tiles = LIGHTS.map((c, i) => {
+    const x = 110 + (i % 3) * 145, y = 70 + Math.floor(i / 3) * 130, g = el('g', { opacity: 0 }, $('fit'))
+    el('rect', { x, y, width: 130, height: 110, rx: 12, fill: 'var(--bg-surface)', stroke: 'var(--border)' }, g)
+    el('image', { href: SIDES[i], x: x + 22, y: y + 18, width: 86, height: 78, preserveAspectRatio: 'xMidYMid meet' }, g)
+    const light = el('circle', { cx: x + 112, cy: y + 18, r: 7, fill: 'var(--border)' }, g)
+    return { g, light, c, misfit: c === 'var(--accent)' }
+  })
+
+  const dots = [0, 1, 2, 3, 4].map(i => el('image', { href: TOP, x: 116 + i * 84, y: 234, width: 72, height: 28, opacity: 0 }, $('dots')))
+
+  for (let x = 56; x < 300; x += 46) {
+    el('rect', { x, y: 42, width: 22, height: 150, fill: 'var(--bg-surface)', stroke: 'var(--border-strong)', 'stroke-width': 1 }, $('racks'))
+    for (let y = 57; y < 192; y += 15) el('line', { x1: x, y1: y, x2: x + 22, y2: y, stroke: 'var(--border)', 'stroke-width': 0.8 }, $('racks'))
+  }
+  for (const x of [80, 130, 180, 460, 510, 560]) el('rect', { x: x - 18, y: 370, width: 36, height: 9, fill: 'var(--bg-surface)', stroke: 'var(--border-strong)' }, $('docks'))
+  const movers = ROUTES.map((pts, i) => {
+    const path = el('path', { d: poly(pts), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.8, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, $('routes')) as SVGPathElement
+    const car = el('image', { href: TOP, x: -13, y: -5, width: 26, height: 10, opacity: 0 }, $('movers'))
+    return { path, car, L: path.getTotalLength(), off: [0, 0.35, 0.7, 0.2, 0.55][i] }
+  })
+
+  const quoteLines = [['Vehicles', '5'], ['Software', 'Tier 2'], ['Services', 'Standard']].map(([a, b], i) => {
+    const y = 126 + i * 40, g = row($('lines'), 214, 426, y, a, b, 13)
+    el('line', { x1: 214, y1: y + 14, x2: 426, y2: y + 14, stroke: 'var(--border)' }, g)
+    return g
+  })
+  const poLines = [['CB18 AGF', '5 ×'], ['Fleet software', 'Tier 2'], ['Install & services', 'Standard'], ['Training', 'Included']].map(([a, b], i) => {
+    const y = 134 + i * 30, g = row($('polines'), 204, 436, y, a, b)
+    el('line', { x1: 204, y1: y + 11, x2: 436, y2: y + 11, stroke: 'var(--border)' }, g)
+    return g
+  })
+  const DATA: [string, string, number | null][] = [['Throughput', '72 / 68 moves/hr', 1], ['Utilization', '81%', 0.81], ['Peak queue', '1 vehicle', null], ['Vehicles', '5 × CB18', null]]
+  const data = DATA.map(([a, b, bar], i) => {
+    const y = 200 + i * 40, g = row($('data'), 196, 444, y, a, b)
+    let fill: SVGElement | null = null
+    if (bar !== null) {
+      el('rect', { x: 196, y: y + 9, width: 248, height: 5, rx: 2.5, fill: 'var(--border)' }, g)
+      fill = el('rect', { x: 196, y: y + 9, width: 248 * bar, height: 5, rx: 2.5, fill: 'var(--good)', transform: 'scale(0 1)' }, g)
+    } else el('line', { x1: 196, y1: y + 12, x2: 444, y2: y + 12, stroke: 'var(--border)' }, g)
+    return { g, fill }
+  })
+  const growX = (e: Element, x: number, k: number) => set(e, 'transform', `translate(${x} 0) scale(${k} 1) translate(${-x} 0)`)
+  const around = (k: number) => `translate(320 200) scale(${k}) translate(-320 -200)`
+
+  return function frame(clock: number) {
+    // the routes hold 1.5 s longer; T keeps the vehicles running through the hold
+    const T = clock, t = clock < 8.1 ? clock : Math.max(8.1, clock - 1.5)
+    // 1 Qualification: fields fill, ticks land
+    rows.forEach((r, i) => { growX(r.fill, 200, seg(t, 0.2 + i * 0.3, 0.6 + i * 0.3)); set(r.tick, 'opacity', seg(t, 0.55 + i * 0.3, 0.75 + i * 0.3)) })
+    const fOut = seg(t, 1.6, 2.0)
+    set($('form'), 'opacity', 1 - fOut); set($('form'), 'transform', around(1 - 0.04 * fOut * M))
+    // 2 Vehicle fit: tiles in, lights on, misfits fade
+    tiles.forEach((v, i) => {
+      const kin = seg(t, 1.8 + i * 0.08, 2.2 + i * 0.08), lit = seg(t, 2.4 + i * 0.15, 2.55 + i * 0.15)
+      const dim = v.misfit ? seg(t, 3.2, 3.5) : 0, out = seg(t, 3.7, 4.0)
+      set(v.g, 'opacity', kin * (1 - 0.75 * dim) * (1 - out)); set(v.g, 'transform', `translate(0 ${12 * (1 - kin) * M})`)
+      set(v.light, 'fill', lit > 0.5 ? v.c : 'var(--border)')
+    })
+    set($('fitNote'), 'opacity', seg(t, 3.2, 3.5) * (1 - seg(t, 3.7, 4.0)))
+    // 3 Fleet size: the count climbs, vehicles appear
+    set($('fleet'), 'opacity', seg(t, 3.9, 4.2) * (1 - seg(t, 5.3, 5.6)))
+    $('count').textContent = `× ${Math.max(1, Math.min(5, Math.ceil(clamp((t - 4.1) / 1.0) * 5)))}`
+    dots.forEach((d, i) => { const k = seg(t, 4.1 + i * 0.2, 4.5 + i * 0.2); set(d, 'opacity', k); set(d, 'transform', `translate(0 ${8 * (1 - k) * M})`) })
+    // 4 Routes: plan in, routes draw, vehicles run out and back; heading smoothed over ±7 units of path
+    let plan = seg(t, 5.3, 5.8) * (1 - 0.8 * seg(t, 8.1, 8.6))
+    const run = M * Math.max(0, T - 6.4) / 4.5
+    movers.forEach((m, i) => {
+      set(m.path, 'stroke-dashoffset', 1 - seg(t, 5.6 + i * 0.15, 6.4 + i * 0.15, easeInOut))
+      set(m.car, 'opacity', seg(t, 6.4 + i * 0.06, 6.7 + i * 0.06))
+      const u = (m.off + run) % 1, d = easeInOutSine(clamp(u < 0.5 ? u / 0.42 : (1 - u) / 0.42)) * m.L
+      const p = m.path.getPointAtLength(d), b = m.path.getPointAtLength(Math.max(0, d - 7)), q = m.path.getPointAtLength(Math.min(m.L, d + 7))
+      set(m.car, 'transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - b.y, q.x - b.x) * 180 / Math.PI + 180})`)
+    })
+    // 5 Fleet check: card in, tick draws, the data reads out
+    set($('check'), 'opacity', seg(t, 8.3, 8.8) * (1 - seg(t, 10.1, 10.5))); set($('check'), 'transform', `translate(0 ${16 * (1 - seg(t, 8.3, 8.8)) * M})`)
+    set($('tick'), 'stroke-dashoffset', 1 - seg(t, 8.8, 9.2))
+    data.forEach((r, i) => { set(r.g, 'opacity', seg(t, 9.0 + i * 0.15, 9.3 + i * 0.15)); if (r.fill) growX(r.fill, 196, seg(t, 9.1 + i * 0.15, 9.8 + i * 0.15)) })
+    // 6 Quote and 7 Purchase order run 2.4 s later than their local times
+    const s = t - 2.4
+    const qIn = seg(s, 8.1, 8.6), qOut = seg(s, 10.4, 10.8)
+    set($('quote'), 'opacity', qIn * (1 - qOut)); set($('quote'), 'transform', `translate(${-40 * qOut * M} ${16 * (1 - qIn) * M})`)
+    quoteLines.forEach((g, i) => set(g, 'opacity', seg(s, 8.5 + i * 0.2, 8.8 + i * 0.2)))
+    const pr = seg(s, 9.0, 10.0)
+    $('price').textContent = `$${(1.4 * pr).toFixed(1)}M – $${(1.7 * pr).toFixed(1)}M`
+    const poIn = seg(s, 10.6, 11.1), poOut = seg(s, 13.0, 13.6)
+    set($('po'), 'opacity', poIn * (1 - poOut)); set($('po'), 'transform', `translate(${40 * (1 - poIn) * M} 0) ${around(1 - 0.03 * poOut * M)}`)
+    poLines.forEach((g, i) => set(g, 'opacity', seg(s, 11.0 + i * 0.15, 11.3 + i * 0.15)))
+    set($('sig'), 'stroke-dashoffset', 1 - seg(s, 11.8, 12.4, linear))
+    const st = seg(s, 12.4, 12.6)
+    set($('stamp'), 'opacity', st); set($('stamp'), 'transform', `translate(392 330) rotate(-12) scale(${1 + 0.25 * (1 - st) * M})`)
+    plan *= 1 - seg(s, 13.0, 13.6)
+    set($('plan'), 'opacity', plan)
+    // the logo settles in and holds
+    const lg = seg(s, 13.35, 14.0)
+    set($('endlogo'), 'opacity', lg); set($('endlogo'), 'transform', around(M ? 0.96 + 0.04 * lg : 1))
+    const cur = MARKS.filter(m => t >= m).length - 1
+    stepEls.forEach((e, i) => { e.className = i === cur ? 'is-on' : i < cur ? 'is-done' : '' })
+  }
+}
+
+/** Opening-page explainer (spec: Opening page): site information → vehicle fit → fleet size → routes →
+ *  fleet check → quote → purchase order, ending on the TAL logo. Plays once on load; Replay restarts it.
+ *  Figures are illustrative. Reduced motion plays the same sequence as fades only. */
+export default function StepsAnimation() {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const stepsRef = useRef<HTMLDivElement>(null)
+  const playRef = useRef<() => void>(() => {})
+
+  useEffect(() => {
+    const svg = svgRef.current, strip = stepsRef.current
+    if (!svg || !strip) return
+    const frame = build(svg, Array.from(strip.children) as HTMLElement[], matchMedia('(prefers-reduced-motion: reduce)').matches)
+    let raf = 0, start: number | null = null
+    const tick = (now: number) => {
+      if (start === null) start = now
+      const t = (now - start) / 1000 / SLOW
+      frame(Math.min(t, END))
+      if (t < END) raf = requestAnimationFrame(tick)
+    }
+    playRef.current = () => { cancelAnimationFrame(raf); start = null; raf = requestAnimationFrame(tick) }
+    playRef.current()
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  return (
+    <figure className="steps-anim">
+      <svg ref={svgRef} viewBox="0 0 640 400" role="img"
+        aria-label="How the tool works: site information is entered, vehicles are checked for fit, the fleet is sized, vehicles run routes between receiving, racking, the production line, wrap and shipping, the fleet check passes, a quote is produced and a purchase order is approved." />
+      <div className="sa-steps" ref={stepsRef} aria-hidden>
+        {STEPS.map(s => <span key={s}>{s}</span>)}
+      </div>
+      <figcaption className="sa-bar">
+        <span>Figures are illustrative.</span>
+        <button type="button" className="sa-replay" onClick={() => playRef.current()}>Replay</button>
+      </figcaption>
+    </figure>
+  )
+}

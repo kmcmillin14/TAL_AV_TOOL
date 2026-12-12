@@ -88,10 +88,14 @@ with every price removed — `calc.priceRange`, `romInputs` and accessory amount
 
 The root route (`app/page.tsx`) is the first screen: the brand bar, then the headline *TAL Autonomous Vehicle
 Sales Tool*, one line on what the tool does, and the two actions as wide buttons —
-no step strips here. Beside them, an abstract floor plan (`FloorPlanArt`: walls, racking, dock doors,
-one red route from a dock to a pick face that draws itself once on load; none with reduced motion). It
-is deliberately generic — no vehicle types — so new vehicles never date it (owner, 2026-12-12). On a
-phone the drawing is hidden.
+no step strips here. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12): one
+drawing that plays the tool's path once on load, about 37 s — Site information form fills in → six
+library vehicles get fit lights (4 of 6 qualify) → fleet count climbs to × 5 → five CB18s run routes
+between receiving, racking, a production line, stretch wrap and shipping (each route turns in at both
+ends) → *Fleet fits* card with simulated data → quote with the range counting up → approved purchase
+order → the red TAL logo, which holds. A seven-step strip under it tracks the step; *Replay* restarts it.
+All figures are illustrative and say so. Motion follows the animate skill: strong ease-out entrances,
+ease-in-out travel; with reduced motion it plays as fades only. On a phone the animation is hidden.
 
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
    (`findOrCreateEntryProject`, which reuses an untouched blank project rather than piling up empties).
