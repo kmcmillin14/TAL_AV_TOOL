@@ -188,8 +188,9 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     const x = at, w = veh * SLOT
     at += w
     const bar = el('rect', { x: x + 1, y: 284, width: w - 2, height: 10, rx: 3, fill: 'var(--accent)', transform: 'scale(0 1)' }, $('stack'))
-    return { g, bar, x: x + 1 }
+    return { g, bar, x: x + 1, from: x - 144, w }
   })
+  const FILLED = at - 144 // 4.6 slots of bar
 
   const dots = [0, 1, 2, 3, 4].map(i => el('image', { href: TOP, x: 116 + i * 84, y: 234, width: 72, height: 28, opacity: 0 }, $('dots')))
 
@@ -246,7 +247,9 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     // 3 Fleet size: the flow calc — flows list in, their vehicles stack into the 5 slots, it rounds up
     const fIn = seg(c, 0, 0.4)
     set($('flow'), 'opacity', fIn * (1 - seg(c, FLOW - 0.35, FLOW))); set($('flow'), 'transform', `translate(0 ${16 * (1 - fIn) * M})`)
-    flows.forEach((f, i) => { set(f.g, 'opacity', seg(c, 0.25 + i * 0.12, 0.5 + i * 0.12)); growX(f.bar, f.x, seg(c, 0.9 + i * 0.16, 1.2 + i * 0.16)) })
+    // one continuous sweep across the stack (each segment fills as the sweep passes it), not five starts and stops
+    const sweep = seg(c, 0.85, 1.85, easeInOutSine) * FILLED
+    flows.forEach((f, i) => { set(f.g, 'opacity', seg(c, 0.25 + i * 0.12, 0.5 + i * 0.12)); growX(f.bar, f.x, clamp((sweep - f.from) / f.w)) })
     set($('flowSum'), 'opacity', seg(c, 1.75, 2.0))
     // then the count climbs and the vehicles appear
     set($('fleet'), 'opacity', seg(t, 4.0, 4.3) * (1 - seg(t, 5.3, 5.6)))
