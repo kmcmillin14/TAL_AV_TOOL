@@ -8,6 +8,7 @@ import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import Icon from '@/src/design-system/components/Icon'
 import StepsAnimation from '@/src/components/StepsAnimation'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
+import { TalLogo } from '@/src/components/TalLogo'
 
 /** Opening page (spec: *Opening page*): start a blank project or keep iterating on a saved revision. */
 export default function HomePage() {
@@ -72,8 +73,7 @@ export default function HomePage() {
       <header className="hero-bar">
         <div className="hero-top start-top">
           <div className="hero-brand">
-            {/* eslint-disable-next-line @next/next/no-img-element -- fixed-height brand logo, static asset */}
-            <img className="logo" src="/assets/TAL-Logo-Red.png" alt="TAL" />
+            <TalLogo className="logo" />
             <div className="divider" />
             <div className="app-name"><div className="product">Fleet Calculator</div></div>
           </div>

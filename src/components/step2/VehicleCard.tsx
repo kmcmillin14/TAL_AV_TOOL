@@ -7,6 +7,7 @@ import VehicleSpecSheet from './VehicleSpecSheet'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
+import { TalLogo } from '@/src/components/TalLogo'
 import {
   capacityDisplay, liftValue,
   speedDisplay as fmtSpeed, batteryDisplay as fmtBattery, batteryLifeDisplay as fmtBatteryLife,
@@ -86,8 +87,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
               <div className="veh-no-img">{vehicle.display.category}</div>
             )}
             {isTAL(vehicle.display.partnership)
-              /* eslint-disable-next-line @next/next/no-img-element -- static TAL badge sized by CSS */
-              ? <img src="/assets/TAL-Logo-Red.png" alt="TAL" className="veh-tal-logo" />
+              ? <TalLogo className="veh-tal-logo" />
               : <div className="veh-integration int-3p">3rd Party</div>
             }
           </div>

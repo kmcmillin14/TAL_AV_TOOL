@@ -5,6 +5,7 @@ import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import { useTheme } from '@/src/lib/uiPrefs'
 import { useQUnit } from '@/src/lib/questionnaire/useQUnit'
+import { TalLogo } from '@/src/components/TalLogo'
 
 /** Standalone brand bar for the questionnaire — logo, title, current date, and
  *  the action toolbar (dark · export · clear). Export/clear reach the form (a
@@ -21,8 +22,7 @@ export default function QuestionnaireBrandBar() {
   return (
     <header className="q-brandbar">
       <div className="q-brandbar-inner">
-        {/* eslint-disable-next-line @next/next/no-img-element -- fixed-height brand logo, static asset */}
-        <img className="logo" src="/assets/TAL-Logo-Red.png" alt="TAL" />
+        <TalLogo className="logo" />
         <span className="q-brandbar-divider" />
         <span className="q-brandbar-title">AV Questionnaire</span>
         <span className="q-brandbar-date">{today}</span>

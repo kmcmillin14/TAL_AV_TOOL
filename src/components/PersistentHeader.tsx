@@ -17,6 +17,7 @@ import PptxSectionPicker from './rom/PptxSectionPicker'
 import { downloadXlsx } from '@/src/lib/downloadXlsx'
 import HoldToClearButton from './HoldToClearButton'
 import type { HeaderData } from '@/src/lib/projectHeader'
+import { TalLogo } from '@/src/components/TalLogo'
 
 type StepId = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
@@ -329,12 +330,7 @@ export default function PersistentHeader({
     <header className="hero-bar">
       <div className="hero-top">
         <div className="hero-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element -- fixed-height brand logo, static asset */}
-          <img
-            className="logo"
-            src="/assets/TAL-Logo-Red.png"
-            alt="TAL"
-          />
+          <TalLogo className="logo" />
           <div className="divider" />
           <div className="app-name">
             <div className="product">Fleet Calculator</div>
