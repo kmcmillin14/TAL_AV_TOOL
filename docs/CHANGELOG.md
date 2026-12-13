@@ -5,6 +5,8 @@
 - **Each CB18 enters every pick and drop point forks first**: it drives body first, swings round at the last
   corner and reverses in, picks up or sets down a pallet, then drives out body first. A pallet rides on the
   forks from pick to drop.
+- The turn is unhurried: the CB18 stops at the corner, pivots in place (about a second), then reverses in
+  slowly; each pick/drop cycle is a little longer (5.5 timeline s, was 4.5).
 
 ## 2026-12-12 — Flow calc in the opening animation
 

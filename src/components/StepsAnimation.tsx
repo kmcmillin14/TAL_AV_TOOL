@@ -95,6 +95,7 @@ const MARKS = [0, 1.8, 3.7, 5.3, 8.1, 10.5, 12.8] // timeline second each step s
 const HOLD = 4.0                                  // the flow calc plays here, between vehicle fit and the count
 const FLOW = 2.6                                  // timeline seconds the flow calc takes
 const END = 18.6 + FLOW                           // timeline seconds; the logo has grown and stopped by ~18.2 + FLOW
+const CYCLE = 5.5                                 // timeline seconds per out-and-back pick/drop cycle
 const SLOW = 1.8                                  // wall-clock seconds per timeline second
 const IDLE_MS = 30_000                             // replay after this long on the logo with no activity
 
@@ -266,19 +267,23 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     // the last corner and reverses in to drop; it drives out, runs back body first, swings round at the first
     // corner and reverses in to pick up the next pallet.
     let plan = seg(t, 5.3, 5.8) * (1 - 0.8 * seg(t, 8.1, 8.6))
-    const run = M * Math.max(0, T - 6.4) / 4.5
+    const run = M * Math.max(0, T - 6.4) / CYCLE
     movers.forEach((m, i) => {
       set(m.path, 'stroke-dashoffset', 1 - seg(t, 5.6 + i * 0.15, 6.4 + i * 0.15, easeInOut))
       set(m.car, 'opacity', seg(t, 6.4 + i * 0.06, 6.7 + i * 0.06))
-      const u = (m.off + run) % 1, d = easeInOutSine(clamp(u < 0.5 ? u / 0.42 : (1 - u) / 0.42)) * m.L
+      // each half cycle: dwell, drive body first to the turn point, stop and pivot in place, reverse in
+      // forks first (slower), dwell. Outbound runs start → end, the return end → start.
+      const u = (m.off + run) % 1, out = u < 0.5, h = out ? u * 2 : u * 2 - 1
+      const turn = out ? m.inAt : m.outAt, from = out ? 0 : m.L, to = out ? m.L : 0
+      const drive = seg(h, 0.06, 0.58, easeInOutSine), pivot = seg(h, 0.58, 0.8, easeInOutSine), back = seg(h, 0.8, 0.95, easeInOutSine)
+      const d = h < 0.8 ? from + (turn - from) * drive : turn + (to - turn) * back
       const p = m.path.getPointAtLength(d), b = m.path.getPointAtLength(Math.max(0, d - 7)), q = m.path.getPointAtLength(Math.min(m.L, d + 7))
-      const out = u < 0.5
-      // forks toward the path's end (1) or its start (0); the swing blends over ±6 units around the turn point
-      const fwd = seg(d, out ? m.inAt - 6 : m.outAt - 6, out ? m.inAt + 6 : m.outAt + 6, easeInOutSine)
+      // forks toward the path's end (1) or its start (0): body first while driving, forks first after the pivot
+      const fwd = out ? pivot : 1 - pivot
       const heading = Math.atan2(q.y - b.y, q.x - b.x) * 180 / Math.PI
       set(m.car, 'transform', `translate(${p.x} ${p.y}) rotate(${heading + 180 * fwd})`)
-      // loaded from mid-pick (u 0.96) to mid-drop (u 0.46)
-      set(m.load, 'opacity', u > 0.96 || u < 0.46 ? 1 : 0)
+      // the pallet goes on at the pick (end of the return) and comes off at the drop (end of the outbound)
+      set(m.load, 'opacity', (out ? h < 0.97 : h > 0.97) ? 1 : 0)
     })
     // 5 Fleet check: card in, tick draws, the data reads out
     set($('check'), 'opacity', seg(t, 8.3, 8.8) * (1 - seg(t, 10.1, 10.5))); set($('check'), 'transform', `translate(0 ${16 * (1 - seg(t, 8.3, 8.8)) * M})`)
