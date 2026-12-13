@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 — Opening animation 10% slower
+
+- The whole opening animation plays 10% slower (1.98 s per timeline second, was 1.8), vehicles included;
+  it now runs about 42 s.
+
 ## 2026-12-13 — Opening animation: CB18s pick and drop forks first
 
 - **Each CB18 enters every pick and drop point forks first**: it drives body first, swings round at the last

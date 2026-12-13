@@ -131,7 +131,7 @@ function profile(path: SVGPathElement, L: number, s0: number, s1: number, v: num
   return { T, at }
 }
 
-const SLOW = 1.8                                  // wall-clock seconds per timeline second
+const SLOW = 1.98                                 // wall-clock seconds per timeline second
 const IDLE_MS = 30_000                             // replay after this long on the logo with no activity
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
