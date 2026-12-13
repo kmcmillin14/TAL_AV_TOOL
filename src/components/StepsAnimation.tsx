@@ -201,8 +201,14 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
   for (const x of [80, 130, 180, 460, 510, 560]) el('rect', { x: x - 18, y: 370, width: 36, height: 9, fill: 'var(--bg-surface)', stroke: 'var(--border-strong)' }, $('docks'))
   const movers = ROUTES.map((pts, i) => {
     const path = el('path', { d: poly(pts), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.8, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, $('routes')) as SVGPathElement
-    const car = el('image', { href: TOP, x: -13, y: -5, width: 26, height: 10, opacity: 0 }, $('movers'))
-    return { path, car, L: path.getTotalLength(), off: [0, 0.35, 0.7, 0.2, 0.55][i] }
+    // the CB18 (forks at its local −x) and the pallet it carries on them
+    const car = el('g', { opacity: 0 }, $('movers'))
+    el('image', { href: TOP, x: -13, y: -5, width: 26, height: 10 }, car)
+    const load = el('rect', { x: -14, y: -4.5, width: 8, height: 9, rx: 1, fill: '#b8925a', stroke: 'var(--bg-surface)', 'stroke-width': 0.8, opacity: 0 }, car)
+    const leg = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[1] - a[1])
+    // where it turns to reverse in: the start of the last leg outbound, the end of the first leg coming back
+    const L = path.getTotalLength(), inAt = L - leg(pts[pts.length - 2], pts[pts.length - 1]), outAt = leg(pts[0], pts[1])
+    return { path, car, load, L, inAt, outAt, off: [0, 0.35, 0.7, 0.2, 0.55][i] }
   })
 
   const quoteLines = [['Vehicles', '5'], ['Software', 'Tier 2'], ['Services', 'Standard']].map(([a, b], i) => {
@@ -255,7 +261,10 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     set($('fleet'), 'opacity', seg(t, 4.0, 4.3) * (1 - seg(t, 5.3, 5.6)))
     $('count').textContent = `× ${Math.max(1, Math.min(5, Math.ceil(clamp((t - 4.1) / 1.0) * 5)))}`
     dots.forEach((d, i) => { const k = seg(t, 4.1 + i * 0.2, 4.5 + i * 0.2); set(d, 'opacity', k); set(d, 'transform', `translate(0 ${8 * (1 - k) * M})`) })
-    // 4 Routes: plan in, routes draw, vehicles run out and back; heading smoothed over ±7 units of path
+    // 4 Routes: plan in, routes draw, vehicles run out and back; heading smoothed over ±7 units of path.
+    // A CB18 drives body first and enters every pick and drop point forks first: outbound it swings round at
+    // the last corner and reverses in to drop; it drives out, runs back body first, swings round at the first
+    // corner and reverses in to pick up the next pallet.
     let plan = seg(t, 5.3, 5.8) * (1 - 0.8 * seg(t, 8.1, 8.6))
     const run = M * Math.max(0, T - 6.4) / 4.5
     movers.forEach((m, i) => {
@@ -263,7 +272,13 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
       set(m.car, 'opacity', seg(t, 6.4 + i * 0.06, 6.7 + i * 0.06))
       const u = (m.off + run) % 1, d = easeInOutSine(clamp(u < 0.5 ? u / 0.42 : (1 - u) / 0.42)) * m.L
       const p = m.path.getPointAtLength(d), b = m.path.getPointAtLength(Math.max(0, d - 7)), q = m.path.getPointAtLength(Math.min(m.L, d + 7))
-      set(m.car, 'transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - b.y, q.x - b.x) * 180 / Math.PI + 180})`)
+      const out = u < 0.5
+      // forks toward the path's end (1) or its start (0); the swing blends over ±6 units around the turn point
+      const fwd = seg(d, out ? m.inAt - 6 : m.outAt - 6, out ? m.inAt + 6 : m.outAt + 6, easeInOutSine)
+      const heading = Math.atan2(q.y - b.y, q.x - b.x) * 180 / Math.PI
+      set(m.car, 'transform', `translate(${p.x} ${p.y}) rotate(${heading + 180 * fwd})`)
+      // loaded from mid-pick (u 0.96) to mid-drop (u 0.46)
+      set(m.load, 'opacity', u > 0.96 || u < 0.46 ? 1 : 0)
     })
     // 5 Fleet check: card in, tick draws, the data reads out
     set($('check'), 'opacity', seg(t, 8.3, 8.8) * (1 - seg(t, 10.1, 10.5))); set($('check'), 'transform', `translate(0 ${16 * (1 - seg(t, 8.3, 8.8)) * M})`)

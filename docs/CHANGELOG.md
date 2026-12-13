@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Opening animation: CB18s pick and drop forks first
+
+- **Each CB18 enters every pick and drop point forks first**: it drives body first, swings round at the last
+  corner and reverses in, picks up or sets down a pallet, then drives out body first. A pallet rides on the
+  forks from pick to drop.
+
 ## 2026-12-12 — Flow calc in the opening animation
 
 - **The fleet-size step now shows how it gets to 5 vehicles**: a *Flow calc* card lists five flows
