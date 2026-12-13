@@ -7,7 +7,8 @@
   forks from pick to drop.
 - Motion is consistent: every CB18 cruises at one speed, slows into curves so it never turns faster than a
   set rate (the pivot at the corner matches), and accelerates and brakes gently; it stops at the last corner,
-  pivots in place and reverses in slowly. Each vehicle's cycle follows its own route length.
+  pivots in place and reverses in slowly. Each vehicle's cycle follows its own route length. (About 20% quicker
+  than first tuned, owner 2026-12-13.)
 
 ## 2026-12-12 — Flow calc in the opening animation
 

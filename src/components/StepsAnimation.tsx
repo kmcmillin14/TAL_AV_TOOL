@@ -97,7 +97,7 @@ const FLOW = 2.6                                  // timeline seconds the flow c
 const END = 18.6 + FLOW                           // timeline seconds; the logo has grown and stopped by ~18.2 + FLOW
 // CB18 motion, in path units and timeline seconds: one cruising speed for every vehicle, slowing for curves
 // so it never turns faster than TURN deg/s, with gentle acceleration; it pivots and dwells at each end.
-const CRUISE = 95, CREEP = 40, ACCEL = 240, TURN = 120, PIVOT = 2.0, DWELL = 0.45, LOOK = 18
+const CRUISE = 115, CREEP = 48, ACCEL = 290, TURN = 145, PIVOT = 1.65, DWELL = 0.45, LOOK = 18
 
 /** A run along `path` from s0 to s1 at top speed v: returns its duration and s(τ). Speed is capped by the
  *  curve (heading change per unit, as drawn with the ±LOOK heading) and by ACCEL from rest to rest. */
