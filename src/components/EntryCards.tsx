@@ -1,3 +1,5 @@
+import { STEP_LABEL, stepNumber } from '@/src/lib/features'
+
 // Step 00's ways in (spec: Step 00, *Ways in*): one question, two answers. Finding which vehicles fit
 // takes the site answers typed in (01 Intake) or imported from the customer's questionnaire (02 Vehicles,
 // with verdicts); knowing the vehicle goes straight to the library.
@@ -24,15 +26,16 @@ export default function EntryCards({ onImport, onEvaluate, onSize, aside }: {
   return (
     <section className="entry-section" aria-labelledby="entry-q">
       <div className="entry-head">
-        <h2 id="entry-q" className="entry-q">How do you want to start?</h2>
+        <h2 id="entry-q" className="entry-q">Choose a starting path</h2>
         {aside}
       </div>
       <div className="entry-grid">
         <div className="entry-card">
           <span className="entry-card-icon" aria-hidden>
-            {svg(<><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="m9 14 2 2 4-4" /></>)}
+            {svg(<><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M10 11.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5" /><path d="M12 18h.01" /></>)}
           </span>
-          <h3>Find which vehicles fit</h3>
+          <h3>Qualify Vehicle Type</h3>
+          <p>Based on the project&apos;s site and load information</p>
           <div className="entry-card-actions">
             <button type="button" className="entry-cta" onClick={onEvaluate}
               aria-label="Answer questions: the site and load questions, starting at 01 Intake">
@@ -48,7 +51,8 @@ export default function EntryCards({ onImport, onEvaluate, onSize, aside }: {
           <span className="entry-card-icon" aria-hidden>
             {forklift}
           </span>
-          <h3>I already know the vehicle</h3>
+          <h3>Select Vehicle Type</h3>
+          <p>You already know the right vehicle type</p>
           <div className="entry-card-actions">
             <button type="button" className="entry-cta" onClick={onSize}
               aria-label="Open library: pick the vehicle and go to fleet sizing">
@@ -56,6 +60,16 @@ export default function EntryCards({ onImport, onEvaluate, onSize, aside }: {
             </button>
           </div>
         </div>
+      </div>
+      {/* both paths join here: the rest of the workflow is the same either way */}
+      <div className="entry-then">
+        <span className="entry-then-label">Then, either way</span>
+        {[3, 5, 6].map((id, i) => (
+          <span key={id} className="entry-then-step">
+            {i > 0 && <span className="entry-then-arrow" aria-hidden>→</span>}
+            <b>{stepNumber(id)}</b> {STEP_LABEL[id]}
+          </span>
+        ))}
       </div>
     </section>
   )

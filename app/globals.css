@@ -1575,6 +1575,21 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   color: var(--text-primary);
   margin: 0;
 }
+.entry-card p { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+/* the two paths join into one band: the steps that follow either start (spec: Step 00) */
+.entry-card { position: relative; }
+.entry-grid .entry-card::after {
+  content: ""; position: absolute; left: 50%; bottom: -17px; width: 2px; height: 16px; background: var(--border-strong);
+}
+.entry-then {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px;
+  margin-top: 16px; padding: 14px 20px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface);
+  font-size: 14px; color: var(--text-secondary);
+}
+.entry-then-label { font-weight: 700; color: var(--text-primary); margin-right: 6px; }
+.entry-then-step b { color: var(--accent); font-weight: 700; margin-right: 2px; }
+.entry-then-arrow { color: var(--text-tertiary); margin-right: 14px; }
 .entry-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; }
 .entry-cta {
   display: inline-flex; align-items: center; gap: 8px;
@@ -1694,7 +1709,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   .tb-cell + .tb-cell { border-top: 1px solid var(--border); }
 }
 
-/* "How do you want to start?" with the example project at the right; the two cards fill the rest of the
+/* "Choose a starting path" with the example project at the right; the two cards fill the rest of the
    viewport (step0-fill), so the page has no dead space under them. */
 .entry-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .entry-section .entry-grid { flex: 1; }
@@ -1710,6 +1725,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   }
   .entry-section .entry-card-icon svg { width: 58%; height: 58%; }
   .entry-section .entry-card h3 { font-size: clamp(21px, 6cqh, 34px); }
+  .entry-section .entry-card p { font-size: clamp(14px, 3cqh, 18px); }
   .entry-section .entry-card-actions { margin-top: clamp(22px, 6cqh, 36px); gap: 14px; }
   .entry-section .entry-cta { font-size: clamp(11px, 2.6cqh, 14px); padding: clamp(11px, 3cqh, 16px) clamp(20px, 5cqh, 30px); border-radius: 10px; }
 }

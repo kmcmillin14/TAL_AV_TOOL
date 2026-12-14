@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 — Step 00 starting paths retitled
+
+- The cards are now **Qualify Vehicle Type** (*Based on the project's site and load information*) and
+  **Select Vehicle Type** (*You already know the right vehicle type*), under the heading **Choose a starting path**.
+- A band under both cards reads **Then, either way: 03 Sizing → 04 Pricing → 05 ROM Presentation**, with a
+  connector from each card, so both paths visibly end in the same place. Buttons and destinations are unchanged.
+- The Qualify card's clipboard icon shows a question mark (was a check mark).
+
 ## 2026-12-13 — Opening animation 10% slower
 
 - The whole opening animation plays 10% slower (1.98 s per timeline second, was 1.8), vehicles included;
