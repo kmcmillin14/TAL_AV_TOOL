@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 — Step 00 cards highlight on hover; finish band removed
+
+- Each Step 00 card highlights on hover or keyboard focus (accent border, slight lift; no lift with reduced motion).
+- The *Then, either way: 03 Sizing → 04 Pricing → 05 ROM Presentation* band and its connectors are removed.
+
 ## 2026-12-14 — Step 00 starting paths retitled
 
 - The cards are now **Qualify Vehicle Type** (*Based on the project's site and load information*) and

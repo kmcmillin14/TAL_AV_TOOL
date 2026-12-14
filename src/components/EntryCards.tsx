@@ -1,4 +1,3 @@
-import { STEP_LABEL, stepNumber } from '@/src/lib/features'
 
 // Step 00's ways in (spec: Step 00, *Ways in*): one question, two answers. Finding which vehicles fit
 // takes the site answers typed in (01 Intake) or imported from the customer's questionnaire (02 Vehicles,
@@ -60,16 +59,6 @@ export default function EntryCards({ onImport, onEvaluate, onSize, aside }: {
             </button>
           </div>
         </div>
-      </div>
-      {/* both paths join here: the rest of the workflow is the same either way */}
-      <div className="entry-then">
-        <span className="entry-then-label">Then, either way</span>
-        {[3, 5, 6].map((id, i) => (
-          <span key={id} className="entry-then-step">
-            {i > 0 && <span className="entry-then-arrow" aria-hidden>→</span>}
-            <b>{stepNumber(id)}</b> {STEP_LABEL[id]}
-          </span>
-        ))}
       </div>
     </section>
   )

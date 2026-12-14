@@ -1576,20 +1576,14 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   margin: 0;
 }
 .entry-card p { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
-/* the two paths join into one band: the steps that follow either start (spec: Step 00) */
-.entry-card { position: relative; }
-.entry-grid .entry-card::after {
-  content: ""; position: absolute; left: 50%; bottom: -17px; width: 2px; height: 16px; background: var(--border-strong);
+/* the whole card lights up on hover or while one of its buttons has focus */
+.entry-card { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.entry-card:hover, .entry-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow-card);
+  transform: translateY(-2px);
 }
-.entry-then {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px;
-  margin-top: 16px; padding: 14px 20px;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface);
-  font-size: 14px; color: var(--text-secondary);
-}
-.entry-then-label { font-weight: 700; color: var(--text-primary); margin-right: 6px; }
-.entry-then-step b { color: var(--accent); font-weight: 700; margin-right: 2px; }
-.entry-then-arrow { color: var(--text-tertiary); margin-right: 14px; }
+@media (prefers-reduced-motion: reduce) { .entry-card:hover, .entry-card:focus-within { transform: none; } }
 .entry-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; }
 .entry-cta {
   display: inline-flex; align-items: center; gap: 8px;

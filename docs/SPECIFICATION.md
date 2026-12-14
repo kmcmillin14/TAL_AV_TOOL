@@ -145,9 +145,7 @@ path** over two cards side by side, each an icon, a title, a one-line subtitle a
    **even if Intake has answers** — one line *Fit verdicts hidden on the fleet-sizing path · Show fit*
    restores them. Reaching the library any other way shows verdicts whenever Intake has answers.
 
-Below the cards, a short line from each joins one band — **Then, either way: 03 Sizing → 04 Pricing →
-05 ROM Presentation** (labels from `STEP_LABEL`) — so it is clear the cards choose only the starting path
-and both end in the same place. The heading has the **Example project** button at its right. The two cards fill the rest of the window, and on a desktop their icon, title and buttons grow with the card's height (container query) so a large screen is not a small icon in an empty box. The cards themselves are not clickable; only their buttons are. Each button's accessible name says where
+The heading has the **Example project** button at its right. The two cards fill the rest of the window, and on a desktop their icon, title and buttons grow with the card's height (container query) so a large screen is not a small icon in an empty box. The cards themselves are not clickable; only their buttons are. A card highlights (accent border, slight lift) on hover or while one of its buttons has keyboard focus. Each button's accessible name says where
 it goes. Every step stays reachable from the ribbon; nothing is required to move on. (Was three cards —
 typed answers, imported questionnaire and known vehicle — merged 2026-12-12 because the first two lead to
 the same result.)
