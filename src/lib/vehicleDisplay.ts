@@ -44,13 +44,6 @@ export function travelDirectionDisplay(v: Vehicle): string {
   return TRAVEL_DIRECTION_LABEL[v.calc.sim?.travelDirection ?? 'unset']
 }
 
-/** Safety scanner and its coverage — `2 × SICK microScan3 Pro · 360°` (card and spec sheet). */
-export function safetyScannerDisplay(v: Vehicle): string {
-  const { safetyScanner, safetyFieldDeg } = v.display
-  const parts = [safetyScanner, safetyFieldDeg == null ? null : `${safetyFieldDeg}°`].filter(Boolean)
-  return parts.length ? parts.join(' · ') : DASH
-}
-
 /** Battery — `533 Ah`. */
 export function batteryDisplay(v: Vehicle): string {
   return `${v.calc.ratedAh} Ah`
@@ -174,7 +167,9 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
       rows: [
         { label: 'Fleet software', value: orDash(display.fleetSoftware) },
         { label: 'Navigation', value: orDash(display.navigationType) },
-        { label: 'Safety scanner', value: safetyScannerDisplay(v) },
+        { label: 'Safety scanner', value: orDash(display.safetyScanner) },
+        { label: 'Safety-rated scanners', value: display.safetyScannerCount == null ? DASH : String(display.safetyScannerCount) },
+        { label: 'Scanner coverage', value: display.safetyFieldDeg == null ? DASH : `${display.safetyFieldDeg}°` },
         { label: 'T-One enabled', value: display.tOne ? 'Yes' : 'No' },
       ],
     },

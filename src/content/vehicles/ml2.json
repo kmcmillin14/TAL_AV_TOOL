@@ -12,8 +12,9 @@
     "category": "Mini Load",
     "navigationType": "lidar_slam",
     "safetyScanner": "Category 3 safety system",
-    "safetyFieldDeg": null,
-    "safetyNote": "cutsheet: CAT 3 safety system (optical sensor); no scanner model or coverage angle given (2026-12-14).",
+    "safetyScannerCount": 2,
+    "safetyFieldDeg": 360,
+    "safetyNote": "Count and coverage from the owner, 2026-12-14; cutsheet: CAT 3 safety system (optical sensor); no scanner model or coverage angle given (2026-12-14).",
     "cutsheet": "/cutsheets/ml2.pdf",
     "order": 2
   },

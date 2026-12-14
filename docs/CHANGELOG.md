@@ -1,10 +1,10 @@
 # Changelog
 
-## 2026-12-14 — Safety scanner on vehicle cards and spec sheet
+## 2026-12-14 — Safety scanners on the spec sheet
 
-- New **Safety Scanner** row on each vehicle card and in the spec sheet (Software & Navigation), from the cutsheets,
-  with coverage in degrees where known. Only the E7's cutsheet gives an angle (2 × SICK microScan3 Pro, 360°); the
-  CB18's 360° is its navigation LiDAR, not the safety field, so it is not used. Others show the scanner without degrees.
+- The full spec sheet (back of each vehicle card) shows **Safety scanner**, **Safety-rated scanners** and **Scanner
+  coverage** under Software & Navigation. Scanner names from the cutsheets; count and coverage from the owner:
+  E7 2 · 360°, 8HBC40A 2 · 270°, 8TB50A 2 · 270°, M10 2 · 360°, CB18 5 · 360°, ML2 2 · 360°. Not on the card front.
 
 ## 2026-12-14 — Vehicle cards show direction of travel
 

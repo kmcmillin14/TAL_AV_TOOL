@@ -83,9 +83,11 @@ export interface VehicleDisplay {
   navigationType?: NavigationType
   /** Safety scanner as the cutsheet states it, e.g. "2 × SICK microScan3 Pro". */
   safetyScanner?: string
-  /** Safety field coverage in degrees (360 = all round). Null → the cutsheet doesn't say. */
+  /** Number of safety-rated scanners on the vehicle. */
+  safetyScannerCount?: number | null
+  /** Safety field coverage in degrees (360 = all round). Null → not known. */
   safetyFieldDeg?: number | null
-  /** Where the two safety values came from. */
+  /** Where the safety values came from. */
   safetyNote?: string
   /** Path under /public to the manufacturer cutsheet PDF (downloadable from the
    *  Step 2 card back face). */
