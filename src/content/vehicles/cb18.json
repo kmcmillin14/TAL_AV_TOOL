@@ -11,7 +11,7 @@
     "topImage": "/images/sprites/cb18.png",
     "typicalLoad": "Standard Pallet",
     "category": "AGF",
-    "navigationType": "lidar_slam",
+    "navigationType": "natural",
     "safetyScannerCount": 5,
     "safetyFieldDeg": 360,
     "safetyNote": "Scanner: Category 3 safety scanning (load-aware field). Count and coverage from the owner, 2026-12-14; cutsheet: Category 3 safety system with dynamic payload safety scanning; the 360° it quotes is the navigation LiDAR, not the safety field (2026-12-14).",

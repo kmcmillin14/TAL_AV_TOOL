@@ -5,6 +5,8 @@
 - The spec sheet's Navigation row shows *LiDAR SLAM*, *LiDAR natural features*, *Camera*, *Laser triangulation
   (reflectors)*, *QR / floor codes*, *Magnetic tape* or *Hybrid* instead of the stored code (was `lidar_slam`).
   Camera and laser triangulation are new options; no vehicle uses them yet.
+- CB18, M10 and ML2 changed from LiDAR SLAM to **LiDAR natural features**, matching their cutsheets ("Natural
+  feature(s) via 2D LiDAR"); all six vehicles now show LiDAR natural features.
 
 ## 2026-12-14 — Card front and spec sheet trimmed
 
