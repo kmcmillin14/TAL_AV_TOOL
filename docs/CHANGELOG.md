@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 — Direction of travel: three options, filled from the cutsheets
+
+- *Direction of travel* has three values: **Fully bi-directional** (either way at full speed), **Limited
+  bi-directional** (either way, reverse slower) and **Single direction** (one way only).
+- Set from the cutsheets: CB18 limited (3 m/s forks trailing, 2 m/s forks leading), M10 limited (0.83 forward,
+  0.7 reverse), ML2 fully (1.8 both ways). E7 changed from single to fully bi-directional (owner; cutsheet says
+  "Differential, bidirectional"). 8HBC40A and 8TB50A limited, 0.3 m/s reverse (owner; their cutsheets don't say). No cutsheet lists acceleration or deceleration.
+
 ## 2026-12-14 — Step 00 Qualify subtitle
 
 - The Qualify Vehicle Type card's subtitle reads *App evaluates vehicle type against site information*

@@ -75,7 +75,7 @@
       "approachSpeedFps": null,
       "approachDistanceFt": null,
       "reverseSpeedFps": 6.56,
-      "travelDirection": null,
+      "travelDirection": "limited",
       "preferredTravel": null,
       "reorientSec": null,
       "doubleDeep": null,
@@ -84,7 +84,7 @@
       "spriteAsset": null,
       "spriteRefPx": null,
       "provisional": true,
-      "dataNote": "overallLengthFt / forkLengthFt: 6.13 ft body (cutsheet 1867 mm to fork face) + 48 in forks = 10.12 ft (UVT 3.086 m; owner chose 48 in forks, 2026-12-11). reverseSpeedFps 2.0 m/s forks leading (UVT and cutsheet agree). accel/decel 0.7 m/s2 from the UVT export -- the same value appears in every UVT file, so treat it as a template default until BlueBotics confirms. Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
+      "dataNote": "travelDirection limited from the cutsheet (3 m/s forks trailing, 2 m/s forks leading), 2026-12-14. overallLengthFt / forkLengthFt: 6.13 ft body (cutsheet 1867 mm to fork face) + 48 in forks = 10.12 ft (UVT 3.086 m; owner chose 48 in forks, 2026-12-11). reverseSpeedFps 2.0 m/s forks leading (UVT and cutsheet agree). accel/decel 0.7 m/s2 from the UVT export -- the same value appears in every UVT file, so treat it as a template default until BlueBotics confirms. Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
     }
   },
   "specs": {

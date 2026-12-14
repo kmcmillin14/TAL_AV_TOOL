@@ -94,7 +94,7 @@
       "approachSpeedFps": null,
       "approachDistanceFt": null,
       "reverseSpeedFps": 5.91,
-      "travelDirection": null,
+      "travelDirection": "bi",
       "preferredTravel": null,
       "reorientSec": null,
       "doubleDeep": null,
@@ -103,7 +103,7 @@
       "spriteAsset": null,
       "spriteRefPx": null,
       "provisional": true,
-      "dataNote": "reverseSpeedFps 1.8 m/s per the cutsheet (forward and reverse); the UVT export says 0.3 m/s -- owner chose the cutsheet, 2026-12-11. accel/decel 0.7 m/s2 from the UVT export (template default across all files). Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
+      "dataNote": "travelDirection bi from the cutsheet (bi-directional, 1.8 m/s forward and reverse), 2026-12-14. reverseSpeedFps 1.8 m/s per the cutsheet (forward and reverse); the UVT export says 0.3 m/s -- owner chose the cutsheet, 2026-12-11. accel/decel 0.7 m/s2 from the UVT export (template default across all files). Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
     }
   },
   "specs": {

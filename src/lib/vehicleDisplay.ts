@@ -86,7 +86,7 @@ export const money = (n: number) =>
   : `$${Math.round(n).toLocaleString()}`
 
 const DASH = '—'
-const TRAVEL_DIRECTION_LABEL = { single: 'Forward primary', bi: 'Both directions', unset: DASH } as const
+const TRAVEL_DIRECTION_LABEL = { bi: 'Fully bi-directional', limited: 'Limited bi-directional', single: 'Single direction', unset: DASH } as const
 const orDash = (s: string | null | undefined) => (s == null || s === '' ? DASH : s)
 
 /**

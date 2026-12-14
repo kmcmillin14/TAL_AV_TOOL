@@ -1012,9 +1012,12 @@ step ribbon is unchanged.
   length 10.12 ft = body + 48 in forks) and transfer methods may state an `orientation`. Each
   vehicle's `specs.vehicleWeightLbs` (unit weight without battery, from the cutsheet) shows as
   *Vehicle weight* in the spec sheet's Physical group. The Performance group shows *Speed (reverse)*
-  (`calc.sim.reverseSpeedFps`) and *Direction of travel* (`calc.sim.travelDirection`: single →
-  "Forward primary", bi → "Both directions", unset → "—"). Only the E7 has a direction so far;
-  how the simulation uses direction of travel is still to be planned.
+  (`calc.sim.reverseSpeedFps`) and *Direction of travel* (`calc.sim.travelDirection`: bi →
+  "Fully bi-directional" (either way at full speed), limited → "Limited bi-directional" (either way,
+  reverse slower than forward), single → "Single direction" (one way only), unset → "—"). From the
+  cutsheets (owner, 2026-12-14): CB18 and M10 limited, ML2 and E7 fully bi-directional; 8HBC40A and
+  8TB50A limited, 0.3 m/s reverse (owner — their cutsheets don't say). The cutsheets give no acceleration or deceleration figures.
+  How the simulation uses direction of travel is still to be planned.
 - **Page (built, Milestone 3).** Sizing's page head has a **Simulate** button that opens
   `/projects/[id]/simulate`. The page keeps the persistent header with Sizing current, a **Back to
   Sizing** link and a **Run** button. Run stays disabled — and the canvas names the next step —

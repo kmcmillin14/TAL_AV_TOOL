@@ -35,7 +35,8 @@ export interface VehicleSimData {
   approachSpeedFps?: number | null
   approachDistanceFt?: number | null
   reverseSpeedFps?: number | null
-  travelDirection?: 'single' | 'bi' | null
+  /** bi: either way at full speed · limited: either way, reverse slower · single: one way only. */
+  travelDirection?: 'single' | 'limited' | 'bi' | null
   preferredTravel?: { loaded: TravelEnd; empty: TravelEnd } | null
   reorientSec?: number | null
   /** Can work double-deep racking. Null → treated as NOT capable. */
