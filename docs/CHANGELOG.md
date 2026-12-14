@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Navigation shown as a readable label
+
+- The spec sheet's Navigation row shows *LiDAR SLAM*, *LiDAR natural features*, *Camera*, *Laser triangulation
+  (reflectors)*, *QR / floor codes*, *Magnetic tape* or *Hybrid* instead of the stored code (was `lidar_slam`).
+  Camera and laser triangulation are new options; no vehicle uses them yet.
+
 ## 2026-12-14 — Card front and spec sheet trimmed
 
 - The **Travel** row is off the front of the vehicle card; direction of travel stays on the back (spec sheet).

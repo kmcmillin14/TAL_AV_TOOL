@@ -1022,6 +1022,9 @@ step ribbon is unchanged.
   2026-12-14: CB18, 8HBC40A and 8TB50A Reverse; M10, ML2 and E7 Both. Back of card (spec sheet) only.
   Every vehicle's *Max ramp grade* (`specs.maxRampGrade`) is 3% (owner, 2026-12-14: one rated grade for
   the whole current library; was CB18 10%, M10 7%, ML2 5%). The Ramp gate is soft either way.
+  The spec sheet's *Navigation* row shows a readable label for `display.navigationType`: lidar_slam →
+  "LiDAR SLAM", natural → "LiDAR natural features", camera → "Camera", laser_triangulation → "Laser
+  triangulation (reflectors)", qr → "QR / floor codes", magnetic → "Magnetic tape", hybrid → "Hybrid".
   How the simulation uses direction of travel is still to be planned.
 - **Page (built, Milestone 3).** Sizing's page head has a **Simulate** button that opens
   `/projects/[id]/simulate`. The page keeps the persistent header with Sizing current, a **Back to

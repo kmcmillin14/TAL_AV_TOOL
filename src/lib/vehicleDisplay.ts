@@ -3,7 +3,7 @@
  * (`VehicleCard`) and the comparison modal (`ComparisonModal`) so both render
  * identical strings. No React, no I/O — formatting only.
  */
-import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import type { Vehicle, NavigationType } from '@/src/lib/vehicleLibrary'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import { LIFT_CLASS_LABEL } from '@/src/calc/gates'
 
@@ -39,6 +39,15 @@ export function speedDisplay(v: Vehicle, unit: UnitSystem): string {
 
 const DASH = '—'
 const TRAVEL_DIRECTION_LABEL = { bi: 'Fully bi-directional', limited: 'Limited bi-directional', single: 'Single direction', unset: DASH } as const
+const NAVIGATION_LABEL: Record<NavigationType, string> = {
+  lidar_slam: 'LiDAR SLAM',
+  natural: 'LiDAR natural features',
+  camera: 'Camera',
+  laser_triangulation: 'Laser triangulation (reflectors)',
+  qr: 'QR / floor codes',
+  magnetic: 'Magnetic tape',
+  hybrid: 'Hybrid',
+}
 const PICK_DROP_LABEL = { forward: 'Forward', reverse: 'Reverse', both: 'Both', unset: DASH } as const
 /** Direction of travel — `Limited bi-directional` (spec sheet). */
 export function travelDirectionDisplay(v: Vehicle): string {
@@ -168,7 +177,7 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
       title: 'Software & Navigation',
       rows: [
         { label: 'Fleet software', value: orDash(display.fleetSoftware) },
-        { label: 'Navigation', value: orDash(display.navigationType) },
+        { label: 'Navigation', value: display.navigationType ? NAVIGATION_LABEL[display.navigationType] : DASH },
         { label: 'Safety-rated scanners', value: display.safetyScannerCount == null ? DASH : String(display.safetyScannerCount) },
         { label: 'Scanner coverage', value: display.safetyFieldDeg == null ? DASH : `${display.safetyFieldDeg}°` },
         { label: 'T-One enabled', value: display.tOne ? 'Yes' : 'No' },

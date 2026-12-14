@@ -55,7 +55,9 @@ export interface VehicleSimData {
 }
 
 export type Partnership = 'TAL Integrated' | 'TAL 3rd Party' | 'OEM' | '3rd Party'
-export type NavigationType = 'natural' | 'qr' | 'magnetic' | 'lidar_slam' | 'hybrid'
+/** Labels in vehicleDisplay.ts (NAVIGATION_LABEL). */
+export type NavigationType =
+  | 'lidar_slam' | 'natural' | 'camera' | 'laser_triangulation' | 'qr' | 'magnetic' | 'hybrid'
 export type ChargerType = 'opportunity' | 'shift_swap' | 'manual'
 
 export interface VehicleDisplay {
