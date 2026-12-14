@@ -4,6 +4,7 @@
 
 - The Qualify Vehicle Type card's subtitle reads *App evaluates vehicle type against site information*
   (was *Based on the project's site and load information*).
+- The clipboard icon's line weight matches the forklift icon (thinner outline).
 
 ## 2026-12-14 — Step 00 cards highlight on hover; finish band removed
 
