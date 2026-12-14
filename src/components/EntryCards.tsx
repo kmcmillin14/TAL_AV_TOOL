@@ -34,7 +34,7 @@ export default function EntryCards({ onImport, onEvaluate, onSize, aside }: {
             {svg(<><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M10 11.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5" /><path d="M12 18h.01" /></>)}
           </span>
           <h3>Qualify Vehicle Type</h3>
-          <p>Based on the project&apos;s site and load information</p>
+          <p>App evaluates vehicle type against site information</p>
           <div className="entry-card-actions">
             <button type="button" className="entry-cta" onClick={onEvaluate}
               aria-label="Answer questions: the site and load questions, starting at 01 Intake">

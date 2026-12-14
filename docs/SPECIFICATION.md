@@ -134,7 +134,7 @@ row under them (owner, 2026-12-10).
 **Ways in (owner, 2026-12-12; retitled 2026-12-14).** Below the title block, the heading **Choose a starting
 path** over two cards side by side, each an icon, a title, a one-line subtitle and its buttons:
 
-1. **Qualify Vehicle Type** (*Based on the project's site and load information*) — two buttons, because the site answers arrive one of two ways:
+1. **Qualify Vehicle Type** (*App evaluates vehicle type against site information*) — two buttons, because the site answers arrive one of two ways:
    - **Answer questions** (filled) opens **Step 01 Intake** to answer the site and load questions; the
      vehicle library follows with fit verdicts.
    - **Import questionnaire** (outlined, download icon) takes a completed customer questionnaire or a saved

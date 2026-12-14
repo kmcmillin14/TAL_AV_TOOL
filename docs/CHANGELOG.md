@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 — Step 00 Qualify subtitle
+
+- The Qualify Vehicle Type card's subtitle reads *App evaluates vehicle type against site information*
+  (was *Based on the project's site and load information*).
+
 ## 2026-12-14 — Step 00 cards highlight on hover; finish band removed
 
 - Each Step 00 card highlights on hover or keyboard focus (accent border, slight lift; no lift with reduced motion).
