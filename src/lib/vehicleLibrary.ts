@@ -37,6 +37,9 @@ export interface VehicleSimData {
   reverseSpeedFps?: number | null
   /** bi: either way at full speed · limited: either way, reverse slower · single: one way only. */
   travelDirection?: 'single' | 'limited' | 'bi' | null
+  /** Which way it faces driving into a pick or drop point: forward (body first), reverse (load end
+   *  first) or either. */
+  pickDropOrientation?: 'forward' | 'reverse' | 'both' | null
   preferredTravel?: { loaded: TravelEnd; empty: TravelEnd } | null
   reorientSec?: number | null
   /** Can work double-deep racking. Null → treated as NOT capable. */

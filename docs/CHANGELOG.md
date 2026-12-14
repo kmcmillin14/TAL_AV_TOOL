@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 — Pick & drop orientation on the spec sheet
+
+- New **Pick & drop orientation** row (Forward, Reverse or Both) under Direction of travel on the full spec sheet
+  (back of card only): CB18, 8HBC40A and 8TB50A Reverse; M10, ML2 and E7 Both (owner).
+
 ## 2026-12-14 — Safety scanners on the spec sheet
 
 - The full spec sheet (back of each vehicle card) shows **Safety scanner**, **Safety-rated scanners** and **Scanner

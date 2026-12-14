@@ -1017,6 +1017,9 @@ step ribbon is unchanged.
   reverse slower than forward), single → "Single direction" (one way only), unset → "—"). From the
   cutsheets (owner, 2026-12-14): CB18 and M10 limited, ML2 and E7 fully bi-directional; 8HBC40A and
   8TB50A limited, 0.3 m/s reverse (owner — their cutsheets don't say). The cutsheets give no acceleration or deceleration figures.
+  Below it, *Pick & drop orientation* (`calc.sim.pickDropOrientation`): forward → "Forward" (body first
+  into the pick/drop point), reverse → "Reverse" (load end first), both → "Both", unset → "—". Owner,
+  2026-12-14: CB18, 8HBC40A and 8TB50A Reverse; M10, ML2 and E7 Both. Back of card (spec sheet) only.
   How the simulation uses direction of travel is still to be planned.
 - **Page (built, Milestone 3).** Sizing's page head has a **Simulate** button that opens
   `/projects/[id]/simulate`. The page keeps the persistent header with Sizing current, a **Back to

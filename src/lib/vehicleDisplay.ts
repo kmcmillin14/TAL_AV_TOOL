@@ -39,6 +39,7 @@ export function speedDisplay(v: Vehicle, unit: UnitSystem): string {
 
 const DASH = '—'
 const TRAVEL_DIRECTION_LABEL = { bi: 'Fully bi-directional', limited: 'Limited bi-directional', single: 'Single direction', unset: DASH } as const
+const PICK_DROP_LABEL = { forward: 'Forward', reverse: 'Reverse', both: 'Both', unset: DASH } as const
 /** Direction of travel — `Limited bi-directional` (card and spec sheet). */
 export function travelDirectionDisplay(v: Vehicle): string {
   return TRAVEL_DIRECTION_LABEL[v.calc.sim?.travelDirection ?? 'unset']
@@ -141,6 +142,7 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
         { label: 'Speed (unloaded)', value: speed(calc.speedUnloadedFps), compare: cmp(calc.speedUnloadedFps, 'higher') },
         { label: 'Speed (reverse)', value: speed(calc.sim?.reverseSpeedFps) },
         { label: 'Direction of travel', value: travelDirectionDisplay(v) },
+        { label: 'Pick & drop orientation', value: PICK_DROP_LABEL[calc.sim?.pickDropOrientation ?? 'unset'] },
         { label: 'Max ramp grade', value: `${specs.maxRampGrade}%`, compare: cmp(specs.maxRampGrade, 'higher') },
       ],
     },

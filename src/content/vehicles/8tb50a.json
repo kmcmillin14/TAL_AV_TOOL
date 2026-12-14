@@ -87,6 +87,7 @@
       "approachDistanceFt": null,
       "reverseSpeedFps": 0.98,
       "travelDirection": "limited",
+      "pickDropOrientation": "reverse",
       "preferredTravel": null,
       "reorientSec": null,
       "doubleDeep": null,
@@ -95,7 +96,7 @@
       "spriteAsset": null,
       "spriteRefPx": null,
       "provisional": true,
-      "dataNote": "travelDirection limited, reverse 0.3 m/s (owner, 2026-12-14). reverseSpeedFps 0.3 m/s and accel/decel 0.7 m/s2 from the UVT export, 2026-12-11 (not on the cutsheet; the accel value is a template default across all files). Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
+      "dataNote": "pickDropOrientation reverse (owner, 2026-12-14). travelDirection limited, reverse 0.3 m/s (owner, 2026-12-14). reverseSpeedFps 0.3 m/s and accel/decel 0.7 m/s2 from the UVT export, 2026-12-11 (not on the cutsheet; the accel value is a template default across all files). Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
     }
   },
   "specs": {
