@@ -1020,6 +1020,8 @@ step ribbon is unchanged.
   Below it, *Pick & drop orientation* (`calc.sim.pickDropOrientation`): forward → "Forward" (body first
   into the pick/drop point), reverse → "Reverse" (load end first), both → "Both", unset → "—". Owner,
   2026-12-14: CB18, 8HBC40A and 8TB50A Reverse; M10, ML2 and E7 Both. Back of card (spec sheet) only.
+  Every vehicle's *Max ramp grade* (`specs.maxRampGrade`) is 3% (owner, 2026-12-14: one rated grade for
+  the whole current library; was CB18 10%, M10 7%, ML2 5%). The Ramp gate is soft either way.
   How the simulation uses direction of travel is still to be planned.
 - **Page (built, Milestone 3).** Sizing's page head has a **Simulate** button that opens
   `/projects/[id]/simulate`. The page keeps the persistent header with Sizing current, a **Back to

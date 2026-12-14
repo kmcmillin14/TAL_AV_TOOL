@@ -97,7 +97,7 @@
     "tempMaxF": 113,
     "outdoorCapable": false,
     "freezerCapable": false,
-    "maxRampGrade": 10,
+    "maxRampGrade": 3,
     "vehicleWeightLbs": 11570,
     "certifications": [
       "ANSI B56.5",

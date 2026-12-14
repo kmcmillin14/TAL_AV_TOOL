@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Max ramp grade 3% for every vehicle
+
+- All six vehicles are rated 3% max ramp grade (owner). CB18 was 10%, M10 7%, ML2 5%; the others were already 3%.
+  The Ramp gate's verdict doesn't change (a ramp on site is always a soft YELLOW review); only the "rated X%" text
+  and spec sheet value move.
+
 ## 2026-12-14 — Pick & drop orientation on the spec sheet
 
 - New **Pick & drop orientation** row (Forward, Reverse or Both) under Direction of travel on the full spec sheet
