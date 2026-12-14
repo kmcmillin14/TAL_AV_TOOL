@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Card front and spec sheet trimmed
+
+- The **Travel** row is off the front of the vehicle card; direction of travel stays on the back (spec sheet).
+- The **Safety scanner** name row is off the spec sheet; Safety-rated scanners and Scanner coverage stay. The
+  cutsheet's scanner wording is kept in each vehicle's `safetyNote`.
+
 ## 2026-12-14 — Max ramp grade 3% for every vehicle
 
 - All six vehicles are rated 3% max ramp grade (owner). CB18 was 10%, M10 7%, ML2 5%; the others were already 3%.

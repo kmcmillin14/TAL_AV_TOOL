@@ -11,10 +11,9 @@
     "typicalLoad": "Cart",
     "category": "Tunnel Type",
     "navigationType": "lidar_slam",
-    "safetyScanner": "Category 3 LiDAR, 4 m range",
     "safetyScannerCount": 2,
     "safetyFieldDeg": 360,
-    "safetyNote": "Count and coverage from the owner, 2026-12-14; cutsheet: CAT 3 safety rated 4 meter distance measuring LIDAR; no coverage angle given (2026-12-14).",
+    "safetyNote": "Scanner: Category 3 LiDAR, 4 m range. Count and coverage from the owner, 2026-12-14; cutsheet: CAT 3 safety rated 4 meter distance measuring LIDAR; no coverage angle given (2026-12-14).",
     "cutsheet": "/cutsheets/m10.pdf",
     "order": 4
   },

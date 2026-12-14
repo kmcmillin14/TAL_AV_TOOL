@@ -2370,24 +2370,22 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
    with a status dot, name, Pass/Fail/Review/**Not set** badge, and the reason for any
    fail/review — the at-a-glance replacement for the old always-visible verdict line.
 5. **Per-load chips** (YELLOW multi-load only): a chip per load showing compatible/not.
-6. **Spec rows** (8 rows):
+6. **Spec rows** (7 rows):
    - *Capacity* — `maxWeightLbs` in the active unit (no headroom ratio annotation).
    - *Lift* — reflects the vehicle's `liftClass`: a **forklift** shows its reach
      (`maxLiftHeightFt`), a **lift table** shows "Matched height", a **floor** vehicle
      shows "Floor-to-floor". See the lift / transfer gate below.
    - *Max Speed* — `speedLoadedFps` in dual-unit format: `ft/s (mph)` imperial /
      `m/s (km/h)` metric. Shown on every vehicle.
-   - *Travel* — direction of travel (`calc.sim.travelDirection`): Fully bi-directional, Limited
-     bi-directional or Single direction; `—` when unset. Same label as the spec sheet.
-   Safety scanner details are on the back only (the full spec sheet, Software & Navigation): *Safety
-   scanner* (`display.safetyScanner`, as the cutsheet states it), *Safety-rated scanners*
-   (`display.safetyScannerCount`) and *Scanner coverage* (`display.safetyFieldDeg`, degrees); `—` when
-   unset. Count and coverage from the owner, 2026-12-14; `display.safetyNote` records the source.
    - *Battery* — `ratedAh Ah` (amp-hours only).
    - *Battery Life* — cutsheet runtime per charge, shown verbatim as `X.X h`
      (from `VehicleCalc.runTimeHr`). Displays `—` when the value is absent.
    - *Payloads* — `payloadTypes.join(', ')`.
    - *Transfer* — all `transferMethods[].method` joined.
+   Safety scanner details are on the back only (the full spec sheet, Software & Navigation):
+   *Safety-rated scanners* (`display.safetyScannerCount`) and *Scanner coverage*
+   (`display.safetyFieldDeg`, degrees); `—` when unset. Owner, 2026-12-14; `display.safetyNote` records
+   the scanner named on the cutsheet and the source. Direction of travel is on the back only too.
 
 ### Field markers (Step 1)
 

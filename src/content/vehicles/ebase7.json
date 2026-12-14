@@ -10,10 +10,9 @@
     "typicalLoad": "Unit Load",
     "category": "Unit Load",
     "navigationType": "natural",
-    "safetyScanner": "2 × SICK microScan3 Pro",
     "safetyScannerCount": 2,
     "safetyFieldDeg": 360,
-    "safetyNote": "Count and coverage from the owner, 2026-12-14; cutsheet: Nr. 2 Sick MicroScan3 Pro laser scanners, safety field shape 360°, PL d (2026-12-14).",
+    "safetyNote": "Scanner: 2 × SICK microScan3 Pro. Count and coverage from the owner, 2026-12-14; cutsheet: Nr. 2 Sick MicroScan3 Pro laser scanners, safety field shape 360°, PL d (2026-12-14).",
     "cutsheet": "/cutsheets/ebase7.pdf",
     "order": 3
   },

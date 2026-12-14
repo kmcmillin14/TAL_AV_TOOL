@@ -40,7 +40,7 @@ export function speedDisplay(v: Vehicle, unit: UnitSystem): string {
 const DASH = '—'
 const TRAVEL_DIRECTION_LABEL = { bi: 'Fully bi-directional', limited: 'Limited bi-directional', single: 'Single direction', unset: DASH } as const
 const PICK_DROP_LABEL = { forward: 'Forward', reverse: 'Reverse', both: 'Both', unset: DASH } as const
-/** Direction of travel — `Limited bi-directional` (card and spec sheet). */
+/** Direction of travel — `Limited bi-directional` (spec sheet). */
 export function travelDirectionDisplay(v: Vehicle): string {
   return TRAVEL_DIRECTION_LABEL[v.calc.sim?.travelDirection ?? 'unset']
 }
@@ -169,7 +169,6 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
       rows: [
         { label: 'Fleet software', value: orDash(display.fleetSoftware) },
         { label: 'Navigation', value: orDash(display.navigationType) },
-        { label: 'Safety scanner', value: orDash(display.safetyScanner) },
         { label: 'Safety-rated scanners', value: display.safetyScannerCount == null ? DASH : String(display.safetyScannerCount) },
         { label: 'Scanner coverage', value: display.safetyFieldDeg == null ? DASH : `${display.safetyFieldDeg}°` },
         { label: 'T-One enabled', value: display.tOne ? 'Yes' : 'No' },

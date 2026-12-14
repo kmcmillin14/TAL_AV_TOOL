@@ -84,8 +84,6 @@ export interface VehicleDisplay {
   typicalLoad: string
   category: string
   navigationType?: NavigationType
-  /** Safety scanner as the cutsheet states it, e.g. "2 × SICK microScan3 Pro". */
-  safetyScanner?: string
   /** Number of safety-rated scanners on the vehicle. */
   safetyScannerCount?: number | null
   /** Safety field coverage in degrees (360 = all round). Null → not known. */

@@ -10,7 +10,7 @@ import type { UnitSystem } from '@/src/lib/utils/units'
 import { TalLogo } from '@/src/components/TalLogo'
 import {
   capacityDisplay, liftValue,
-  speedDisplay as fmtSpeed, travelDirectionDisplay, batteryDisplay as fmtBattery, batteryLifeDisplay as fmtBatteryLife,
+  speedDisplay as fmtSpeed, batteryDisplay as fmtBattery, batteryLifeDisplay as fmtBatteryLife,
   transferDisplay, payloadsDisplay,
 } from '@/src/lib/vehicleDisplay'
 
@@ -172,10 +172,6 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
               <div className="veh-spec-row">
                 <span className="spec-k">Max Speed</span>
                 <span className="spec-v">{speedDisplay}</span>
-              </div>
-              <div className="veh-spec-row">
-                <span className="spec-k">Travel</span>
-                <span className="spec-v">{travelDirectionDisplay(vehicle)}</span>
               </div>
               <div className="veh-spec-row">
                 <span className="spec-k">Battery</span>
