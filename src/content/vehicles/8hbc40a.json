@@ -11,6 +11,9 @@
     "typicalLoad": "Standard Pallet",
     "category": "Automated Pallet Truck",
     "navigationType": "natural",
+    "safetyScanner": "Dual LiDAR safety scanners (speed-based field)",
+    "safetyFieldDeg": null,
+    "safetyNote": "cutsheet: dual LIDAR scanners, velocity drive LIDAR safety field; no coverage angle given (2026-12-14).",
     "cutsheet": "/cutsheets/8hbc40a.pdf",
     "order": 6
   },

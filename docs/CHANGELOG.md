@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-14 — Safety scanner on vehicle cards and spec sheet
+
+- New **Safety Scanner** row on each vehicle card and in the spec sheet (Software & Navigation), from the cutsheets,
+  with coverage in degrees where known. Only the E7's cutsheet gives an angle (2 × SICK microScan3 Pro, 360°); the
+  CB18's 360° is its navigation LiDAR, not the safety field, so it is not used. Others show the scanner without degrees.
+
+## 2026-12-14 — Vehicle cards show direction of travel
+
+- Each vehicle card has a **Travel** row under Max Speed (Fully bi-directional, Limited bi-directional or Single
+  direction), the same label the full spec sheet uses.
+
 ## 2026-12-14 — Direction of travel: three options, filled from the cutsheets
 
 - *Direction of travel* has three values: **Fully bi-directional** (either way at full speed), **Limited

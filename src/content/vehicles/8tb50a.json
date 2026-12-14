@@ -11,6 +11,9 @@
     "typicalLoad": "Cart Train",
     "category": "Automated Tugger",
     "navigationType": "natural",
+    "safetyScanner": "Dual LiDAR safety scanners (speed-based field)",
+    "safetyFieldDeg": null,
+    "safetyNote": "cutsheet: dual LIDAR scanners, velocity drive LIDAR safety field; no coverage angle given (2026-12-14).",
     "cutsheet": "/cutsheets/8tb50a.pdf",
     "order": 5
   },

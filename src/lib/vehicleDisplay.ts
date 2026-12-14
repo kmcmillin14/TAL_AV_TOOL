@@ -37,6 +37,20 @@ export function speedDisplay(v: Vehicle, unit: UnitSystem): string {
     : `${fps.toFixed(2)} ft/s (${(fps * 0.68182).toFixed(1)} mph)`
 }
 
+const DASH = '—'
+const TRAVEL_DIRECTION_LABEL = { bi: 'Fully bi-directional', limited: 'Limited bi-directional', single: 'Single direction', unset: DASH } as const
+/** Direction of travel — `Limited bi-directional` (card and spec sheet). */
+export function travelDirectionDisplay(v: Vehicle): string {
+  return TRAVEL_DIRECTION_LABEL[v.calc.sim?.travelDirection ?? 'unset']
+}
+
+/** Safety scanner and its coverage — `2 × SICK microScan3 Pro · 360°` (card and spec sheet). */
+export function safetyScannerDisplay(v: Vehicle): string {
+  const { safetyScanner, safetyFieldDeg } = v.display
+  const parts = [safetyScanner, safetyFieldDeg == null ? null : `${safetyFieldDeg}°`].filter(Boolean)
+  return parts.length ? parts.join(' · ') : DASH
+}
+
 /** Battery — `533 Ah`. */
 export function batteryDisplay(v: Vehicle): string {
   return `${v.calc.ratedAh} Ah`
@@ -85,8 +99,6 @@ export const money = (n: number) =>
   : n >= 1_000 ? `$${Math.round(n / 1_000)}K`
   : `$${Math.round(n).toLocaleString()}`
 
-const DASH = '—'
-const TRAVEL_DIRECTION_LABEL = { bi: 'Fully bi-directional', limited: 'Limited bi-directional', single: 'Single direction', unset: DASH } as const
 const orDash = (s: string | null | undefined) => (s == null || s === '' ? DASH : s)
 
 /**
@@ -135,7 +147,7 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
         { label: 'Speed (loaded)', value: speed(calc.speedLoadedFps), compare: cmp(calc.speedLoadedFps, 'higher') },
         { label: 'Speed (unloaded)', value: speed(calc.speedUnloadedFps), compare: cmp(calc.speedUnloadedFps, 'higher') },
         { label: 'Speed (reverse)', value: speed(calc.sim?.reverseSpeedFps) },
-        { label: 'Direction of travel', value: TRAVEL_DIRECTION_LABEL[calc.sim?.travelDirection ?? 'unset'] },
+        { label: 'Direction of travel', value: travelDirectionDisplay(v) },
         { label: 'Max ramp grade', value: `${specs.maxRampGrade}%`, compare: cmp(specs.maxRampGrade, 'higher') },
       ],
     },
@@ -162,6 +174,7 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
       rows: [
         { label: 'Fleet software', value: orDash(display.fleetSoftware) },
         { label: 'Navigation', value: orDash(display.navigationType) },
+        { label: 'Safety scanner', value: safetyScannerDisplay(v) },
         { label: 'T-One enabled', value: display.tOne ? 'Yes' : 'No' },
       ],
     },
