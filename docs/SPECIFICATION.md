@@ -89,12 +89,13 @@ with every price removed — `calc.priceRange`, `romInputs` and accessory amount
 The root route (`app/page.tsx`) is the first screen: the brand bar (with the light/dark toggle), then the headline *TAL Autonomous Vehicle
 Sales Tool*, one line on what the tool does, and the two actions as wide buttons —
 no step strips here. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12): one
-drawing that plays the tool's path once on load, about 42 s — Site information form fills in → six
+drawing that plays the tool's path once on load, about 57 s — each finished scene holds about 2 s before the next (owner 2026-12-14) — Site information form fills in → six
 library vehicles get fit lights (4 of 6 qualify) → a *Flow calc* card (five flows with moves/hr and
 the vehicles each needs, stacking into five vehicle slots: 4.6 of work, round up to 5) → fleet count climbs to × 5 → five CB18s run routes
 between receiving, racking, a production line, stretch wrap and shipping (each route turns in at both
 ends; each CB18 drives body first and enters every pick and drop point forks first, stopping at the last corner to
-pivot in place, then reversing in slowly, and carries a pallet from pick to drop) → *Fleet fits* card with simulated data → quote with the range counting up → approved purchase
+pivot in place, then reversing in slowly and dead straight (every pick and drop leg is square to its station, so
+it stops square, never on an angle), and carries a pallet from pick to drop) → *Fleet fits* card with simulated data → quote with the range counting up → approved purchase
 order → the red TAL logo, which grows and stops. A seven-segment strip under it tracks the step, naming only the current one, centred under its segment; the strip leaves
 with the purchase order and the logo ends alone (no replay button); after 30 s with no mouse, key, touch or
 scroll activity it replays itself (not with reduced motion). Figures are illustrative. Motion follows the animate skill: strong ease-out entrances,

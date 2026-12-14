@@ -11,7 +11,7 @@ const MARKUP = `
     <rect x="370" y="60" width="220" height="24" rx="3" fill="var(--bg-surface)" stroke="var(--border-strong)"/>
     <text x="372" y="52" font-size="10" fill="var(--text-tertiary)">Production line</text>
     <circle cx="560" cy="160" r="16" fill="var(--bg-surface)" stroke="var(--border-strong)"/>
-    <text x="536" y="164" font-size="10" fill="var(--text-tertiary)" text-anchor="end">Wrap</text>
+    <text x="560" y="136" font-size="10" fill="var(--text-tertiary)" text-anchor="middle">Wrap</text>
     <rect x="48" y="300" width="166" height="50" fill="var(--bg-base)" stroke="var(--border)" stroke-dasharray="4 4"/>
     <rect x="426" y="300" width="166" height="50" fill="var(--bg-base)" stroke="var(--border)" stroke-dasharray="4 4"/>
     <g data-k="docks"></g>
@@ -92,12 +92,27 @@ const SIDES = ['cb18', '8hbc40a', '8tb50a', 'ml2', 'm10', 'ebase7'].map(v => `/i
 const TOP = '/images/anim/cb18-top.png'
 const STEPS = ['Qualification', 'Vehicle fit', 'Fleet size', 'Routes', 'Fleet check', 'Quote', 'Purchase order']
 const MARKS = [0, 1.8, 3.7, 5.3, 8.1, 10.5, 12.8] // timeline second each step starts
-const HOLD = 4.0                                  // the flow calc plays here, between vehicle fit and the count
-const FLOW = 2.6                                  // timeline seconds the flow calc takes
-const END = 18.6 + FLOW                           // timeline seconds; the logo has grown and stopped by ~18.2 + FLOW
+const FLOW = 3.4                                  // timeline seconds the flow calc takes (its result holds ~1 s)
+const SHOW = 1.0                                  // timeline seconds each finished scene holds before it moves on
+// Pauses in the timeline, [timeline second, seconds held]: each finished scene holds, the flow calc plays in
+// its own pause at 4.0 (clock c), and the routes hold longer. The CB18s keep running through every pause.
+const PAUSES: [number, number][] = [[1.6, SHOW], [3.6, SHOW], [4.0, FLOW], [5.3, SHOW], [8.1, 2.0], [10.0, SHOW], [12.6, SHOW], [15.2, SHOW]]
+/** Wall clock (in timeline seconds) of timeline second x, counting the pauses before it. */
+const clockOf = (x: number) => x + PAUSES.reduce((a, [at, d]) => a + (at < x ? d : 0), 0)
+/** Timeline second at clock: it stands still through each pause. */
+const warp = (clock: number) => {
+  let acc = 0
+  for (const [at, d] of PAUSES) {
+    if (clock < at + acc) return clock - acc
+    if (clock < at + acc + d) return at
+    acc += d
+  }
+  return clock - acc
+}
+const END = clockOf(17.2)                         // the logo has grown and stopped by timeline 17.0
 // CB18 motion, in path units and timeline seconds: one cruising speed for every vehicle, slowing for curves
 // so it never turns faster than TURN deg/s, with gentle acceleration; it pivots and dwells at each end.
-const CRUISE = 115, CREEP = 48, ACCEL = 290, TURN = 145, PIVOT = 1.65, DWELL = 0.45, LOOK = 18
+const CRUISE = 86, CREEP = 36, ACCEL = 218, TURN = 110, PIVOT = 2.2, DWELL = 0.6, LOOK = 18
 
 /** A run along `path` from s0 to s1 at top speed v: returns its duration and s(τ). Speed is capped by the
  *  curve (heading change per unit, as drawn with the ±LOOK heading) and by ACCEL from rest to rest. */
@@ -163,13 +178,19 @@ const poly = (pts: number[][], r = 40) => {
   const e = pts[pts.length - 1]
   return `${d} L${e[0]} ${e[1]}`
 }
-// receiving → racking, racking → line, line → wrap, wrap → shipping, racking → shipping
+// corner radius poly() uses at pts[i]
+const cornerK = (pts: number[][], i: number, r = 40) => {
+  const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], [x2, y2] = pts[i + 1]
+  return Math.min(r, (Math.abs(x1 - x0) + Math.abs(y1 - y0)) / 2, (Math.abs(x2 - x1) + Math.abs(y2 - y1)) / 2)
+}
+// receiving → racking, racking → line, line → wrap, wrap → shipping, racking → shipping. Every pick and
+// drop leg is square to its station and has at least 30 units of straight track, so a CB18 backs in straight.
 const ROUTES = [
-  [[78, 336], [110, 336], [110, 222], [136, 222], [136, 120], [124, 120]],
-  [[216, 90], [228, 90], [228, 222], [380, 222], [380, 104], [392, 92]],
-  [[568, 92], [580, 104], [580, 124], [560, 124], [560, 142]],
-  [[560, 178], [560, 222], [520, 222], [520, 336], [552, 336]],
-  [[262, 150], [274, 150], [274, 240], [470, 240], [470, 336], [440, 336]],
+  [[70, 326], [70, 262], [136, 262], [136, 118]],
+  [[228, 118], [228, 222], [400, 222], [400, 104]],
+  [[440, 104], [440, 266], [560, 266], [560, 194]],
+  [[531, 160], [471, 160], [471, 240], [520, 240], [520, 328]],
+  [[274, 118], [274, 276], [460, 276], [460, 336]],
 ]
 
 /** Builds the drawing inside `svg` and returns frame(t), which poses it at timeline second t. */
@@ -242,8 +263,12 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     el('image', { href: TOP, x: -13, y: -5, width: 26, height: 10 }, car)
     const load = el('rect', { x: -14, y: -4.5, width: 8, height: 9, rx: 1, fill: '#b8925a', stroke: 'var(--bg-surface)', 'stroke-width': 0.8, opacity: 0 }, car)
     const leg = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[1] - a[1])
-    // where it turns to reverse in: the start of the last leg outbound, the end of the first leg coming back
-    const L = path.getTotalLength(), inAt = L - leg(pts[pts.length - 2], pts[pts.length - 1]), outAt = leg(pts[0], pts[1])
+    // where it turns to reverse in: where the straight of the last leg starts outbound, where the straight of
+    // the first leg ends coming back; it backs in along that leg's exact direction (dirIn / dirOut)
+    const n = pts.length, L = path.getTotalLength()
+    const inAt = L - (leg(pts[n - 2], pts[n - 1]) - cornerK(pts, n - 2)), outAt = leg(pts[0], pts[1]) - cornerK(pts, 1)
+    const dir = (a: number[], b: number[]) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI
+    const dirIn = dir(pts[n - 2], pts[n - 1]), dirOut = dir(pts[0], pts[1])
     // each half: dwell, drive body first to the turn point, pivot in place, creep in forks first, dwell
     const half = (from: number, turn: number, to: number) => {
       const drive = profile(path, L, from, turn, CRUISE), creep = profile(path, L, turn, to, CREEP)
@@ -252,7 +277,7 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     }
     const hOut = half(0, inAt, L), hRet = half(L, outAt, 0)
     const period = hOut.end + hRet.end
-    return { path, car, load, L, inAt, outAt, hOut, hRet, period, off: [0, 0.35, 0.7, 0.2, 0.55][i] * period }
+    return { path, car, load, L, inAt, outAt, dirIn, dirOut, hOut, hRet, period, off: [0, 0.35, 0.7, 0.2, 0.55][i] * period }
   })
 
   const quoteLines = [['Vehicles', '5'], ['Software', 'Tier 2'], ['Services', 'Standard']].map(([a, b], i) => {
@@ -279,11 +304,10 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
   const around = (k: number) => `translate(320 200) scale(${k}) translate(-320 -200)`
 
   return function frame(clock: number) {
-    // the flow calc holds the timeline at HOLD for FLOW seconds (c is its own clock); then the routes hold
-    // 1.5 s longer, and T keeps the vehicles running through that hold
-    const c = clock - HOLD, T = clock < HOLD ? clock : Math.max(HOLD, clock - FLOW), t = T < 8.1 ? T : Math.max(8.1, T - 1.5)
+    // t stands still through each pause (PAUSES); the flow calc runs on its own clock c inside its pause
+    const t = warp(clock), c = clock - clockOf(4.0)
     // 1 Qualification: fields fill, ticks land
-    rows.forEach((r, i) => { growX(r.fill, 200, seg(t, 0.2 + i * 0.3, 0.6 + i * 0.3)); set(r.tick, 'opacity', seg(t, 0.55 + i * 0.3, 0.75 + i * 0.3)) })
+    rows.forEach((r, i) => { growX(r.fill, 200, seg(t, 0.2 + i * 0.3, 0.6 + i * 0.3)); set(r.tick, 'opacity', seg(t, 0.5 + i * 0.3, 0.7 + i * 0.3)) })
     const fOut = seg(t, 1.6, 2.0)
     set($('form'), 'opacity', 1 - fOut); set($('form'), 'transform', around(1 - 0.04 * fOut * M))
     // 2 Vehicle fit: tiles in, lights on, misfits fade
@@ -310,7 +334,7 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
     // the last corner and reverses in to drop; it drives out, runs back body first, swings round at the first
     // corner and reverses in to pick up the next pallet.
     let plan = seg(t, 5.3, 5.8) * (1 - 0.8 * seg(t, 8.1, 8.6))
-    const run = M * Math.max(0, T - 6.4)
+    const run = M * Math.max(0, clock - clockOf(6.4)) // the CB18s keep running through the pauses
     movers.forEach((m, i) => {
       set(m.path, 'stroke-dashoffset', 1 - seg(t, 5.6 + i * 0.15, 6.4 + i * 0.15, easeInOut))
       set(m.car, 'opacity', seg(t, 6.4 + i * 0.06, 6.7 + i * 0.06))
@@ -323,7 +347,14 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
       // forks toward the path's end (1) or its start (0): body first while driving, forks first after the pivot
       const fwd = out ? pivot : 1 - pivot
       const heading = Math.atan2(q.y - b.y, q.x - b.x) * 180 / Math.PI
-      set(m.car, 'transform', `translate(${p.x} ${p.y}) rotate(${heading + 180 * fwd})`)
+      // driving: follow the path; from the pivot on: turn to the leg's exact direction, then back in square
+      let rot = heading + 180 * fwd
+      if (tau >= ph.t2) {
+        const tp = m.path.getPointAtLength(Math.max(0, (out ? m.inAt : m.outAt) - LOOK)), tq = m.path.getPointAtLength(Math.min(m.L, (out ? m.inAt : m.outAt) + LOOK))
+        const from = Math.atan2(tq.y - tp.y, tq.x - tp.x) * 180 / Math.PI + (out ? 0 : 180), to = out ? m.dirIn + 180 : m.dirOut
+        rot = from + (((to - from + 540) % 360) - 180) * pivot
+      }
+      set(m.car, 'transform', `translate(${p.x} ${p.y}) rotate(${rot})`)
       // the pallet goes on mid-pick (end of the return) and comes off mid-drop (end of the outbound)
       const mid = ph.t4 + DWELL / 2
       set(m.load, 'opacity', (out ? tau < mid : tau > mid) ? 1 : 0)

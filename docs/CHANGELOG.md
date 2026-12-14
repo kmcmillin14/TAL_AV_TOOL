@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-14 — Opening animation: results hold, CB18s back in square
+
+- **Each finished scene holds about 2 s** (site information, vehicle fit, flow calc, fleet count, fleet check, quote,
+  purchase order); before, most left within a second of finishing. Motion between scenes is unchanged. The routes
+  scene runs about 4 s longer. The animation now runs about 57 s (was about 42 s).
+- **CB18s are 25% slower** (about 1.5 vehicle lengths a second, was about 2) and keep moving through the holds.
+- **CB18s stop square at every pick and drop point.** The routes are redrawn so each pick and drop leg is square to
+  its station with at least 30 units of straight track (two were diagonal, the rest 5–16 units); after the pivot the
+  vehicle locks to that leg's direction and backs straight in. The *Wrap* label sits above the wrap station.
+
 ## 2026-12-14 — Navigation shown as a readable label
 
 - The spec sheet's Navigation row shows *LiDAR SLAM*, *LiDAR natural features*, *Camera*, *Laser triangulation
