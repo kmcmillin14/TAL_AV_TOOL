@@ -2373,6 +2373,21 @@ Cleanup defensively removes any stale `.tour-highlight` elements on step change,
 Known limitation: iOS Safari may open blob downloads (PDF/PPTX) in a viewer rather than
 saving directly — the file is still retrievable via the viewer's share sheet.
 
+## App-wide step bar — the guide path (2026-12-15)
+
+The step bar under the header (`src/components/PersistentHeader.tsx`) draws the steps as stations on one
+line, like the floor tape an AGV follows. Left-aligned, sized to the names (not equal-width tabs).
+
+- Each step is a node with its **name only** under it, in sentence case (no numbers, no status). The step's
+  short description is its tooltip.
+- The track is **solid red up to the current step** and **dashed grey ahead**. Passed nodes are filled red;
+  the current node is a red ring with a soft halo and a bold name; steps ahead are hollow grey.
+- Every step stays clickable, in any order (steps are optional). Position only — the bar does not claim a
+  step is finished.
+- **Next: <step>** at the right opens the following step; it is absent on the last step.
+- Phone (≤ 760 px): shorter track, only the current step is named, the button reads just the step name.
+- The `.step-dot` / `.step-dots` class names are kept for the guided tour's targets.
+
 ## App-wide help
 
 A single **`?` button** in the persistent header opens a **full-screen Help guide**

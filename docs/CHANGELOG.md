@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Step bar redesigned as a guide path
+
+- The six equal grey tabs are now a left-aligned line of stations, like an AGV's floor tape: solid red up to the
+  current step, dashed ahead; the current step is a red ring with a bold name. Names only, sentence case.
+- New *Next: <step>* button at the right of the bar. Every step remains clickable. No data or output changes.
+
 ## 2026-12-15 — Project Setup: drag and drop a questionnaire to import
 
 - Drag a questionnaire PDF (or a saved .json) anywhere over Project Setup: the *Qualify Vehicle Type* card shows
