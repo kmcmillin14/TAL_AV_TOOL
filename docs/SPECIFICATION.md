@@ -2473,7 +2473,7 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
   at each stop?*, *How should the vehicles charge?*, *How are trucks guided in the narrow
   aisles?*, *Any ramps or slopes on the routes?* / *Steepest slope* / *Longest ramp*, *Connect to
   your warehouse system (WMS)?*, *Already work with a Toyota or Raymond dealer?*, *Payback
-  wanted within*. Submission channel buttons: *I run the site · Toyota or Raymond dealer · TAL
+  wanted within*. Submission channel buttons: *End User · Toyota or Raymond dealer · TAL
   employee · Partner company* (PDF: End user (runs the site) · Toyota or Raymond dealer ·
   Partner company · TAL employee).
 - **Buttons for small choices.** Shifts per day: *1 · 2 · 3*. Payback: *1 · 2 · 3 · 5+ years*

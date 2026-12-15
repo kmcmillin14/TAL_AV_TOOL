@@ -6,7 +6,7 @@
   the new `unsureAnswers` field, and the PDF prints "Not sure".
 - **Plain words** replace jargon labels (e.g. *Yearly cost per operator, all-in* for "fully burdened rate",
   *How long does a load wait at each stop?* for "dwell / queue time"). Submission channel buttons read
-  *I run the site · Toyota or Raymond dealer · TAL employee · Partner company*.
+  *End User · Toyota or Raymond dealer · TAL employee · Partner company*.
 - **15 sections → 10.** Certifications folds into *Site*, the operating schedule into *Volume & schedule*,
   interlocks into *Equipment & software*, TAL / Toyota into *Commercial*, vehicles into *Anything else*.
   No question removed. The PDF uses the same 10 headings.
