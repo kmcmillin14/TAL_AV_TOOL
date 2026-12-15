@@ -2560,7 +2560,8 @@ stored Mon → Sun whatever the click order.
 **Anything else — vehicles.** *Vehicle types you're considering* (chips, `vehicleTypesOfInterest`:
 Automated forklift, Tugger, Unit load, Mini load, Pallet truck, Cart mover, Tunnel, VNA, Reach truck,
 Stacker, Not sure). *Interested in a specific TAL vehicle?* (`specificVehicleInterest`, Yes/No/Not sure):
-Yes opens the vehicle picker with images and *A vehicle not listed here*. An older draft with vehicles
+Yes opens the vehicle picker — compact image cards (as many 180 px columns as fit; two per row on a
+phone) — and *A vehicle not listed here*. An older draft with vehicles
 already picked reads as Yes unless it was answered No.
 
 **Example.** The header's *Example* button fills the form with a fictional example (Example Foods Inc.,

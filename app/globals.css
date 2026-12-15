@@ -4462,11 +4462,12 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 
 /* Vehicle-interest picker — image cards, multi-select (mirrors Step 2 cards). */
 .veh-pick-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 6px;
+  /* Compact cards: as many 180px columns as fit (5–6 on a desktop row). */
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 6px;
 }
 .veh-pick-card {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-  padding: 12px; text-align: left; cursor: pointer;
+  padding: 8px; text-align: left; cursor: pointer;
   background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px;
   transition: border-color 0.12s, background 0.12s;
 }
@@ -4479,19 +4480,17 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 }
 .veh-pick-card.on .veh-pick-check { background: var(--accent); border-color: var(--accent); color: #fff; }
 .veh-pick-img {
-  width: 100%; aspect-ratio: 16 / 9; object-fit: contain; margin-bottom: 6px;
+  width: 100%; height: 96px; object-fit: contain; margin-bottom: 4px;
   background: var(--bg-surface-2, var(--bg-hover)); border-radius: 6px;
 }
-.veh-pick-name { font-family: var(--tal-font-family); font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.veh-pick-cat { font-family: var(--tal-font-numeric); font-size: 12px; font-weight: 600; color: var(--accent); }
-.veh-pick-meta { font-size: 12px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-@media (max-width: 900px) { .veh-pick-grid { grid-template-columns: repeat(2, 1fr); } }
+.veh-pick-name { font-family: var(--tal-font-family); font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.veh-pick-cat { font-family: var(--tal-font-numeric); font-size: 11px; font-weight: 600; color: var(--accent); }
+.veh-pick-meta { font-size: 11px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
-  /* Stay 2-up on phones — 1 column makes 16:9 cards enormous */
-  .veh-pick-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .veh-pick-img { max-height: 90px; }
+  /* 2-up on phones */
+  .veh-pick-grid { grid-template-columns: repeat(2, 1fr); }
+  .veh-pick-img { height: 72px; }
   .veh-pick-name { font-size: 12px; }
-  .veh-pick-cat, .veh-pick-meta { font-size: 11px; }
 }
 
 /* Address finder (type-ahead) — input inherits .fld input styling. */

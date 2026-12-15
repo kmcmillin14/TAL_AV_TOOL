@@ -14,7 +14,8 @@
 - **Loads** are one framed table with header and footer bands; pallet entry and material are buttons.
 - **Operators:** one question, *Operators per shift doing this work*, under the yearly cost (the ROI input).
   The total-headcount and volume-growth questions are no longer asked; older answers still print on the PDF.
-- **Vehicles:** vehicle-type chips, then *Interested in a specific TAL vehicle?* — Yes shows the picker with images.
+- **Vehicles:** vehicle-type chips, then *Interested in a specific TAL vehicle?* — Yes shows the picker with images,
+  now compact cards (all six in one row on a desktop, two per row on a phone).
 - Output change: the questionnaire PDF follows the new order and prints the vehicle types and specific-vehicle answer.
 
 ## 2026-12-15 — Load rows show their type as a pill
