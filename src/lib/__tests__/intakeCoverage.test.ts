@@ -73,7 +73,8 @@ describe('field jobs are derived', () => {
 
 describe('the customer questionnaire asks every qualification and complexity field', () => {
   it('qualification', () => {
-    const covered = (f: string) => asks(QUESTIONNAIRE, f) || (f === 'loads' && MIRRORED.every(m => asks(QUESTIONNAIRE, m)))
+    // One size-and-weight row per load type (2026-12-15): the singular fields mirror from loads[0].
+    const covered = (f: string) => asks(QUESTIONNAIRE, f) || (MIRRORED.includes(f) && asks(QUESTIONNAIRE, 'loads'))
     expect([...qualification].filter(f => !covered(f))).toEqual([])
   })
   it('complexity', () => {

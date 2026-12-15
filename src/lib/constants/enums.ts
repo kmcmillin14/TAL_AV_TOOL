@@ -69,10 +69,10 @@ export const PROJECT_DRIVERS = [
 
 /** Customer-questionnaire: who is submitting (§01). */
 export const SUBMISSION_TYPES = [
-  { value: 'customer', label: 'End User' },
-  { value: 'dealer', label: 'TMHNA Dealership' },
-  { value: 'internal', label: 'Internal TAL' },
-  { value: 'partner', label: '3rd Party Partner' },
+  { value: 'customer', label: 'I run the site' },
+  { value: 'dealer', label: 'Toyota or Raymond dealer' },
+  { value: 'internal', label: 'TAL employee' },
+  { value: 'partner', label: 'Partner company' },
 ] as const
 
 /** §04 charging strategy preference (customer view — informational). */

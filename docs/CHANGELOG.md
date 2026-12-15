@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: Not sure, plain words, fewer sections, buttons, one row per load
+
+- **Not sure** is now a third answer on every Yes/No question. The answer stays blank, the question is listed in
+  the new `unsureAnswers` field, and the PDF prints "Not sure".
+- **Plain words** replace jargon labels (e.g. *Yearly cost per operator, all-in* for "fully burdened rate",
+  *How long does a load wait at each stop?* for "dwell / queue time"). Submission channel buttons read
+  *I run the site · Toyota or Raymond dealer · TAL employee · Partner company*.
+- **15 sections → 10.** Certifications folds into *Site*, the operating schedule into *Volume & schedule*,
+  interlocks into *Equipment & software*, TAL / Toyota into *Commercial*, vehicles into *Anything else*.
+  No question removed. The PDF uses the same 10 headings.
+- **Buttons, not numbers**, for shifts per day (1/2/3), payback (1/2/3/5+ years) and budget (five bands;
+  exact figures one click away).
+- **One size-and-weight row per load type** ticked, stored in `loads[]` like the intake; the first row still
+  fills the single load fields the fit check reads. Older drafts' single size seeds the first row.
+- Schema: new optional `unsureAnswers: string[]` (default `[]`). Nothing else in the model moves; no quoted
+  number or gate result changes.
+
 ## 2026-12-15 — Easier forms: flagged answers, split address, grouped General info
 
 - **Nothing blocks.** The questionnaire's red asterisk now *flags* an answer (how you're submitting; hazard zone

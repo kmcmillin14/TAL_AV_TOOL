@@ -28,6 +28,9 @@ function fmtBool(v: boolean | undefined | null): string {
 const fmtStored = (p: PartialProjectFormData, key: string) => storedLabels(key, p.pricingAnswers?.[key])
 
 export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSystem: QUnitSystem = 'imperial'): Promise<Blob> {
+  // A Yes/No answered "Not sure" prints as that, not as a blank.
+  const unsure = new Set(p.unsureAnswers ?? [])
+  const yn = (key: string, v: boolean | undefined | null) => unsure.has(key) ? 'Not sure' : fmtBool(v)
   // Always print both units so the PDF is unambiguous regardless of how it was filled out.
   const fmtFt  = (v: number | null | undefined) => v != null ? `${v} ft / ${+ftToM(v).toFixed(2)} m` : '—'
   const fmtIn  = (v: number | null | undefined) => v != null ? `${v} in / ${+inToCm(v).toFixed(1)} cm` : '—'
@@ -146,12 +149,12 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   // what makes a returned questionnaire hard to check against what was asked.
 
   // ── §01  General Info ───────────────────────────────────────────────────────
-  sec('General Info')
+  sec('General info')
   const subTypeLabel: Record<string, string> = {
-    customer: 'End User',
-    dealer: 'TMHNA Dealership',
-    partner: 'Integration partner',
-    internal: 'Internal TAL',
+    customer: 'End user (runs the site)',
+    dealer: 'Toyota or Raymond dealer',
+    partner: 'Partner company',
+    internal: 'TAL employee',
   }
   row('Submitted by', p.submissionType ? subTypeLabel[p.submissionType] ?? p.submissionType : '—')
 
@@ -181,7 +184,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     row('Lead / Opp number', fmt(p.opportunityNumber), true)
   }
 
-  row('RFQ', p.isRfq == null ? '—' : p.isRfq ? 'Yes' : 'No')
+  row('RFQ', yn('isRfq', p.isRfq))
   if (p.isRfq) {
     row('RFQ number', fmt(p.rfqNumber), true)
     row('RFQ due date', fmt(p.rfqDueDate), true)
@@ -194,7 +197,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('People / forklifts doing this today', p.currentHeadcount != null ? `${p.currentHeadcount}` : '—')
   row('Operators doing task per shift', p.operatorsPerShift ? `${p.operatorsPerShift}` : '—')
   row('Fully burdened rate', p.fullyBurdenedRateUsdPerYear != null ? `$${p.fullyBurdenedRateUsdPerYear.toLocaleString()}/yr per operator` : '—')
-  row('Existing automation', fmtBool(p.hasExistingAutomation))
+  row('Existing automation', yn('hasExistingAutomation', p.hasExistingAutomation))
   if (p.hasExistingAutomation) {
     row('Automation (brand / fleet)', fmt(p.existingAutomation), true)
     row('AV fleet paths cross?', fmt(p.existingAutomationInterop), true)
@@ -231,10 +234,11 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   if ((p.loads ?? []).length > 1) {
     for (const ld of p.loads ?? []) {
       const dims = [ld.lengthIn, ld.widthIn, ld.heightIn].some(d => d != null)
-        ? [ld.lengthIn, ld.widthIn, ld.heightIn].map(d => d != null ? `${d} in` : '—').join(' × ')
+        ? [ld.lengthIn, ld.widthIn, ld.heightIn].map(fmtIn).join(' × ')
         : null
-      const wt = ld.weightLbs != null ? `${ld.weightLbs.toLocaleString()} lbs` : null
-      const detail = [ld.unitType || ld.customDescription, dims, wt].filter(Boolean).join('  ·  ')
+      const wt = ld.weightLbs != null ? fmtLbs(ld.weightLbs) : null
+      const name = ld.unitType === 'Other' && ld.otherDescription ? `Other: ${ld.otherDescription}` : ld.unitType || ld.customDescription
+      const detail = [name, dims, wt].filter(Boolean).join('  ·  ')
       row('  Load', fmt(detail))
     }
   } else {
@@ -267,8 +271,8 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Other pick-up / drop-off types', fmtStored(p, 'pickDropStyles'))
   row('Checks when picking a load up', fmtStored(p, 'loadChecks'))
 
-  // ── §05  General Site Info ──────────────────────────────────────────────────
-  sec('General Site Info')
+  // ── §05  Site (certifications folded in, 2026-12-15) ────────────────────────
+  sec('Site')
   row('Facility size', fmtSqft(p.facilitySizeSqFt))
   row('Dock doors', fmt(p.dockDoors))
   row('Indoor / outdoor', p.outdoorRequired == null ? '—' : p.outdoorRequired ? 'Outdoor' : 'Indoor')
@@ -284,17 +288,19 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   for (const t of TRAFFIC_FOLLOWUPS) if ((p.sharedTrafficTypes ?? []).includes(t.type)) row(t.label, fmtStored(p, t.key), true)
   const guidanceLabels: Record<string, string> = { wire: 'Wire-guided', rail: 'Rail-guided' }
   row('VNA guidance type', p.guidanceType ? guidanceLabels[p.guidanceType] ?? p.guidanceType : '—')
-  row('Ramps / grades', fmtBool(p.rampRequired))
+  row('Ramps / grades', yn('rampRequired', p.rampRequired))
   row('Max ramp grade', p.maxRampGrade ? `${p.maxRampGrade}%` : '—', true)
   row('Ramp length', fmtFt(p.rampDistanceFt), true)
-  row('Wi-Fi along the vehicle routes', fmtBool(p.networkReady))
+  row('Wi-Fi along the vehicle routes', yn('networkReady', p.networkReady))
   row('IT contact', fmt(p.itContact))
-  row('Site walkthrough available', fmtBool(p.siteWalkthroughAvailable))
-  row('CAD / drawings available', fmtBool(p.cadAvailable))
+  row('Site walkthrough available', yn('siteWalkthroughAvailable', p.siteWalkthroughAvailable))
+  row('CAD / drawings available', yn('cadAvailable', p.cadAvailable))
   if (p.cadAvailable) row('CAD notes', fmt(p.cadNotes), true)
+  row('Certifications', fmt(p.certifications))
+  row('Hazard zone classification', fmt(p.hazardZoneClassification))
 
-  // ── §06  Throughput & flows ─────────────────────────────────────────────────
-  sec('Throughput & flows')
+  // ── §06  Volume & schedule ──────────────────────────────────────────────────
+  sec('Volume & schedule')
   row('Average throughput', p.requiredThroughputPerHour ? `${p.requiredThroughputPerHour} moves/hr` : '—')
   row('Peak throughput', p.peakThroughputPerHour ? `${p.peakThroughputPerHour} moves/hr` : '—')
   const distTypeLabelP: Record<string, string> = { one_way: 'one-way', round_trip: 'round trip' }
@@ -313,32 +319,22 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     row(f.sectionName ? `Flow (${f.sectionName})` : 'Flow', parts)
   }
 
-  // ── §07  Operating schedule ─────────────────────────────────────────────────
-  sec('Operating schedule')
-  row('Shifts / day', fmt(p.shiftsPerDay))
-  row('Hours / shift', fmt(p.hoursPerShift))
+  row('Shifts per day', fmt(p.shiftsPerDay))
+  row('Hours per shift', fmt(p.hoursPerShift))
   row('Operating days', fmt(p.operatingDaysPattern))
   if ((p.operatingDaysCustom ?? []).length) row('Custom days', fmt(p.operatingDaysCustom))
-  row('Breaks / shift', p.breaksPerShift ? `${p.breaksPerShift}` : '—')
+  row('Breaks per shift', p.breaksPerShift ? `${p.breaksPerShift}` : '—')
   row('Break duration', p.breakDurationMin ? `${p.breakDurationMin} min` : '—')
 
-  // ── §08  Certifications ─────────────────────────────────────────────────────
-  sec('Certifications')
-  row('Certifications', fmt(p.certifications))
-  row('Hazard zone classification', fmt(p.hazardZoneClassification))
-
-  // ── §09  Automation interlocks ──────────────────────────────────────────────
-  sec('Automation interlocks')
+  // ── §07  Equipment & software ───────────────────────────────────────────────
+  sec('Equipment & software')
   row('Interlocks', fmt(p.interlocks))
-
-  // ── §10  Software ───────────────────────────────────────────────────────────
-  sec('Software')
-  row('Scan loads', fmtBool(p.barcodeScanningRequired))
+  row('Scan loads', yn('barcodeScanningRequired', p.barcodeScanningRequired))
   const scan = p.taggingScanMethod
   if (p.barcodeScanningRequired) row('Tagging / scan method', scan ? TAGGING_SCAN_METHODS.find(o => o.value === scan)?.label ?? scan : '—', true)
-  row('Track what is stored in each location', fmtBool(p.storageTrackingRequired))
+  row('Track what is stored in each location', yn('storageTrackingRequired', p.storageTrackingRequired))
   if (p.storageTrackingRequired) row('Storage locations', fmtStored(p, 'storageLocations'), true)
-  row('WMS required', fmtBool(p.wmsRequired))
+  row('WMS required', yn('wmsRequired', p.wmsRequired))
   if (p.wmsRequired) {
     row('WMS vendor', fmt(p.wmsVendor), true)
     const ifaceLabels: Record<string, string> = {
@@ -350,14 +346,14 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     row('Test copy of the WMS', fmtStored(p, 'wmsTestCopy'), true)
   }
 
-  // ── §11  Installation ───────────────────────────────────────────────────────
+  // ── §08  Installation ───────────────────────────────────────────────────────
   sec('Installation')
-  row('Team has run AGVs / AMRs before', fmtBool(p.hasAgvExperience))
-  row('Existing, operating building', fmtStored(p, 'brownfield'))
+  row('Team has run AGVs / AMRs before', yn('hasAgvExperience', p.hasAgvExperience))
+  row('Existing, operating building', unsure.has('pricingAnswers.brownfield') ? 'Not sure' : fmtStored(p, 'brownfield'))
   if (p.pricingAnswers?.brownfield === true) row('During installation', fmtStored(p, 'productionDuringInstall'), true)
   row('Installation limited to', fmtStored(p, 'installWindow'))
 
-  // ── §12  Commercial ─────────────────────────────────────────────────────────
+  // ── §09  Commercial (TAL / Toyota folded in) ────────────────────────────────
   sec('Commercial')
   row('Project stage', fmt(p.projectStage))
   row('Budget status', fmt(p.budgetStatus))
@@ -365,27 +361,19 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     ? [p.budgetMin != null ? `$${p.budgetMin.toLocaleString()}` : null, p.budgetMax != null ? `$${p.budgetMax.toLocaleString()}` : null].filter(Boolean).join(' – ')
     : fmt(p.budgetRange)
   row('Budget', budgetStr)
-  row('ROI target', p.roiTargetYears != null ? `${p.roiTargetYears} yr${p.roiTargetYears !== 1 ? 's' : ''}` : '—')
+  row('Payback wanted within', p.roiTargetYears != null ? `${p.roiTargetYears}${p.roiTargetYears >= 5 ? '+' : ''} yr${p.roiTargetYears !== 1 ? 's' : ''}` : '—')
   row('Decision date', fmt(p.decisionDate))
   row('Target go-live', fmt(p.targetGoLiveDate))
-
-  // ── §13  TAL / Toyota ───────────────────────────────────────────────────────
-  sec('TAL / Toyota')
-  row('TMH / Raymond existing relationship', fmtBool(p.toyotaRaymondPartnership))
+  row('TMH / Raymond existing relationship', yn('toyotaRaymondPartnership', p.toyotaRaymondPartnership))
   if (p.toyotaRaymondPartnership) row('Dealership', fmt(p.toyotaRaymondDealer), true)
   row('History with TAL / Toyota', fmt(p.talHistory))
 
-  // ── §14  Vehicles you're interested in ──────────────────────────────────────
-  sec("Vehicles you're interested in")
+  // ── §10  Anything else (vehicles + notes) ───────────────────────────────────
+  sec('Anything else')
   row('Vehicles of interest', fmt(p.vehiclesOfInterest?.length ? p.vehiclesOfInterest : null))
   row('Vehicle in mind', fmt(p.vehicleInMind))
   row('Install date', fmt(p.desiredInstallDate))
-
-  // ── §15  Anything else ──────────────────────────────────────────────────────
-  if (p.projectNotes) {
-    sec('Anything else')
-    row('Notes', fmt(p.projectNotes))
-  }
+  if (p.projectNotes) row('Notes', fmt(p.projectNotes))
 
   // ── Embed JSON envelope ──────────────────────────────────────────────────────
   const env = buildQuestionnaireEnvelope(p)

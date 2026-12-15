@@ -25,10 +25,26 @@ import {
 } from '@/src/lib/constants/enums'
 import { downloadQuestionnairePdf, exportQuestionnairePdf } from '@/src/lib/questionnaire/pdfQuestionnaire'
 import { questionnaireJsonBlob } from '@/src/lib/questionnaire/questionnaireExport'
+import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { storedOptions, TRAFFIC_FOLLOWUPS, type StoredOption } from '@/src/lib/questionnaire/complexityOptions'
 import { useQUnit, lbsToKg, kgToLbs, inToCm, cmToIn, ftToM, mToFt, sqftToM2, m2ToSqft, fToC, cToF } from '@/src/lib/questionnaire/useQUnit'
 
 const DRAFT_KEY = 'tal:questionnaire-draft'
+/** Load types that get their own size-and-weight row (as many as the intake's load table shows). */
+const MAX_LOADS = 4
+
+const SHIFT_CHOICES = [{ value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }] as const
+const ROI_CHOICES = [
+  { value: 1, label: '1 year' }, { value: 2, label: '2 years' }, { value: 3, label: '3 years' }, { value: 5, label: '5+ years', orMore: true },
+] as const
+// Budget bands set budgetMin / budgetMax together; exact figures stay one click away.
+const BUDGET_BANDS: readonly { label: string; min: number; max?: number }[] = [
+  { label: 'Under $250k', min: 0, max: 250_000 },
+  { label: '$250k–$500k', min: 250_000, max: 500_000 },
+  { label: '$500k–$1M', min: 500_000, max: 1_000_000 },
+  { label: '$1M–$2.5M', min: 1_000_000, max: 2_500_000 },
+  { label: '$2.5M+', min: 2_500_000 },
+]
 
 // Local display lists — mirror the constants in ApplicationForm (kept local to
 // avoid coupling the standalone questionnaire to Step 1 internals).
@@ -39,7 +55,7 @@ const OPERATING_DAYS = ['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom']
 // Empty defaults — array fields seeded so chips/picker controllers start defined.
 const EMPTY_VALUES: PartialProjectFormData = {
   projectDrivers: [], specialtyApplications: [], certifications: [], interlocks: [], vehiclesOfInterest: [],
-  unitLoadTypes: [], sharedTrafficTypes: [],
+  unitLoadTypes: [], sharedTrafficTypes: [], unsureAnswers: [],
 }
 
 // Three tiers: start light (who + what they're drawn to), then the application
@@ -68,30 +84,20 @@ const SECTIONS: readonly QSection[] = [
     fields: ['unitLoadTypes', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletStacking', 'palletStackingType', 'palletStackCount'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
     fields: ['pickContext', 'dropContext', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'transferType', 'pickHeightFt', 'dropHeightFt', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications'] },
-  { id: 'q-sec-site', num: '05', short: 'General Site Info', tier: TIER_APP,
-    fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'guidanceType', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes'] },
-  { id: 'q-sec-throughput', num: '06', short: 'Throughput & material flows', tier: TIER_APP,
-    fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'flows'] },
-  { id: 'q-sec-schedule', num: '07', short: 'Schedule', tier: TIER_APP,
-    fields: ['shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'breaksPerShift', 'breakDurationMin'] },
-  { id: 'q-sec-certs', num: '08', short: 'Certifications', tier: TIER_APP,
-    fields: ['certifications', 'hazardZoneClassification'] },
-  { id: 'q-sec-interlocks', num: '09', short: 'Automation interlocks', tier: TIER_APP,
-    fields: ['interlocks'] },
-  { id: 'q-sec-software', num: '10', short: 'Software', tier: TIER_APP,
-    fields: ['barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable', 'storageTrackingRequired', 'pricingAnswers.wmsTestCopy', 'pricingAnswers.storageLocations'] },
+  { id: 'q-sec-site', num: '05', short: 'Site', tier: TIER_APP,
+    fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'guidanceType', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes', 'certifications', 'hazardZoneClassification'] },
+  { id: 'q-sec-throughput', num: '06', short: 'Volume & schedule', tier: TIER_APP,
+    fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'breaksPerShift', 'breakDurationMin'] },
+  { id: 'q-sec-software', num: '07', short: 'Equipment & software', tier: TIER_APP,
+    fields: ['interlocks', 'barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable', 'storageTrackingRequired', 'pricingAnswers.wmsTestCopy', 'pricingAnswers.storageLocations'] },
   // Installation (2026-12-15): the complexity questions about the install itself — every one scores
   // Professional services on Pricing (spec: Customer Questionnaire, *Complexity questions*).
-  { id: 'q-sec-install', num: '11', short: 'Installation', tier: TIER_APP,
+  { id: 'q-sec-install', num: '08', short: 'Installation', tier: TIER_APP,
     fields: ['hasAgvExperience', 'pricingAnswers.brownfield', 'pricingAnswers.productionDuringInstall', 'pricingAnswers.installWindow'] },
-  { id: 'q-sec-commercial', num: '12', short: 'Commercial', tier: TIER_DETAILS,
-    fields: ['projectStage', 'budgetStatus', 'budgetMin', 'budgetMax', 'roiTargetYears', 'decisionDate', 'targetGoLiveDate'] },
-  { id: 'q-sec-tal', num: '13', short: 'TAL / Toyota', tier: TIER_DETAILS,
-    fields: ['toyotaRaymondPartnership', 'toyotaRaymondDealer', 'talHistory'] },
-  { id: 'q-sec-vehicles', num: '14', short: 'Vehicles', tier: TIER_DETAILS,
-    fields: ['vehiclesOfInterest', 'vehicleInMind'] },
-  { id: 'q-sec-notes', num: '15', short: 'Notes', tier: TIER_DETAILS,
-    fields: ['projectNotes'] },
+  { id: 'q-sec-commercial', num: '09', short: 'Commercial', tier: TIER_DETAILS,
+    fields: ['projectStage', 'budgetStatus', 'budgetMin', 'budgetMax', 'roiTargetYears', 'decisionDate', 'targetGoLiveDate', 'toyotaRaymondPartnership', 'toyotaRaymondDealer', 'talHistory'] },
+  { id: 'q-sec-notes', num: '10', short: 'Anything else', tier: TIER_DETAILS,
+    fields: ['vehiclesOfInterest', 'vehicleInMind', 'projectNotes'] },
 ]
 
 const SECTION_NUM: Record<string, string> = Object.fromEntries(SECTIONS.map(s => [s.id, s.num]))
@@ -123,7 +129,7 @@ function flaggedBlanks(v: PartialProjectFormData): FlaggedBlank[] {
   if (!v.submissionType) out.push({ label: 'How are you submitting?', section: 'q-sec-general' })
   const certs = v.certifications ?? []
   if ((certs.includes('ATEX') || certs.includes('IECEx')) && !v.hazardZoneClassification?.trim())
-    out.push({ label: 'Hazard zone classification', section: 'q-sec-certs' })
+    out.push({ label: 'Hazard zone classification', section: 'q-sec-site' })
   return out
 }
 
@@ -237,7 +243,7 @@ function UnitInput({
   name, control, imperialUnit, metricUnit, toDisplay, toStorage,
   placeholder, step = '0.1', isMetric, iDec, mDec, commas,
 }: {
-  name: keyof PartialProjectFormData
+  name: Path<PartialProjectFormData>
   control: Control<PartialProjectFormData>
   imperialUnit: string
   metricUnit: string
@@ -385,7 +391,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const certs = values.certifications ?? []
   const showHazardZone = certs.includes('ATEX') || certs.includes('IECEx')
   const unitLoadTypes = values.unitLoadTypes ?? []
-  const showOtherUnit = unitLoadTypes.includes('Other')
+  const loadRows = values.loads ?? []
+  const palletRow = loadRows.findIndex(l => l.unitType === 'Standard Pallet')
   // Racks and "Other" stack too — the question is about what the AGV must do.
   const canStack = unitLoadTypes.some(t => STACKABLE_UNIT_TYPES.has(t))
   const stackLabel = unitLoadTypes.length === 1 && unitLoadTypes[0] === 'Standard Pallet' ? 'pallets' : 'loads'
@@ -399,11 +406,29 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const hasExistingAutomation = values.hasExistingAutomation === true
   const trafficFollowUps = TRAFFIC_FOLLOWUPS.filter(t => (values.sharedTrafficTypes ?? []).includes(t.type))
 
-  // Keep legacy singular typicalUnitType in sync with the multi-select's first
-  // choice so the main app's calc/import (which reads the singular field) works.
+  // One size-and-weight row per picked load type (the intake's `loads`, so every load is
+  // fit-checked on import). Rows follow the picker; a row keeps its answers while its type
+  // stays picked. An older draft's single size and weight seed the first row.
+  const typesKey = unitLoadTypes.slice(0, MAX_LOADS).join('|')
   useEffect(() => {
-    setValue('typicalUnitType', unitLoadTypes[0] ?? undefined)
-  }, [setValue, unitLoadTypes])
+    const have = getValues('loads') ?? []
+    const want = typesKey ? typesKey.split('|') : []
+    const legacy = have.length === 0 ? getValues() : null
+    const next = want.map((t, i) => have.find(l => l.unitType === t) ?? {
+      id: `q-load-${t}`, unitType: t,
+      ...(i === 0 && legacy ? { lengthIn: legacy.loadLengthIn, widthIn: legacy.loadWidthIn, heightIn: legacy.loadHeightIn, weightLbs: legacy.maxLoadWeightLbs } : {}),
+    })
+    if (next.length !== have.length || next.some((l, i) => l !== have[i])) setValue('loads', next)
+  }, [typesKey, getValues, setValue])
+
+  // The first load mirrors into the singular load fields older readers use (as on the intake).
+  const loadsKey = JSON.stringify(values.loads ?? [])
+  useEffect(() => {
+    const m = mirrorFirstLoad({ loads: getValues('loads') })
+    for (const k of ['typicalUnitType', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'maxLoadWeightLbs'] as const) {
+      if (getValues(k) !== m[k]) setValue(k, m[k] ?? undefined)
+    }
+  }, [loadsKey, getValues, setValue])
 
   // Keep legacy minAisleWidthFt (main-app informational) = narrower of the two.
   // The racking width only counts while a pick/drop location IS racking: the
@@ -517,13 +542,38 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
   // Reusable No/Yes segmented toggle for a tri-state boolean. Clicking the
   // already-selected option clears it back to unanswered (undefined).
-  const YesNo = ({ name }: { name: Path<PartialProjectFormData> }) => (
+  // A row of number buttons (shifts, ROI years). `orMore` lights the last one for any larger
+  // stored value. Clicking the chosen one clears it.
+  const Choice = ({ name, options }: { name: Path<PartialProjectFormData>; options: readonly { value: number; label: string; orMore?: boolean }[] }) => (
     <Controller control={control} name={name} render={({ field }) => (
       <div className="seg-toggle">
-        <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => field.onChange(field.value === false ? undefined : false)}>No</button>
-        <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => field.onChange(field.value === true ? undefined : true)}>Yes</button>
+        {options.map(o => {
+          const on = typeof field.value === 'number' && (o.orMore ? field.value >= o.value : field.value === o.value)
+          return <button key={o.label} type="button" className={`seg-btn${on ? ' on' : ''}`} onClick={() => field.onChange(on ? undefined : o.value)}>{o.label}</button>
+        })}
       </div>
     )} />
+  )
+
+  // No · Yes · Not sure. "Not sure" leaves the answer blank and lists the question in
+  // `unsureAnswers`, so the engineer knows to ask on the site visit. Clicking a chosen one clears it.
+  const YesNo = ({ name }: { name: Path<PartialProjectFormData> }) => (
+    <Controller control={control} name={name} render={({ field }) => {
+      const unsure = (values.unsureAnswers ?? []).includes(name)
+      const pick = (v: boolean | 'unsure') => {
+        const wasOn = v === 'unsure' ? unsure : field.value === v
+        field.onChange(v === 'unsure' || wasOn ? undefined : v)
+        const rest = (getValues('unsureAnswers') ?? []).filter(k => k !== name)
+        setValue('unsureAnswers', v === 'unsure' && !wasOn ? [...rest, name] : rest)
+      }
+      return (
+        <div className="seg-toggle">
+          <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => pick(false)}>No</button>
+          <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => pick(true)}>Yes</button>
+          <button type="button" className={`seg-btn is-unsure${unsure ? ' on' : ''}`} onClick={() => pick('unsure')}>Not sure</button>
+        </div>
+      )
+    }} />
   )
 
   return (
@@ -627,22 +677,23 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             </div>
             <div className="fld-grid-2">
               <div className="fld"><label>How is this done today?</label><textarea {...register('currentProcess')} placeholder="Manual forklifts, hand carts, …" /></div>
-              <div className="fld"><label>Per shift operator headcount</label><input type="number" min="0" inputMode="numeric" className="mono" {...register('currentHeadcount', { setValueAs: emptyToNum })} /></div>
-              <div className="fld"><label>Operators doing this task per shift</label><input type="number" min="0" inputMode="numeric" className="mono" {...register('operatorsPerShift', { setValueAs: emptyToNum })} /></div>
+              <div className="fld"><label>Operators per shift, in total</label><input type="number" min="0" inputMode="numeric" className="mono" {...register('currentHeadcount', { setValueAs: emptyToNum })} /></div>
+              <div className="fld"><label>Of those, how many do this task?</label><input type="number" min="0" inputMode="numeric" className="mono" {...register('operatorsPerShift', { setValueAs: emptyToNum })} /></div>
               <div className="fld">
-                <label>Fully burdened rate ($/yr per operator)</label>
+                <label>Yearly cost per operator, all-in</label>
                 <div className="fld-money">
                   <span className="fld-money-sym">$</span>
                   <ThousandsInput name="fullyBurdenedRateUsdPerYear" control={control} placeholder="65,000" className="mono" />
                 </div>
+                <div className="help">Wages plus benefits and overhead</div>
               </div>
               <div className="fld">
-                <label>Existing AGV / AMR on site? <FollowUpMarker /></label>
+                <label>Any driverless vehicles (AGVs / AMRs) on site today? <FollowUpMarker /></label>
                 <YesNo name="hasExistingAutomation" />
                 {hasExistingAutomation && (
                   <SubQuestions>
-                    <div className="fld"><label>Existing automation (brand / fleet)</label><textarea {...register('existingAutomation')} placeholder="Any AGVs/AMRs already on site" /></div>
-                    <div className="fld"><label>Do the new and existing AV fleet paths cross at any point?</label><input {...register('existingAutomationInterop')} placeholder="Shared traffic, handoffs, controls…" /></div>
+                    <div className="fld"><label>Which brand, and how many?</label><textarea {...register('existingAutomation')} placeholder="Any AGVs/AMRs already on site" /></div>
+                    <div className="fld"><label>Will the new vehicles share routes with them?</label><input {...register('existingAutomationInterop')} placeholder="Shared traffic, handoffs, controls…" /></div>
                   </SubQuestions>
                 )}
               </div>
@@ -655,21 +706,40 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
           <Section id="q-sec-loads" title="What you're moving">
             <div className="fld-grid-4">
               <div className="fld span-4">
-                <label>Unit / load type(s)</label>
+                <label>What kinds of loads do you move?</label>
                 <Controller control={control} name="unitLoadTypes" render={({ field }) => (
                   <LoadTypePicker value={field.value ?? []} onChange={field.onChange} />
                 )} />
                 <div className="help">Select all that apply.</div>
               </div>
+            </div>
+            {loadRows.length > 0 && (
+              <div className="q-loads">
+                <div className="fld-group-head"><span className="fld-group-title">Size and weight of each</span><span className="fld-group-hint">Outside size with the goods on it · the heaviest one you move</span></div>
+                {loadRows.map((l, i) => (
+                  <div className="q-load-row" key={l.id}>
+                    <div className="q-load-name">{l.unitType === 'Other' ? 'Other load' : l.unitType}</div>
+                    <div className="fld"><label>Length</label><UnitInput name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
+                    <div className="fld"><label>Width</label><UnitInput name={`loads.${i}.widthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} /></div>
+                    <div className="fld"><label>Height</label><UnitInput name={`loads.${i}.heightIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '152' : '60'} iDec={1} mDec={1} /></div>
+                    <div className="fld"><label>Weight</label><UnitInput name={`loads.${i}.weightLbs`} control={control} isMetric={isMetric} imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} /></div>
+                    {l.unitType === 'Other' && (
+                      <div className="fld q-load-wide"><label>Describe it</label><input {...register(`loads.${i}.otherDescription`)} placeholder="e.g. steel coil on a skid" /></div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="fld-grid-4">
               {unitLoadTypes.includes('Standard Pallet') && (<>
                 <div className="fld span-2">
                   <label>Pallet subtype</label>
                   <select
-                    {...register('palletBottomBoard', { setValueAs: emptyToUndef })}
-                    defaultValue=""
+                    value={palletRow >= 0 ? (loadRows[palletRow].palletSubtype ?? '') : ''}
                     onChange={(e) => {
+                      if (palletRow < 0) return
                       const sub = e.target.value
-                      register('palletBottomBoard').onChange(e)
+                      setValue(`loads.${palletRow}.palletSubtype`, sub || undefined, { shouldDirty: true })
                       const AUTOFILL: Record<string, { l: number; w: number; h: number }> = {
                         GMA:  { l: 48, w: 40, h: 5.7 },
                         Euro: { l: 47.2, w: 31.5, h: 5.7 },
@@ -677,16 +747,16 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                       }
                       const d = AUTOFILL[sub.split(' ')[0]]
                       if (d) {
-                        setValue('loadLengthIn', d.l, { shouldDirty: true })
-                        setValue('loadWidthIn', d.w, { shouldDirty: true })
-                        setValue('loadHeightIn', d.h, { shouldDirty: true })
+                        setValue(`loads.${palletRow}.lengthIn`, d.l, { shouldDirty: true })
+                        setValue(`loads.${palletRow}.widthIn`, d.w, { shouldDirty: true })
+                        setValue(`loads.${palletRow}.heightIn`, d.h, { shouldDirty: true })
                       }
                     }}
                   >
                     <option value="">Select subtype…</option>
                     {PALLET_SUBTYPES.map(t => <option key={t}>{t}</option>)}
                   </select>
-                  <div className="help">Fills in standard dimensions automatically</div>
+                  <div className="help">Fills in the pallet’s size above</div>
                 </div>
                 {/* "Stringer pallet?" and "Bottom board present?" were two Yes/No
                     questions describing one thing — pallet construction — and
@@ -756,36 +826,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   )}
                 </div>
               )}
-              {showOtherUnit && (
-                <div className="fld"><label>Describe load type</label><input {...register('otherUnitTypeDescription')} /></div>
-              )}
-              <div className="fld">
-                <label>Max load weight</label>
-                <UnitInput name="maxLoadWeightLbs" control={control} isMetric={isMetric}
-                  imperialUnit="lbs" metricUnit="kg"
-                  toDisplay={lbsToKg} toStorage={kgToLbs}
-                  placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} />
-              </div>
-            </div>
-            <div className="fld-row-3">
-              <div className="fld">
-                <label>Load length ({isMetric ? 'cm' : 'in'})</label>
-                <UnitInput name="loadLengthIn" control={control} isMetric={isMetric}
-                  imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn}
-                  placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} />
-              </div>
-              <div className="fld">
-                <label>Load width ({isMetric ? 'cm' : 'in'})</label>
-                <UnitInput name="loadWidthIn" control={control} isMetric={isMetric}
-                  imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn}
-                  placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} />
-              </div>
-              <div className="fld">
-                <label>Load height ({isMetric ? 'cm' : 'in'})</label>
-                <UnitInput name="loadHeightIn" control={control} isMetric={isMetric}
-                  imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn}
-                  placeholder={isMetric ? '152' : '60'} iDec={1} mDec={1} />
-              </div>
             </div>
           </Section>
 
@@ -794,15 +834,15 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             <PickDropHeights control={control} isMetric={isMetric} />
             <div className="fld-grid-2">
               <div className="fld">
-                <label>Dwell / queue time at pick &amp; drop</label>
+                <label>How long does a load wait at each stop?</label>
                 <div className="input-with-unit">
                   <input type="number" step="1" min="0" inputMode="numeric" className="mono" {...register('dwellTimeSec', { setValueAs: emptyToNum })} />
                   <div className="unit">sec</div>
                 </div>
-                <div className="help">Estimated wait per pick/drop</div>
+                <div className="help">A rough guess is fine</div>
               </div>
               <div className="fld">
-                <label>Charging strategy</label>
+                <label>How should the vehicles charge?</label>
                 <select {...register('chargingStrategyPreference', { setValueAs: emptyToUndef })} defaultValue="">
                   <option value="">Select…</option>
                   {CHARGING_STRATEGIES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -831,7 +871,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             </div>
           </Section>
 
-          <Section id="q-sec-site" title="General Site Info">
+          <Section id="q-sec-site" title="Site">
             <div className="fld-grid-3">
               <div className="fld"><label>Facility size ({isMetric ? 'm²' : 'sq ft'})</label><UnitInput name="facilitySizeSqFt" control={control} imperialUnit="sq ft" metricUnit="m²" toDisplay={sqftToM2} toStorage={m2ToSqft} placeholder={isMetric ? '4,650' : '50,000'} step="1" isMetric={isMetric} iDec={0} mDec={0} commas /></div>
               <div className="fld"><label>Dock doors</label><input type="number" inputMode="numeric" className="mono" {...register('dockDoors', { setValueAs: emptyToNum })} /></div>
@@ -905,7 +945,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               </div>
               {isVNA && (
                 <div className="fld">
-                  <label>VNA guidance type</label>
+                  <label>How are trucks guided in the narrow aisles?</label>
                   <select {...register('guidanceType', { setValueAs: emptyToUndef })} defaultValue="">
                     <option value="">Select&hellip;</option>
                     {GUIDANCE_TYPES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -913,19 +953,19 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 </div>
               )}
               <div className="fld">
-                <label>Ramps / grades present?</label>
+                <label>Any ramps or slopes on the routes?</label>
                 <YesNo name="rampRequired" />
               </div>
               {values.rampRequired && (<>
                 <div className="fld">
-                  <label>Max grade</label>
+                  <label>Steepest slope</label>
                   <div className="input-with-unit">
                     <input type="number" step="0.1" min="0" inputMode="decimal" className="mono" {...register('maxRampGrade', { setValueAs: emptyToNum })} />
                     <div className="unit">%</div>
                   </div>
                 </div>
                 <div className="fld">
-                  <label>Ramp length ({isMetric ? 'm' : 'ft'})</label>
+                  <label>Longest ramp ({isMetric ? 'm' : 'ft'})</label>
                   <UnitInput name="rampDistanceFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '3' : '10'} isMetric={isMetric} iDec={1} mDec={2} />
                 </div>
               </>)}
@@ -934,9 +974,21 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <div className="fld"><label>CAD / drawings available?</label><YesNo name="cadAvailable" /></div>
               {cadAvailable && <div className="fld span-2"><label>CAD notes</label><input {...register('cadNotes')} placeholder="Format, what's included…" /></div>}
             </div>
+            <FieldGroup title="Certifications" hint="Safety ratings the site needs">
+            <div className="fld-grid-4">
+              <div className="fld span-4"><label>Required certifications</label><Chips name="certifications" options={CERTIFICATIONS} /></div>
+              {showHazardZone && (
+                <div className="fld span-4">
+                  <label>Hazard zone classification <Flag /></label>
+                  <input {...register('hazardZoneClassification')} placeholder="e.g. Zone 1 / Class I Div 1" />
+                  <div className="help">Needed for ATEX / IECEx sites</div>
+                </div>
+              )}
+            </div>
+            </FieldGroup>
           </Section>
 
-          <Section id="q-sec-throughput" title="Throughput & material flows">
+          <Section id="q-sec-throughput" title="Volume &amp; schedule">
             <div className="fld-grid-4">
               <div className="fld span-4">
                 <label>How would you like to describe volume?</label>
@@ -1024,12 +1076,10 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <div className="help" style={{ marginTop: 8 }}>One row per origin → destination move. These are the same material flows your TAL engineer sizes in Step 3.</div>
             </div>
             )}
-          </Section>
-
-          <Section id="q-sec-schedule" title="Operating schedule">
+            <FieldGroup title="Operating schedule">
             <div className="fld-grid-3">
-              <div className="fld"><label>Shifts / day</label><input type="number" min="1" max="3" inputMode="numeric" className="mono" {...register('shiftsPerDay', { setValueAs: emptyToNum })} /></div>
-              <div className="fld"><label>Hours / shift</label><input type="number" min="4" max="12" inputMode="numeric" className="mono" {...register('hoursPerShift', { setValueAs: emptyToNum })} /></div>
+              <div className="fld"><label>Shifts per day</label><Choice name="shiftsPerDay" options={SHIFT_CHOICES} /></div>
+              <div className="fld"><label>Hours per shift</label><input type="number" min="4" max="12" inputMode="numeric" className="mono" {...register('hoursPerShift', { setValueAs: emptyToNum })} /></div>
               <div className="fld">
                 <label>Operating days</label>
                 <select {...register('operatingDaysPattern', { setValueAs: emptyToUndef })} defaultValue="">
@@ -1037,41 +1087,25 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   {OPERATING_DAYS.map(d => <option key={d}>{d}</option>)}
                 </select>
               </div>
-              <div className="fld"><label>Breaks / shift</label><input type="number" min="0" inputMode="numeric" className="mono" {...register('breaksPerShift', { setValueAs: emptyToNum })} /></div>
-              <div className="fld"><label>Break duration (min)</label><input type="number" min="0" inputMode="numeric" className="mono" {...register('breakDurationMin', { setValueAs: emptyToNum })} /></div>
+              <div className="fld"><label>Breaks per shift</label><input type="number" min="0" inputMode="numeric" className="mono" {...register('breaksPerShift', { setValueAs: emptyToNum })} /></div>
+              <div className="fld"><label>Minutes per break</label><input type="number" min="0" inputMode="numeric" className="mono" {...register('breakDurationMin', { setValueAs: emptyToNum })} /></div>
             </div>
+            </FieldGroup>
           </Section>
 
-          <Section id="q-sec-certs" title="Certifications">
-            <div className="fld-grid-4">
-              <div className="fld span-4"><label>Required certifications</label><Chips name="certifications" options={CERTIFICATIONS} /></div>
-              {showHazardZone && (
-                <div className="fld span-4">
-                  <label>Hazard zone classification <Flag /></label>
-                  <input {...register('hazardZoneClassification')} placeholder="e.g. Zone 1 / Class I Div 1" />
-                  <div className="help">Needed for ATEX / IECEx sites</div>
-                </div>
-              )}
-            </div>
-          </Section>
 
           {/* Interlocks, Software and Installation are the complexity questions: one row per question,
               question left, answer right, follow-ups indented under the answer (QRow, shared with
               the intake's Part B). */}
-          <Section id="q-sec-interlocks" title="Automation interlocks">
+          <Section id="q-sec-software" title="Equipment &amp; software">
             <QRows>
               <QRow label="Equipment the vehicles must talk to or wait on" hint="Choose any">
                 <Chips name="interlocks" options={INTERLOCKS} />
               </QRow>
-            </QRows>
-          </Section>
-
-          <Section id="q-sec-software" title="Software">
-            <QRows>
-              <QRow label={<>WMS integration required? <FollowUpMarker /></>}><YesNo name="wmsRequired" /></QRow>
+              <QRow label={<>Connect to your warehouse system (WMS)? <FollowUpMarker /></>}><YesNo name="wmsRequired" /></QRow>
               {wmsRequired && <>
                 <QRow follow label="WMS vendor" htmlFor="q-wms-vendor"><input id="q-wms-vendor" {...register('wmsVendor')} /></QRow>
-                <QRow follow label="WMS interface type">
+                <QRow follow label="How does it connect?">
                   <select {...register('wmsInterfaceType', { setValueAs: emptyToUndef })} defaultValue="">
                     <option value="">Select…</option>
                     {WMS_INTERFACE_TYPES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -1138,28 +1172,40 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               </div>
               <div className="fld span-2">
                 <label>Budget range</label>
-                <div className="fld-budget-range">
-                  <div className="fld-money">
-                    <span className="fld-money-sym">$</span>
-                    <ThousandsInput name="budgetMin" control={control} placeholder="500,000" className="mono" />
-                  </div>
-                  <span className="fld-range-sep">—</span>
-                  <div className="fld-money">
-                    <span className="fld-money-sym">$</span>
-                    <ThousandsInput name="budgetMax" control={control} placeholder="2,000,000" className="mono" />
-                  </div>
+                <div className="seg-toggle">
+                  {BUDGET_BANDS.map(b => {
+                    const on = values.budgetMin === b.min && values.budgetMax === b.max
+                    return (
+                      <button key={b.label} type="button" className={`seg-btn${on ? ' on' : ''}`} onClick={() => {
+                        setValue('budgetMin', on ? undefined : b.min, { shouldDirty: true })
+                        setValue('budgetMax', on ? undefined : b.max, { shouldDirty: true })
+                      }}>{b.label}</button>
+                    )
+                  })}
                 </div>
+                <details className="q-exact" open={values.budgetMin != null && !BUDGET_BANDS.some(b => b.min === values.budgetMin && b.max === values.budgetMax) || undefined}>
+                  <summary>Enter exact figures</summary>
+                  <div className="fld-budget-range">
+                    <div className="fld-money">
+                      <span className="fld-money-sym">$</span>
+                      <ThousandsInput name="budgetMin" control={control} placeholder="500,000" className="mono" />
+                    </div>
+                    <span className="fld-range-sep">—</span>
+                    <div className="fld-money">
+                      <span className="fld-money-sym">$</span>
+                      <ThousandsInput name="budgetMax" control={control} placeholder="2,000,000" className="mono" />
+                    </div>
+                  </div>
+                </details>
               </div>
-              <div className="fld"><label>ROI target (yrs)</label><input type="number" min="1" max="20" inputMode="numeric" className="mono" {...register('roiTargetYears', { setValueAs: emptyToNum })} placeholder="e.g. 3" /></div>
+              <div className="fld"><label>Payback wanted within</label><Choice name="roiTargetYears" options={ROI_CHOICES} /></div>
               <div className="fld"><label>Decision date</label><input type="date" {...register('decisionDate')} /></div>
               <div className="fld"><label>Target go-live</label><input type="date" {...register('targetGoLiveDate')} /></div>
             </div>
-          </Section>
-
-          <Section id="q-sec-tal" title="TAL / Toyota">
+            <FieldGroup title="Toyota and Raymond">
             <div className="fld-grid-2">
               <div className="fld">
-                <label>TMH or Raymond dealership existing relationship? <FollowUpMarker /></label>
+                <label>Already work with a Toyota or Raymond dealer? <FollowUpMarker /></label>
                 <YesNo name="toyotaRaymondPartnership" />
                 {values.toyotaRaymondPartnership && (
                   <SubQuestions>
@@ -1169,22 +1215,22 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               </div>
             </div>
             <div className="fld-grid-2">
-              <div className="fld span-2"><label>Notes</label><textarea {...register('talHistory')} placeholder="Existing fleet, prior projects, current relationship…" /></div>
+              <div className="fld span-2"><label>History with TAL or Toyota</label><textarea {...register('talHistory')} placeholder="Existing fleet, prior projects, current relationship…" /></div>
             </div>
+            </FieldGroup>
           </Section>
 
-          <Section id="q-sec-vehicles" title="Vehicles you're interested in">
+          <Section id="q-sec-notes" title="Anything else">
+            <FieldGroup title="Vehicles you're interested in" hint="Optional">
             <div className="fld-grid-4">
               <div className="fld span-4">
                 <Controller control={control} name="vehiclesOfInterest" render={({ field }) => (
                   <VehiclePicker value={field.value ?? []} onChange={field.onChange} />
                 )} />
               </div>
-              <div className="fld span-2"><label>Other vehicle / not listed</label><input {...register('vehicleInMind')} placeholder="Anything specific in mind" /></div>
+              <div className="fld span-2"><label>A vehicle not listed here</label><input {...register('vehicleInMind')} placeholder="Anything specific in mind" /></div>
             </div>
-          </Section>
-
-          <Section id="q-sec-notes" title="Anything else">
+            </FieldGroup>
             <div className="fld-grid-4">
               <div className="fld span-4"><label>Notes</label><textarea {...register('projectNotes')} placeholder="Anything that would help us understand the application" /></div>
             </div>

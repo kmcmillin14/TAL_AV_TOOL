@@ -299,6 +299,9 @@ export const projectSchema = z.object({
   // opportunityType + opportunityNumber fields (see top of projectSchema).
   // §03 load types (multi). Legacy singular `typicalUnitType` mirrors [0] on save.
   unitLoadTypes: z.array(z.string()).max(50).default([]),
+  /** Yes/No questions answered "Not sure" on the questionnaire (field keys) — the engineer's
+   *  list for the site visit. The answer itself stays blank. */
+  unsureAnswers: z.array(z.string()).max(100).default([]),
   // §04 handling detail
   dwellTimeSec: z.number().min(0).optional().nullable(),
   dwellTimeMin: z.number().min(0).optional().nullable(), // legacy — superseded by dwellTimeSec

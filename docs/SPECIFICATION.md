@@ -275,7 +275,7 @@ press-and-hold **Clear** — without the project fields or the step road. The fo
 width with the same field, control and spacing styles as Step 1; no questionnaire-only
 overrides.
 
-**Layout.** The form is organized into 15 sections (14 until 2026-12-15) across three tiers ("Getting started",
+**Layout.** The form is organized into 10 sections (15 until the 2026-12-15 fold) across three tiers ("Getting started",
 "Your application", "Project details") with a sticky **section scroller** (the same component
 pattern as Step 1: progress meter + click-to-scroll + active-section highlight). Labels use
 plain customer language; sections reveal follow-up fields conditionally (RFQ→number/date,
@@ -283,12 +283,17 @@ budget→range, CAD→notes, forklift/lift-table→transfer height, network→IT
 WMS→vendor), rendered as nested `SubQuestions` under their parent with a `FollowUpMarker`
 on the parent label.
 
-**Section list (restructured 2026-09-14).** 01 *General Info* (submission channel, project
+**Section list (folded 2026-12-15).** 01 *General info* (submission channel, project
 and customer identity, contacts, **RFQ**) · 02 *Why & how it's done today* · 03 *What you're
-moving* · 04 *How it's moved* · 05 *General Site Info* · 06 *Throughput & flows* ·
-07 *Operating schedule* · 08 *Certifications* · 09 *Automation interlocks* · 10 *Software* ·
-11 *Installation* (2026-12-15) · 12 *Commercial* · 13 *TAL / Toyota* · 14 *Vehicles you're interested in* ·
-15 *Anything else*.
+moving* · 04 *How it's moved* · 05 *Site* (certifications and hazard zone as a group at the
+end) · 06 *Volume & schedule* (throughput, flows, then the operating schedule group) ·
+07 *Equipment & software* (interlocks first) · 08 *Installation* · 09 *Commercial* (Toyota
+and Raymond group at the end) · 10 *Anything else* (vehicles of interest, then notes).
+Sections with one or two questions were folded into the neighbour they belong with; every
+question is still asked. Before the fold (2026-09-14 → 2026-12-15) the list was 15 sections:
+General Info · Why & today · What you're moving · How it's moved · General Site Info ·
+Throughput & flows · Operating schedule · Certifications · Automation interlocks · Software ·
+Installation · Commercial · TAL / Toyota · Vehicles · Anything else.
 
 Four grouping decisions behind that order:
 
@@ -309,7 +314,7 @@ ids are semantic (`q-sec-site`, `q-sec-certs`, …) and the heading number, the 
 the validation messages all read `SECTIONS[].num`. Reordering the list renumbers all three
 together.
 
-**The PDF mirrors these sections.** `pdfQuestionnaire.ts` prints the same 15 section names in
+**The PDF mirrors these sections.** `pdfQuestionnaire.ts` prints the same 10 section names in
 the same order, so a returned questionnaire can be checked line-for-line against what was
 asked. Conditional follow-ups print indented under their parent row.
 
@@ -2454,6 +2459,32 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
    *Safety-rated scanners* (`display.safetyScannerCount`) and *Scanner coverage*
    (`display.safetyFieldDeg`, degrees); `—` when unset. Owner, 2026-12-14; `display.safetyNote` records
    the scanner named on the cutsheet and the source. Direction of travel is on the back only too.
+
+### Questionnaire answers made easier (2026-12-15)
+
+- **Not sure.** Every Yes/No question offers *No · Yes · Not sure*. *Not sure* leaves the answer
+  blank and records the question's key in `unsureAnswers` (string array, default `[]`); the PDF
+  prints "Not sure" for it so the engineer knows to ask on the site visit. Choosing Yes or No
+  removes it from the list; clicking the chosen button again clears it. Chosen, it shows
+  neutral grey, not the accent.
+- **Plain words.** Labels say what is meant: *Operators per shift, in total* / *Of those, how
+  many do this task?*, *Yearly cost per operator, all-in* (help: wages plus benefits and
+  overhead), *Any driverless vehicles (AGVs / AMRs) on site today?*, *How long does a load wait
+  at each stop?*, *How should the vehicles charge?*, *How are trucks guided in the narrow
+  aisles?*, *Any ramps or slopes on the routes?* / *Steepest slope* / *Longest ramp*, *Connect to
+  your warehouse system (WMS)?*, *Already work with a Toyota or Raymond dealer?*, *Payback
+  wanted within*. Submission channel buttons: *I run the site · Toyota or Raymond dealer · TAL
+  employee · Partner company* (PDF: End user (runs the site) · Toyota or Raymond dealer ·
+  Partner company · TAL employee).
+- **Buttons for small choices.** Shifts per day: *1 · 2 · 3*. Payback: *1 · 2 · 3 · 5+ years*
+  (5+ stores 5 and lights for any value ≥ 5). Budget range: *Under $250k · $250k–$500k ·
+  $500k–$1M · $1M–$2.5M · $2.5M+*, each setting `budgetMin` / `budgetMax` together; *Enter exact
+  figures* (open when the stored pair matches no band) keeps the two money fields.
+- **One row per load type.** Each load type ticked (up to 4) gets a row — Length · Width ·
+  Height · Weight, plus *Describe it* for Other — stored in `loads[]` (the same array the intake
+  uses); `loads[0]` mirrors into the singular load fields (`mirrorFirstLoad`). A draft saved with
+  only the singular fields seeds the first row. The pallet subtype fills the pallet row's size.
+  The PDF prints one line per load when there are two or more.
 
 ### Field markers (both forms, 2026-12-15)
 
