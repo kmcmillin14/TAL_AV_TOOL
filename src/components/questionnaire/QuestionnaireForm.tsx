@@ -20,8 +20,9 @@ import {
   PROJECT_DRIVERS, PALLET_SUBTYPES,
   SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
   REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS,
-  PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES,
+  PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, VEHICLE_TYPES,
 } from '@/src/lib/constants/enums'
+import { EXAMPLE_ANSWERS } from '@/src/lib/questionnaire/exampleAnswers'
 import { downloadQuestionnairePdf, exportQuestionnairePdf } from '@/src/lib/questionnaire/pdfQuestionnaire'
 import { questionnaireJsonBlob } from '@/src/lib/questionnaire/questionnaireExport'
 import { mirrorFirstLoad, palletLoadPatch } from '@/src/lib/mirrorFirstLoad'
@@ -50,6 +51,10 @@ const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough']
 // "Outdoor exposure" is not offered: it is the Indoor / outdoor answer (derivedAnswers).
 const DUST_MOISTURE_OPTS = ['None', 'Dusty environment', 'Wash-down required', 'High humidity']
 const OPERATING_DAYS = ['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom']
+const PALLET_ENTRIES = [{ value: 'stringer', label: 'Stringer (2-way)' }, { value: 'block', label: 'Block (4-way)' }]
+const PALLET_MATERIALS = [{ value: 'wooden', label: 'Wood' }, { value: 'plastic', label: 'Plastic' }, { value: 'metal', label: 'Metal' }, { value: 'cardboard', label: 'Cardboard' }]
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
+const HOUR_CHOICES = [8, 10, 12] as const
 // The specialty applications no other answer states. Trailer, Outdoor and Freezer are derived.
 const ASKED_SPECIALTIES = [{ value: 'VNA', label: 'Very narrow aisles (VNA)' }, { value: 'High reach', label: 'High reach' }]
 const TEMPERATURES = [{ value: 'ambient', label: 'Ambient' }, { value: 'refrigerated', label: 'Refrigerated' }, { value: 'freezer', label: 'Freezer' }]
@@ -67,8 +72,14 @@ function loadRowName(rows: ReadonlyArray<{ unitType?: string }>, i: number): str
 
 // Empty defaults — array fields seeded so chips/picker controllers start defined.
 const EMPTY_VALUES: PartialProjectFormData = {
-  projectDrivers: [], specialtyApplications: [], certifications: [], interlocks: [], vehiclesOfInterest: [],
+  projectDrivers: [], specialtyApplications: [], certifications: [], interlocks: [], vehiclesOfInterest: [], vehicleTypesOfInterest: [],
   unitLoadTypes: [], sharedTrafficTypes: [], unsureAnswers: [],
+}
+
+/** Whether anything has been answered — an empty list or blank text counts as unanswered. */
+function hasAnswers(v: object): boolean {
+  return Object.values(v).some(x => Array.isArray(x) ? x.length > 0
+    : x && typeof x === 'object' ? hasAnswers(x) : x !== undefined && x !== null && x !== '')
 }
 
 // Three tiers: start light (who + what they're drawn to), then the application
@@ -92,25 +103,25 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-general', num: '01', short: 'General info', tier: TIER_START,
     fields: ['submissionType', 'projectName', 'customerName', 'facilityLocation', 'customerContactName', 'customerContactRole', 'customerContactEmail', 'customerContactPhone', 'talRepName', 'dealershipName', 'dealerRep', 'partnerCompanyName', 'partnerRepContact', 'opportunityType', 'opportunityNumber', 'isRfq', 'rfqNumber', 'rfqDueDate'] },
   { id: 'q-sec-why', num: '02', short: 'Why & today', tier: TIER_START,
-    fields: ['projectDrivers', 'currentProcess', 'hasExistingAutomation', 'existingAutomation', 'currentHeadcount', 'operatorsPerShift', 'fullyBurdenedRateUsdPerYear', 'volumeGrowthNote', 'seasonalityNote'] },
+    fields: ['projectDrivers', 'currentProcess', 'fullyBurdenedRateUsdPerYear', 'operatorsPerShift', 'hasExistingAutomation', 'existingAutomation', 'hasAgvExperience'] },
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
-    fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletStacking', 'palletStackingType', 'palletStackCount'] },
+    fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['pickContext', 'dropContext', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'transferType', 'pickHeightFt', 'dropHeightFt', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'guidanceType'] },
-  { id: 'q-sec-site', num: '05', short: 'Site', tier: TIER_APP,
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'guidanceType'] },
+  { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
+    fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'seasonalityNote', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
+  { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
     fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes', 'certifications', 'hazardZoneClassification'] },
-  { id: 'q-sec-throughput', num: '06', short: 'Volume & schedule', tier: TIER_APP,
-    fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-software', num: '07', short: 'Equipment & software', tier: TIER_APP,
     fields: ['interlocks', 'barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable', 'storageTrackingRequired', 'pricingAnswers.wmsTestCopy', 'pricingAnswers.storageLocations'] },
   // Installation (2026-12-15): the complexity questions about the install itself — every one scores
   // Professional services on Pricing (spec: Customer Questionnaire, *Complexity questions*).
   { id: 'q-sec-install', num: '08', short: 'Installation', tier: TIER_APP,
-    fields: ['hasAgvExperience', 'pricingAnswers.brownfield', 'pricingAnswers.productionDuringInstall', 'pricingAnswers.installWindow'] },
+    fields: ['pricingAnswers.brownfield', 'pricingAnswers.productionDuringInstall', 'pricingAnswers.installWindow'] },
   { id: 'q-sec-commercial', num: '09', short: 'Commercial', tier: TIER_DETAILS,
     fields: ['projectStage', 'budgetStatus', 'budgetMin', 'budgetMax', 'roiTargetYears', 'decisionDate', 'targetGoLiveDate', 'toyotaRaymondPartnership', 'toyotaRaymondDealer', 'talHistory'] },
   { id: 'q-sec-notes', num: '10', short: 'Anything else', tier: TIER_DETAILS,
-    fields: ['vehiclesOfInterest', 'vehicleInMind', 'projectNotes'] },
+    fields: ['vehicleTypesOfInterest', 'specificVehicleInterest', 'vehiclesOfInterest', 'vehicleInMind', 'projectNotes'] },
 ]
 
 const SECTION_NUM: Record<string, string> = Object.fromEntries(SECTIONS.map(s => [s.id, s.num]))
@@ -353,6 +364,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const [pending, setPending] = useState<{ blanks: FlaggedBlank[]; go: () => Promise<void> } | null>(null)
   // Volume can be given as overall averages OR per-flow detail — they're redundant, so pick one.
   const [thruMode, setThruMode] = useState<'avg' | 'flows'>('avg')
+  const [hoursCustom, setHoursCustom] = useState(false)
   const { unit, setUnit, isMetric } = useQUnit()
   const { register, handleSubmit, control, reset, watch, setValue, getValues } = useForm<PartialProjectFormData>({
     resolver: zodResolver(partialProjectSchema) as Resolver<PartialProjectFormData>,
@@ -407,8 +419,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const loadRows = values.loads ?? []
   const loadTypes = new Set(loadRows.map(l => l.unitType))
   const hasPallet = loadTypes.has('Standard Pallet')
-  // Racks and "Other" stack too — the question is about what the AGV must do.
-  const canStack = [...loadTypes].some(t => STACKABLE_UNIT_TYPES.has(t))
   const stackLabel = loadTypes.size === 1 && hasPallet ? 'pallets' : 'loads'
   const usesRacking = RACKING_LOCATIONS.has(values.pickContext ?? '') || RACKING_LOCATIONS.has(values.dropContext ?? '')
   const submissionType = values.submissionType
@@ -431,7 +441,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   // exposure, AGV experience, the dealer relationship, the pick/drop point count, the load types.
   const derivedKey = JSON.stringify([values.pickContext, values.dropContext, values.outdoorRequired, values.temperatureEnvironment,
     values.specialtyApplications, values.dustMoisture, values.hasExistingAutomation, values.hasAgvExperience, values.submissionType,
-    values.dealershipName, values.toyotaRaymondPartnership, values.toyotaRaymondDealer, values.flows, values.loads, values.unitLoadTypes, values.pickDropLocationCount])
+    values.dealershipName, values.toyotaRaymondPartnership, values.toyotaRaymondDealer, values.flows, values.loads, values.unitLoadTypes, values.pickDropLocationCount,
+    values.vehiclesOfInterest, values.vehicleInMind, values.specificVehicleInterest])
   useEffect(() => {
     for (const [k, v] of Object.entries(derivedAnswers(getValues()))) setValue(k as keyof PartialProjectFormData, v as never)
   }, [derivedKey, getValues, setValue])
@@ -520,21 +531,28 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
       downloadJson(questionnaireJsonBlob(v), `TAL_AV_Questionnaire_${name}.json`)
     }
     const onClear = () => clearAll()
+    const onExample = () => {
+      if (hasAnswers(getValues()) && !window.confirm('Replace your answers with the example?')) return
+      reset({ ...EMPTY_VALUES, ...EXAMPLE_ANSWERS })
+      setThruMode('avg')
+    }
     window.addEventListener('tal:q-export', onExport)
     window.addEventListener('tal:q-export-json', onExportJson)
     window.addEventListener('tal:q-clear', onClear)
+    window.addEventListener('tal:q-example', onExample)
     return () => {
       window.removeEventListener('tal:q-export', onExport)
       window.removeEventListener('tal:q-export-json', onExportJson)
       window.removeEventListener('tal:q-clear', onClear)
+      window.removeEventListener('tal:q-example', onExample)
     }
-  }, [handleSubmit, onSubmit, onInvalid, clearAll, getValues])
+  }, [handleSubmit, onSubmit, onInvalid, clearAll, getValues, reset])
 
   // Reusable chip multiselect (matches Step 1's .cert-grid / .chk).
   // Options are plain strings, or value/label pairs (a stored complexity answer); an emptied stored
   // answer goes back to unanswered.
   // `fixed` options are held by another answer (the pick-off / drop-off): ticked and locked, not stored here.
-  const Chips = ({ name, options, fixed = [] }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'sharedTrafficTypes' | 'dustMoisture' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[]; fixed?: readonly (string | null | undefined)[] }) => (
+  const Chips = ({ name, options, fixed = [] }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'sharedTrafficTypes' | 'dustMoisture' | 'operatingDaysCustom' | 'vehicleTypesOfInterest' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[]; fixed?: readonly (string | null | undefined)[] }) => (
     <Controller control={control} name={name} render={({ field }) => {
       const cur = Array.isArray(field.value) ? field.value as string[] : []
       return (
@@ -543,7 +561,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             const { value, label } = typeof o === 'string' ? { value: o, label: o } : o
             const locked = fixed.includes(value)
             const on = locked || cur.includes(value)
-            const onChange = () => { const next = toggle(cur, value); field.onChange(next.length || !name.startsWith('pricingAnswers.') ? next : undefined) }
+            // Stored in the options' order (Mon → Sun), whatever order they are clicked in.
+            const onChange = () => { const set = toggle(cur, value); const next = [...options.map(o => typeof o === 'string' ? o : o.value).filter(v => set.includes(v)), ...set.filter(v => !options.some(o => (typeof o === 'string' ? o : o.value) === v))]; field.onChange(next.length || !name.startsWith('pricingAnswers.') ? next : undefined) }
             return (
               <label key={value} className={`chk${on ? ' on' : ''}${locked ? ' is-fixed' : ''}`}>
                 <input type="checkbox" checked={on} disabled={locked} onChange={onChange} />
@@ -597,6 +616,31 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
           <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => pick(false)}>No</button>
           <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => pick(true)}>Yes</button>
           <button type="button" className={`seg-btn is-unsure${unsure ? ' on' : ''}`} onClick={() => pick('unsure')}>Not sure</button>
+        </div>
+      )
+    }} />
+  )
+
+  // 8 · 10 · 12 hours, or Custom — a number box, on whenever the stored value is another figure.
+  const HoursPick = () => (
+    <Controller control={control} name="hoursPerShift" render={({ field }) => {
+      const v = field.value
+      const custom = hoursCustom || (typeof v === 'number' && !(HOUR_CHOICES as readonly number[]).includes(v))
+      return (
+        <div className="pd-loc">
+          <div className="seg-toggle">
+            {HOUR_CHOICES.map(h => (
+              <button key={h} type="button" className={`seg-btn${!custom && v === h ? ' on' : ''}`} onClick={() => { setHoursCustom(false); field.onChange(v === h && !custom ? undefined : h) }}>{h} h</button>
+            ))}
+            <button type="button" className={`seg-btn${custom ? ' on' : ''}`} onClick={() => { setHoursCustom(!custom); if (custom) field.onChange(undefined) }}>Custom</button>
+          </div>
+          {custom && (
+            <div className="input-with-unit pd-height">
+              <input type="number" min="1" max="24" step="0.5" inputMode="decimal" className="mono" aria-label="Hours per shift"
+                value={v ?? ''} onChange={(e) => field.onChange(emptyToNum(e.target.value))} />
+              <div className="unit">h</div>
+            </div>
+          )}
         </div>
       )
     }} />
@@ -691,20 +735,22 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             <QRows>
               <QRow label="Why are you automating?" hint="Choose any"><Chips name="projectDrivers" options={PROJECT_DRIVERS} /></QRow>
               <QRow label="How is this done today?" htmlFor="q-today"><textarea id="q-today" {...register('currentProcess')} placeholder="Manual forklifts, hand carts, …" /></QRow>
-              <QRow label="Operators per shift, in total" htmlFor="q-headcount"><input id="q-headcount" type="number" min="0" inputMode="numeric" className="mono" {...register('currentHeadcount', { setValueAs: emptyToNum })} /></QRow>
-              <QRow label="Of those, how many do this task?" htmlFor="q-ops"><input id="q-ops" type="number" min="0" inputMode="numeric" className="mono" {...register('operatorsPerShift', { setValueAs: emptyToNum })} /></QRow>
               <QRow label="Yearly cost per operator, all-in" hint="Wages plus benefits and overhead">
                 <div className="fld-money">
                   <span className="fld-money-sym">$</span>
                   <ThousandsInput name="fullyBurdenedRateUsdPerYear" control={control} placeholder="65,000" className="mono" />
                 </div>
               </QRow>
+              {/* The operators the fleet would free up — the ROI reads this (operatorsPerShift × shifts). */}
+              <QRow label="Operators per shift doing this work" htmlFor="q-ops"><input id="q-ops" type="number" min="0" inputMode="numeric" className="mono" {...register('operatorsPerShift', { setValueAs: emptyToNum })} /></QRow>
               <QRow label={<>Any driverless vehicles (AGVs / AMRs) on site today? <FollowUpMarker /></>}><YesNo name="hasExistingAutomation" /></QRow>
               {hasExistingAutomation && (
                 <QRow follow label="Which brand, and how many?" htmlFor="q-existing"><input id="q-existing" {...register('existingAutomation')} placeholder="e.g. 3 tuggers, Brand X" /></QRow>
               )}
-              <QRow label="Volume growth" htmlFor="q-growth"><input id="q-growth" {...register('volumeGrowthNote')} placeholder="e.g. +10%/yr" /></QRow>
-              <QRow label="Seasonality" htmlFor="q-season"><input id="q-season" {...register('seasonalityNote')} placeholder="e.g. Q4 peak" /></QRow>
+              {/* Yes above already answers this (derivedAnswers), so it is asked only after a No. */}
+              {values.hasExistingAutomation === false && (
+                <QRow follow label="Has your team run AGVs or AMRs before?"><YesNo name="hasAgvExperience" /></QRow>
+              )}
             </QRows>
           </Section>
 
@@ -715,137 +761,188 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             <div className="q-loads">
               <div className="fld-group-head">
                 <span className="fld-group-title">Your loads</span>
-                <span className="fld-group-hint">One row per kind of load · outside size with the goods on it · weight of the heaviest</span>
+                <span className="fld-group-hint">Outside size with the goods on it · weight of the heaviest</span>
               </div>
-              {loadFields.length > 0 && (
-                <div className="q-load-head" aria-hidden="true"><span>Type</span><span>Length</span><span>Width</span><span>Height</span><span>Weight</span><span /></div>
-              )}
-              {loadFields.map((f, i) => {
-                const l = loadRows[i]
-                return (
-                  <div className="q-load-row" key={f.id}>
-                    {/* The type is set by the + button that added the row — shown as a pill, numbered
-                        when there is more than one of it (Pallet 1, Pallet 2). */}
-                    <div className="fld q-load-type">
-                      <span className="q-load-pill">{loadRowName(loadRows, i)}</span>
-                      {/* Pallet size sits in line with its pill; the size columns show its dimensions. */}
-                      {l?.unitType === 'Standard Pallet' && (
-                        <select className="q-load-size" aria-label={`${loadRowName(loadRows, i)} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
-                          <option value="">Size…</option>
-                          {PALLET_SUBTYPES.map(t => <option key={t} value={t}>{t.split(' ')[0]}</option>)}
-                        </select>
+              <div className="q-load-table" role="group" aria-label="Your loads">
+                <div className="q-load-head" aria-hidden="true"><span>Load</span><span>Length</span><span>Width</span><span>Height</span><span>Weight</span><span /></div>
+                {loadFields.length === 0 && <div className="q-load-empty">No loads yet — add the first one below.</div>}
+                {loadFields.map((f, i) => {
+                  const l = loadRows[i]
+                  const name = loadRowName(loadRows, i)
+                  return (
+                    <div className="q-load-row" key={f.id}>
+                      {/* The type is set by the + button that added the row — a pill, numbered when there
+                          is more than one of it (Pallet 1, Pallet 2); a pallet's size sits beside it. */}
+                      <div className="fld q-load-type">
+                        <span className="q-load-pill">{name}</span>
+                        {l?.unitType === 'Standard Pallet' && (
+                          <select className="q-load-size" aria-label={`${name} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
+                            <option value="">Size…</option>
+                            {PALLET_SUBTYPES.map(t => <option key={t} value={t}>{t.split(' ')[0]}</option>)}
+                          </select>
+                        )}
+                      </div>
+                      <div className="fld"><span className="q-load-lbl">Length</span><UnitInput ariaLabel={`${name} length`} name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
+                      <div className="fld"><span className="q-load-lbl">Width</span><UnitInput ariaLabel={`${name} width`} name={`loads.${i}.widthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} /></div>
+                      <div className="fld"><span className="q-load-lbl">Height</span><UnitInput ariaLabel={`${name} height`} name={`loads.${i}.heightIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '152' : '60'} iDec={1} mDec={1} /></div>
+                      <div className="fld"><span className="q-load-lbl">Weight</span><UnitInput ariaLabel={`${name} weight`} name={`loads.${i}.weightLbs`} control={control} isMetric={isMetric} imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} /></div>
+                      <button type="button" className="tbtn-icon q-load-remove" aria-label={`Remove ${name}`} title="Remove this load" onClick={() => removeLoad(i)}>
+                        <Icon name="x" size={13} />
+                      </button>
+                      {l?.unitType === 'Standard Pallet' && l.palletSubtype === 'Custom' && (
+                        <div className="fld q-load-extra"><input aria-label="Describe the pallet" placeholder="Describe the pallet" {...register(`loads.${i}.customDescription`)} /></div>
+                      )}
+                      {l?.unitType === 'Other' && (
+                        <div className="fld q-load-extra"><input aria-label="Describe the load" placeholder="Describe it, e.g. steel coil on a skid" {...register(`loads.${i}.otherDescription`)} /></div>
                       )}
                     </div>
-                    <div className="fld"><span className="q-load-lbl">Length</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} length`} name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
-                    <div className="fld"><span className="q-load-lbl">Width</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} width`} name={`loads.${i}.widthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} /></div>
-                    <div className="fld"><span className="q-load-lbl">Height</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} height`} name={`loads.${i}.heightIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '152' : '60'} iDec={1} mDec={1} /></div>
-                    <div className="fld"><span className="q-load-lbl">Weight</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} weight`} name={`loads.${i}.weightLbs`} control={control} isMetric={isMetric} imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} /></div>
-                    <button type="button" className="tbtn-icon q-load-remove" aria-label={`Remove ${loadRowName(loadRows, i)}`} title="Remove this load" onClick={() => removeLoad(i)}>
-                      <Icon name="x" size={13} />
-                    </button>
-                    {l?.unitType === 'Standard Pallet' && l.palletSubtype === 'Custom' && (
-                      <div className="fld q-load-extra"><input aria-label="Describe the pallet" placeholder="Describe the pallet" {...register(`loads.${i}.customDescription`)} /></div>
-                    )}
-                    {l?.unitType === 'Other' && (
-                      <div className="fld q-load-extra"><input aria-label="Describe the load" placeholder="Describe it, e.g. steel coil on a skid" {...register(`loads.${i}.otherDescription`)} /></div>
-                    )}
-                  </div>
-                )
-              })}
-              <div className="q-load-add">
-                <span>{loadFields.length ? 'Add another:' : 'Add a load:'}</span>
-                {UNIT_LOAD_TYPE_OPTIONS.map(t => (
-                  <button key={t} type="button" className="chip-add" onClick={() => appendLoad({ id: newLoadId(), unitType: t })}>+ {loadTypeLabel(t)}</button>
-                ))}
+                  )
+                })}
+                <div className="q-load-add">
+                  <span>{loadFields.length ? 'Add another' : 'Add a load'}</span>
+                  {UNIT_LOAD_TYPE_OPTIONS.map(t => (
+                    <button key={t} type="button" className="chip-add" onClick={() => appendLoad({ id: newLoadId(), unitType: t })}>+ {loadTypeLabel(t)}</button>
+                  ))}
+                </div>
               </div>
             </div>
-            {(hasPallet || canStack) && (
+            {hasPallet && (
               <QRows>
-                {hasPallet && <>
-                  <QRow label="Pallet entry" hint="Stringer: forks from the ends only. Block: from all four sides.">
-                    <select {...register('palletEntryType', { setValueAs: emptyToUndef })} defaultValue="">
-                      <option value="">Not sure</option>
-                      <option value="stringer">Stringer (2-way)</option>
-                      <option value="block">Block (4-way)</option>
-                    </select>
-                  </QRow>
-                  <QRow label="Pallet material">
-                    <select {...register('palletMaterial', { setValueAs: emptyToUndef })} defaultValue="">
-                      <option value="">Select…</option>
-                      <option value="wooden">Wood</option>
-                      <option value="plastic">Plastic</option>
-                      <option value="metal">Metal</option>
-                      <option value="cardboard">Cardboard</option>
-                    </select>
-                  </QRow>
-                </>}
-                {canStack && <>
-                  <QRow label={<>Must the vehicle stack or unstack {stackLabel}? <FollowUpMarker /></>}>
-                    <Controller control={control} name="palletStacking" render={({ field }) => (
-                      <div className="seg-toggle">
-                        {PALLET_STACKING_ANSWERS.map(o => (
-                          <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
-                            onClick={() => {
-                              const next = field.value === o.value ? undefined : o.value
-                              field.onChange(next)
-                              if (next !== 'yes') { setValue('palletStackingType', undefined); setValue('palletStackCount', undefined) }
-                            }}>{o.label}</button>
-                        ))}
-                      </div>
-                    )} />
-                  </QRow>
-                  {values.palletStacking === 'yes' && <>
-                    <QRow follow label="Stacking type">
-                      <select {...register('palletStackingType', { setValueAs: emptyToUndef })} defaultValue="">
-                        <option value="">Select…</option>
-                        {PALLET_STACKING_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-                      </select>
-                    </QRow>
-                    <QRow follow label="How many high?" htmlFor="q-stack-count">
-                      <input id="q-stack-count" type="number" min="2" max="20" step="1" inputMode="numeric" className="mono" placeholder="2" {...register('palletStackCount', { setValueAs: emptyToNum })} />
-                    </QRow>
-                  </>}
-                </>}
+                <QRow label="Pallet entry" hint="Stringer: forks from the ends only. Block: from all four sides.">
+                  <Seg name="palletEntryType" options={PALLET_ENTRIES} />
+                </QRow>
+                <QRow label="Pallet material"><Seg name="palletMaterial" options={PALLET_MATERIALS} /></QRow>
               </QRows>
             )}
           </Section>
 
           <Section id="q-sec-handling" title="How it's moved">
-            {/* Shared with the intake — one way to ask transfer type and pick-off / drop-off. */}
             <QRows>
+              {/* Shared with the intake — transfer type, then pick-off and drop-off, each with its
+                  height on the same line once a location is chosen. */}
               <PickDropHeights control={control} isMetric={isMetric} rows />
+              <QRow label={<>Must the vehicle stack or unstack {stackLabel}? <FollowUpMarker /></>}>
+                <Controller control={control} name="palletStacking" render={({ field }) => (
+                  <div className="seg-toggle">
+                    {PALLET_STACKING_ANSWERS.map(o => (
+                      <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
+                        onClick={() => {
+                          const next = field.value === o.value ? undefined : o.value
+                          field.onChange(next)
+                          if (next !== 'yes') { setValue('palletStackingType', undefined); setValue('palletStackCount', undefined) }
+                        }}>{o.label}</button>
+                    ))}
+                  </div>
+                )} />
+              </QRow>
+              {values.palletStacking === 'yes' && <>
+                <QRow follow label="Stacking type"><Seg name="palletStackingType" options={PALLET_STACKING_TYPES} /></QRow>
+                <QRow follow label="How many high?" htmlFor="q-stack-count">
+                  <input id="q-stack-count" type="number" min="2" max="20" step="1" inputMode="numeric" className="mono" placeholder="2" {...register('palletStackCount', { setValueAs: emptyToNum })} />
+                </QRow>
+              </>}
+              <QRow label="Any other stop types along the routes?" hint="Your pick-off and drop-off are already ticked">
+                <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} fixed={[values.pickContext, values.dropContext]} />
+              </QRow>
+              <QRow label="How many pick-up and drop-off points?" htmlFor="q-points"
+                hint={(values.flows ?? []).length ? 'Counted from your material flows' : 'Distinct places the vehicles pick up or set down'}>
+                <input id="q-points" type="number" step="1" min="0" inputMode="numeric" className="mono" {...register('pickDropLocationCount', { setValueAs: emptyToNum })} />
+              </QRow>
+              <QRow label="Checks needed when picking a load up" hint="Choose any"><Chips name="pricingAnswers.loadChecks" options={storedOptions('loadChecks')} /></QRow>
               <QRow label="How long does a load wait at each stop?" hint="A rough guess is fine">
                 <div className="input-with-unit">
                   <input type="number" step="1" min="0" inputMode="numeric" className="mono" aria-label="Wait at each stop" {...register('dwellTimeSec', { setValueAs: emptyToNum })} />
                   <div className="unit">sec</div>
                 </div>
               </QRow>
-              <QRow label="How should the vehicles charge?">
-                <select {...register('chargingStrategyPreference', { setValueAs: emptyToUndef })} defaultValue="">
-                  <option value="">Select…</option>
-                  {CHARGING_STRATEGIES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </QRow>
               {/* Trailer, outdoor and freezer work are read from the answers that state them
                   (derivedAnswers); only what no other answer says is asked here. */}
               <QRow label="Very narrow aisles or high lifts?" hint="Choose any that apply"><Chips name="specialtyApplications" options={ASKED_SPECIALTIES} /></QRow>
               {isVNA && (
-                <QRow follow label="How are trucks guided in the narrow aisles?">
-                  <select {...register('guidanceType', { setValueAs: emptyToUndef })} defaultValue="">
-                    <option value="">Select…</option>
-                    {GUIDANCE_TYPES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                </QRow>
+                <QRow follow label="How are trucks guided in the narrow aisles?"><Seg name="guidanceType" options={GUIDANCE_TYPES} /></QRow>
               )}
-              <QRow label="How many pick-up and drop-off points?" htmlFor="q-points"
-                hint={(values.flows ?? []).length ? 'Counted from your material flows' : 'Distinct places the vehicles pick up or set down'}>
-                <input id="q-points" type="number" step="1" min="0" inputMode="numeric" className="mono" {...register('pickDropLocationCount', { setValueAs: emptyToNum })} />
-              </QRow>
-              <QRow label="Any other stop types along the routes?" hint="Your pick-off and drop-off are already ticked">
-                <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} fixed={[values.pickContext, values.dropContext]} />
-              </QRow>
-              <QRow label="Checks needed when picking a load up" hint="Choose any"><Chips name="pricingAnswers.loadChecks" options={storedOptions('loadChecks')} /></QRow>
+              <QRow label="How should the vehicles charge?"><Seg name="chargingStrategyPreference" options={CHARGING_STRATEGIES} /></QRow>
             </QRows>
+          </Section>
+
+          <Section id="q-sec-throughput" title="Volume &amp; schedule">
+            <QRows>
+              <QRow label="How would you like to describe volume?" hint="Whichever is easier">
+                <div className="seg-toggle">
+                  <button type="button" className={`seg-btn${thruMode === 'avg' ? ' on' : ''}`} onClick={() => setThruMode('avg')}>Overall averages</button>
+                  <button type="button" className={`seg-btn${thruMode === 'flows' ? ' on' : ''}`} onClick={() => setThruMode('flows')}>Each move (from → to)</button>
+                </div>
+              </QRow>
+              {thruMode === 'avg' && <>
+                <QRow label="Average throughput" hint="Typical loads moved per hour">
+                  <div className="input-with-unit">
+                    <input type="number" min="0" inputMode="numeric" className="mono" placeholder="60" aria-label="Average throughput" {...register('requiredThroughputPerHour', { setValueAs: emptyToNum })} />
+                    <div className="unit">/hr</div>
+                  </div>
+                </QRow>
+                <QRow label="Peak throughput" hint="The busiest hour">
+                  <div className="input-with-unit">
+                    <input type="number" min="0" inputMode="numeric" className="mono" placeholder="90" aria-label="Peak throughput" {...register('peakThroughputPerHour', { setValueAs: emptyToNum })} />
+                    <div className="unit">/hr</div>
+                  </div>
+                </QRow>
+                <QRow label="Average distance per move"><UnitInput ariaLabel="Average distance" name="avgDistanceFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '75' : '250'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
+                {values.avgDistanceFt != null && <QRow follow label="Is that one-way or round-trip?"><Seg name="distanceType" options={DISTANCE_TYPES} /></QRow>}
+              </>}
+              <QRow label="Seasonality" htmlFor="q-season" hint="When the busy times are, and how much busier"><input id="q-season" {...register('seasonalityNote')} placeholder="e.g. Q4 peak, about +30%" /></QRow>
+            </QRows>
+
+            {thruMode === 'flows' && (
+            <div className="q-flows">
+              {flowFields.length > 0 && (
+                <div className="step1-flows">
+                  {flowFields.map((f, i) => (
+                    <div className="step1-flow-row" key={f.id}>
+                      <div className="fld"><label>From</label><input type="text" placeholder="Dock A" {...register(`flows.${i}.origin`)} /></div>
+                      <div className="fld"><label>To</label><input type="text" placeholder="Storage 1" {...register(`flows.${i}.destination`)} /></div>
+                      <div className="fld"><label>Distance (ft)</label>
+                        <div className="input-with-unit">
+                          <input type="number" min="0" inputMode="numeric" className="mono" placeholder="200" {...register(`flows.${i}.distanceFt`, { setValueAs: v => (v === '' || v == null ? 0 : Number(v)) })} />
+                          <div className="unit">ft</div>
+                        </div>
+                      </div>
+                      <div className="fld"><label>Throughput</label>
+                        <div className="input-with-unit">
+                          <input type="number" min="0" inputMode="numeric" className="mono" placeholder="60" {...register(`flows.${i}.thruPerHr`, { setValueAs: v => (v === '' || v == null ? 0 : Number(v)) })} />
+                          <div className="unit">/hr</div>
+                        </div>
+                      </div>
+                      <div className="fld">
+                        <label>Distance type</label>
+                        <Seg name={`flows.${i}.distanceType`} options={DISTANCE_TYPES} />
+                      </div>
+                      <div className="step1-flow-actions">
+                        <button type="button" className="tbtn-icon" aria-label="Copy material flow" title="Copy material flow" onClick={() => copyFlow(i)}>
+                          <Icon name="copy" size={13} />
+                        </button>
+                        <button type="button" className="tbtn-icon" aria-label="Delete material flow" title="Delete material flow" onClick={() => removeFlow(i)}>
+                          <Icon name="x" size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <button type="button" className="btn ghost step1-flow-add" onClick={addFlow}>+ Add a move</button>
+            </div>
+            )}
+            <FieldGroup title="Operating schedule">
+              <QRows>
+                <QRow label="Shifts per day"><Choice name="shiftsPerDay" options={SHIFT_CHOICES} /></QRow>
+                <QRow label="Hours per shift"><HoursPick /></QRow>
+                <QRow label={<>Operating days <FollowUpMarker /></>}><Seg name="operatingDaysPattern" options={OPERATING_DAYS.map(d => ({ value: d, label: d }))} /></QRow>
+                {values.operatingDaysPattern === 'Custom' && (
+                  <QRow follow label="Which days?" hint="Choose any"><Chips name="operatingDaysCustom" options={WEEKDAYS} /></QRow>
+                )}
+                <QRow label="Breaks per shift" htmlFor="q-breaks"><input id="q-breaks" type="number" min="0" inputMode="numeric" className="mono" {...register('breaksPerShift', { setValueAs: emptyToNum })} /></QRow>
+                <QRow label="Minutes per break" htmlFor="q-break-min"><input id="q-break-min" type="number" min="0" inputMode="numeric" className="mono" {...register('breakDurationMin', { setValueAs: emptyToNum })} /></QRow>
+              </QRows>
+            </FieldGroup>
           </Section>
 
           <Section id="q-sec-site" title="Site">
@@ -901,82 +998,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             </QRows>
           </Section>
 
-          <Section id="q-sec-throughput" title="Volume &amp; schedule">
-            <QRows>
-              <QRow label="How would you like to describe volume?" hint="Whichever is easier">
-                <div className="seg-toggle">
-                  <button type="button" className={`seg-btn${thruMode === 'avg' ? ' on' : ''}`} onClick={() => setThruMode('avg')}>Overall averages</button>
-                  <button type="button" className={`seg-btn${thruMode === 'flows' ? ' on' : ''}`} onClick={() => setThruMode('flows')}>Each move (from → to)</button>
-                </div>
-              </QRow>
-              {thruMode === 'avg' && <>
-                <QRow label="Average throughput" hint="Typical loads moved per hour">
-                  <div className="input-with-unit">
-                    <input type="number" min="0" inputMode="numeric" className="mono" placeholder="60" aria-label="Average throughput" {...register('requiredThroughputPerHour', { setValueAs: emptyToNum })} />
-                    <div className="unit">/hr</div>
-                  </div>
-                </QRow>
-                <QRow label="Peak throughput" hint="The busiest hour">
-                  <div className="input-with-unit">
-                    <input type="number" min="0" inputMode="numeric" className="mono" placeholder="90" aria-label="Peak throughput" {...register('peakThroughputPerHour', { setValueAs: emptyToNum })} />
-                    <div className="unit">/hr</div>
-                  </div>
-                </QRow>
-                <QRow label="Average distance per move"><UnitInput ariaLabel="Average distance" name="avgDistanceFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '75' : '250'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
-                <QRow follow label="Is that one-way or round-trip?"><Seg name="distanceType" options={DISTANCE_TYPES} /></QRow>
-              </>}
-            </QRows>
-
-            {thruMode === 'flows' && (
-            <div className="q-flows">
-              {flowFields.length > 0 && (
-                <div className="step1-flows">
-                  {flowFields.map((f, i) => (
-                    <div className="step1-flow-row" key={f.id}>
-                      <div className="fld"><label>From</label><input type="text" placeholder="Dock A" {...register(`flows.${i}.origin`)} /></div>
-                      <div className="fld"><label>To</label><input type="text" placeholder="Storage 1" {...register(`flows.${i}.destination`)} /></div>
-                      <div className="fld"><label>Distance (ft)</label>
-                        <div className="input-with-unit">
-                          <input type="number" min="0" inputMode="numeric" className="mono" placeholder="200" {...register(`flows.${i}.distanceFt`, { setValueAs: v => (v === '' || v == null ? 0 : Number(v)) })} />
-                          <div className="unit">ft</div>
-                        </div>
-                      </div>
-                      <div className="fld"><label>Throughput</label>
-                        <div className="input-with-unit">
-                          <input type="number" min="0" inputMode="numeric" className="mono" placeholder="60" {...register(`flows.${i}.thruPerHr`, { setValueAs: v => (v === '' || v == null ? 0 : Number(v)) })} />
-                          <div className="unit">/hr</div>
-                        </div>
-                      </div>
-                      <div className="fld">
-                        <label>Distance type</label>
-                        <Seg name={`flows.${i}.distanceType`} options={DISTANCE_TYPES} />
-                      </div>
-                      <div className="step1-flow-actions">
-                        <button type="button" className="tbtn-icon" aria-label="Copy material flow" title="Copy material flow" onClick={() => copyFlow(i)}>
-                          <Icon name="copy" size={13} />
-                        </button>
-                        <button type="button" className="tbtn-icon" aria-label="Delete material flow" title="Delete material flow" onClick={() => removeFlow(i)}>
-                          <Icon name="x" size={13} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <button type="button" className="btn ghost step1-flow-add" onClick={addFlow}>+ Add a move</button>
-            </div>
-            )}
-            <FieldGroup title="Operating schedule">
-              <QRows>
-                <QRow label="Shifts per day"><Choice name="shiftsPerDay" options={SHIFT_CHOICES} /></QRow>
-                <QRow label="Hours per shift" htmlFor="q-hours"><input id="q-hours" type="number" min="4" max="12" inputMode="numeric" className="mono" {...register('hoursPerShift', { setValueAs: emptyToNum })} /></QRow>
-                <QRow label="Operating days"><Seg name="operatingDaysPattern" options={OPERATING_DAYS.map(d => ({ value: d, label: d }))} /></QRow>
-                <QRow label="Breaks per shift" htmlFor="q-breaks"><input id="q-breaks" type="number" min="0" inputMode="numeric" className="mono" {...register('breaksPerShift', { setValueAs: emptyToNum })} /></QRow>
-                <QRow label="Minutes per break" htmlFor="q-break-min"><input id="q-break-min" type="number" min="0" inputMode="numeric" className="mono" {...register('breakDurationMin', { setValueAs: emptyToNum })} /></QRow>
-              </QRows>
-            </FieldGroup>
-          </Section>
-
           <Section id="q-sec-software" title="Equipment &amp; software">
             <QRows>
               <QRow label="Equipment the vehicles must talk to or wait on" hint="Choose any">
@@ -1017,8 +1038,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
           <Section id="q-sec-install" title="Installation">
             <QRows>
-              {/* Answered already when driverless vehicles run on site today (derivedAnswers). */}
-              {!hasExistingAutomation && <QRow label="Has your team run AGVs or AMRs before?"><YesNo name="hasAgvExperience" /></QRow>}
               <QRow label={<>Existing, operating building? <FollowUpMarker /></>}><YesNo name="pricingAnswers.brownfield" /></QRow>
               {values.pricingAnswers?.brownfield === true && (
                 <QRow follow label="During installation"><StoredPick k="productionDuringInstall" control={control} /></QRow>
@@ -1079,15 +1098,21 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
           </Section>
 
           <Section id="q-sec-notes" title="Anything else">
-            <div className="fld-group-head q-vehicles-head">
-              <span className="fld-group-title">Vehicles you&apos;re interested in</span>
-              <span className="fld-group-hint">Optional</span>
-            </div>
-            <Controller control={control} name="vehiclesOfInterest" render={({ field }) => (
-              <VehiclePicker value={field.value ?? []} onChange={field.onChange} />
-            )} />
             <QRows>
-              <QRow label="A vehicle not listed here" htmlFor="q-vehicle"><input id="q-vehicle" {...register('vehicleInMind')} placeholder="Anything specific in mind" /></QRow>
+              <QRow label="Vehicle types you're considering" hint="Choose any"><Chips name="vehicleTypesOfInterest" options={VEHICLE_TYPES} /></QRow>
+              <QRow label={<>Interested in a specific TAL vehicle? <FollowUpMarker /></>}><YesNo name="specificVehicleInterest" /></QRow>
+            </QRows>
+            {values.specificVehicleInterest === true && (
+              <div className="q-vehicles">
+                <Controller control={control} name="vehiclesOfInterest" render={({ field }) => (
+                  <VehiclePicker value={field.value ?? []} onChange={field.onChange} />
+                )} />
+                <QRows>
+                  <QRow follow label="A vehicle not listed here" htmlFor="q-vehicle"><input id="q-vehicle" {...register('vehicleInMind')} placeholder="Anything specific in mind" /></QRow>
+                </QRows>
+              </div>
+            )}
+            <QRows>
               <QRow label="Notes" htmlFor="q-notes"><textarea id="q-notes" {...register('projectNotes')} placeholder="Anything that would help us understand the application" /></QRow>
             </QRows>
           </Section>

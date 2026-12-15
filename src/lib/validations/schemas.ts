@@ -250,6 +250,10 @@ export const projectSchema = z.object({
   // ---- Customer questionnaire: opportunity / sales context (informational only) ----
   vehicleInMind: z.string().optional(),
   vehiclesOfInterest: z.array(z.string()).max(50).default([]),
+  /** Kinds of vehicle the customer has in mind (questionnaire, 2026-12-15) — VEHICLE_TYPES values. */
+  vehicleTypesOfInterest: z.array(z.string()).max(20).default([]),
+  /** "Interested in a specific TAL vehicle?" — Yes reveals the vehicle picker (vehiclesOfInterest). */
+  specificVehicleInterest: z.boolean().optional(),
   pickContext: z.string().optional(),
   pickContextCustom: z.string().optional(),
   dropContext: z.string().optional(),

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: reordered, folded follow-ups, Example button
+
+- **Example button** in the header fills the form with a fictional example (asks first if you have answers).
+- **Order:** Volume & schedule now comes before Site; Seasonality moved under peak throughput; the AGV-experience
+  question moved under "driverless vehicles on site" (shown after a No); stacking moved to *How it's moved* and is
+  always asked.
+- **Follow-ups stay folded** until their parent is answered: pick/drop height (now on the location's line),
+  one-way/round-trip (after a distance), which days (Custom days).
+- **Hours per shift:** 8 · 10 · 12 · Custom. **Custom days:** Mon–Sun chips.
+- **Floor lane / deep storage** added as a pick-off / drop-off (floor, 0 ft). On Pricing it is a pick/drop style
+  flagged for TAL review, not priced.
+- **Loads** are one framed table with header and footer bands; pallet entry and material are buttons.
+- **Operators:** one question, *Operators per shift doing this work*, under the yearly cost (the ROI input).
+  The total-headcount and volume-growth questions are no longer asked; older answers still print on the PDF.
+- **Vehicles:** vehicle-type chips, then *Interested in a specific TAL vehicle?* — Yes shows the picker with images.
+- Output change: the questionnaire PDF follows the new order and prints the vehicle types and specific-vehicle answer.
+
 ## 2026-12-15 — Load rows show their type as a pill
 
 - Each load row now leads with its type as a pill instead of a dropdown, numbered when there are several of one

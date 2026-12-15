@@ -101,6 +101,7 @@
       "options": [
         { "value": "Floor", "label": "Floor", "points": 0 },
         { "value": "Pallet stand", "label": "Pallet stand", "points": 0 },
+        { "value": "Floor lane / deep storage", "label": "Floor lane / deep storage", "flag": "review" },
         { "value": "Lift table", "label": "Lift table", "points": 1 },
         { "value": "Selective racking", "label": "Selective racking", "points": 1 },
         { "value": "Conveyor", "label": "Conveyor", "points": 2 },

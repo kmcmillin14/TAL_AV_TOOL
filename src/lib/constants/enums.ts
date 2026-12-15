@@ -137,6 +137,12 @@ export const TAGGING_SCAN_METHODS = [
 /** §03 load types — the questionnaire's load-row type select (same options as the singular list). */
 export const UNIT_LOAD_TYPE_OPTIONS = TYPICAL_UNIT_TYPES
 
+/** Kinds of vehicle a customer can name before any specific model (questionnaire). */
+export const VEHICLE_TYPES = [
+  'Automated forklift', 'Tugger', 'Unit load', 'Mini load', 'Pallet truck', 'Cart mover',
+  'Tunnel', 'VNA', 'Reach truck', 'Stacker', 'Not sure',
+] as const
+
 export type TransferMethod = typeof TRANSFER_METHODS[number]
 export type TypicalUnitType = typeof TYPICAL_UNIT_TYPES[number]
 

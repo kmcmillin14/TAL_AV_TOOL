@@ -81,10 +81,16 @@ export default function PickDropHeights<T extends FieldValues>({ control, isMetr
           </div>
         )
 
-        if (rows) return (<>
-          <QRow label={s.label} hint={floor ? FLOOR_HINT : undefined}><div className="pd-loc">{locationEl}</div></QRow>
-          {!floor && <QRow follow label={heightLabel} hint={HEIGHT_HINT}>{heightEl}</QRow>}
-        </>)
+        // Rows: one line per side — where, then its height beside it once a location is chosen
+        // (a floor location is 0 ft, so no box). No separate follow-up row to scan.
+        if (rows) return (
+          <QRow label={s.label} hint={!location ? undefined : floor ? FLOOR_HINT : `${heightLabel} — ${HEIGHT_HINT.toLowerCase()}`}>
+            <div className="pd-loc">
+              {locationEl}
+              {location && !floor && <div className="pd-height">{heightEl}</div>}
+            </div>
+          </QRow>
+        )
         return (
           <div className="fld">
             <label>{s.label}</label>

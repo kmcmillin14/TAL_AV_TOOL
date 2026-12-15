@@ -907,8 +907,15 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .q-load-head, .q-load-row {
   display: grid; grid-template-columns: minmax(210px, 1.3fr) repeat(4, minmax(0, 1fr)) 32px; column-gap: 12px; align-items: center;
 }
-.q-load-head { margin-top: 12px; padding-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
-.q-load-row { row-gap: 8px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+/* One framed table: a tinted header band, the rows, and the add buttons in a footer band. */
+.q-load-table { margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg-surface, transparent); }
+.q-load-head, .q-load-row { padding-left: 14px; padding-right: 10px; }
+.q-load-head {
+  padding-top: 8px; padding-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--text-tertiary);
+  background: var(--bg-surface-2, var(--bg-hover)); border-bottom: 1px solid var(--border);
+}
+.q-load-row { row-gap: 8px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.q-load-empty { padding: 18px 14px; font-size: 13px; color: var(--text-tertiary); border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
 .q-load-lbl { display: none; }
 .q-load-type { flex-direction: row; align-items: center; gap: 8px; }
 .q-load-type .q-load-size { width: 104px; flex: 0 0 auto; }
@@ -920,7 +927,10 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .q-load-extra { grid-column: 1 / -2; display: flex; flex-wrap: wrap; gap: 12px; }
 .q-load-extra select { width: 220px; }
 .q-load-extra input { flex: 1; min-width: 200px; }
-.q-load-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
+.q-load-add {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px;
+  font-size: 13px; color: var(--text-secondary); background: var(--bg-surface-2, var(--bg-hover));
+}
 .chip-add {
   height: 32px; padding: 0 12px; border-radius: 6px; border: 1px dashed var(--border-strong, var(--border));
   background: transparent; color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer;
@@ -945,15 +955,16 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .q-row-answer .fld-money, .q-row-answer .input-check { width: 100%; max-width: 320px; }
 .q-row-answer .addr { width: 100%; margin-top: 0; }
 .q-flows { margin-top: 14px; }
-.q-vehicles-head { margin: 18px 0 10px; }
-.q-vehicles-head + * + .q-rows { margin-top: 14px; }
+.q-vehicles { margin: 4px 0 8px; }
+.q-vehicles > .q-rows { margin-top: 10px; }
 .q-exact-body { display: flex; flex-direction: column; gap: 10px; }
 /* A group's last row needs no rule: the next group draws its own. */
 .fld-group > .q-rows > .q-row:last-child { border-bottom: 0; }
 .q-load-extra { flex-direction: row; align-items: center; }
 .pd-loc { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
 .pd-loc select { flex: 0 1 320px; max-width: 320px; }
-.pd-loc input { flex: 1; min-width: 200px; max-width: 320px; }
+.pd-loc > input { flex: 1; min-width: 200px; max-width: 320px; }
+.pd-height { flex: 0 0 140px; }
 .seg-btn.is-unsure:not(.on) { color: var(--text-tertiary); }
 /* "Not sure" is a real answer but not a decision: chosen, it reads neutral, not accent. */
 .seg-btn.is-unsure.on { background: var(--bg-surface-3); border-color: var(--text-tertiary); color: var(--text-primary); }
@@ -1962,6 +1973,13 @@ html[data-sky="dawn"]::view-transition-new(root) {
    the prominent Step 4 button carry discoverability. */
 .tbtn-export svg { width: 15px; height: 15px; }
 /* Labeled clear button — icon + text so purpose is unambiguous */
+.tbtn-example {
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px;
+  background: transparent; border: 1px solid var(--border); border-radius: 4px; color: var(--text-secondary); cursor: pointer;
+  font-family: var(--tal-font-family); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+}
+.tbtn-example:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+.tbtn-example:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tbtn-clear {
   display: inline-flex; align-items: center; gap: 5px;
   height: 32px; padding: 0 10px;

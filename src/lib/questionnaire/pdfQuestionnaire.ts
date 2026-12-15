@@ -194,17 +194,19 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   sec("Why & how it's done today")
   row('Why automating', fmt(p.projectDrivers))
   row('Current process', fmt(p.currentProcess))
-  row('People / forklifts doing this today', p.currentHeadcount != null ? `${p.currentHeadcount}` : '—')
-  row('Operators doing task per shift', p.operatorsPerShift ? `${p.operatorsPerShift}` : '—')
   row('Fully burdened rate', p.fullyBurdenedRateUsdPerYear != null ? `$${p.fullyBurdenedRateUsdPerYear.toLocaleString()}/yr per operator` : '—')
+  row('Operators per shift doing this work', p.operatorsPerShift ? `${p.operatorsPerShift}` : '—')
+  // No longer asked (2026-12-15); printed for older answers.
+  if (p.currentHeadcount != null) row('People / forklifts doing this today', `${p.currentHeadcount}`)
   row('Existing automation', yn('hasExistingAutomation', p.hasExistingAutomation))
   if (p.hasExistingAutomation) {
     row('Automation (brand / fleet)', fmt(p.existingAutomation), true)
     // No longer asked (shared traffic → Other AGVs says it); printed for older answers.
     if (p.existingAutomationInterop) row('AV fleet paths cross?', fmt(p.existingAutomationInterop), true)
   }
-  row('Volume growth', fmt(p.volumeGrowthNote))
-  row('Seasonality', fmt(p.seasonalityNote))
+  if (p.hasExistingAutomation !== true) row('Team has run AGVs / AMRs before', yn('hasAgvExperience', p.hasAgvExperience), true)
+  // No longer asked (2026-12-15); printed for older answers.
+  if (p.volumeGrowthNote) row('Volume growth', fmt(p.volumeGrowthNote))
 
   // ── §03  What you're moving ─────────────────────────────────────────────────
   sec("What you're moving")
@@ -219,14 +221,6 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   // the change still prints here via the shared fallback.
   const palletEntry = effectivePalletEntryType(p)
   if (palletEntry) row('Pallet entry', PALLET_ENTRY_LABELS[palletEntry])
-  if (p.palletStacking != null) {
-    const stackAnswer: Record<string, string> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' }
-    row('AGV must stack / destack', stackAnswer[p.palletStacking] ?? String(p.palletStacking))
-    if (p.palletStacking === 'yes') {
-      row('Stacking type', p.palletStackingType ? PALLET_STACKING_LABELS[p.palletStackingType] ?? p.palletStackingType : '—', true)
-      row('Pallets per stack', p.palletStackCount != null ? String(p.palletStackCount) : '—', true)
-    }
-  }
   if (p.palletMaterial) {
     const matLabels: Record<string, string> = { wooden: 'Wood', plastic: 'Plastic', metal: 'Metal', cardboard: 'Cardboard' }
     row('Pallet material', matLabels[p.palletMaterial] ?? p.palletMaterial)
@@ -264,6 +258,14 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   if (p.liftTypeNeeded) row('Lift type needed', fmt(p.liftTypeNeeded))
   if (p.maxLiftHeightFt != null) row('Max lift height', fmtFt(p.maxLiftHeightFt))
   if (p.topOfRollerHeightFt != null) row('Top of roller height', fmtFt(p.topOfRollerHeightFt))
+  if (p.palletStacking != null) {
+    const stackAnswer: Record<string, string> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' }
+    row('AGV must stack / destack', stackAnswer[p.palletStacking] ?? String(p.palletStacking))
+    if (p.palletStacking === 'yes') {
+      row('Stacking type', p.palletStackingType ? PALLET_STACKING_LABELS[p.palletStackingType] ?? p.palletStackingType : '—', true)
+      row('How many high', p.palletStackCount != null ? String(p.palletStackCount) : '—', true)
+    }
+  }
   row('Dwell time at station', p.dwellTimeSec != null ? `${p.dwellTimeSec} sec` : p.dwellTimeMin != null ? `${p.dwellTimeMin} min` : '—')
   const chargingLabels: Record<string, string> = { plug_in: 'Plug in', opportunity: 'Opportunity charging', hydrogen: 'Hydrogen refueling', floor_contact: 'Floor contact / pantograph', inductive: 'Inductive (wireless)', battery_swap: 'Battery swap', not_sure: 'Not sure' }
   row('Charging preference', p.chargingStrategyPreference ? chargingLabels[p.chargingStrategyPreference] ?? p.chargingStrategyPreference : '—')
@@ -272,7 +274,35 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Other pick-up / drop-off types', fmtStored(p, 'pickDropStyles'))
   row('Checks when picking a load up', fmtStored(p, 'loadChecks'))
 
-  // ── §05  Site (certifications folded in, 2026-12-15) ────────────────────────
+  // ── §05  Volume & schedule ──────────────────────────────────────────────────
+  sec('Volume & schedule')
+  row('Average throughput', p.requiredThroughputPerHour ? `${p.requiredThroughputPerHour} moves/hr` : '—')
+  row('Peak throughput', p.peakThroughputPerHour ? `${p.peakThroughputPerHour} moves/hr` : '—')
+  row('Seasonality', fmt(p.seasonalityNote))
+  const distTypeLabelP: Record<string, string> = { one_way: 'one-way', round_trip: 'round trip' }
+  const avgDistLabel = p.avgDistanceFt
+    ? `${fmtFt(p.avgDistanceFt)}${p.distanceType ? ` (${distTypeLabelP[p.distanceType] ?? p.distanceType})` : ''}`
+    : '—'
+  row('Average distance', avgDistLabel)
+  for (const f of p.flows ?? []) {
+    if (!f.origin && !f.destination && !f.distanceFt && !f.thruPerHr) continue
+    const distLabel = f.distanceFt ? `${fmtFt(f.distanceFt)}${f.distanceType ? ` ${distTypeLabelP[f.distanceType] ?? f.distanceType}` : ''}` : null
+    const parts = [
+      `${f.origin || '?'} → ${f.destination || '?'}`,
+      distLabel,
+      f.thruPerHr ? `${f.thruPerHr}/hr` : null,
+    ].filter(Boolean).join('  ·  ')
+    row(f.sectionName ? `Flow (${f.sectionName})` : 'Flow', parts)
+  }
+
+  row('Shifts per day', fmt(p.shiftsPerDay))
+  row('Hours per shift', fmt(p.hoursPerShift))
+  row('Operating days', fmt(p.operatingDaysPattern))
+  if ((p.operatingDaysCustom ?? []).length) row('Custom days', fmt(p.operatingDaysCustom))
+  row('Breaks per shift', p.breaksPerShift ? `${p.breaksPerShift}` : '—')
+  row('Break duration', p.breakDurationMin ? `${p.breakDurationMin} min` : '—')
+
+  // ── §06  Site (certifications folded in, 2026-12-15) ────────────────────────
   sec('Site')
   row('Facility size', fmtSqft(p.facilitySizeSqFt))
   row('Dock doors', fmt(p.dockDoors))
@@ -300,33 +330,6 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Certifications', fmt(p.certifications))
   row('Hazard zone classification', fmt(p.hazardZoneClassification))
 
-  // ── §06  Volume & schedule ──────────────────────────────────────────────────
-  sec('Volume & schedule')
-  row('Average throughput', p.requiredThroughputPerHour ? `${p.requiredThroughputPerHour} moves/hr` : '—')
-  row('Peak throughput', p.peakThroughputPerHour ? `${p.peakThroughputPerHour} moves/hr` : '—')
-  const distTypeLabelP: Record<string, string> = { one_way: 'one-way', round_trip: 'round trip' }
-  const avgDistLabel = p.avgDistanceFt
-    ? `${fmtFt(p.avgDistanceFt)}${p.distanceType ? ` (${distTypeLabelP[p.distanceType] ?? p.distanceType})` : ''}`
-    : '—'
-  row('Average distance', avgDistLabel)
-  for (const f of p.flows ?? []) {
-    if (!f.origin && !f.destination && !f.distanceFt && !f.thruPerHr) continue
-    const distLabel = f.distanceFt ? `${fmtFt(f.distanceFt)}${f.distanceType ? ` ${distTypeLabelP[f.distanceType] ?? f.distanceType}` : ''}` : null
-    const parts = [
-      `${f.origin || '?'} → ${f.destination || '?'}`,
-      distLabel,
-      f.thruPerHr ? `${f.thruPerHr}/hr` : null,
-    ].filter(Boolean).join('  ·  ')
-    row(f.sectionName ? `Flow (${f.sectionName})` : 'Flow', parts)
-  }
-
-  row('Shifts per day', fmt(p.shiftsPerDay))
-  row('Hours per shift', fmt(p.hoursPerShift))
-  row('Operating days', fmt(p.operatingDaysPattern))
-  if ((p.operatingDaysCustom ?? []).length) row('Custom days', fmt(p.operatingDaysCustom))
-  row('Breaks per shift', p.breaksPerShift ? `${p.breaksPerShift}` : '—')
-  row('Break duration', p.breakDurationMin ? `${p.breakDurationMin} min` : '—')
-
   // ── §07  Equipment & software ───────────────────────────────────────────────
   sec('Equipment & software')
   row('Interlocks', fmt(p.interlocks))
@@ -349,7 +352,6 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
 
   // ── §08  Installation ───────────────────────────────────────────────────────
   sec('Installation')
-  row('Team has run AGVs / AMRs before', yn('hasAgvExperience', p.hasAgvExperience))
   row('Existing, operating building', unsure.has('pricingAnswers.brownfield') ? 'Not sure' : fmtStored(p, 'brownfield'))
   if (p.pricingAnswers?.brownfield === true) row('During installation', fmtStored(p, 'productionDuringInstall'), true)
   row('Installation limited to', fmtStored(p, 'installWindow'))
@@ -371,8 +373,10 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
 
   // ── §10  Anything else (vehicles + notes) ───────────────────────────────────
   sec('Anything else')
-  row('Vehicles of interest', fmt(p.vehiclesOfInterest?.length ? p.vehiclesOfInterest : null))
-  row('Vehicle in mind', fmt(p.vehicleInMind))
+  row('Vehicle types considered', fmt(p.vehicleTypesOfInterest?.length ? p.vehicleTypesOfInterest : null))
+  row('Specific TAL vehicle in mind', yn('specificVehicleInterest', p.specificVehicleInterest))
+  if (p.vehiclesOfInterest?.length) row('TAL vehicles of interest', fmt(p.vehiclesOfInterest), true)
+  if (p.vehicleInMind) row('Vehicle not listed', fmt(p.vehicleInMind), true)
   row('Install date', fmt(p.desiredInstallDate))
   if (p.projectNotes) row('Notes', fmt(p.projectNotes))
 

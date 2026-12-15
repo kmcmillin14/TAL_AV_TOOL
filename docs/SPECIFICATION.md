@@ -2525,6 +2525,48 @@ budget detail* under the budget bands, with the exact figures.
   only the singular fields seeds the first row. The pallet subtype fills the pallet row's size.
   The PDF prints one line per load when there are two or more.
 
+### Questionnaire: order, follow-ups and the example (2026-12-15, second pass)
+
+**Section order** follows how the customer explains the job: 01 General info · 02 Why & today ·
+03 What you're moving · 04 How it's moved · 05 Volume & schedule · 06 Site · 07 Equipment & software ·
+08 Installation · 09 Commercial · 10 Anything else. Volume & schedule now comes before Site (what and how
+much before where). The PDF follows the same order.
+
+**Follow-ups stay folded until their parent is answered.** Pick-off / drop-off height shows only once a
+location is chosen (and is not on the floor), on the same line as the location. *One-way or round-trip?*
+shows once a distance is typed. *Which days?* shows for Custom operating days. *Has your team run AGVs or
+AMRs before?* shows under *Any driverless vehicles on site today?* after a No (a Yes already answers it).
+*Stacking type / How many high?* show after a Yes to stacking.
+
+**Why & today.** Drivers · how it's done today · *Yearly cost per operator* · *Operators per shift doing
+this work* (`operatorsPerShift` — the figure the ROI uses, so it stays; the separate total-headcount
+question `currentHeadcount` is no longer asked) · driverless vehicles on site + follow-ups. *Volume growth*
+is no longer asked; *Seasonality* moved to Volume & schedule, under peak throughput. Answers to the two
+retired questions in older drafts still print on the PDF.
+
+**What you're moving.** One framed table: a tinted header band (Load · Length · Width · Height · Weight),
+the rows, and a footer band with *Add a load: + Pallet · + Tote · …*. An empty table says so inside the
+frame. Pallet entry and pallet material (buttons) follow when a pallet row exists.
+
+**How it's moved.** Transfer type · pick-off (with its height in line) · drop-off (same) · *Must the vehicle
+stack or unstack?* (always asked — it no longer depends on the load types) · the remaining stop questions.
+Pick-off / drop-off gain **Floor lane / deep storage** (a floor location, 0 ft). As a Pricing pick/drop
+style it is flagged for TAL review, not priced (configure-to-order rule 3).
+
+**Volume & schedule.** *Hours per shift* is 8 h · 10 h · 12 h · Custom (Custom opens a number box and stays
+on for any other stored figure). Custom operating days list Mon–Sun as chips (`operatingDaysCustom`),
+stored Mon → Sun whatever the click order.
+
+**Anything else — vehicles.** *Vehicle types you're considering* (chips, `vehicleTypesOfInterest`:
+Automated forklift, Tugger, Unit load, Mini load, Pallet truck, Cart mover, Tunnel, VNA, Reach truck,
+Stacker, Not sure). *Interested in a specific TAL vehicle?* (`specificVehicleInterest`, Yes/No/Not sure):
+Yes opens the vehicle picker with images and *A vehicle not listed here*. An older draft with vehicles
+already picked reads as Yes unless it was answered No.
+
+**Example.** The header's *Example* button fills the form with a fictional example (Example Foods Inc.,
+`src/lib/questionnaire/exampleAnswers.ts`), asking first when the form already has answers. The example
+must validate against the schema and need no derived answers (tested).
+
 ### Field markers (both forms, 2026-12-15)
 
 **Nothing is required.** Every answer on the intake and the questionnaire is optional; no

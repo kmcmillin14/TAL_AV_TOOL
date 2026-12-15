@@ -10,7 +10,7 @@ import { useQUnit } from '@/src/lib/questionnaire/useQUnit'
 import { TalLogo } from '@/src/components/TalLogo'
 
 /** The questionnaire's header — the main app's header bar (same classes, unit pill, theme
- *  toggle, Export menu, press-and-hold Clear), without the project fields and step road.
+ *  toggle, Export menu, Example, press-and-hold Clear), without the project fields and step road.
  *  Export / clear reach the form (a sibling component) via window events. */
 export default function QuestionnaireBrandBar() {
   const [theme, setTheme] = useTheme()
@@ -75,6 +75,10 @@ export default function QuestionnaireBrandBar() {
               </div>
             )}
           </div>
+          {/* Fills the form with a complete sample answer (src/lib/questionnaire/exampleAnswers.ts). */}
+          <button type="button" className="tbtn-example" title="Fill the form with example answers" onClick={() => fire('tal:q-example')}>
+            <Icon name="eye" size={13} /> Example
+          </button>
           <HoldToClearButton onConfirm={() => fire('tal:q-clear')} />
         </div>
       </div>

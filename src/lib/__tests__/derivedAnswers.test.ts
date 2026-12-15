@@ -18,6 +18,11 @@ describe('derivedAnswers — the questionnaire asks each fact once', () => {
     expect(derivedAnswers({ hasExistingAutomation: false })).not.toHaveProperty('hasAgvExperience')
     expect(derivedAnswers({ submissionType: 'dealer', dealershipName: ' Acme Lift ' })).toMatchObject({ toyotaRaymondPartnership: true, toyotaRaymondDealer: 'Acme Lift' })
   })
+  it('a picked TAL vehicle answers the specific-vehicle question, unless it was answered No', () => {
+    expect(derivedAnswers({ vehiclesOfInterest: ['x'] }).specificVehicleInterest).toBe(true)
+    expect(derivedAnswers({ vehicleInMind: 'A tugger' }).specificVehicleInterest).toBe(true)
+    expect(derivedAnswers({ vehiclesOfInterest: ['x'], specificVehicleInterest: false })).not.toHaveProperty('specificVehicleInterest')
+  })
   it('counts distinct flow points and lists the load rows’ types', () => {
     const flows = [{ origin: 'Dock A', destination: 'Rack 1' }, { origin: 'dock a', destination: 'Line 2' }] as never
     expect(derivedAnswers({ flows }).pickDropLocationCount).toBe(3)

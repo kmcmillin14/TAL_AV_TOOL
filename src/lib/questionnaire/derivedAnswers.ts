@@ -9,8 +9,10 @@ type Load = NonNullable<V['loads']>[number]
  *  change — an empty object when everything already agrees. Pure. */
 export function derivedAnswers(v: V): Partial<V> {
   const out: Partial<V> = {}
+  // An empty list and no list are the same answer: nothing to write.
+  const norm = (x: unknown) => JSON.stringify(Array.isArray(x) && x.length === 0 ? null : x ?? null)
   const set = <K extends keyof V>(k: K, next: V[K]) => {
-    if (JSON.stringify(next ?? null) !== JSON.stringify(v[k] ?? null)) out[k] = next
+    if (norm(next) !== norm(v[k])) out[k] = next
   }
 
   // Specialty applications that another answer already states.
@@ -28,6 +30,9 @@ export function derivedAnswers(v: V): Partial<V> {
 
   // Driverless vehicles on site today → the team has run them.
   if (v.hasExistingAutomation === true) set('hasAgvExperience', true)
+
+  // A TAL vehicle already picked (or named) answers "Interested in a specific TAL vehicle?" when it is unanswered (a No stays No).
+  if ((v.vehiclesOfInterest?.length || v.vehicleInMind) && v.specificVehicleInterest == null) set('specificVehicleInterest', true)
 
   // A dealer filling in the form already works with a dealer: itself.
   if (v.submissionType === 'dealer') {

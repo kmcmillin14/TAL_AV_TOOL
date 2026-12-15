@@ -4,7 +4,7 @@ import type { TransferType } from '@/src/calc/types'
 
 /** Where the vehicle picks a load off, or drops it off. */
 export const PICK_DROP_LOCATIONS = [
-  'Floor', 'Stack', 'Selective racking', 'Gravity flow rack', 'Pushback rack', 'Drive-in rack',
+  'Floor', 'Floor lane / deep storage', 'Stack', 'Selective racking', 'Gravity flow rack', 'Pushback rack', 'Drive-in rack',
   'Conveyor', 'Lift table', 'Trailer', 'Machine', 'Custom',
 ] as const
 
@@ -12,7 +12,7 @@ export const PICK_DROP_LOCATIONS = [
 export const RACKING_LOCATIONS: ReadonlySet<string> = new Set(['Selective racking', 'Gravity flow rack', 'Pushback rack', 'Drive-in rack'])
 
 /** A floor location is 0 ft — no height to ask. */
-export const isFloorLocation = (location?: string | null) => location === 'Floor'
+export const isFloorLocation = (location?: string | null) => location === 'Floor' || location === 'Floor lane / deep storage'
 
 /** The height question for one side. On a conveyor (the location, or a conveyor
  *  transfer) the height asked is the top of roller. */
