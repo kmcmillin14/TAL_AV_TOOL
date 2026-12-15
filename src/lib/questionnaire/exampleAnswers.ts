@@ -43,7 +43,6 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   palletStackCount: 2,
   productHeightVaries: true,
   stretchWrapOverPockets: true,
-  dwellTimeSec: 30,
   specialtyApplications: ['VNA', 'Trailer loading'],
   guidanceType: 'wire',
   trailerWork: true,

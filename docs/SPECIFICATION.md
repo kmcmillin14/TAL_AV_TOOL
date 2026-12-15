@@ -2557,6 +2557,8 @@ the PDF.
 questionnaire: it is counted from the material flows when they are entered (derivedAnswers), otherwise
 answered on Pricing. The PDF prints it when known.
 
+**Dwell time** (`dwellTimeSec`) is no longer asked — it fed only the PDF, which still prints an older answer.
+
 **What you're moving.** One framed table: a tinted header band (Load · Length · Width · Height · Weight),
 the rows, and a footer band with *Add a load: + Pallet · + Tote · …*. An empty table says so inside the
 frame. Pallet entry and pallet material (buttons) follow when a pallet row exists.

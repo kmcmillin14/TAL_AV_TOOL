@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: dwell-time question removed
+
+- *How long does a load wait at each stop?* is no longer asked. It fed only the PDF (not the fleet math or Pricing);
+  older answers still print there.
+
 ## 2026-12-15 — Questionnaire: two questions removed
 
 - *How many pick-up and drop-off points?* is no longer asked. It is a Pricing complexity input: it is still counted

@@ -112,7 +112,7 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
   { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
@@ -857,12 +857,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               </QRow>
               {/* The 'wrap' load check on Pricing (derivedAnswers); the other load checks are configured there. */}
               <QRow label="Stretch wrap over pockets?" hint="Film across the fork pockets"><YesNo name="stretchWrapOverPockets" /></QRow>
-              <QRow label="How long does a load wait at each stop?" hint="A rough guess is fine">
-                <div className="input-with-unit">
-                  <input type="number" step="1" min="0" inputMode="numeric" className="mono" aria-label="Wait at each stop" {...register('dwellTimeSec', { setValueAs: emptyToNum })} />
-                  <div className="unit">sec</div>
-                </div>
-              </QRow>
               {/* Outdoor and freezer work are read from the answers that state them (derivedAnswers). */}
               {/* Trailer work is its own answer (trailerWork); a Trailer pick-off / drop-off answers it and locks
                   its direction (derivedAnswers). Unticking stores No, which clears the directions. */}

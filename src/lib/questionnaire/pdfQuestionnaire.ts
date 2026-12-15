@@ -272,7 +272,8 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     const dirs = (p.specialtyApplications ?? []).filter(a => a.startsWith('Trailer '))
     row('Which', dirs.length ? dirs.join(' · ') : '—', true)
   }
-  row('Dwell time at station', p.dwellTimeSec != null ? `${p.dwellTimeSec} sec` : p.dwellTimeMin != null ? `${p.dwellTimeMin} min` : '—')
+  // No longer asked (2026-12-15); printed for older answers.
+  if (p.dwellTimeSec != null || p.dwellTimeMin != null) row('Dwell time at station', p.dwellTimeSec != null ? `${p.dwellTimeSec} sec` : `${p.dwellTimeMin} min`)
   const chargingLabels: Record<string, string> = { plug_in: 'Plug in', opportunity: 'Opportunity charging', hydrogen: 'Hydrogen refueling', floor_contact: 'Floor contact / pantograph', inductive: 'Inductive (wireless)', battery_swap: 'Battery swap', not_sure: 'Not sure' }
   row('Charging preference', p.chargingStrategyPreference ? chargingLabels[p.chargingStrategyPreference] ?? p.chargingStrategyPreference : '—')
   row('Specialty applications', fmt(p.specialtyApplications))
