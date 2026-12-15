@@ -25,3 +25,24 @@ export function mirrorFirstLoad(data: Partial<ProjectFormData>): Partial<Project
     otherUnitTypeDescription: l0.otherDescription,
   }
 }
+
+// Pallet dimension auto-fill (stored in inches). Shared by the intake and the questionnaire.
+const PALLET_AUTOFILL: Record<string, { l: number; w: number; h: number }> = {
+  GMA:  { l: 48, w: 40, h: 5.7 },
+  Euro: { l: 47.2, w: 31.5, h: 5.7 },
+  CHEP: { l: 45.9, w: 45.9, h: 5.9 },
+}
+
+/** Patch a load's dimensions from a pallet subtype, in raw IMPERIAL inches
+ *  (storage is imperial-first — never convert here, or metric round-trips corrupt
+ *  the value, e.g. 48 → 48/25.4). Returns a new array, or null when the subtype
+ *  has no standard dims ("Custom") or the row is missing. Pure — unit-tested. */
+export function palletLoadPatch<L extends { lengthIn?: number | null; widthIn?: number | null; heightIn?: number | null }>(
+  loads: L[], i: number, subtype: string,
+): L[] | null {
+  const d = PALLET_AUTOFILL[subtype.split(' ')[0]]
+  if (!d || !loads[i]) return null
+  const next = loads.slice()
+  next[i] = { ...next[i], lengthIn: d.l, widthIn: d.w, heightIn: d.h }
+  return next
+}

@@ -134,18 +134,8 @@ export const TAGGING_SCAN_METHODS = [
   { value: 'none', label: 'None' },
 ] as const
 
-/** §03 unit/load type multi-select (same options as the singular list). */
+/** §03 load types — the questionnaire's load-row type select (same options as the singular list). */
 export const UNIT_LOAD_TYPE_OPTIONS = TYPICAL_UNIT_TYPES
-
-/** Maps load type label → image filename stem (no extension).
- *  Drop PNG/WebP at public/images/load-types/<slug>.png to activate the image. */
-export const LOAD_TYPE_IMAGE_SLUG: Partial<Record<string, string>> = {
-  'Standard Pallet': 'pallet',
-  'Tote': 'tote',
-  'Cart': 'cart',
-  'Roll': 'roll',
-  'Rack': 'rack',
-}
 
 export type TransferMethod = typeof TRANSFER_METHODS[number]
 export type TypicalUnitType = typeof TYPICAL_UNIT_TYPES[number]

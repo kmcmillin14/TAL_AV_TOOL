@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: one question per row, each fact asked once, typed load rows
+
+- **One question per row in every section**, like the complexity sections: question left, answer right,
+  follow-ups indented. Hints sit under the question. Short pick-one lists are buttons.
+- **Loads are rows, each with its own type.** *+ Pallet · + Tote · …* adds a typed row; two pallet sizes are two
+  rows, each with its own pallet size. The load-type checkboxes are gone (the types are read from the rows).
+- **Seven repeated questions removed or derived:** trailer / outdoor / freezer specialty (from pick-off, drop-off,
+  indoor/outdoor, temperature), "Outdoor exposure", "share routes with existing AGVs" (Other AGVs in shared
+  traffic), AGV experience (when vehicles are on site), the dealer relationship (when a dealer submits), and the
+  pick/drop point count (from the flows). Budget status moved behind *More budget detail*.
+- **Same pallet sizes on both forms.** The questionnaire's CHEP height was 5.7 in; it now uses the intake's
+  5.9 in (one shared helper).
+- No schema change. Fields no longer asked keep printing on the PDF for older answers.
+
 ## 2026-12-15 — Questionnaire: Not sure, plain words, fewer sections, buttons, one row per load
 
 - **Not sure** is now a third answer on every Yes/No question. The answer stays blank, the question is listed in

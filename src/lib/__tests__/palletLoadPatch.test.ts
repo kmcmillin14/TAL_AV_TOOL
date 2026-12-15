@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { palletLoadPatch } from '../../components/step1/ApplicationForm'
+import { palletLoadPatch } from '../mirrorFirstLoad'
 
 // Regression guard for the metric-mode corruption bug: pallet auto-fill must write
 // the dimensions as RAW imperial inches. A conversion here (the old setValue path

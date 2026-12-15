@@ -2460,7 +2460,43 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
    (`display.safetyFieldDeg`, degrees); `—` when unset. Owner, 2026-12-14; `display.safetyNote` records
    the scanner named on the cutsheet and the source. Direction of travel is on the back only too.
 
-### Questionnaire answers made easier (2026-12-15)
+### Questionnaire: one question per row, each fact asked once (2026-12-15)
+
+**Layout.** Every section uses the complexity sections' row: the question in a fixed left column
+(hint text under it, in grey), the answer to its right, follow-ups indented under the answer that
+reveals them (`QRow` / `QRows`, src/components/QuestionList.tsx). Pick-off / drop-off renders the
+same way (`<PickDropHeights rows />`; the intake keeps its three-column grid). Only lists of things
+stay tables: the load list, the material flows and the vehicle picker. Short pick-one lists are
+buttons (floor condition, temperature, project stage, operating days, distance type).
+
+**Your loads.** A list of rows, each with its own **type** (Pallet, Tote, Cart, Roll, Rack, Other)
+plus Length · Width · Height · Weight and a remove button. *Add a load: + Pallet · + Tote · …*
+adds a typed row, so two pallet sizes are two Pallet rows. A Pallet row has its own **pallet size**
+(GMA / Euro / CHEP fill its size via the shared `palletLoadPatch`, now in src/lib/mirrorFirstLoad.ts,
+so both forms use the same sizes; Custom asks a description); an Other row asks *Describe it*.
+`unitLoadTypes` is derived from the rows' types. A draft saved before rows had types is seeded
+from its ticked types (`seedLoads`). Pallet entry / material and the stacking question show when a
+row needs them.
+
+**Asked once** (`src/lib/questionnaire/derivedAnswers.ts`, pure, unit-tested). Each rule writes only
+when its source is answered, so an older draft's own value stands until then:
+
+| Not asked any more | Comes from |
+|---|---|
+| Specialty: Trailer loading / unloading | Drop-off at / Pick-off from = Trailer |
+| Specialty: Outdoor · environment "Outdoor exposure" | Indoor or outdoor? |
+| Specialty: Freezer | Temperature = Freezer |
+| Will the new vehicles share routes with existing AGVs? | Who else uses the routes? → Other AGVs (and its follow-up) |
+| Has your team run AGVs or AMRs before? | Yes to driverless vehicles on site today (asked only otherwise) |
+| Already work with a Toyota / Raymond dealer? + name | A dealer submitting (yes; its dealership name) |
+| How many pick-up and drop-off points? | Counted from the material flows when given (still editable) |
+
+Still asked: *Very narrow aisles or high lifts?* (VNA, High reach — no other answer states them;
+VNA reveals the guidance question). *Any other stop types along the routes?* shows the pick-off and
+drop-off locations ticked and locked (the same union Pricing uses). Budget status moved into *More
+budget detail* under the budget bands, with the exact figures.
+
+
 
 - **Not sure.** Every Yes/No question offers *No · Yes · Not sure*. *Not sure* leaves the answer
   blank and records the question's key in `unsureAnswers` (string array, default `[]`); the PDF

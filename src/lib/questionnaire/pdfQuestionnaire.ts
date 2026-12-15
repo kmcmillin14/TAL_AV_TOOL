@@ -200,7 +200,8 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Existing automation', yn('hasExistingAutomation', p.hasExistingAutomation))
   if (p.hasExistingAutomation) {
     row('Automation (brand / fleet)', fmt(p.existingAutomation), true)
-    row('AV fleet paths cross?', fmt(p.existingAutomationInterop), true)
+    // No longer asked (shared traffic → Other AGVs says it); printed for older answers.
+    if (p.existingAutomationInterop) row('AV fleet paths cross?', fmt(p.existingAutomationInterop), true)
   }
   row('Volume growth', fmt(p.volumeGrowthNote))
   row('Seasonality', fmt(p.seasonalityNote))

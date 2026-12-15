@@ -78,7 +78,9 @@ describe('the customer questionnaire asks every qualification and complexity fie
     expect([...qualification].filter(f => !covered(f))).toEqual([])
   })
   it('complexity', () => {
-    expect(ALL_COMPLEXITY_FIELDS.filter(f => !asks(QUESTIONNAIRE, f))).toEqual([])
+    // The load types are the load rows' types (2026-12-15: each row picks its own type).
+    const covered = (f: string) => asks(QUESTIONNAIRE, f) || (f === 'unitLoadTypes' && asks(QUESTIONNAIRE, 'unitType'))
+    expect(ALL_COMPLEXITY_FIELDS.filter(f => !covered(f))).toEqual([])
   })
 })
 

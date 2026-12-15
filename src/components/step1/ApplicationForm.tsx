@@ -13,7 +13,7 @@ import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@
 import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
 import { TYPICAL_UNIT_TYPES, CERTIFICATIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
-import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
+import { mirrorFirstLoad, palletLoadPatch } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
@@ -29,27 +29,6 @@ import { useVehicleLibrary } from '@/src/lib/useProjectState'
 import type { StoredProject } from '@/src/lib/storage'
 
 
-
-// Pallet dimension auto-fill (stored in inches)
-const PALLET_AUTOFILL: Record<string, { l: number; w: number; h: number }> = {
-  GMA:  { l: 48, w: 40, h: 5.7 },
-  Euro: { l: 47.2, w: 31.5, h: 5.7 },
-  CHEP: { l: 45.9, w: 45.9, h: 5.9 },
-}
-
-/** Patch a load's dimensions from a pallet subtype, in raw IMPERIAL inches
- *  (storage is imperial-first — never convert here, or metric round-trips corrupt
- *  the value, e.g. 48 → 48/25.4). Returns a new array, or null when the subtype
- *  has no standard dims ("Custom") or the row is missing. Pure — unit-tested. */
-export function palletLoadPatch<L extends { lengthIn?: number | null; widthIn?: number | null; heightIn?: number | null }>(
-  loads: L[], i: number, subtype: string,
-): L[] | null {
-  const d = PALLET_AUTOFILL[subtype.split(' ')[0]]
-  if (!d || !loads[i]) return null
-  const next = loads.slice()
-  next[i] = { ...next[i], lengthIn: d.l, widthIn: d.w, heightIn: d.h }
-  return next
-}
 
 const PALLET_SUBTYPES = ['GMA (48×40)', 'Euro (47.2×31.5)', 'CHEP (45.9×45.9)', 'Custom']
 const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough']

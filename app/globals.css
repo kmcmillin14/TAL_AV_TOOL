@@ -902,16 +902,51 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 
 /* Address: an optional look-up, then the parts it fills. */
 .addr { margin-top: 18px; }
-/* Questionnaire: one size-and-weight row per load type picked */
-.q-loads { margin: 18px 0 8px; }
-.q-load-row { display: grid; grid-template-columns: minmax(120px, 1.2fr) repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; padding: 12px 0; border-bottom: 1px solid var(--border); }
-.q-load-row:first-of-type { margin-top: 10px; }
-.q-load-name { font-size: 14px; font-weight: 700; color: var(--text-primary); padding-bottom: 10px; }
-.q-load-wide { grid-column: 2 / -1; }
-@media (max-width: 900px) {
-  .q-load-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .q-load-name, .q-load-wide { grid-column: 1 / -1; padding-bottom: 0; }
+/* Questionnaire: the load list — one row per load, each with its own type. */
+.q-loads { margin: 18px 0 6px; }
+.q-load-head, .q-load-row {
+  display: grid; grid-template-columns: minmax(140px, 1.3fr) repeat(4, minmax(0, 1fr)) 32px; column-gap: 12px; align-items: center;
 }
+.q-load-head { margin-top: 12px; padding-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
+.q-load-row { row-gap: 8px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.q-load-lbl { display: none; }
+.q-load-extra { grid-column: 1 / -2; display: flex; flex-wrap: wrap; gap: 12px; }
+.q-load-extra select { width: 220px; }
+.q-load-extra input { flex: 1; min-width: 200px; }
+.q-load-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
+.chip-add {
+  height: 32px; padding: 0 12px; border-radius: 6px; border: 1px dashed var(--border-strong, var(--border));
+  background: transparent; color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer;
+}
+.chip-add:hover { border-style: solid; background: var(--bg-hover); }
+.chip-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .q-load-head { display: none; }
+  .q-load-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; padding: 12px 0; }
+  .q-load-type { grid-column: 1 / 3; }
+  /* Length · Width, then Height · Weight; the second of each pair takes the remove column too. */
+  .q-load-row > :nth-child(2), .q-load-row > :nth-child(4) { grid-column: 1; }
+  .q-load-row > :nth-child(3), .q-load-row > :nth-child(5) { grid-column: 2 / 4; }
+  .q-load-remove { grid-column: 3; grid-row: 1; }
+  .q-load-lbl { display: block; font-size: 12px; font-weight: 600; color: var(--text-tertiary); margin-bottom: 4px; }
+  .q-load-extra { grid-column: 1 / -1; }
+}
+/* Rows in the questionnaire: long text answers get room; money and groups line up. */
+.fld-group > .q-rows { margin-top: 6px; }
+.q-loads + .q-rows { margin-top: 12px; }
+.q-row-answer textarea { width: 100%; max-width: 560px; min-height: 72px; }
+.q-row-answer .fld-money, .q-row-answer .input-check { width: 100%; max-width: 320px; }
+.q-row-answer .addr { width: 100%; margin-top: 0; }
+.q-flows { margin-top: 14px; }
+.q-vehicles-head { margin: 18px 0 10px; }
+.q-vehicles-head + * + .q-rows { margin-top: 14px; }
+.q-exact-body { display: flex; flex-direction: column; gap: 10px; }
+/* A group's last row needs no rule: the next group draws its own. */
+.fld-group > .q-rows > .q-row:last-child { border-bottom: 0; }
+.q-load-extra { flex-direction: row; align-items: center; }
+.pd-loc { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+.pd-loc select { flex: 0 1 320px; max-width: 320px; }
+.pd-loc input { flex: 1; min-width: 200px; max-width: 320px; }
 .seg-btn.is-unsure:not(.on) { color: var(--text-tertiary); }
 /* "Not sure" is a real answer but not a decision: chosen, it reads neutral, not accent. */
 .seg-btn.is-unsure.on { background: var(--bg-surface-3); border-color: var(--text-tertiary); color: var(--text-primary); }

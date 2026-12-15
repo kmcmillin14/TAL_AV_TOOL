@@ -1,0 +1,40 @@
+import { describe, it, expect } from 'vitest'
+import { derivedAnswers, seedLoads } from '../questionnaire/derivedAnswers'
+
+describe('derivedAnswers — the questionnaire asks each fact once', () => {
+  it('specialty applications follow trailer, outdoor and freezer answers; others stay', () => {
+    const p = derivedAnswers({ dropContext: 'Trailer', pickContext: 'Floor', outdoorRequired: false, temperatureEnvironment: 'freezer', specialtyApplications: ['High reach', 'Outdoor'] })
+    expect(p.specialtyApplications).toEqual(['High reach', 'Trailer loading', 'Freezer'])
+  })
+  it('leaves an older draft alone while the source is unanswered', () => {
+    expect(derivedAnswers({ specialtyApplications: ['Trailer unloading'] })).toEqual({})
+  })
+  it('outdoor exposure is the indoor / outdoor answer', () => {
+    expect(derivedAnswers({ outdoorRequired: true, dustMoisture: ['Dusty environment'] }).dustMoisture).toEqual(['Dusty environment', 'Outdoor exposure'])
+    expect(derivedAnswers({ outdoorRequired: false, dustMoisture: ['Outdoor exposure'] }).dustMoisture).toEqual([])
+  })
+  it('vehicles on site mean AGV experience; a dealer submitter fills the dealer answers', () => {
+    expect(derivedAnswers({ hasExistingAutomation: true }).hasAgvExperience).toBe(true)
+    expect(derivedAnswers({ hasExistingAutomation: false })).not.toHaveProperty('hasAgvExperience')
+    expect(derivedAnswers({ submissionType: 'dealer', dealershipName: ' Acme Lift ' })).toMatchObject({ toyotaRaymondPartnership: true, toyotaRaymondDealer: 'Acme Lift' })
+  })
+  it('counts distinct flow points and lists the load rows’ types', () => {
+    const flows = [{ origin: 'Dock A', destination: 'Rack 1' }, { origin: 'dock a', destination: 'Line 2' }] as never
+    expect(derivedAnswers({ flows }).pickDropLocationCount).toBe(3)
+    const loads = [{ id: 'a', unitType: 'Tote' }, { id: 'b', unitType: 'Standard Pallet' }, { id: 'c', unitType: 'Tote' }]
+    expect(derivedAnswers({ loads }).unitLoadTypes).toEqual(['Tote', 'Standard Pallet'])
+  })
+})
+
+describe('seedLoads — drafts saved before loads were rows', () => {
+  it('one row per ticked type, the first keeps the single size', () => {
+    const rows = seedLoads({ unitLoadTypes: ['Tote', 'Cart'], loadLengthIn: 24, maxLoadWeightLbs: 50 })
+    expect(rows.map(r => r.unitType)).toEqual(['Tote', 'Cart'])
+    expect(rows[0]).toMatchObject({ lengthIn: 24, weightLbs: 50 })
+    expect(rows[1].lengthIn).toBeUndefined()
+  })
+  it('keeps existing rows and seeds nothing from an empty draft', () => {
+    expect(seedLoads({ loads: [{ id: 'x', unitType: 'Rack' }] })).toHaveLength(1)
+    expect(seedLoads({})).toEqual([])
+  })
+})
