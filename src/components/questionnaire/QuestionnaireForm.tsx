@@ -109,7 +109,7 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'trailerWork', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'guidanceType'] },
   { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'seasonalityNote', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
@@ -444,7 +444,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const derivedKey = JSON.stringify([values.pickContext, values.dropContext, values.outdoorRequired, values.temperatureEnvironment,
     values.specialtyApplications, values.dustMoisture, values.hasExistingAutomation, values.hasAgvExperience, values.submissionType,
     values.dealershipName, values.toyotaRaymondPartnership, values.toyotaRaymondDealer, values.flows, values.loads, values.unitLoadTypes, values.pickDropLocationCount,
-    values.vehiclesOfInterest, values.vehicleInMind, values.specificVehicleInterest])
+    values.vehiclesOfInterest, values.vehicleInMind, values.specificVehicleInterest, values.trailerWork])
   useEffect(() => {
     for (const [k, v] of Object.entries(derivedAnswers(getValues()))) setValue(k as keyof PartialProjectFormData, v as never)
   }, [derivedKey, getValues, setValue])
@@ -823,11 +823,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               {/* Shared with the intake — transfer type, then pick-off and drop-off, each with its
                   height on the same line once a location is chosen. */}
               <PickDropHeights control={control} isMetric={isMetric} rows />
-              {/* A trailer pick-off / drop-off ticks its direction (locked); a trailer elsewhere is ticked here. */}
-              <QRow label="Will the vehicles load or unload trailers?" hint="Choose any — leave blank if not">
-                <Chips name="specialtyApplications" options={TRAILER_WORK}
-                  fixed={[values.dropContext === 'Trailer' ? 'Trailer loading' : null, values.pickContext === 'Trailer' ? 'Trailer unloading' : null]} />
-              </QRow>
               <QRow label={<>Must the vehicle stack or unstack {stackLabel}? <FollowUpMarker /></>}>
                 <Controller control={control} name="palletStacking" render={({ field }) => (
                   <div className="seg-toggle">
@@ -848,6 +843,15 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   <input id="q-stack-count" type="number" min="2" max="20" step="1" inputMode="numeric" className="mono" placeholder="2" {...register('palletStackCount', { setValueAs: emptyToNum })} />
                 </QRow>
               </>}
+              <QRow label="Does product height vary?" hint="From one load to the next"><YesNo name="productHeightVaries" /></QRow>
+              {/* A Trailer pick-off / drop-off answers Yes and locks its direction (derivedAnswers). */}
+              <QRow label={<>Does your project require trailer loading or unloading? <FollowUpMarker /></>}><YesNo name="trailerWork" /></QRow>
+              {values.trailerWork === true && (
+                <QRow follow label="Which?" hint="Choose any">
+                  <Chips name="specialtyApplications" options={TRAILER_WORK}
+                    fixed={[values.dropContext === 'Trailer' ? 'Trailer loading' : null, values.pickContext === 'Trailer' ? 'Trailer unloading' : null]} />
+                </QRow>
+              )}
               <QRow label="Any other stop types along the routes?" hint="Your pick-off and drop-off are already ticked">
                 <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} fixed={[values.pickContext, values.dropContext]} />
               </QRow>

@@ -266,6 +266,12 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
       row('How many high', p.palletStackCount != null ? String(p.palletStackCount) : '—', true)
     }
   }
+  row('Product height varies', yn('productHeightVaries', p.productHeightVaries))
+  row('Trailer loading / unloading', yn('trailerWork', p.trailerWork))
+  if (p.trailerWork) {
+    const dirs = (p.specialtyApplications ?? []).filter(a => a.startsWith('Trailer '))
+    row('Which', dirs.length ? dirs.join(' · ') : '—', true)
+  }
   row('Dwell time at station', p.dwellTimeSec != null ? `${p.dwellTimeSec} sec` : p.dwellTimeMin != null ? `${p.dwellTimeMin} min` : '—')
   const chargingLabels: Record<string, string> = { plug_in: 'Plug in', opportunity: 'Opportunity charging', hydrogen: 'Hydrogen refueling', floor_contact: 'Floor contact / pantograph', inductive: 'Inductive (wireless)', battery_swap: 'Battery swap', not_sure: 'Not sure' }
   row('Charging preference', p.chargingStrategyPreference ? chargingLabels[p.chargingStrategyPreference] ?? p.chargingStrategyPreference : '—')

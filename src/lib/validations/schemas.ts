@@ -254,6 +254,10 @@ export const projectSchema = z.object({
   vehicleTypesOfInterest: z.array(z.string()).max(20).default([]),
   /** "Interested in a specific TAL vehicle?" — Yes reveals the vehicle picker (vehiclesOfInterest). */
   specificVehicleInterest: z.boolean().optional(),
+  // Questionnaire (2026-12-15): trailer work at all (the direction is the Trailer loading / unloading
+  // specialty applications), and whether product height varies.
+  trailerWork: z.boolean().optional(),
+  productHeightVaries: z.boolean().optional(),
   pickContext: z.string().optional(),
   pickContextCustom: z.string().optional(),
   dropContext: z.string().optional(),

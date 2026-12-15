@@ -1,12 +1,13 @@
 # Changelog
 
-## 2026-12-15 — Questionnaire: trailer loading / unloading question
+## 2026-12-15 — Questionnaire: trailer and product-height questions
 
-- New question under drop-off in *How it's moved*: *Will the vehicles load or unload trailers?* (Loading ·
-  Unloading). A Trailer pick-off or drop-off ticks its direction and locks it.
+- Under the stacking question in *How it's moved*: *Does product height vary?* (new, Yes / No / Not sure) and
+  *Does your project require trailer loading or unloading?* (Yes / No / Not sure; Yes opens *Which?* —
+  Loading · Unloading). A Trailer pick-off or drop-off answers Yes and locks its direction.
 - Behaviour change: trailer work was only read from the pick-off / drop-off, and choosing another location cleared
-  it. It is now add-only, so a site that loads trailers on a secondary route can say so. Outputs that read the
-  trailer specialty (qualification, PDF) see the hand-ticked answer.
+  it. Now a direction ticked by hand stays until the customer answers No. Outputs that read the trailer specialty
+  (qualification, PDF) see the hand-ticked answer. The PDF prints both new answers.
 
 ## 2026-12-15 — Questionnaire: reordered, folded follow-ups, Example button
 

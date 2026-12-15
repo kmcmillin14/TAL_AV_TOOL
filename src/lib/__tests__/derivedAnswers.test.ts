@@ -7,10 +7,16 @@ describe('derivedAnswers — the questionnaire asks each fact once', () => {
     expect(p.specialtyApplications).toEqual(['High reach', 'Trailer loading', 'Freezer'])
   })
   it('trailer work ticked by hand stays when the pick-off / drop-off is not a trailer', () => {
-    expect(derivedAnswers({ pickContext: 'Floor', dropContext: 'Conveyor', specialtyApplications: ['Trailer unloading'] })).toEqual({})
+    expect(derivedAnswers({ pickContext: 'Floor', dropContext: 'Conveyor', specialtyApplications: ['Trailer unloading'], trailerWork: true })).toEqual({})
+  })
+  it('trailer work: a trailer stop or a ticked direction means Yes; a No clears the directions', () => {
+    expect(derivedAnswers({ pickContext: 'Trailer' })).toMatchObject({ trailerWork: true, specialtyApplications: ['Trailer unloading'] })
+    expect(derivedAnswers({ specialtyApplications: ['Trailer loading'] }).trailerWork).toBe(true)
+    expect(derivedAnswers({ trailerWork: false, specialtyApplications: ['Trailer loading', 'VNA'] }).specialtyApplications).toEqual(['VNA'])
+    expect(derivedAnswers({ trailerWork: false, dropContext: 'Trailer' }).trailerWork).toBe(true)
   })
   it('leaves an older draft alone while the source is unanswered', () => {
-    expect(derivedAnswers({ specialtyApplications: ['Trailer unloading'] })).toEqual({})
+    expect(derivedAnswers({ specialtyApplications: ['Trailer unloading'] })).toEqual({ trailerWork: true })
   })
   it('outdoor exposure is the indoor / outdoor answer', () => {
     expect(derivedAnswers({ outdoorRequired: true, dustMoisture: ['Dusty environment'] }).dustMoisture).toEqual(['Dusty environment', 'Outdoor exposure'])
