@@ -4,7 +4,6 @@
 // customer questionnaire so both ask it identically. Each side is a location
 // dropdown, then its height: a floor location is 0 ft (no box), a conveyor asks
 // top of roller (TOR). Heights store in feet whatever the display unit.
-import type { ReactNode } from 'react'
 import { Controller, useWatch, type Control, type FieldValues, type Path } from 'react-hook-form'
 import { TRANSFER_TYPE_OPTIONS } from '@/src/lib/constants/enums'
 import { PICK_DROP_LOCATIONS, isFloorLocation, pickDropHeightLabel } from '@/src/lib/pickDrop'
@@ -21,18 +20,16 @@ const SIDES = [
 type Props<T extends FieldValues> = {
   control: Control<T>
   isMetric: boolean
-  /** Optional marker after each label (the intake's fit-check asterisk). */
-  mark?: ReactNode
 }
 
-export default function PickDropHeights<T extends FieldValues>({ control, isMetric, mark }: Props<T>) {
+export default function PickDropHeights<T extends FieldValues>({ control, isMetric }: Props<T>) {
   const transferType = (useWatch({ control, name: 'transferType' as Path<T> }) ?? null) as TransferType | null
   const path = (n: string) => n as Path<T>
 
   return (
     <div className="fld-grid-3">
       <div className="fld">
-        <label>Transfer type {mark}</label>
+        <label>Transfer type</label>
         <Controller control={control} name={path('transferType')} render={({ field }) => (
           <select value={field.value ?? ''} ref={field.ref} onBlur={field.onBlur}
             onChange={e => field.onChange(e.target.value === '' ? null : e.target.value)}>
@@ -52,7 +49,7 @@ export default function PickDropHeights<T extends FieldValues>({ control, isMetr
             const shown = stored == null ? '' : isMetric ? +(stored / FT_PER_M).toFixed(2) : +stored.toFixed(1)
             return (
               <div className="fld">
-                <label>{s.label} {mark}</label>
+                <label>{s.label}</label>
                 <select value={location} ref={loc.ref} onBlur={loc.onBlur} onChange={e => {
                   const next = e.target.value
                   loc.onChange(next === '' ? undefined : next)

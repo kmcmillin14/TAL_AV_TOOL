@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-15 — Easier forms: flagged answers, split address, grouped General info
+
+- **Nothing blocks.** The questionnaire's red asterisk now *flags* an answer (how you're submitting; hazard zone
+  for ATEX / IECEx). Export PDF and Send to TAL engineer no longer stop: a short check lists the blank ones with
+  *Go to question* or *Continue anyway*. The section list shows a red asterisk instead of "Required".
+- **Intake markers.** The 11 red fit-check stars are gone — Part A's heading says "Used by the fit check" once.
+  Ramps now shows its Pricing tag. Untouched sections read "Not started", not "Required". The follow-up "+" is grey.
+- **Address, both forms.** A look-up fills Street, City, State (dropdown) and ZIP, all editable; the one-line
+  location the header and documents print is built from them. Older one-line locations open split into the fields.
+- **Questionnaire General info** is grouped into About you, Facility and The opportunity, with an email field
+  (✓ when valid), a phone field (new — formats US numbers) and browser autofill on name, email, phone, company
+  and address.
+- **Choice buttons** are separate and wrap on a phone instead of squeezing into one strip — app-wide.
+
 ## 2026-12-15 — The questionnaire looks and works like the main app
 
 - **Same header.** The customer questionnaire now uses the main app's header bar: logo with *AV Questionnaire*

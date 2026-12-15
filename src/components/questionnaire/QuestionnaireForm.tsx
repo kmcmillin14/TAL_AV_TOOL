@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, useCallback, type ReactNode } from 'react'
 import { useForm, useFieldArray, Controller, type Control, type Path, type SubmitHandler, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import FormSection from '@/src/components/step1/FormSection'
@@ -11,7 +11,7 @@ import PickDropHeights from '@/src/components/PickDropHeights'
 import { RACKING_LOCATIONS } from '@/src/lib/pickDrop'
 import VehiclePicker from './VehiclePicker'
 import LoadTypePicker from './LoadTypePicker'
-import AddressInput from './AddressInput'
+import AddressFields from '@/src/components/AddressFields'
 import QuestionnaireNav, { type QSection } from './QuestionnaireNav'
 import {
   partialProjectSchema, projectSchema, type PartialProjectFormData,
@@ -60,8 +60,8 @@ const TIER_DETAILS = 'Project details'
 // Ids are semantic, not positional, so reordering this list never leaves an
 // anchor pointing at the wrong section.
 const SECTIONS: readonly QSection[] = [
-  { id: 'q-sec-general', num: '01', short: 'General Info', tier: TIER_START,
-    fields: ['submissionType', 'projectName', 'customerName', 'facilityLocation', 'customerContactName', 'customerContactRole', 'customerContactEmail', 'talRepName', 'dealershipName', 'dealerRep', 'partnerCompanyName', 'partnerRepContact', 'opportunityType', 'opportunityNumber', 'isRfq', 'rfqNumber', 'rfqDueDate'] },
+  { id: 'q-sec-general', num: '01', short: 'General info', tier: TIER_START,
+    fields: ['submissionType', 'projectName', 'customerName', 'facilityLocation', 'customerContactName', 'customerContactRole', 'customerContactEmail', 'customerContactPhone', 'talRepName', 'dealershipName', 'dealerRep', 'partnerCompanyName', 'partnerRepContact', 'opportunityType', 'opportunityNumber', 'isRfq', 'rfqNumber', 'rfqDueDate'] },
   { id: 'q-sec-why', num: '02', short: 'Why & today', tier: TIER_START,
     fields: ['projectDrivers', 'currentProcess', 'hasExistingAutomation', 'existingAutomation', 'existingAutomationInterop', 'currentHeadcount', 'operatorsPerShift', 'fullyBurdenedRateUsdPerYear', 'volumeGrowthNote', 'seasonalityNote'] },
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
@@ -101,6 +101,39 @@ const SECTION_NUM: Record<string, string> = Object.fromEntries(SECTIONS.map(s =>
  *  the headings, the rail and the validation messages together. Defined at
  *  module scope — a component declared inside the form body would remount every
  *  section on each keystroke. */
+/** A named group inside a section — a short heading so a long section reads in parts. */
+function FieldGroup({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="fld-group">
+      <div className="fld-group-head"><span className="fld-group-title">{title}</span>{hint && <span className="fld-group-hint">{hint}</span>}</div>
+      {children}
+    </div>
+  )
+}
+
+/** The red asterisk: an answer TAL wants. Flagged at export when blank — never blocks. */
+function Flag() {
+  return <span className="req-star" title="Please answer — listed at export if left blank">*</span>
+}
+
+type FlaggedBlank = { label: string; section: string }
+/** The flagged answers (red asterisk) left blank — listed at export, never blocking. */
+function flaggedBlanks(v: PartialProjectFormData): FlaggedBlank[] {
+  const out: FlaggedBlank[] = []
+  if (!v.submissionType) out.push({ label: 'How are you submitting?', section: 'q-sec-general' })
+  const certs = v.certifications ?? []
+  if ((certs.includes('ATEX') || certs.includes('IECEx')) && !v.hazardZoneClassification?.trim())
+    out.push({ label: 'Hazard zone classification', section: 'q-sec-certs' })
+  return out
+}
+
+const looksLikeEmail = (v?: string | null) => !!v && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
+/** US numbers read (555) 555-0123; anything else is left as typed. */
+function formatPhone(v: string): string {
+  const d = v.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v.trim()
+}
+
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return <FormSection id={id} sectionNum={SECTION_NUM[id] ?? ''} title={title}>{children}</FormSection>
 }
@@ -297,6 +330,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [invalidMsg, setInvalidMsg] = useState<string | null>(null)
+  const [pending, setPending] = useState<{ blanks: FlaggedBlank[]; go: () => Promise<void> } | null>(null)
   // Volume can be given as overall averages OR per-flow detail — they're redundant, so pick one.
   const [thruMode, setThruMode] = useState<'avg' | 'flows'>('avg')
   const { unit, setUnit, isMetric } = useQUnit()
@@ -382,19 +416,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     setValue('minAisleWidthFt', nums.length ? Math.min(...nums) : undefined)
   }, [setValue, values.driveAisleWidthFt, values.rackingAisleWidthFt, usesRacking])
 
-  const onSubmit: SubmitHandler<PartialProjectFormData> = useCallback(async (v) => {
-    setInvalidMsg(null)
-    if (!v.submissionType) {
-      setInvalidMsg(`Please choose how you're submitting (Section ${SECTION_NUM['q-sec-general']}) before exporting.`)
-      document.getElementById('q-sec-general')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return
-    }
-    const certList = v.certifications ?? []
-    if ((certList.includes('ATEX') || certList.includes('IECEx')) && !v.hazardZoneClassification?.trim()) {
-      setInvalidMsg(`Hazard zone classification is required for ATEX / IECEx (Section ${SECTION_NUM['q-sec-certs']}).`)
-      document.getElementById('q-sec-certs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return
-    }
+  const exportPdf = useCallback(async (v: PartialProjectFormData) => {
     setBusy(true)
     try {
       await downloadQuestionnairePdf(v, unit)  // PDF has JSON embedded as attachment
@@ -402,19 +424,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     } finally { setBusy(false) }
   }, [unit])
 
-  const onInvalid = useCallback((errors: Record<string, unknown>) => {
-    setSubmitted(false)
-    const names = Object.keys(errors).map(k => FIELD_LABELS[k] ?? k)
-    setInvalidMsg(`Please check these fields: ${names.join(', ')}`)
-  }, [])
-
-  const onSendToEngineer = useCallback(async (v: PartialProjectFormData) => {
-    setInvalidMsg(null)
-    if (!v.submissionType) {
-      setInvalidMsg(`Please choose how you're submitting (Section ${SECTION_NUM['q-sec-general']}) before sending.`)
-      document.getElementById('q-sec-general')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return
-    }
+  const sendToEngineer = useCallback(async (v: PartialProjectFormData) => {
     setBusy(true)
     try {
       await downloadQuestionnairePdf(v, unit)  // PDF has JSON embedded — attach this to the email
@@ -424,7 +434,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
         `Customer: ${v.customerName || '—'}\n` +
         `Project: ${v.projectName || '—'}\n` +
         `Facility: ${v.facilityLocation || '—'}\n` +
-        `Submitted by: ${v.talRepName || '—'}\n\n` +
+        `Submitted by: ${v.customerContactName || v.talRepName || '—'}\n\n` +
         `The PDF has been downloaded — please attach it to this email. ` +
         `It contains embedded project data that can be imported directly into the TAL Fleet Calculator.\n\nThank you`
       )
@@ -432,6 +442,24 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
       setSubmitted(true)
     } finally { setBusy(false) }
   }, [unit])
+
+  // Flagged answers never block: a blank one opens a short check (go to it, or carry on).
+  const guarded = useCallback((run: (v: PartialProjectFormData) => Promise<void>) => (v: PartialProjectFormData) => {
+    setInvalidMsg(null)
+    const blanks = flaggedBlanks(v)
+    if (blanks.length === 0) return run(v)
+    setSubmitted(false)
+    setPending({ blanks, go: () => { setPending(null); return run(v) } })
+    requestAnimationFrame(() => document.getElementById('q-flag-check')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+  }, [])
+  const onSubmit: SubmitHandler<PartialProjectFormData> = useMemo(() => guarded(exportPdf), [guarded, exportPdf])
+  const onSendToEngineer = useMemo(() => guarded(sendToEngineer), [guarded, sendToEngineer])
+
+  const onInvalid = useCallback((errors: Record<string, unknown>) => {
+    setSubmitted(false)
+    const names = Object.keys(errors).map(k => FIELD_LABELS[k] ?? k)
+    setInvalidMsg(`Please check these fields: ${names.join(', ')}`)
+  }, [])
 
   // The header's Clear is press-and-hold (the main app's), so no confirm dialog here.
   const clearAll = useCallback(() => {
@@ -516,61 +544,78 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
         <div className="form-stack">
           {/* ── Getting started ── */}
-          <Section id="q-sec-general" title="General Info">
-            <div className="fld-grid-3">
-              <div className="fld span-3">
-                <label>Submission channel <span className="req-star" aria-hidden>*</span></label>
-                <Controller control={control} name="submissionType" render={({ field }) => (
-                  <div className="seg-toggle">
-                    {SUBMISSION_TYPES.map(o => (
-                      <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`} onClick={() => field.onChange(field.value === o.value ? undefined : o.value)}>{o.label}</button>
-                    ))}
-                  </div>
-                )} />
-              </div>
-              <div className="fld"><label>Project name</label><input {...register('projectName')} placeholder="e.g. Distribution Center Phase 2" /></div>
-              <div className="fld"><label>Customer / company</label><input {...register('customerName')} /></div>
-              <div className="fld span-3">
-                <label>Facility location</label>
-                <Controller control={control} name="facilityLocation" render={({ field }) => (
-                  <AddressInput value={field.value ?? ''} onChange={field.onChange} placeholder="Start typing an address…" />
-                )} />
-              </div>
-              <div className="fld"><label>Your name</label><input {...register('customerContactName')} /></div>
-              <div className="fld"><label>Your job title</label><input {...register('customerContactRole')} placeholder="e.g. Operations Manager" /></div>
-              <div className="fld"><label>Your email</label><input type="email" {...register('customerContactEmail')} /></div>
-              <div className="fld"><label>TAL representative</label><input {...register('talRepName')} /></div>
-              {submissionType === 'dealer' && (<>
-                <div className="fld"><label>Dealership name</label><input {...register('dealershipName')} /></div>
-                <div className="fld"><label>Dealer rep</label><input {...register('dealerRep')} /></div>
-              </>)}
-              {submissionType === 'partner' && (<>
-                <div className="fld"><label>Partner company</label><input {...register('partnerCompanyName')} /></div>
-                <div className="fld"><label>Partner rep / contact</label><input {...register('partnerRepContact')} /></div>
-              </>)}
-              {submissionType === 'internal' && (<>
-                <div className="fld">
-                  <label>Lead or opportunity?</label>
-                  <Controller control={control} name="opportunityType" render={({ field }) => (
+          <Section id="q-sec-general" title="General info">
+            <FieldGroup title="About you" hint="Who TAL should get back to">
+              <div className="fld-grid-2">
+                <div className="fld span-4">
+                  <label>How are you submitting? <Flag /></label>
+                  <Controller control={control} name="submissionType" render={({ field }) => (
                     <div className="seg-toggle">
-                      <button type="button" className={`seg-btn${field.value === 'lead' ? ' on' : ''}`} onClick={() => field.onChange(field.value === 'lead' ? undefined : 'lead')}>Lead</button>
-                      <button type="button" className={`seg-btn${field.value === 'opp' ? ' on' : ''}`} onClick={() => field.onChange(field.value === 'opp' ? undefined : 'opp')}>Opp</button>
+                      {SUBMISSION_TYPES.map(o => (
+                        <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`} onClick={() => field.onChange(field.value === o.value ? undefined : o.value)}>{o.label}</button>
+                      ))}
                     </div>
                   )} />
                 </div>
-                <div className="fld"><label>Lead / Opp number</label><input {...register('opportunityNumber')} placeholder="e.g. OPP-12345" /></div>
-              </>)}
-              <div className="fld">
-                <label>Is there an RFQ? <FollowUpMarker /></label>
-                <YesNo name="isRfq" />
-                {isRfq && (
-                  <SubQuestions>
-                    <div className="fld"><label>RFQ number</label><input {...register('rfqNumber')} /></div>
-                    <div className="fld"><label>RFQ due date</label><input type="date" {...register('rfqDueDate')} /></div>
-                  </SubQuestions>
-                )}
+                <div className="fld"><label htmlFor="q-name">Full name</label><input id="q-name" autoComplete="name" {...register('customerContactName')} /></div>
+                <div className="fld"><label htmlFor="q-title">Job title</label><input id="q-title" autoComplete="organization-title" {...register('customerContactRole')} placeholder="e.g. Operations manager" /></div>
+                <div className="fld">
+                  <label htmlFor="q-email">Email</label>
+                  <div className={`input-check${looksLikeEmail(values.customerContactEmail) ? ' is-ok' : ''}`}>
+                    <input id="q-email" type="email" inputMode="email" autoComplete="email" placeholder="name@company.com" {...register('customerContactEmail')} />
+                  </div>
+                </div>
+                <div className="fld">
+                  <label htmlFor="q-phone">Phone</label>
+                  <input id="q-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(555) 555-0123"
+                    {...register('customerContactPhone', { onBlur: e => setValue('customerContactPhone', formatPhone(e.target.value)) })} />
+                </div>
+                {submissionType === 'dealer' && (<>
+                  <div className="fld"><label>Dealership name</label><input {...register('dealershipName')} /></div>
+                  <div className="fld"><label>Dealer rep</label><input {...register('dealerRep')} /></div>
+                </>)}
+                {submissionType === 'partner' && (<>
+                  <div className="fld"><label>Partner company</label><input autoComplete="organization" {...register('partnerCompanyName')} /></div>
+                  <div className="fld"><label>Partner contact</label><input {...register('partnerRepContact')} /></div>
+                </>)}
               </div>
-            </div>
+            </FieldGroup>
+
+            <FieldGroup title="Facility" hint="Where the vehicles will run">
+              <div className="fld-grid-2">
+                <div className="fld span-4"><label htmlFor="q-company">Company</label><input id="q-company" autoComplete="organization" {...register('customerName')} /></div>
+              </div>
+              <AddressFields control={control} />
+            </FieldGroup>
+
+            <FieldGroup title="The opportunity" hint="Optional — helps TAL plan the follow-up">
+              <div className="fld-grid-2">
+                <div className="fld"><label htmlFor="q-project">Project name</label><input id="q-project" {...register('projectName')} placeholder="e.g. Distribution center phase 2" /></div>
+                <div className="fld"><label htmlFor="q-tal">TAL contact</label><input id="q-tal" {...register('talRepName')} placeholder="Name, if you have one" /></div>
+                {submissionType === 'internal' && (<>
+                  <div className="fld">
+                    <label>Lead or opportunity?</label>
+                    <Controller control={control} name="opportunityType" render={({ field }) => (
+                      <div className="seg-toggle">
+                        <button type="button" className={`seg-btn${field.value === 'lead' ? ' on' : ''}`} onClick={() => field.onChange(field.value === 'lead' ? undefined : 'lead')}>Lead</button>
+                        <button type="button" className={`seg-btn${field.value === 'opp' ? ' on' : ''}`} onClick={() => field.onChange(field.value === 'opp' ? undefined : 'opp')}>Opportunity</button>
+                      </div>
+                    )} />
+                  </div>
+                  <div className="fld"><label>Lead / opportunity number</label><input className="mono" {...register('opportunityNumber')} placeholder="e.g. OPP-12345" /></div>
+                </>)}
+                <div className="fld">
+                  <label>Is there an RFQ? <FollowUpMarker /></label>
+                  <YesNo name="isRfq" />
+                  {isRfq && (
+                    <SubQuestions>
+                      <div className="fld"><label>RFQ number</label><input className="mono" {...register('rfqNumber')} /></div>
+                      <div className="fld"><label>RFQ due date</label><input type="date" {...register('rfqDueDate')} /></div>
+                    </SubQuestions>
+                  )}
+                </div>
+              </div>
+            </FieldGroup>
           </Section>
 
           <Section id="q-sec-why" title="Why & how it's done today">
@@ -1002,9 +1047,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <div className="fld span-4"><label>Required certifications</label><Chips name="certifications" options={CERTIFICATIONS} /></div>
               {showHazardZone && (
                 <div className="fld span-4">
-                  <label>Hazard zone classification <span className="req-star" aria-hidden>*</span></label>
+                  <label>Hazard zone classification <Flag /></label>
                   <input {...register('hazardZoneClassification')} placeholder="e.g. Zone 1 / Class I Div 1" />
-                  <div className="help">Required for ATEX / IECEx applications.</div>
+                  <div className="help">Needed for ATEX / IECEx sites</div>
                 </div>
               )}
             </div>
@@ -1148,6 +1193,22 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
       </div>
 
       <div className="q-actions">
+        {pending && (
+          <div className="flag-check" id="q-flag-check" role="alert">
+            <div className="flag-check-title">
+              {pending.blanks.length === 1 ? '1 flagged answer is blank' : `${pending.blanks.length} flagged answers are blank`}
+            </div>
+            <ul>{pending.blanks.map(b => <li key={b.label}>{b.label} <span className="flag-check-sec">· {SECTIONS.find(x => x.id === b.section)?.short}</span></li>)}</ul>
+            <div className="flag-check-btns">
+              <button type="button" className="btn" onClick={() => {
+                const first = pending.blanks[0].section
+                setPending(null)
+                document.getElementById(first)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}>Go to question</button>
+              <button type="button" className="btn primary" disabled={busy} onClick={() => { void pending.go() }}>Continue anyway</button>
+            </div>
+          </div>
+        )}
         <div className="q-actions-btns">
           <button type="submit" className="btn primary q-export-btn" disabled={busy} aria-label="Export PDF">
             <Icon name="export" size={16} />

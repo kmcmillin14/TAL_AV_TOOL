@@ -20,6 +20,7 @@ import SectionNav from './SectionNav'
 import { newFlowId } from '@/src/lib/ids'
 import QuestionList from '@/src/components/QuestionList'
 import PickDropHeights from '@/src/components/PickDropHeights'
+import AddressFields from '@/src/components/AddressFields'
 import { bindingFields, QUESTIONS } from '@/src/lib/complexityMatrix'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { withSource } from '@/src/lib/answerSources'
@@ -149,10 +150,10 @@ export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFo
   ) as Partial<ProjectFormData>
 }
 
-/** Field markers. The red asterisk means one thing only: the Step 2 fit check
- *  reads this answer (mirrors the gate engine in src/calc/gates.ts). Inputs
- *  that feed other steps get a small grey tag instead, so the asterisk count
- *  matches what the fit check actually uses.
+/** Field markers. Fit-check inputs carry no per-field mark: Part A's heading says it once
+ *  ("Used by the fit check"), and the inputs no gate reads sit behind "More site details".
+ *  Inputs another step reads get a small grey tag naming that step. Hover gives the detail.
+ *  No intake answer is required — red is kept for the questionnaire's flagged answers.
  */
 const MARK_TITLES = {
   compat: 'Used by the fit check — Step 2 matches this against every vehicle, and a blank leaves the vehicle In Progress rather than Compatible',
@@ -162,17 +163,13 @@ const MARK_TITLES = {
 } as const
 
 type MarkRole = keyof typeof MARK_TITLES
-const TAG_TEXT: Partial<Record<MarkRole, string>> = { sizing: 'Sizing', info: 'Info' }
+const TAG_TEXT: Partial<Record<MarkRole, string>> = { widens: 'Pricing', sizing: 'Sizing', info: 'Info' }
 
 function Mark({ roles }: { roles: MarkRole[] }) {
-  const title = roles.map(r => MARK_TITLES[r]).join(' · ')
-  if (roles.includes('compat')) return <span className="req" title={title}>*</span>
-  return <span className="fld-tag" title={title}>{roles.map(r => TAG_TEXT[r]).filter(Boolean).join(' · ')}</span>
+  const tags = roles.map(r => TAG_TEXT[r]).filter(Boolean)
+  if (tags.length === 0) return null
+  return <span className="fld-tag" title={roles.map(r => MARK_TITLES[r]).join(' · ')}>{tags.join(' · ')}</span>
 }
-
-/* Six words. Each marker's own tooltip already says what that field decides —
-   a paragraph here repeated it for all of them at once. */
-const MARK_LEGEND = '* used by the fit check'
 
 function TierBand({ label, hint }: { label: string; hint?: string }) {
   return (
@@ -459,7 +456,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
       <div className="form-stack">
 
-        <TierBand label={TIER_LABELS.qualification} hint={MARK_LEGEND} />
+        <TierBand label={TIER_LABELS.qualification} hint="Used by the fit check" />
 
         {/* ===== Section 01: What are you moving? — one block per load ===== */}
         <FormSection {...secProps('section-01')}>
@@ -699,7 +696,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         <FormSection {...secProps('section-02')}>
           {/* Shared with the questionnaire — one way to ask transfer type and
               pick-off / drop-off (heights drive the lift gate in Step 2). */}
-          <PickDropHeights control={control} isMetric={unitSystem === 'metric'} mark={<Mark roles={['compat']} />} />
+          <PickDropHeights control={control} isMetric={unitSystem === 'metric'} />
         </FormSection>
 
         {/* ===== Section 03: General Site Info ===== */}
@@ -937,7 +934,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           )
         })}
 
-        <TierBand label={TIER_LABELS.sizing} hint={MARK_LEGEND} />
+        <TierBand label={TIER_LABELS.sizing} hint="Sets the hours and moves the fleet is sized for" />
 
         {/* ===== Section 07: Operating schedule ===== */}
         <FormSection {...secProps('section-07')}>
@@ -1190,15 +1187,9 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
         {/* ===== Section 10: Dealer & contact ===== */}
         <FormSection {...secProps('section-10')}>
+          {/* Shared with the questionnaire — look-up plus street / city / state / ZIP. */}
+          <AddressFields control={control} />
           <div className="fld-grid-4">
-            <div className="fld">
-              <label>Facility Location</label>
-              <input
-                type="text"
-                placeholder="e.g. Phoenix, AZ"
-                {...register('facilityLocation', { onBlur: onBlurSave })}
-              />
-            </div>
             <div className="fld">
               <label>TAL Engineer</label>
               <input

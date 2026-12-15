@@ -395,8 +395,9 @@ The 13-section questionnaire was extended with new fields across six sections:
 - **§12 — Existing automation + headcount.** `hasExistingAutomation` toggle reveals
   `existingAutomationInterop`; `currentHeadcount`.
 
-**Status-bar "Required" marker.** The questionnaire status bar marks `submissionType` as
-required and shows a validation hint until it is answered. All other fields remain optional.
+**Flagged answer in the section list.** The section list shows a red asterisk on General info
+while *How are you submitting?* (`submissionType`) is blank. It flags, never blocks — see
+*Field markers* below. Every field is optional.
 
 **Dual export.** The questionnaire offers two downloads: a TAL-branded PDF (project JSON
 embedded as attachment) and a plain `.json` file using the same `{ schemaVersion, exportedAt,
@@ -2454,33 +2455,34 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
    (`display.safetyFieldDeg`, degrees); `—` when unset. Owner, 2026-12-14; `display.safetyNote` records
    the scanner named on the cutsheet and the source. Direction of travel is on the back only too.
 
-### Field markers (Step 1)
+### Field markers (both forms, 2026-12-15)
 
-**The red asterisk means one thing (2026-12-11): the Step 2 fit check reads this answer.**
-Starred: max load weight, unit/load type, load length/width/height, pallet entry, stacking,
-transfer type, pick-off and drop-off (location and height), operating environment, temperature
-environment, ramps. Answers another step reads get a small grey tag instead, so the star
-count matches what the fit check uses:
-- **Pricing** — pick/drop location count, facility size, shared traffic (the pricing gate
-  inputs, `PRICING_GATE_INPUTS`).
-- **Sizing** — shifts per day, hours per shift, operating days.
-- **Info** — min aisle width (aisle width is never a gate).
+**Nothing is required.** Every answer on the intake and the questionnaire is optional; no
+marker blocks moving on or exporting.
 
-Each marker's tooltip says what reads it. The tier band legend reads "* used by the fit
-check". Section badges (`requiredFields` in `src/lib/constants/sections.ts`) count the
-starred fields plus the Sizing tags; Pricing and Info tags do not hold a section at partial.
-(History: 2026-06-24 removed the per-field `<GatePill>` badges; until 2026-12-11 the star
-also covered pricing and schedule inputs.)
+- **Red asterisk = flagged.** An answer TAL wants. Questionnaire only: *How are you
+  submitting?*, and *Hazard zone classification* when ATEX or IECEx is ticked. When one is
+  blank at Export PDF / Send to TAL engineer, a short check lists it with **Go to question**
+  and **Continue anyway**. The section list shows a red asterisk on that section.
+- **Fit check, said once.** The intake's Part A heading reads "Used by the fit check"; its
+  fields carry no per-field mark (hover text still explains each). Answers no gate reads sit
+  behind *More site details*.
+- **Grey tag = another step reads it** — Pricing, Sizing or Info (intake).
+- **Grey "+" = answering reveals follow-up questions** (both forms).
+- **Section status** reads Not started · Partial · Complete · Optional — never "Required".
+- **Choice buttons** are separate buttons that wrap on a narrow screen (all `.seg-toggle`s).
 
-The environment toggles remain **tri-state** (nothing pre-selected; unset → skipped "Not
-set"): **Operating Environment** (Indoor → PASS, Outdoor → RED if not outdoor-rated);
-**Temperature Environment** (Ambient → PASS, Refrigerated → **soft** YELLOW, Freezer →
-**hard** RED — one answer-driven gate); **Ramps on Site?** (No → PASS, Yes → **soft**
-YELLOW site review regardless of grade). Min Aisle Width is informational. Load dimensions
-feed the soft **Load Size** gate (2026-12-11): a load larger than the vehicle's max load
-L × W × H, turned 90° allowed, is a YELLOW review ("TAL to review physical fit"); unanswered
-dimensions or a vehicle with no load-size data skip ("Not set"). Certifications are a **soft** preference (missing → YELLOW review).
-7. **"View details →"** flips the card.
+**Facility address (both forms).** One shared block (`src/components/AddressFields.tsx`): an
+optional look-up (Google Places with a key, else OpenStreetMap) that fills **Street · City ·
+State (US dropdown) · ZIP**, each editable. Stored as `facilityAddress` (the parts) and
+`facilityLocation` (their one line, which the header, PDFs and deck print). A one-line location
+from an older project or the header shows split into the fields (`parseAddress`, src/lib/address.ts);
+what can't be placed stays in Street.
+
+**Questionnaire General info** is three groups: *About you* (how you're submitting, name, job
+title, email with a check once it looks valid, phone formatted as (555) 555-0123), *Facility*
+(company, address) and *The opportunity* (project name, TAL contact, lead/opp for internal
+submissions, RFQ). Inputs carry browser autofill hints (name, email, tel, organization, address).
 
 ### Card back face
 

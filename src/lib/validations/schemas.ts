@@ -62,10 +62,20 @@ const tierOverrideSchema = z.object({
   tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
 })
 
+/** The facility's address, one field per line of it. `facilityLocation` is its one-line
+ *  form (derived on change by src/lib/address.ts) — what the header, PDFs and deck print. */
+export const addressSchema = z.object({
+  street: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  zip: z.string().optional(),
+})
+
 export const projectSchema = z.object({
   projectName: z.string().optional(),
   customerName: z.string().optional(),
   facilityLocation: z.string().optional(),
+  facilityAddress: addressSchema.optional(),
   bastianRep: z.string().optional(),
   opportunityNumber: z.string().optional(),
   opportunityType: z.enum(['opp', 'lead']).optional(),

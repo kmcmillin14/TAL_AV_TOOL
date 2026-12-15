@@ -98,7 +98,7 @@ export const HELP: HelpSection[] = [
     eyebrow: 'Step 01',
     title: 'Intake (optional)',
     summary:
-      'Capture the project’s requirements. The form is grouped into three tiers — Vehicle Qualification, Fleet Sizing & Economics, and Proposal Details. Fields marked with a red asterisk (*) are the key ones that drive which vehicles qualify in Step 02. You never have to fill everything to move on.',
+      'Capture the project’s requirements. The form is grouped into three tiers — Vehicle Qualification, Fleet Sizing & Economics, and Proposal Details. Part A’s answers drive which vehicles qualify in Step 02; a grey tag names any other step that reads an answer. Nothing is required — you never have to fill everything to move on.',
     howTo: [
       'Work down the sections using the left nav; the meter tracks how many key qualification answers you’ve given.',
       'Answer what you’re moving (weight, unit type, size), how it transfers, the site/environment, your schedule, and the throughput & distances.',

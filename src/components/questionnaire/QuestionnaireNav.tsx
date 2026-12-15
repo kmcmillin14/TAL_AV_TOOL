@@ -16,8 +16,8 @@ interface Props {
   values: Partial<PartialProjectFormData>
 }
 
-/** True when a section carries the required `submissionType` field but it's unset.
- *  Drives the status-bar "Required" marker (export is blocked until it's chosen). */
+/** True when a section carries the flagged `submissionType` answer but it's unset.
+ *  Drives the nav's red asterisk (export lists it, but never blocks). */
 export function isRequiredUnmet(s: QSection, values: Partial<PartialProjectFormData>): boolean {
   return s.fields.includes('submissionType') && !values.submissionType
 }
@@ -90,12 +90,12 @@ export default function QuestionnaireNav({ sections, values }: Props) {
                 type="button"
                 className={`section-nav-item${isActive ? ' active' : ''}`}
                 onClick={() => handleClick(s.id)}
-                aria-label={requiredUnmet ? `${s.short} — required answer missing` : undefined}
+                aria-label={requiredUnmet ? `${s.short} — a flagged answer is blank` : undefined}
               >
                 <span className={dot} aria-hidden />
                 <span className="section-nav-num">{s.num}</span>
                 <span className="section-nav-label">{s.short}</span>
-                {requiredUnmet && <span className="section-nav-req">Required</span>}
+                {requiredUnmet && <span className="section-nav-req" title="A flagged answer is blank">*</span>}
               </button>
             </li>
           )

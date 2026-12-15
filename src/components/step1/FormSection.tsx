@@ -24,7 +24,7 @@ function statusLabel(status?: SectionStatus): string | null {
     case 'complete':    return 'Complete'
     case 'partial':     return 'Partial'
     case 'optional':    return 'Optional'
-    case 'untouched':   return 'Required'
+    case 'untouched':   return 'Not started'
     default:            return null
   }
 }
