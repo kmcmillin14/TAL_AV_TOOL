@@ -905,11 +905,16 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 /* Questionnaire: the load list — one row per load, each with its own type. */
 .q-loads { margin: 18px 0 6px; }
 .q-load-head, .q-load-row {
-  display: grid; grid-template-columns: minmax(140px, 1.3fr) repeat(4, minmax(0, 1fr)) 32px; column-gap: 12px; align-items: center;
+  display: grid; grid-template-columns: minmax(110px, 0.9fr) repeat(4, minmax(0, 1fr)) 32px; column-gap: 12px; align-items: center;
 }
 .q-load-head { margin-top: 12px; padding-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
 .q-load-row { row-gap: 8px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
 .q-load-lbl { display: none; }
+.q-load-pill {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 999px; white-space: nowrap;
+  font-size: 13px; font-weight: 600; color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
 .q-load-extra { grid-column: 1 / -2; display: flex; flex-wrap: wrap; gap: 12px; }
 .q-load-extra select { width: 220px; }
 .q-load-extra input { flex: 1; min-width: 200px; }

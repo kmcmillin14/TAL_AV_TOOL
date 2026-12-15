@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — Load rows show their type as a pill
+
+- Each load row now leads with its type as a pill instead of a dropdown, numbered when there are several of one
+  type (*Pallet 1*, *Pallet 2*). The *+ Pallet · + Tote · …* buttons set the type; remove a row to change it.
+
 ## 2026-12-15 — Questionnaire: one question per row, each fact asked once, typed load rows
 
 - **One question per row in every section**, like the complexity sections: question left, answer right,

@@ -57,6 +57,13 @@ const DISTANCE_TYPES = [{ value: 'one_way', label: 'One-way' }, { value: 'round_
 const PROJECT_STAGES = [{ value: 'exploring', label: 'Exploring' }, { value: 'budgeting', label: 'Budgeting' }, { value: 'approved', label: 'Approved' }, { value: 'committed', label: 'Committed' }]
 const BUDGET_STATUSES = [{ value: 'budgetary', label: 'Budgetary' }, { value: 'firm', label: 'Firm' }, { value: 'allocated', label: 'Allocated' }]
 const loadTypeLabel = (t: string) => (t === 'Standard Pallet' ? 'Pallet' : t)
+/** A load row's pill: its type, numbered among rows of the same type when there are several. */
+function loadRowName(rows: ReadonlyArray<{ unitType?: string }>, i: number): string {
+  const t = rows[i]?.unitType ?? ''
+  const same = rows.filter(r => (r.unitType ?? '') === t)
+  const name = t ? loadTypeLabel(t) : 'Load'
+  return same.length > 1 ? `${name} ${rows.slice(0, i + 1).filter(r => (r.unitType ?? '') === t).length}` : name
+}
 
 // Empty defaults — array fields seeded so chips/picker controllers start defined.
 const EMPTY_VALUES: PartialProjectFormData = {
@@ -717,23 +724,19 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 const l = loadRows[i]
                 return (
                   <div className="q-load-row" key={f.id}>
-                    <div className="fld q-load-type">
-                      <span className="q-load-lbl">Type</span>
-                      <select aria-label={`Load ${i + 1} type`} {...register(`loads.${i}.unitType`)}>
-                        <option value="">Choose…</option>
-                        {UNIT_LOAD_TYPE_OPTIONS.map(t => <option key={t} value={t}>{loadTypeLabel(t)}</option>)}
-                      </select>
-                    </div>
-                    <div className="fld"><span className="q-load-lbl">Length</span><UnitInput ariaLabel={`Load ${i + 1} length`} name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
-                    <div className="fld"><span className="q-load-lbl">Width</span><UnitInput ariaLabel={`Load ${i + 1} width`} name={`loads.${i}.widthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} /></div>
-                    <div className="fld"><span className="q-load-lbl">Height</span><UnitInput ariaLabel={`Load ${i + 1} height`} name={`loads.${i}.heightIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '152' : '60'} iDec={1} mDec={1} /></div>
-                    <div className="fld"><span className="q-load-lbl">Weight</span><UnitInput ariaLabel={`Load ${i + 1} weight`} name={`loads.${i}.weightLbs`} control={control} isMetric={isMetric} imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} /></div>
-                    <button type="button" className="tbtn-icon q-load-remove" aria-label={`Remove load ${i + 1}`} title="Remove this load" onClick={() => removeLoad(i)}>
+                    {/* The type is set by the + button that added the row — shown as a pill, numbered
+                        when there is more than one of it (Pallet 1, Pallet 2). */}
+                    <div className="q-load-type"><span className="q-load-pill">{loadRowName(loadRows, i)}</span></div>
+                    <div className="fld"><span className="q-load-lbl">Length</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} length`} name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
+                    <div className="fld"><span className="q-load-lbl">Width</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} width`} name={`loads.${i}.widthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} /></div>
+                    <div className="fld"><span className="q-load-lbl">Height</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} height`} name={`loads.${i}.heightIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '152' : '60'} iDec={1} mDec={1} /></div>
+                    <div className="fld"><span className="q-load-lbl">Weight</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} weight`} name={`loads.${i}.weightLbs`} control={control} isMetric={isMetric} imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} /></div>
+                    <button type="button" className="tbtn-icon q-load-remove" aria-label={`Remove ${loadRowName(loadRows, i)}`} title="Remove this load" onClick={() => removeLoad(i)}>
                       <Icon name="x" size={13} />
                     </button>
                     {l?.unitType === 'Standard Pallet' && (
                       <div className="fld q-load-extra">
-                        <select aria-label={`Load ${i + 1} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
+                        <select aria-label={`${loadRowName(loadRows, i)} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
                           <option value="">Pallet size…</option>
                           {PALLET_SUBTYPES.map(t => <option key={t} value={t}>{t}</option>)}
                         </select>

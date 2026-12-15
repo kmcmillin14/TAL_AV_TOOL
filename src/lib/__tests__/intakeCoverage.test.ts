@@ -78,8 +78,8 @@ describe('the customer questionnaire asks every qualification and complexity fie
     expect([...qualification].filter(f => !covered(f))).toEqual([])
   })
   it('complexity', () => {
-    // The load types are the load rows' types (2026-12-15: each row picks its own type).
-    const covered = (f: string) => asks(QUESTIONNAIRE, f) || (f === 'unitLoadTypes' && asks(QUESTIONNAIRE, 'unitType'))
+    // The load types are the load rows' types (2026-12-15: each + button adds a typed row).
+    const covered = (f: string) => asks(QUESTIONNAIRE, f) || (f === 'unitLoadTypes' && /appendLoad\(\{[^}]*unitType/.test(QUESTIONNAIRE))
     expect(ALL_COMPLEXITY_FIELDS.filter(f => !covered(f))).toEqual([])
   })
 })
