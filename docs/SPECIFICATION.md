@@ -2586,7 +2586,8 @@ already picked reads as Yes unless it was answered No.
 
 **Example.** The header's *Example* button fills the form with a fictional example (Example Foods Inc.,
 `src/lib/questionnaire/exampleAnswers.ts`), asking first when the form already has answers. The example
-must validate against the schema and need no derived answers (tested).
+must validate against the schema and need no derived answers (tested). It answers every question and every follow-up, so
+*Example → Export PDF* gives a complete sample questionnaire PDF to test the import on Project Setup.
 
 ### Field markers (both forms, 2026-12-15)
 

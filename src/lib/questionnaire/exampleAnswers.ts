@@ -1,7 +1,8 @@
 import type { PartialProjectFormData } from '@/src/lib/validations/schemas'
 
 /** A filled-in questionnaire for the header's Example button: shows a customer (or a rep
- *  walking one through it) what a complete answer looks like. Fictional company and people;
+ *  walking one through it) what a complete answer looks like, and gives testers a full answer
+ *  set — every question and every follow-up answered — to export and re-import as a PDF. Fictional company and people;
  *  imperial storage like every saved answer. Kept valid against partialProjectSchema
  *  (src/lib/__tests__/exampleAnswers.test.ts). */
 export const EXAMPLE_ANSWERS: PartialProjectFormData = {
@@ -26,8 +27,9 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   loads: [
     { id: 'example-load-1', unitType: 'Standard Pallet', palletSubtype: 'GMA (48×40)', lengthIn: 48, widthIn: 40, heightIn: 60, weightLbs: 2200 },
     { id: 'example-load-2', unitType: 'Standard Pallet', palletSubtype: 'Euro (47.2×31.5)', lengthIn: 47.2, widthIn: 31.5, heightIn: 55, weightLbs: 1800 },
+    { id: 'example-load-3', unitType: 'Tote', lengthIn: 24, widthIn: 16, heightIn: 12, weightLbs: 50 },
   ],
-  unitLoadTypes: ['Standard Pallet'],
+  unitLoadTypes: ['Standard Pallet', 'Tote'],
   palletEntryType: 'block',
   palletMaterial: 'wooden',
 
@@ -36,8 +38,17 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   pickHeightFt: 3,
   dropContext: 'Selective racking',
   dropHeightFt: 12,
-  palletStacking: 'no',
+  palletStacking: 'yes',
+  palletStackingType: 'flat',
+  palletStackCount: 2,
+  productHeightVaries: true,
+  pickDropLocationCount: 4,
+  stretchWrapOverPockets: true,
   dwellTimeSec: 30,
+  specialtyApplications: ['VNA', 'Trailer loading'],
+  guidanceType: 'wire',
+  trailerWork: true,
+  chargingStrategyPreference: 'opportunity',
 
   requiredThroughputPerHour: 40,
   peakThroughputPerHour: 60,
@@ -55,25 +66,57 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   driveAisleWidthFt: 12,
   rackingAisleWidthFt: 10,
   floorCondition: 'Standard',
+  dustMoisture: ['Dusty environment'],
   outdoorRequired: false,
   temperatureEnvironment: 'ambient',
   sharedTrafficTypes: ['Pedestrians', 'Manual forklifts'],
-  rampRequired: false,
+  rampRequired: true,
+  maxRampGrade: 5,
+  rampDistanceFt: 40,
   networkReady: true,
   siteWalkthroughAvailable: true,
   cadAvailable: true,
+  cadNotes: 'DWG of the building and racking layout',
+  certifications: ['ISO 3691-4'],
 
-  wmsRequired: false,
-  barcodeScanningRequired: false,
-  storageTrackingRequired: false,
+  plcRequired: true,
+  plcProtocols: ['OPC UA'],
+  interlocks: ['High-Speed Doors', 'PLC Systems'],
+  wmsRequired: true,
+  wmsVendor: 'Example WMS',
+  wmsInterfaceType: 'rest_api',
+  restApiAvailable: 'yes',
+  barcodeScanningRequired: true,
+  taggingScanMethod: 'barcode',
+  storageTrackingRequired: true,
+
+  // Complexity answers Pricing scores (pick/drop styles, traffic, install, WMS, storage).
+  pricingAnswers: {
+    pickDropStyles: ['Floor'],
+    loadChecks: ['wrap'],
+    pedestrianLevel: 'occasional',
+    forkliftMeet: 'crossings',
+    wmsTestCopy: 'yes',
+    storageLocations: '100-500',
+    brownfield: true,
+    productionDuringInstall: 'running',
+    installWindow: ['weekends'],
+  },
 
   projectStage: 'budgeting',
+  budgetStatus: 'budgetary',
   budgetMin: 500_000,
   budgetMax: 1_000_000,
   roiTargetYears: 3,
+  decisionDate: '2027-03-01',
+  targetGoLiveDate: '2027-10-01',
   toyotaRaymondPartnership: true,
   toyotaRaymondDealer: 'Example Lift Co.',
+  talHistory: 'Toyota manual forklifts on site since 2018.',
 
-  vehicleTypesOfInterest: ['Automated forklift'],
+  vehicleTypesOfInterest: ['Automated forklift', 'Tugger'],
+  specificVehicleInterest: true,
+  vehiclesOfInterest: ['cb18'],
+  vehicleInMind: 'A tugger for the tote line',
   projectNotes: 'Example answers — replace them with your own.',
 }

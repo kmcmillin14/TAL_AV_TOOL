@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire example answers every question
+
+- The *Example* answers now cover every question and follow-up (three loads, stacking, trailer, VNA guidance, PLC
+  with protocol and equipment, WMS, scanning, storage, install, budget, dates, specific TAL vehicle). *Example →
+  Export PDF* gives a full sample PDF for testing the Project Setup import; checked end to end in the browser.
+
 ## 2026-12-15 — Questionnaire: trailer work folded into Specialty applications
 
 - *Very narrow aisles or high lifts?* is now **Specialty applications**: VNA · High reach · Trailer loading or
