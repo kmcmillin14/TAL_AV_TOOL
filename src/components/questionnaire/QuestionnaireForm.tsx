@@ -726,7 +726,16 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   <div className="q-load-row" key={f.id}>
                     {/* The type is set by the + button that added the row — shown as a pill, numbered
                         when there is more than one of it (Pallet 1, Pallet 2). */}
-                    <div className="q-load-type"><span className="q-load-pill">{loadRowName(loadRows, i)}</span></div>
+                    <div className="fld q-load-type">
+                      <span className="q-load-pill">{loadRowName(loadRows, i)}</span>
+                      {/* Pallet size sits in line with its pill; the size columns show its dimensions. */}
+                      {l?.unitType === 'Standard Pallet' && (
+                        <select className="q-load-size" aria-label={`${loadRowName(loadRows, i)} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
+                          <option value="">Size…</option>
+                          {PALLET_SUBTYPES.map(t => <option key={t} value={t}>{t.split(' ')[0]}</option>)}
+                        </select>
+                      )}
+                    </div>
                     <div className="fld"><span className="q-load-lbl">Length</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} length`} name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
                     <div className="fld"><span className="q-load-lbl">Width</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} width`} name={`loads.${i}.widthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} /></div>
                     <div className="fld"><span className="q-load-lbl">Height</span><UnitInput ariaLabel={`${loadRowName(loadRows, i)} height`} name={`loads.${i}.heightIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '152' : '60'} iDec={1} mDec={1} /></div>
@@ -734,14 +743,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                     <button type="button" className="tbtn-icon q-load-remove" aria-label={`Remove ${loadRowName(loadRows, i)}`} title="Remove this load" onClick={() => removeLoad(i)}>
                       <Icon name="x" size={13} />
                     </button>
-                    {l?.unitType === 'Standard Pallet' && (
-                      <div className="fld q-load-extra">
-                        <select aria-label={`${loadRowName(loadRows, i)} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
-                          <option value="">Pallet size…</option>
-                          {PALLET_SUBTYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                        </select>
-                        {l.palletSubtype === 'Custom' && <input aria-label="Describe the pallet" placeholder="Describe the pallet" {...register(`loads.${i}.customDescription`)} />}
-                      </div>
+                    {l?.unitType === 'Standard Pallet' && l.palletSubtype === 'Custom' && (
+                      <div className="fld q-load-extra"><input aria-label="Describe the pallet" placeholder="Describe the pallet" {...register(`loads.${i}.customDescription`)} /></div>
                     )}
                     {l?.unitType === 'Other' && (
                       <div className="fld q-load-extra"><input aria-label="Describe the load" placeholder="Describe it, e.g. steel coil on a skid" {...register(`loads.${i}.otherDescription`)} /></div>
