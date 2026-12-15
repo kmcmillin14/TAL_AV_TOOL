@@ -112,9 +112,9 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
   { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
-    fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'seasonalityNote', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
+    fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
     fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes', 'certifications', 'hazardZoneClassification'] },
   { id: 'q-sec-software', num: '07', short: 'Equipment & software', tier: TIER_APP,
@@ -855,10 +855,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRow label="Any other stop types along the routes?" hint="Your pick-off and drop-off are already ticked">
                 <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} fixed={[values.pickContext, values.dropContext]} />
               </QRow>
-              <QRow label="How many pick-up and drop-off points?" htmlFor="q-points"
-                hint={(values.flows ?? []).length ? 'Counted from your material flows' : 'Distinct places the vehicles pick up or set down'}>
-                <input id="q-points" type="number" step="1" min="0" inputMode="numeric" className="mono" {...register('pickDropLocationCount', { setValueAs: emptyToNum })} />
-              </QRow>
               {/* The 'wrap' load check on Pricing (derivedAnswers); the other load checks are configured there. */}
               <QRow label="Stretch wrap over pockets?" hint="Film across the fork pockets"><YesNo name="stretchWrapOverPockets" /></QRow>
               <QRow label="How long does a load wait at each stop?" hint="A rough guess is fine">
@@ -916,7 +912,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 <QRow label="Average distance per move"><UnitInput ariaLabel="Average distance" name="avgDistanceFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '75' : '250'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
                 {values.avgDistanceFt != null && <QRow follow label="Is that one-way or round-trip?"><Seg name="distanceType" options={DISTANCE_TYPES} /></QRow>}
               </>}
-              <QRow label="Seasonality" htmlFor="q-season" hint="When the busy times are, and how much busier"><input id="q-season" {...register('seasonalityNote')} placeholder="e.g. Q4 peak, about +30%" /></QRow>
             </QRows>
 
             {thruMode === 'flows' && (

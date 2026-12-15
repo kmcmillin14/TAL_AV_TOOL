@@ -276,7 +276,8 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   const chargingLabels: Record<string, string> = { plug_in: 'Plug in', opportunity: 'Opportunity charging', hydrogen: 'Hydrogen refueling', floor_contact: 'Floor contact / pantograph', inductive: 'Inductive (wireless)', battery_swap: 'Battery swap', not_sure: 'Not sure' }
   row('Charging preference', p.chargingStrategyPreference ? chargingLabels[p.chargingStrategyPreference] ?? p.chargingStrategyPreference : '—')
   row('Specialty applications', fmt(p.specialtyApplications))
-  row('Pick-up and drop-off points', fmt(p.pickDropLocationCount))
+  // Counted from the flows (or set on Pricing); printed when known.
+  if (p.pickDropLocationCount != null) row('Pick-up and drop-off points', fmt(p.pickDropLocationCount))
   row('Other pick-up / drop-off types', fmtStored(p, 'pickDropStyles'))
   row('Stretch wrap over pockets', yn('stretchWrapOverPockets', p.stretchWrapOverPockets))
   // Other load checks are configured on Pricing; printed when an older questionnaire carries them.
@@ -286,7 +287,8 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   sec('Volume & schedule')
   row('Average throughput', p.requiredThroughputPerHour ? `${p.requiredThroughputPerHour} moves/hr` : '—')
   row('Peak throughput', p.peakThroughputPerHour ? `${p.peakThroughputPerHour} moves/hr` : '—')
-  row('Seasonality', fmt(p.seasonalityNote))
+  // No longer asked (2026-12-15); printed for older answers.
+  if (p.seasonalityNote) row('Seasonality', fmt(p.seasonalityNote))
   const distTypeLabelP: Record<string, string> = { one_way: 'one-way', round_trip: 'round trip' }
   const avgDistLabel = p.avgDistanceFt
     ? `${fmtFt(p.avgDistanceFt)}${p.distanceType ? ` (${distTypeLabelP[p.distanceType] ?? p.distanceType})` : ''}`

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: two questions removed
+
+- *How many pick-up and drop-off points?* is no longer asked. It is a Pricing complexity input: it is still counted
+  from the material flows when entered, otherwise the engineer answers it on Pricing.
+- *Seasonality* is no longer asked (it fed only the PDF). Older answers to either still print on the PDF.
+
 ## 2026-12-15 — Questionnaire example answers every question
 
 - The *Example* answers now cover every question and follow-up (three loads, stacking, trailer, VNA guidance, PLC

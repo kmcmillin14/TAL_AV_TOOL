@@ -2550,8 +2550,12 @@ clears the directions.
 **Why & today.** Drivers · how it's done today · *Yearly cost per operator* · *Operators per shift doing
 this work* (`operatorsPerShift` — the figure the ROI uses, so it stays; the separate total-headcount
 question `currentHeadcount` is no longer asked) · driverless vehicles on site + follow-ups. *Volume growth*
-is no longer asked; *Seasonality* moved to Volume & schedule, under peak throughput. Answers to the two
-retired questions in older drafts still print on the PDF.
+and *Seasonality* are no longer asked. Answers to the retired questions in older drafts still print on
+the PDF.
+
+**Pick-up and drop-off points** (`pickDropLocationCount`, a Pricing complexity input) is not asked on the
+questionnaire: it is counted from the material flows when they are entered (derivedAnswers), otherwise
+answered on Pricing. The PDF prints it when known.
 
 **What you're moving.** One framed table: a tinted header band (Load · Length · Width · Height · Weight),
 the rows, and a footer band with *Add a load: + Pallet · + Tote · …*. An empty table says so inside the
