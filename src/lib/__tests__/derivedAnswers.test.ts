@@ -6,6 +6,9 @@ describe('derivedAnswers — the questionnaire asks each fact once', () => {
     const p = derivedAnswers({ dropContext: 'Trailer', pickContext: 'Floor', outdoorRequired: false, temperatureEnvironment: 'freezer', specialtyApplications: ['High reach', 'Outdoor'] })
     expect(p.specialtyApplications).toEqual(['High reach', 'Trailer loading', 'Freezer'])
   })
+  it('trailer work ticked by hand stays when the pick-off / drop-off is not a trailer', () => {
+    expect(derivedAnswers({ pickContext: 'Floor', dropContext: 'Conveyor', specialtyApplications: ['Trailer unloading'] })).toEqual({})
+  })
   it('leaves an older draft alone while the source is unanswered', () => {
     expect(derivedAnswers({ specialtyApplications: ['Trailer unloading'] })).toEqual({})
   })

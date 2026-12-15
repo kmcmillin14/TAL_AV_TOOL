@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: trailer loading / unloading question
+
+- New question under drop-off in *How it's moved*: *Will the vehicles load or unload trailers?* (Loading ·
+  Unloading). A Trailer pick-off or drop-off ticks its direction and locks it.
+- Behaviour change: trailer work was only read from the pick-off / drop-off, and choosing another location cleared
+  it. It is now add-only, so a site that loads trailers on a secondary route can say so. Outputs that read the
+  trailer specialty (qualification, PDF) see the hand-ticked answer.
+
 ## 2026-12-15 — Questionnaire: reordered, folded follow-ups, Example button
 
 - **Example button** in the header fills the form with a fictional example (asks first if you have answers).

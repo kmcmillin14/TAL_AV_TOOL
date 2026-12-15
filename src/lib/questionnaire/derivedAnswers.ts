@@ -17,8 +17,10 @@ export function derivedAnswers(v: V): Partial<V> {
 
   // Specialty applications that another answer already states.
   const sources: Array<[string, boolean | undefined]> = [
-    ['Trailer loading', v.dropContext ? v.dropContext === 'Trailer' : undefined],
-    ['Trailer unloading', v.pickContext ? v.pickContext === 'Trailer' : undefined],
+    // A trailer pick-off / drop-off adds trailer work; other locations leave it alone — the
+    // trailer question also covers trailers on routes other than the main one.
+    ['Trailer loading', v.dropContext === 'Trailer' || undefined],
+    ['Trailer unloading', v.pickContext === 'Trailer' || undefined],
     ['Outdoor', v.outdoorRequired ?? undefined],
     ['Freezer', v.temperatureEnvironment ? v.temperatureEnvironment === 'freezer' : undefined],
   ]

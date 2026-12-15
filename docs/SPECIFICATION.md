@@ -2486,7 +2486,7 @@ when its source is answered, so an older draft's own value stands until then:
 
 | Not asked any more | Comes from |
 |---|---|
-| Specialty: Trailer loading / unloading | Drop-off at / Pick-off from = Trailer |
+| Specialty: Trailer loading / unloading | Asked directly (*Will the vehicles load or unload trailers?*); a Trailer drop-off / pick-off ticks and locks its direction. Add-only: another location never clears a hand-ticked answer |
 | Specialty: Outdoor · environment "Outdoor exposure" | Indoor or outdoor? |
 | Specialty: Freezer | Temperature = Freezer |
 | Will the new vehicles share routes with existing AGVs? | Who else uses the routes? → Other AGVs (and its follow-up) |
@@ -2537,6 +2537,10 @@ location is chosen (and is not on the floor), on the same line as the location. 
 shows once a distance is typed. *Which days?* shows for Custom operating days. *Has your team run AGVs or
 AMRs before?* shows under *Any driverless vehicles on site today?* after a No (a Yes already answers it).
 *Stacking type / How many high?* show after a Yes to stacking.
+
+**Trailers.** *Will the vehicles load or unload trailers?* (Loading trailers · Unloading trailers, stored as the
+Trailer loading / unloading specialty applications) sits under drop-off. A Trailer pick-off or drop-off ticks its
+direction and locks it; a trailer on another route can be ticked by hand and is not cleared by the pick/drop answers.
 
 **Why & today.** Drivers · how it's done today · *Yearly cost per operator* · *Operators per shift doing
 this work* (`operatorsPerShift` — the figure the ROI uses, so it stays; the separate total-headcount

@@ -55,7 +55,9 @@ const PALLET_ENTRIES = [{ value: 'stringer', label: 'Stringer (2-way)' }, { valu
 const PALLET_MATERIALS = [{ value: 'wooden', label: 'Wood' }, { value: 'plastic', label: 'Plastic' }, { value: 'metal', label: 'Metal' }, { value: 'cardboard', label: 'Cardboard' }]
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 const HOUR_CHOICES = [8, 10, 12] as const
-// The specialty applications no other answer states. Trailer, Outdoor and Freezer are derived.
+// The specialty applications no other answer states. Outdoor and Freezer are derived; trailer work
+// has its own question.
+const TRAILER_WORK = [{ value: 'Trailer loading', label: 'Loading trailers' }, { value: 'Trailer unloading', label: 'Unloading trailers' }]
 const ASKED_SPECIALTIES = [{ value: 'VNA', label: 'Very narrow aisles (VNA)' }, { value: 'High reach', label: 'High reach' }]
 const TEMPERATURES = [{ value: 'ambient', label: 'Ambient' }, { value: 'refrigerated', label: 'Refrigerated' }, { value: 'freezer', label: 'Freezer' }]
 const DISTANCE_TYPES = [{ value: 'one_way', label: 'One-way' }, { value: 'round_trip', label: 'Round-trip' }]
@@ -821,6 +823,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               {/* Shared with the intake — transfer type, then pick-off and drop-off, each with its
                   height on the same line once a location is chosen. */}
               <PickDropHeights control={control} isMetric={isMetric} rows />
+              {/* A trailer pick-off / drop-off ticks its direction (locked); a trailer elsewhere is ticked here. */}
+              <QRow label="Will the vehicles load or unload trailers?" hint="Choose any — leave blank if not">
+                <Chips name="specialtyApplications" options={TRAILER_WORK}
+                  fixed={[values.dropContext === 'Trailer' ? 'Trailer loading' : null, values.pickContext === 'Trailer' ? 'Trailer unloading' : null]} />
+              </QRow>
               <QRow label={<>Must the vehicle stack or unstack {stackLabel}? <FollowUpMarker /></>}>
                 <Controller control={control} name="palletStacking" render={({ field }) => (
                   <div className="seg-toggle">
@@ -855,8 +862,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   <div className="unit">sec</div>
                 </div>
               </QRow>
-              {/* Trailer, outdoor and freezer work are read from the answers that state them
-                  (derivedAnswers); only what no other answer says is asked here. */}
+              {/* Outdoor and freezer work are read from the answers that state them (derivedAnswers). */}
               <QRow label="Very narrow aisles or high lifts?" hint="Choose any that apply"><Chips name="specialtyApplications" options={ASKED_SPECIALTIES} /></QRow>
               {isVNA && (
                 <QRow follow label="How are trucks guided in the narrow aisles?"><Seg name="guidanceType" options={GUIDANCE_TYPES} /></QRow>
