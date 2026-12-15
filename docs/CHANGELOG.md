@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-15 — Pick-off and drop-off asked the same way on both forms
+
+- **One block, both forms.** The intake (Part A) and the customer questionnaire now render the same
+  *Transfer type · Pick-off from · Drop-off at* block. Each side is a location dropdown (Floor, Stack,
+  racking, Conveyor, Lift table, Trailer, Machine, Custom) with its height under it. Floor means 0 ft and
+  shows no height box; a Conveyor location or a Conveyor transfer asks **Top of roller (TOR)**.
+- **One height per side.** The separate *Max lift height*, *Transfer height* and *Top-of-roller height*
+  questions are gone. A forklift transfer now has to reach the higher of the pick-off and drop-off heights.
+  Projects saved before today that have only a transfer height qualify exactly as before; a project with
+  both is now judged on its pick-off / drop-off heights.
+- **The intake now asks where loads are picked off and dropped off** (the questionnaire already did); those
+  answers also feed the complexity score's pick/drop context.
+- The questionnaire PDF labels the heights the same way and prints the old fields only when an older
+  questionnaire carries them.
+
 ## 2026-12-15 — Intake Part B and the questionnaire read as questionnaires
 
 - **Part B no longer looks like the Pricing sheet**: no points, score, tier or gauge. Each question is one row —

@@ -29,13 +29,13 @@ export const SIZING_FIELDS: readonly string[] = [
 const PROBES: Array<Partial<StoredProject>> = [
   {},
   {
-    maxLoadWeightLbs: 2000, typicalUnitType: 'Standard Pallet', transferType: 'forklift', transferHeightFt: 6,
+    maxLoadWeightLbs: 2000, typicalUnitType: 'Standard Pallet', transferType: 'forklift',
     pickHeightFt: 0, dropHeightFt: 6, outdoorRequired: true, temperatureEnvironment: 'freezer', rampRequired: true,
     maxRampGrade: 5, palletEntryType: 'stringer', palletStacking: 'yes', palletStackingType: 'flat',
     certifications: ['CE'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 60,
     loads: [{ id: 'l', unitType: 'Standard Pallet', weightLbs: 2000, lengthIn: 48, widthIn: 40, heightIn: 60 }],
   },
-  { transferType: 'lift_table', transferHeightFt: 3, pickHeightFt: 3, dropHeightFt: 3, temperatureEnvironment: 'refrigerated' },
+  { transferType: 'lift_table', pickHeightFt: 3, dropHeightFt: 3, temperatureEnvironment: 'refrigerated' },
 ]
 
 /** The ApplicationRequirements keys some gate reads, over the given fleet and the probe projects. */

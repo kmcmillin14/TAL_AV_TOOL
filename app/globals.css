@@ -809,6 +809,8 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .fld-budget-range .fld-money { flex: 1; min-width: 0; }
 .fld-range-sep { color: var(--text-tertiary); font-size: 14px; flex-shrink: 0; line-height: 1; }
 .fld label { font-size: 13px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
+/* A height asked under its pick-off / drop-off location (PickDropHeights). */
+.fld label.fld-sublabel { font-weight: 500; font-size: 12px; margin-top: 4px; }
 .req { color: var(--accent); }
 /* Grey tag for inputs another step reads (Pricing / Sizing / Info) — the red
    asterisk is kept for the fit check alone. */

@@ -11,11 +11,11 @@ export const TRANSFER_METHODS = [
 ] as const
 
 /** Step 1 "Transfer type" options — one field named by what the vehicle is. Drives
- *  the transfer + lift gates (see `TRANSFER_TYPE_SPEC` in calc/gates.ts). Forklift and
- *  Lift table also take a transfer height. */
-export const TRANSFER_TYPE_OPTIONS: ReadonlyArray<{ value: TransferType; label: string; needsHeight?: boolean }> = [
-  { value: 'forklift', label: 'Forklift — lifts to height', needsHeight: true },
-  { value: 'lift_table', label: 'Lift table — same-height transfer', needsHeight: true },
+ *  the transfer + lift gates (see `TRANSFER_TYPE_SPEC` in calc/gates.ts); the height
+ *  comes from the pick-off / drop-off heights (src/lib/pickDrop.ts). */
+export const TRANSFER_TYPE_OPTIONS: ReadonlyArray<{ value: TransferType; label: string }> = [
+  { value: 'forklift', label: 'Forklift — lifts to height' },
+  { value: 'lift_table', label: 'Lift table — same-height transfer' },
   { value: 'pallet_truck', label: 'Pallet truck — floor-to-floor' },
   { value: 'conveyor', label: 'Conveyor' },
   { value: 'tow_cart', label: 'Tow cart (tugger)' },

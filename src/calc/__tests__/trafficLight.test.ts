@@ -530,6 +530,15 @@ describe('lift gate — explicit Step 1 "Lift type"', () => {
     expect(lift(qualifyVehicle(withClass('forklift', 6), { ...emptyApp, liftTypeNeeded: 'to_height', dropHeightFt: 8 })).passed).toBe(false)
   })
 
+  it('forklift transfer reaches the higher of pick-off / drop-off; old projects use transfer height', () => {
+    const fork = { ...emptyApp, transferType: 'forklift' as const }
+    expect(lift(qualifyVehicle(withClass('forklift', 10), { ...fork, pickHeightFt: 12, dropHeightFt: 0 })).passed).toBe(false)
+    expect(lift(qualifyVehicle(withClass('forklift', 14), { ...fork, pickHeightFt: 12, dropHeightFt: 0 })).passed).toBe(true)
+    // pick/drop win over a stale transfer height; with neither set, the transfer height is the need.
+    expect(lift(qualifyVehicle(withClass('forklift', 10), { ...fork, transferHeightFt: 20, dropHeightFt: 8 })).passed).toBe(true)
+    expect(lift(qualifyVehicle(withClass('forklift', 10), { ...fork, transferHeightFt: 12 })).passed).toBe(false)
+  })
+
   it('matched_height → forklift and lift table qualify, floor does not', () => {
     expect(lift(qualifyVehicle(withClass('forklift', 15), { ...emptyApp, liftTypeNeeded: 'matched_height' })).passed).toBe(true)
     expect(lift(qualifyVehicle(withClass('lift_table'), { ...emptyApp, liftTypeNeeded: 'matched_height' })).passed).toBe(true)

@@ -116,6 +116,7 @@ export const projectSchema = z.object({
   // Section 2
   // Step 1 "Transfer type" — one field driving the transfer + lift gates.
   transferType: z.enum(['forklift', 'lift_table', 'pallet_truck', 'conveyor', 'tow_cart', 'custom']).optional().nullable(),
+  /** @deprecated Superseded by pickHeightFt / dropHeightFt (2026-12-15); the lift gate's fallback for older projects. */
   transferHeightFt: z.number().min(0).optional().nullable(),
   // Legacy transfer fields — kept for back-compat; superseded by transferType.
   /** @deprecated Superseded by transferType; still read by the gates for old projects. */
@@ -292,6 +293,7 @@ export const projectSchema = z.object({
   dwellTimeSec: z.number().min(0).optional().nullable(),
   dwellTimeMin: z.number().min(0).optional().nullable(), // legacy — superseded by dwellTimeSec
   chargingStrategyPreference: z.enum(['plug_in', 'opportunity', 'hydrogen', 'floor_contact', 'inductive', 'battery_swap', 'not_sure']).optional(),
+  /** @deprecated Asked as the pick-off / drop-off height on a conveyor (2026-12-15); kept so older questionnaires load. */
   topOfRollerHeightFt: z.number().min(0).optional().nullable(),
   // §05 environment. driveAisle/rackingAisle mirror min()→minAisleWidthFt on save.
   driveAisleWidthFt: z.number().min(0).optional().nullable(),

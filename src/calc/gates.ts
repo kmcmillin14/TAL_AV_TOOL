@@ -234,7 +234,11 @@ export const GATES: readonly GateSpec[] = [
       const tt = app.transferType
       const spec = tt ? TRANSFER_TYPE_SPEC[tt] : null
       const need = app.liftTypeNeeded ?? spec?.lift ?? null
-      const liftDrop = (tt ? app.transferHeightFt : app.dropHeightFt) ?? 0
+      // The height to reach is the higher of pick-off / drop-off; projects saved
+      // before those were asked fall back to their single transfer height.
+      const liftDrop = app.pickHeightFt != null || app.dropHeightFt != null
+        ? Math.max(app.pickHeightFt ?? 0, app.dropHeightFt ?? 0)
+        : (app.transferHeightFt ?? 0)
       if (need) {
         if (need === 'floor') {
           // Floor-to-floor needed → no above-floor transfer → every vehicle qualifies.

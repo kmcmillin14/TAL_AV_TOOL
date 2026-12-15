@@ -7,6 +7,8 @@ import FormSection from '@/src/components/step1/FormSection'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import { QRow, QRows } from '@/src/components/QuestionList'
 import Icon from '@/src/design-system/components/Icon'
+import PickDropHeights from '@/src/components/PickDropHeights'
+import { RACKING_LOCATIONS } from '@/src/lib/pickDrop'
 import VehiclePicker from './VehiclePicker'
 import LoadTypePicker from './LoadTypePicker'
 import AddressInput from './AddressInput'
@@ -15,7 +17,7 @@ import {
   partialProjectSchema, projectSchema, type PartialProjectFormData,
 } from '@/src/lib/validations/schemas'
 import {
-  UNIT_LOAD_TYPE_OPTIONS, CERTIFICATIONS, TRANSFER_TYPE_OPTIONS,
+  UNIT_LOAD_TYPE_OPTIONS, CERTIFICATIONS,
   SPECIALTY_APPLICATIONS, PROJECT_DRIVERS, PALLET_SUBTYPES,
   SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
   REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS,
@@ -33,11 +35,6 @@ const DRAFT_KEY = 'tal:questionnaire-draft'
 const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough']
 const DUST_MOISTURE_OPTS = ['None', 'Dusty environment', 'Wash-down required', 'High humidity', 'Outdoor exposure']
 const OPERATING_DAYS = ['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom']
-const PICK_DROP = ['Floor', 'Stack', 'Selective racking', 'Gravity flow rack', 'Pushback rack', 'Drive-in rack', 'Conveyor', 'Lift table', 'Trailer', 'Machine', 'Custom']
-/** The pick/drop choices that ARE racking — "picking from racking?" is derived
- *  from these rather than asked again. */
-const RACKING_CONTEXTS = new Set(['Selective racking', 'Gravity flow rack', 'Pushback rack', 'Drive-in rack'])
-const HEIGHT_TRANSFER = new Set(TRANSFER_TYPE_OPTIONS.filter(o => o.needsHeight).map(o => o.value))
 
 // Empty defaults — array fields seeded so chips/picker controllers start defined.
 const EMPTY_VALUES: PartialProjectFormData = {
@@ -70,7 +67,7 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
     fields: ['unitLoadTypes', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletStacking', 'palletStackingType', 'palletStackCount'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['pickContext', 'dropContext', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'transferType', 'transferHeightFt', 'pickHeightFt', 'dropHeightFt', 'dwellTimeSec', 'chargingStrategyPreference', 'topOfRollerHeightFt', 'maxLiftHeightFt', 'specialtyApplications'] },
+    fields: ['pickContext', 'dropContext', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'transferType', 'pickHeightFt', 'dropHeightFt', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications'] },
   { id: 'q-sec-site', num: '05', short: 'General Site Info', tier: TIER_APP,
     fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'guidanceType', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes'] },
   { id: 'q-sec-throughput', num: '06', short: 'Throughput & material flows', tier: TIER_APP,
@@ -351,7 +348,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   // Branch flags (progressive disclosure).
   const isRfq = values.isRfq
   const cadAvailable = values.cadAvailable
-  const transferType = values.transferType
   const wmsRequired = values.wmsRequired
   const certs = values.certifications ?? []
   const showHazardZone = certs.includes('ATEX') || certs.includes('IECEx')
@@ -360,11 +356,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   // Racks and "Other" stack too — the question is about what the AGV must do.
   const canStack = unitLoadTypes.some(t => STACKABLE_UNIT_TYPES.has(t))
   const stackLabel = unitLoadTypes.length === 1 && unitLoadTypes[0] === 'Standard Pallet' ? 'pallets' : 'loads'
-  const usesRacking = RACKING_CONTEXTS.has(values.pickContext ?? '') || RACKING_CONTEXTS.has(values.dropContext ?? '')
+  const usesRacking = RACKING_LOCATIONS.has(values.pickContext ?? '') || RACKING_LOCATIONS.has(values.dropContext ?? '')
   const submissionType = values.submissionType
-  const showHeight = !!transferType && HEIGHT_TRANSFER.has(transferType)
-  const isLiftTable = transferType === 'lift_table'
-  const isForklift = transferType === 'forklift'
   const specialties = values.specialtyApplications ?? []
   const isVNA = specialties.includes('VNA')
   const isOutdoor = values.outdoorRequired === true
@@ -746,70 +739,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
           </Section>
 
           <Section id="q-sec-handling" title="How it's moved">
+            {/* Shared with the intake — one way to ask transfer type and pick-off / drop-off. */}
+            <PickDropHeights control={control} isMetric={isMetric} />
             <div className="fld-grid-2">
-              <div className="fld">
-                <label>Pick loads up from</label>
-                <select {...register('pickContext', { setValueAs: emptyToUndef })} defaultValue="">
-                  <option value="">Select…</option>
-                  {PICK_DROP.map(o => <option key={o}>{o}</option>)}
-                </select>
-                {values.pickContext === 'Custom' && (
-                  <input style={{ marginTop: 6 }} {...register('pickContextCustom')} placeholder="Describe pick location…" />
-                )}
-                <div className="help">Where the vehicle takes the load from</div>
-              </div>
-              <div className="fld">
-                <label>Set loads down at</label>
-                <select {...register('dropContext', { setValueAs: emptyToUndef })} defaultValue="">
-                  <option value="">Select…</option>
-                  {PICK_DROP.map(o => <option key={o}>{o}</option>)}
-                </select>
-                {values.dropContext === 'Custom' && (
-                  <input style={{ marginTop: 6 }} {...register('dropContextCustom')} placeholder="Describe drop location…" />
-                )}
-                <div className="help">Where the vehicle delivers the load</div>
-              </div>
-              <div className="fld">
-                <label>Type of handling</label>
-                <select {...register('transferType', { setValueAs: emptyToUndef })} defaultValue="">
-                  <option value="">Select…</option>
-                  {TRANSFER_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </div>
-              {showHeight && (
-                <div className="fld">
-                  <label>Transfer height</label>
-                  <UnitInput name="transferHeightFt" control={control} isMetric={isMetric}
-                    imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder="0" iDec={1} mDec={2} />
-                  <div className="help">How high the load is raised to pick / place</div>
-                </div>
-              )}
-              <div className="fld">
-                <label>Highest pick-up height</label>
-                <UnitInput name="pickHeightFt" control={control} isMetric={isMetric}
-                  imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder="0" iDec={1} mDec={2} />
-                <div className="help">0 = picked from the floor</div>
-              </div>
-              <div className="fld">
-                <label>Highest set-down height</label>
-                <UnitInput name="dropHeightFt" control={control} isMetric={isMetric}
-                  imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder="0" iDec={1} mDec={2} />
-                <div className="help">0 = set down on the floor</div>
-              </div>
-              {isLiftTable && (
-                <div className="fld">
-                  <label>Top-of-roller height</label>
-                  <UnitInput name="topOfRollerHeightFt" control={control} isMetric={isMetric}
-                    imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} iDec={1} mDec={2} />
-                </div>
-              )}
-              {isForklift && (
-                <div className="fld">
-                  <label>Max lift height</label>
-                  <UnitInput name="maxLiftHeightFt" control={control} isMetric={isMetric}
-                    imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} iDec={1} mDec={2} />
-                </div>
-              )}
               <div className="fld">
                 <label>Dwell / queue time at pick &amp; drop</label>
                 <div className="input-with-unit">

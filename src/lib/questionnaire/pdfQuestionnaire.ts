@@ -4,7 +4,8 @@ import { type PartialProjectFormData } from '@/src/lib/validations/schemas'
 import { buildQuestionnaireEnvelope } from './questionnaireExport'
 import { winAnsiSafe } from '@/src/lib/utils/winAnsi'
 import { effectivePalletEntryType, PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
-import { PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS } from '@/src/lib/constants/enums'
+import { PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS, TRANSFER_TYPE_OPTIONS } from '@/src/lib/constants/enums'
+import { pickDropHeightLabel } from '@/src/lib/pickDrop'
 import { storedLabels, TRAFFIC_FOLLOWUPS } from './complexityOptions'
 import { lbsToKg, inToCm, ftToM, sqftToM2, fToC, type QUnitSystem } from './useQUnit'
 
@@ -248,16 +249,16 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   sec("How it's moved")
   const pickLabel = p.pickContext === 'Custom' && p.pickContextCustom ? `Custom — ${p.pickContextCustom}` : fmt(p.pickContext)
   const dropLabel = p.dropContext === 'Custom' && p.dropContextCustom ? `Custom — ${p.dropContextCustom}` : fmt(p.dropContext)
-  row('Pick loads up from', pickLabel)
-  row('Set loads down at', dropLabel)
-  const transferLabels: Record<string, string> = { forklift: 'Forklift — lifts to height', lift_table: 'Lift table — same-height transfer', pallet_truck: 'Pallet truck — floor-to-floor', conveyor: 'Conveyor', tow_cart: 'Tow cart (tugger)', custom: 'Custom' }
-  row('Transfer type', p.transferType ? (transferLabels[p.transferType] ?? p.transferType) : '—')
-  row('Transfer height', fmtFt(p.transferHeightFt))
-  row('Highest pick-up height', fmtFt(p.pickHeightFt))
-  row('Highest set-down height', fmtFt(p.dropHeightFt))
-  row('Lift type needed', fmt(p.liftTypeNeeded))
-  row('Max lift height', fmtFt(p.maxLiftHeightFt))
-  row('Top of roller height', fmtFt(p.topOfRollerHeightFt))
+  row('Transfer type', TRANSFER_TYPE_OPTIONS.find(o => o.value === p.transferType)?.label ?? fmt(p.transferType))
+  row('Pick-off from', pickLabel)
+  row(pickDropHeightLabel('pick', p.pickContext, p.transferType), fmtFt(p.pickHeightFt))
+  row('Drop-off at', dropLabel)
+  row(pickDropHeightLabel('drop', p.dropContext, p.transferType), fmtFt(p.dropHeightFt))
+  // Older questionnaires asked these separately — printed only when they carry an answer.
+  if (p.transferHeightFt != null) row('Transfer height', fmtFt(p.transferHeightFt))
+  if (p.liftTypeNeeded) row('Lift type needed', fmt(p.liftTypeNeeded))
+  if (p.maxLiftHeightFt != null) row('Max lift height', fmtFt(p.maxLiftHeightFt))
+  if (p.topOfRollerHeightFt != null) row('Top of roller height', fmtFt(p.topOfRollerHeightFt))
   row('Dwell time at station', p.dwellTimeSec != null ? `${p.dwellTimeSec} sec` : p.dwellTimeMin != null ? `${p.dwellTimeMin} min` : '—')
   const chargingLabels: Record<string, string> = { plug_in: 'Plug in', opportunity: 'Opportunity charging', hydrogen: 'Hydrogen refueling', floor_contact: 'Floor contact / pantograph', inductive: 'Inductive (wireless)', battery_swap: 'Battery swap', not_sure: 'Not sure' }
   row('Charging preference', p.chargingStrategyPreference ? chargingLabels[p.chargingStrategyPreference] ?? p.chargingStrategyPreference : '—')

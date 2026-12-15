@@ -408,8 +408,9 @@ engineer can see which answers move the Step 2 traffic lights:
 
 1. **VEHICLE QUALIFICATION** — every field the gate engine reads:
    01 *What are you moving?* (weight, unit type, load L×W×H, pallet subtype/custom,
-   **pallet entry**), 02 *How is it transferred?* (one **Transfer type** + conditional
-   transfer height, **pick height**, **drop height**),
+   **pallet entry**), 02 *How is it transferred?* (one **Transfer type**, then
+   **Pick-off from** and **Drop-off at** — each a location dropdown with its height; see
+   *Pick-off / drop-off* below),
    03 *General Site Info* (temp min/max, outdoor, freezer, ramp grade + ramp distance,
    aisle width — informational only, floor condition, dust/moisture, **facility size**,
    **shared traffic**), 04 *Certifications* (soft gate).
@@ -2449,7 +2450,7 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
 
 **The red asterisk means one thing (2026-12-11): the Step 2 fit check reads this answer.**
 Starred: max load weight, unit/load type, load length/width/height, pallet entry, stacking,
-transfer type, transfer height, pick and drop height, operating environment, temperature
+transfer type, pick-off and drop-off (location and height), operating environment, temperature
 environment, ramps. Answers another step reads get a small grey tag instead, so the star
 count matches what the fit check uses:
 - **Pricing** — pick/drop location count, facility size, shared traffic (the pricing gate
@@ -2533,8 +2534,20 @@ Each vehicle has a `liftClass` (`src/lib/vehicleLibrary.ts`):
 mapped by `TRANSFER_TYPE_SPEC` (calc/gates.ts) to both gates: the **transfer-method** gate
 requires the mapped mechanism (`Lift`/`Conveyor`/`Custom`, or "tows carts" for Tow cart), and
 the **lift** gate uses the mapped need — Forklift → lift-to-height (its `maxLiftHeightFt` must
-cover the **Transfer height**); Lift table → matched height; the rest → no lift constraint
-(passes). Legacy projects without `transferType` fall back to `transferMethod` +
+cover the higher of the **pick-off and drop-off heights**; a project saved before 2026-12-15
+with neither height falls back to its old single transfer height); Lift table → matched
+height; the rest → no lift constraint (passes).
+
+**Pick-off / drop-off (2026-12-15).** The intake and the customer questionnaire render the
+same block (`src/components/PickDropHeights.tsx`): **Transfer type**, **Pick-off from**,
+**Drop-off at**. Each side is a location dropdown (`PICK_DROP_LOCATIONS` in
+`src/lib/pickDrop.ts`: Floor, Stack, four racking types, Conveyor, Lift table, Trailer,
+Machine, Custom) with its height beneath. **Floor** sets the height to 0 and shows no box.
+On a **Conveyor** location, or with a Conveyor transfer, the height is asked as **Top of
+roller (TOR)**. There is no separate max-lift-height, transfer-height or top-of-roller
+question: one height per side (`pickHeightFt`, `dropHeightFt`). `transferHeightFt`,
+`maxLiftHeightFt` and `topOfRollerHeightFt` stay in the schema, deprecated, so older
+projects and questionnaires still load; the questionnaire PDF prints them only when set. Legacy projects without `transferType` fall back to `transferMethod` +
 `liftTypeNeeded` + the pick/drop heights below.
 
 Legacy: Step 1 once captured **Pick Height** and **Drop Height** (ft above floor; both

@@ -14,8 +14,11 @@ import { FORM_SECTIONS } from '../constants/sections'
 
 const read = (rel: string) => readFileSync(resolve(__dirname, rel), 'utf8')
 // The questionnaire's form, plus its follow-up table (complexityOptions.ts).
-const QUESTIONNAIRE = read('../../components/questionnaire/QuestionnaireForm.tsx') + read('../questionnaire/complexityOptions.ts')
-const INTAKE = read('../../components/step1/ApplicationForm.tsx')
+// Both forms render the shared transfer / pick-off / drop-off block, so it counts for each.
+const PICK_DROP = read('../../components/PickDropHeights.tsx')
+const withShared = (src: string) => src.includes('<PickDropHeights') ? src + PICK_DROP : src
+const QUESTIONNAIRE = withShared(read('../../components/questionnaire/QuestionnaireForm.tsx') + read('../questionnaire/complexityOptions.ts'))
+const INTAKE = withShared(read('../../components/step1/ApplicationForm.tsx'))
 const SCHEMA = read('../validations/schemas.ts')
 
 /** Schema fields marked @deprecated — legacy mirrors the gates still read for old projects; no form asks them. */

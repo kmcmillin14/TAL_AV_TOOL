@@ -11,7 +11,7 @@ import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
-import { TYPICAL_UNIT_TYPES, CERTIFICATIONS, TRANSFER_TYPE_OPTIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { TYPICAL_UNIT_TYPES, CERTIFICATIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
@@ -19,6 +19,7 @@ import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
 import { newFlowId } from '@/src/lib/ids'
 import QuestionList from '@/src/components/QuestionList'
+import PickDropHeights from '@/src/components/PickDropHeights'
 import { bindingFields, QUESTIONS } from '@/src/lib/complexityMatrix'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { withSource } from '@/src/lib/answerSources'
@@ -269,8 +270,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // section 01 off 'complete' no matter what was typed in the load table. Mirror
   // through the same function the save path uses, so one mapping serves both.
   const formValues = mirrorFirstLoad(watch())
-  const transferTypeValue = watch('transferType')
-  const showTransferHeight = transferTypeValue === 'forklift' || transferTypeValue === 'lift_table'
   const oemDealer = watch('oemDealer')
   const certifications = watch('certifications') || []
   const palletStacking = watch('palletStacking')
@@ -698,88 +697,9 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
         {/* ===== Section 02: How is it transferred? ===== */}
         <FormSection {...secProps('section-02')}>
-          <div className="fld-grid-3">
-            <div className="fld">
-              <label>Transfer type <Mark roles={['compat']} /></label>
-              <select
-                {...register('transferType', { setValueAs: v => (v === '' ? null : v), onBlur: onBlurSave })}
-                defaultValue={initialData?.transferType || ''}
-              >
-                <option value="" disabled>Select type…</option>
-                {TRANSFER_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-              <div className="help">How the load is handled — drives which vehicles qualify in Step 2.</div>
-            </div>
-
-            {showTransferHeight && (
-              <div className="fld">
-                <label>Transfer height ({dLabel}) <Mark roles={['compat']} /></label>
-                <div className="input-with-unit">
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    placeholder="0"
-                    className="mono"
-                    defaultValue={dispFt(initialData?.transferHeightFt)}
-                    {...register('transferHeightFt', {
-                      setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'ft', unitSystem),
-                      onBlur: onBlurSave,
-                    })}
-                  />
-                  <div className="unit">{dLabel}</div>
-                </div>
-                <div className="help">
-                  {transferTypeValue === 'forklift'
-                    ? 'Height the load is lifted to (e.g. onto racking).'
-                    : 'The matched transfer height.'}
-                </div>
-              </div>
-            )}
-
-            {/* Pick/drop heights drive the lift & transfer HARD gate
-                (src/calc/gates.ts) but had no field in either form until
-                2026-09-11 — they could only be set by hand-editing JSON. */}
-            <div className="fld">
-              <label>Pick height, primary ({dLabel}) <Mark roles={['compat']} /></label>
-              <div className="input-with-unit">
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  placeholder="0"
-                  className="mono"
-                  defaultValue={dispFt(initialData?.pickHeightFt)}
-                  {...register('pickHeightFt', {
-                    setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'ft', unitSystem),
-                    onBlur: onBlurSave,
-                  })}
-                />
-                <div className="unit">{dLabel}</div>
-              </div>
-              <div className="help">The main pick height — the tallest in the movement you&rsquo;re sizing for, not the average. One-off exceptions are handled per material flow in Step 3. Drives the lift gate in Step 2.</div>
-            </div>
-            <div className="fld">
-              <label>Drop height, primary ({dLabel}) <Mark roles={['compat']} /></label>
-              <div className="input-with-unit">
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  placeholder="0"
-                  className="mono"
-                  defaultValue={dispFt(initialData?.dropHeightFt)}
-                  {...register('dropHeightFt', {
-                    setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'ft', unitSystem),
-                    onBlur: onBlurSave,
-                  })}
-                />
-                <div className="unit">{dLabel}</div>
-              </div>
-              <div className="help">The main drop height — the tallest in the movement you&rsquo;re sizing for, not the average. One-off exceptions are handled per material flow in Step 3. Drives the lift gate in Step 2.</div>
-            </div>
-
-          </div>
+          {/* Shared with the questionnaire — one way to ask transfer type and
+              pick-off / drop-off (heights drive the lift gate in Step 2). */}
+          <PickDropHeights control={control} isMetric={unitSystem === 'metric'} mark={<Mark roles={['compat']} />} />
         </FormSection>
 
         {/* ===== Section 03: General Site Info ===== */}
