@@ -4311,24 +4311,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
    Reuses the app design system (.workspace · .page-header · .form-section ·
    .fld grids · .chk/.cert-grid · .seg-toggle · .btn). Only the standalone
    brand bar + the submit action row are page-specific. */
-.q-brandbar { border-bottom: 1px solid var(--border); background: var(--bg-surface); }
-.q-brandbar-inner {
-  max-width: 1180px; margin: 0 auto; padding: 14px 32px;
-  display: flex; align-items: center; gap: 18px;
-}
-.q-brandbar .logo { height: 30px; width: auto; display: block; }
-.q-brandbar-divider { width: 1px; height: 22px; background: var(--border-strong); }
-.q-brandbar-title {
-  font-family: var(--tal-font-numeric); font-size: 13px; font-weight: 700;
-  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary);
-}
-.q-brandbar-date {
-  margin-left: auto; font-family: var(--tal-font-numeric); font-size: 12px;
-  font-variant-numeric: tabular-nums; color: var(--text-tertiary);
-}
-/* Icon-button toolbar (dark · export · clear) — matches the main app header. */
-.q-toolbar { display: flex; gap: 8px; }
-.q-brandbar .q-toolbar { margin-left: 16px; }
 .q-actions {
   display: flex; flex-direction: column; align-items: center; gap: 14px;
   margin-top: 36px; padding: 28px 0; border-top: 1px solid var(--border);
@@ -4353,76 +4335,12 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .q-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
 .q-status-ok { color: var(--good); }
 .q-status-bad { color: var(--bad); }
-/* Constrain ONLY the standalone questionnaire form to a comfortable reading
-   width. Scoped via the brand bar's adjacent sibling so it never touches the
-   main app's .workspace (every step page is also .app-shell > .workspace). */
-.q-brandbar + .workspace { max-width: 1180px; margin: 0 auto; padding-top: 28px; }
+/* The questionnaire's workspace: full width like a step page; a little top air
+   since there is no step road under the header. */
+.workspace.q-form { padding-top: 28px; }
 
-/* Section scroller offset: the standalone page has only the ~60px brand bar
-   (not Step 1's tall hero), so the sticky rail sits near the top. */
-.q-page-nav .section-nav { top: 24px; max-height: calc(100vh - 48px); }
-/* Unit toggle in brand bar — pill-style outlined segmented control */
-.q-unit-toggle {
-  display: flex; align-items: center; gap: 2px;
-  border: 1px solid var(--border); border-radius: 999px;
-  padding: 2px; background: transparent;
-}
-.q-unit-btn {
-  border: 1.5px solid transparent; border-radius: 999px;
-  padding: 3px 12px; background: transparent; cursor: pointer;
-  font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--text-tertiary); transition: all 0.12s; white-space: nowrap;
-}
-.q-unit-btn:hover:not(.active) { color: var(--text-secondary); }
-.q-unit-btn.active {
-  border-color: var(--accent); color: var(--accent); background: var(--bg-surface);
-}
-
-/* ============================================================
-   Questionnaire refinement — spacing & symmetry pass.
-   Scoped to `.q-form` (the standalone questionnaire root form)
-   so it NEVER touches Step 1's shared .fld / .fld-grid / control
-   styles. Goal: a precise, tabular, Toyota/Raymond/TAL business
-   form where every field in a row aligns to the pixel.
-   ============================================================ */
-
-/* One control height everywhere → inputs, selects, unit add-ons, and
-   segmented toggles all sit at exactly 40px, so mixed rows line up. */
-.q-form .fld input:not([type="checkbox"]),
-.q-form .fld select { min-height: 40px; }
-.q-form .seg-toggle { min-height: 40px; }
-.q-form .seg-btn {
-  display: flex; align-items: center; justify-content: center;
-  padding-top: 0; padding-bottom: 0;
-}
-
-/* Even, slightly more generous grid rhythm; labels top-aligned per row
-   so controls start on a shared baseline instead of stretching ragged. */
-.q-form .fld-grid-2,
-.q-form .fld-grid-3,
-.q-form .fld-grid-4,
-.q-form .fld-row-3 { column-gap: 20px; row-gap: 22px; align-items: start; }
-
-/* Reserve one line of label height so single-line labels keep their
-   controls on the same line as taller neighbours. */
-.q-form .fld label { min-height: 18px; line-height: 1.3; }
-
-/* Multi-select chips: unify height + tighten rhythm with the controls. */
-.q-form .cert-grid { gap: 8px; }
-.q-form .chk { min-height: 38px; padding: 8px 14px; }
-
-/* A touch more air between section cards for a calmer vertical rhythm. */
-.q-form .form-stack { gap: 16px; }
-
-/* The questionnaire's content is capped at 1180px, so the wide-screen rule
-   that expands grids to 6 columns (meant for Step 1's full-width form) just
-   makes the columns too narrow and wraps long labels (e.g. "Average
-   throughput") — dropping that field below its row-mates. Keep 4/3 columns. */
-@media (min-width: 1400px) {
-  .q-form .fld-grid-4 { grid-template-columns: repeat(4, 1fr); }
-  .q-form .fld-grid-3 { grid-template-columns: repeat(3, 1fr); }
-}
-
+/* Section scroller offset: below the sticky header bar (no step road here). */
+.q-page-nav .section-nav { top: 108px; max-height: calc(100vh - 132px); }
 /* Flow rows carry FIVE fields in the questionnaire (origin, destination,
    distance, throughput, distance-type) vs Step 1's four — give the scoped
    grid a fifth column so the distance-type toggle doesn't wrap. */
@@ -4487,18 +4405,13 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 
 /* ── Questionnaire mobile overrides ────────────────────────────────────────── */
 @media (max-width: 700px) {
-  /* Brand bar: tighten padding, hide date to save space */
-  .q-brandbar-inner { padding: 10px 16px; gap: 12px; }
-  .q-brandbar-date { display: none; }
   /* Workspace: less horizontal padding on phones */
-  .q-brandbar + .workspace { padding: 16px 14px 60px; }
+  .workspace.q-form { padding: 16px 14px 60px; }
   /* Export buttons: stack full-width */
   .q-actions-btns { flex-direction: column; width: 100%; }
   .q-export-btn, .q-send-btn { width: 100%; justify-content: center; }
 }
 @media (max-width: 600px) {
-  /* Very small phones: hide brand title text, keep logo + toolbar */
-  .q-brandbar-title, .q-brandbar-divider { display: none; }
   /* Seg-toggle: switch to a 2-column grid so buttons are roomy and tappable.
      Drop the flex overflow trick; each button gets its own border so the
      grid layout doesn't produce gap artifacts. */

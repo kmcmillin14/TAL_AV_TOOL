@@ -297,7 +297,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [invalidMsg, setInvalidMsg] = useState<string | null>(null)
-  const [today] = useState(() => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))
   // Volume can be given as overall averages OR per-flow detail — they're redundant, so pick one.
   const [thruMode, setThruMode] = useState<'avg' | 'flows'>('avg')
   const { unit, setUnit, isMetric } = useQUnit()
@@ -434,8 +433,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     } finally { setBusy(false) }
   }, [unit])
 
+  // The header's Clear is press-and-hold (the main app's), so no confirm dialog here.
   const clearAll = useCallback(() => {
-    if (!window.confirm('Clear all answers? This cannot be undone.')) return
     try { localStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ }
     // Remount the form for a guaranteed-pristine state (reset() alone leaves
     // uncontrolled selects with their defaultValue). Draft already cleared, so
@@ -447,14 +446,21 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   // they reach the form via window events.
   useEffect(() => {
     const onExport = () => handleSubmit(onSubmit, onInvalid)()
+    const onExportJson = () => {
+      const v = getValues()
+      const name = (v.customerName || v.projectName || 'questionnaire').replace(/[^\w-]+/g, '_')
+      downloadJson(questionnaireJsonBlob(v), `TAL_AV_Questionnaire_${name}.json`)
+    }
     const onClear = () => clearAll()
     window.addEventListener('tal:q-export', onExport)
+    window.addEventListener('tal:q-export-json', onExportJson)
     window.addEventListener('tal:q-clear', onClear)
     return () => {
       window.removeEventListener('tal:q-export', onExport)
+      window.removeEventListener('tal:q-export-json', onExportJson)
       window.removeEventListener('tal:q-clear', onClear)
     }
-  }, [handleSubmit, onSubmit, onInvalid, clearAll])
+  }, [handleSubmit, onSubmit, onInvalid, clearAll, getValues])
 
   // Reusable chip multiselect (matches Step 1's .cert-grid / .chk).
   // Options are plain strings, or value/label pairs (a stored complexity answer); an emptied stored
@@ -497,7 +503,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') e.preventDefault() }}>
       <div className="page-header">
         <div className="page-title">
-          <span className="step-num">AV Questionnaire · {today}</span>
+          <span className="step-num">AV Questionnaire</span>
           <h1>
             {values.customerName?.trim() || 'New Questionnaire'}
             {values.projectName?.trim() && <span className="q-title-project"> — {values.projectName.trim()}</span>}

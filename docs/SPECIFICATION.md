@@ -259,13 +259,21 @@ motion). The theme stays the `data-theme` attribute, saved per browser. CSS only
 
 ## Customer Questionnaire
 
-A standalone, customer-facing route at `/questionnaire` (no app chrome, no SSO) that sales
+A standalone, customer-facing route at `/questionnaire` (no project fields or step road, no SSO) that sales
 engineers or customers fill out before a site visit. It is designed to seed a TAL Fleet
 Calculator project without requiring the customer to access the main application.
 
 **Architecture.** The questionnaire shares only the project Zod schema and enums with the
 main app — it imports no storage, calc engine, or step internals. This keeps the split clean:
 the questionnaire can be deployed as a separate artifact if needed.
+
+**Header and look (2026-12-15).** The questionnaire wears the main app's header bar — the same
+logo block (title *AV Questionnaire*, today's date beneath), Imperial / Metric pill, light /
+dark toggle, an **Export** menu (*Questionnaire .pdf* — validates, PDF with the answers
+embedded; *Save answers .json* — the same import envelope, no validation) and the
+press-and-hold **Clear** — without the project fields or the step road. The form runs full
+width with the same field, control and spacing styles as Step 1; no questionnaire-only
+overrides.
 
 **Layout.** The form is organized into 15 sections (14 until 2026-12-15) across three tiers ("Getting started",
 "Your application", "Project details") with a sticky **section scroller** (the same component

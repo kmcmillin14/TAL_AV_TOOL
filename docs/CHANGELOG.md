@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15 — The questionnaire looks and works like the main app
+
+- **Same header.** The customer questionnaire now uses the main app's header bar: logo with *AV Questionnaire*
+  and the date, the Imperial / Metric pill, the light / dark toggle, an **Export** menu and the press-and-hold
+  **Clear** (a quick click no longer clears after a confirm box — hold it, like in the app).
+- **Export menu** offers *Questionnaire (.pdf)*, as before, and *Save answers (.json)*, new: the answers in the
+  import format, without the PDF's required-field check.
+- **Same page style.** The form runs full width like Step 1, and the questionnaire-only spacing and control-height
+  overrides are gone, so fields, toggles and chips look the same on both. The date is no longer repeated
+  above the title.
+
 ## 2026-12-15 — Pick-off and drop-off asked the same way on both forms
 
 - **One block, both forms.** The intake (Part A) and the customer questionnaire now render the same
