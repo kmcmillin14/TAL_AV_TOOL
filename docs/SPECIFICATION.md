@@ -2373,6 +2373,14 @@ Cleanup defensively removes any stale `.tour-highlight` elements on step change,
 Known limitation: iOS Safari may open blob downloads (PDF/PPTX) in a viewer rather than
 saving directly — the file is still retrievable via the viewer's share sheet.
 
+## App-wide step bar (2026-12-15)
+
+Six equal tabs under the header (`src/components/PersistentHeader.tsx`), each the step number and name in
+Toyota Type, sentence case (*ROM presentation*). The rule along the top is the **progress line**: solid red
+on the current tab, pale red on the tabs already passed (where you are in the sequence — not a claim that the
+step is finished; steps are optional), none on the tabs ahead. The current tab is white and its name bold, an
+open tab joined to the page. No dividers between tabs. Every tab stays clickable.
+
 ## App-wide help
 
 A single **`?` button** in the persistent header opens a **full-screen Help guide**

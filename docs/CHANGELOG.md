@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Step bar: clearer tabs and progress line
+
+- Tab names are 14 px Toyota Type in sentence case (were 11 px grey capitals); tabs ahead are no longer faded.
+- Progress line: solid red on the current tab, pale red on passed tabs, none ahead (passed tabs were the same red
+  as the current one, so skipped steps looked finished). The current tab is white with a bold name.
+- Dividers between tabs removed. "ROM Presentation" → "ROM presentation" in the bar. No data or output changes.
+
 ## 2026-12-15 — Step bar: guide-path redesign reverted
 
 - The guide-path step bar (0001a41) is reverted at the owner's request; the six equal tabs with the red top rule

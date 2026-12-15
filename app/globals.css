@@ -381,7 +381,8 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   .step-dots { max-width: 100%; }
   .step-dot.current { background: var(--bg-surface); }
   .step-dot .label { padding: 11px 6px; gap: 6px; }
-  .step-dot .num, .step-dot .name { font-size: 10px; }
+  .step-dot .name { font-size: 12px; }
+  .step-dot .num { font-size: 10px; }
 }
 /* Very narrow: the word labels no longer fit five-across — show just the step
    number, still equal-width and centered (symmetric), not a cramped ellipsis. */
@@ -423,38 +424,32 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   border-top: 1px solid var(--border);
 }
 .step-dots { display: flex; align-items: stretch; max-width: 100%; }
+/* Six equal tabs (spec: App-wide step bar). The rule on top is the progress line: solid red on the
+   current tab, a thin pale red on the tabs already passed (position, not "done"), none ahead. The
+   current tab is white — an open tab joined to the page. No dividers: one bottom line is enough. */
 .step-dot {
-  /* min-width:0 lets a tab shrink below its label's intrinsic width so 5 tabs
+  /* min-width:0 lets a tab shrink below its label's intrinsic width so the tabs
      always fit the bar — no spill past the right edge on tablet/laptop widths. */
-  flex: 1; min-width: 0; display: grid; grid-template-rows: 2px 1fr; cursor: pointer;
-  padding: 0; border: none; background: none;
-  border-right: 1px solid var(--border); transition: background 0.15s;
+  flex: 1; min-width: 0; display: grid; grid-template-rows: 3px 1fr; cursor: pointer;
+  padding: 0; border: none; background: none; transition: background 0.15s;
 }
-.step-dot:last-child { border-right: none; }
-.step-dot .bar { height: 2px; background: transparent; transition: background 0.2s; }
+.step-dot .bar { height: 3px; background: transparent; transition: background 0.2s; }
+.step-dot.complete .bar { background: color-mix(in srgb, var(--accent) 60%, transparent); }
 .step-dot.current .bar { background: var(--accent); }
-.step-dot.complete .bar { background: var(--accent); }
+.step-dot.current { background: var(--bg-surface); }
 .step-dot .label {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 13px 12px; min-width: 0;
-  font-family: var(--tal-font-numeric); font-size: 11px; font-weight: 600;
-  letter-spacing: 0.05em; text-transform: uppercase;
-  color: var(--text-tertiary); flex-direction: row;
-  white-space: nowrap; overflow: hidden;
+  display: flex; align-items: baseline; justify-content: center; gap: 8px;
+  padding: 12px 12px 13px; min-width: 0;
+  font-family: var(--tal-font-family); white-space: nowrap; overflow: hidden;
 }
-.step-dot .name { overflow: hidden; text-overflow: ellipsis; }
-.step-dot .num { font-size: 10px; font-weight: 700; color: var(--text-tertiary); }
-.step-dot .name { font-size: 11px; font-weight: 600; color: var(--text-tertiary); }
+.step-dot .num { font-family: var(--tal-font-numeric); font-size: 11px; font-weight: 700; color: var(--text-tertiary); }
+.step-dot .name { font-size: 14px; font-weight: 500; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
 .step-dot .desc { display: none; }
 .step-dot.current .num { color: var(--accent); }
-.step-dot.current .name { color: var(--text-primary); }
-.step-dot.complete .name { color: var(--text-secondary); }
-.step-dot.complete .num { color: var(--text-secondary); }
-.step-dot:hover:not(.upcoming) { background: var(--bg-surface); }
-.step-dot:hover:not(.upcoming) .name { color: var(--text-primary); }
-.step-dot.upcoming { opacity: 0.55; }
-.step-dot.upcoming:hover { opacity: 1; background: var(--bg-surface); }
-.step-dot.upcoming:hover .name { color: var(--text-primary); }
+.step-dot.current .name { font-weight: 700; color: var(--text-primary); }
+.step-dot:hover:not(.current) { background: color-mix(in srgb, var(--bg-surface) 60%, transparent); }
+.step-dot:hover .name { color: var(--text-primary); }
+.step-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ============================================ WORKSPACE ============================================ */
 
