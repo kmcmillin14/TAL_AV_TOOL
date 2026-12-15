@@ -141,6 +141,9 @@ path** over two cards side by side, each an icon, a title, a one-line subtitle a
    - **Import questionnaire** (outlined, download icon) takes a completed customer questionnaire or a saved
      project (`.pdf` with embedded JSON, or `.json`; parsed via `parseProjectPdf` / `importProjectFromJson`)
      and lands on the **vehicle library (Step 02)** with fit verdicts from the imported facts.
+     **Drag and drop** does the same: a file dragged anywhere over Project Setup turns this card into a
+     dashed *Drop to import* target, and dropping it imports like the button (2026-12-15). No extra hint
+     text — the frame appears only while a file is being dragged.
 2. **Select Vehicle Type** (*You already know the right vehicle type*) — **Open library** opens the **vehicle library (Step 02)** as plain cards,
    then Sizing. It opens `step2?fit=off`: no evaluation bars, verdicts, tally or compatibility panels
    **even if Intake has answers** — one line *Fit verdicts hidden on the fleet-sizing path · Show fit*

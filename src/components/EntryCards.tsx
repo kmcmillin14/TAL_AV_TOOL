@@ -17,8 +17,10 @@ const forklift = (
 )
 const download = svg(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>, 2.4)
 
-export default function EntryCards({ onImport, onEvaluate, onSize, aside }: {
+export default function EntryCards({ onImport, onEvaluate, onSize, aside, dropActive = false }: {
   onImport: () => void; onEvaluate: () => void; onSize: () => void
+  /** A file is being dragged over the page: the import card shows it will take the drop. */
+  dropActive?: boolean
   /** Shown at the right of the question (the example-project link). */
   aside?: React.ReactNode
 }) {
@@ -29,7 +31,8 @@ export default function EntryCards({ onImport, onEvaluate, onSize, aside }: {
         {aside}
       </div>
       <div className="entry-grid">
-        <div className="entry-card">
+        <div className={`entry-card${dropActive ? ' is-drop' : ''}`}>
+          {dropActive && <div className="entry-drop" aria-hidden>{download}Drop to import</div>}
           <span className="entry-card-icon" aria-hidden>
             {svg(<><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M10 11.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5" /><path d="M12 18h.01" /></>, 1.2)}
           </span>

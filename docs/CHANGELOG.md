@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Project Setup: drag and drop a questionnaire to import
+
+- Drag a questionnaire PDF (or a saved .json) anywhere over Project Setup: the *Qualify Vehicle Type* card shows
+  a dashed *Drop to import* frame, and dropping imports it exactly like *Import questionnaire*. A file dropped
+  elsewhere on the page imports too, instead of the browser opening it in the tab.
+
 ## 2026-12-15 — Questionnaire: dwell-time question removed
 
 - *How long does a load wait at each stop?* is no longer asked. It fed only the PDF (not the fleet math or Pricing);

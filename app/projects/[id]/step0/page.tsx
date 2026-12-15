@@ -69,10 +69,13 @@ export default function Step0Page() {
     fileRef.current?.click()
   }
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
+    if (file) importFile(file)
+  }
+
+  const importFile = async (file: File) => {
     setImportError(null)
     setImportState('loading')
     try {
@@ -87,6 +90,25 @@ export default function Step0Page() {
     }
   }
 
+  // Drag and drop: a file dragged anywhere over the page lights up the import card; dropping it
+  // imports like the button (preventDefault keeps the browser from opening the PDF in the tab).
+  // The depth counter ignores the enter/leave pairs fired as the pointer crosses child elements.
+  const [dragging, setDragging] = useState(false)
+  const dragDepth = useRef(0)
+  const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
+  const dropProps = {
+    onDragEnter: (e: React.DragEvent) => { if (hasFiles(e)) { dragDepth.current++; setDragging(true) } },
+    onDragLeave: (e: React.DragEvent) => { if (hasFiles(e) && --dragDepth.current <= 0) { dragDepth.current = 0; setDragging(false) } },
+    onDragOver: (e: React.DragEvent) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } },
+    onDrop: (e: React.DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault(); dragDepth.current = 0; setDragging(false)
+      const file = e.dataTransfer.files[0]
+      if (file) importFile(file)
+    },
+  }
+
+
   if (!loaded) return (
     <div className="app-shell">
       <div style={{ padding: 40, color: 'var(--text-tertiary)' }}>Loading…</div>
@@ -100,7 +122,7 @@ export default function Step0Page() {
   )
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" {...dropProps}>
       <PersistentHeader
         project={headerFromProject(project)}
         currentStep={0}
@@ -157,6 +179,7 @@ export default function Step0Page() {
 
           <EntryCards
             onImport={openPicker}
+            dropActive={dragging}
             onEvaluate={() => router.push(`/projects/${project.id}/step1`)}
             onSize={() => router.push(`/projects/${project.id}/step2?fit=off`)}
             aside={
