@@ -8,7 +8,7 @@ export interface QSection {
   num: string                // '01'
   short: string              // nav label
   tier: string               // tier band label
-  fields: readonly (keyof PartialProjectFormData)[]  // fields that count toward "started"
+  fields: readonly (keyof PartialProjectFormData | `pricingAnswers.${string}`)[]  // fields that count toward "started"
 }
 
 interface Props {
@@ -25,7 +25,8 @@ export function isRequiredUnmet(s: QSection, values: Partial<PartialProjectFormD
 /** True when a section has any answer (non-empty / non-default). */
 function started(s: QSection, values: Partial<PartialProjectFormData>): boolean {
   return s.fields.some(f => {
-    const v = values[f]
+    // A dotted field (`pricingAnswers.brownfield`) reads one stored answer.
+    const v = f.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], values)
     if (v == null || v === '') return false
     if (Array.isArray(v)) return v.length > 0
     return true

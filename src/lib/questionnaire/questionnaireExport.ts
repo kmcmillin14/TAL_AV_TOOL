@@ -5,6 +5,8 @@ import { SCHEMA_VERSION, type PartialProjectFormData } from '@/src/lib/validatio
 export interface QuestionnaireEnvelope {
   schemaVersion: number
   exportedAt: string
+  /** Marks a customer questionnaire, so the import credits its answers to it (`answerSources`). */
+  source: 'questionnaire'
   project: PartialProjectFormData
 }
 
@@ -25,6 +27,7 @@ export function buildQuestionnaireEnvelope(answers: PartialProjectFormData): Que
   return {
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
+    source: 'questionnaire',
     project: normalizeForPort(answers),
   }
 }

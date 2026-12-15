@@ -42,7 +42,8 @@ const store = (p: P, k: unknown, v: string | string[] | boolean | undefined): Pa
   else next[k as string] = v
   return { pricingAnswers: next }
 }
-const asList = (v: unknown): string[] => Array.isArray(v) ? v : typeof v === 'string' ? [v] : []
+/** A stored answer (one pick or several) as a list. */
+export const asList = (v: unknown): string[] => Array.isArray(v) ? v : typeof v === 'string' ? [v] : []
 
 /** Every question is asked in the positive ("Wi-Fi available on the route?"); `scoresWhen: "no"` marks
  *  the ones where the No answer is the one that adds work. */
@@ -155,5 +156,34 @@ export const hasUnanswered = (axis: GateAxis, project: P): boolean => asked(axis
  *  offers a Configure button for. Follow-ups never count: unanswered, a question keeps its Yes points. */
 export const needsAnswers = (axis: GateAxis, project: P): boolean =>
   hasUnanswered(axis, project) || QUESTIONS[axis].some(q => q.kind === 'number' && field(project, q.answer?.number) == null)
+
+/** The project fields one answer binding reads (a choose-any `union` reads its fixed fields too); a
+ *  stored answer is `pricingAnswers.<key>`. The one place, beside the readers above, that knows every
+ *  binding kind. */
+export function bindingFields(b: CxBinding | undefined): string[] {
+  if (!b) return []
+  const out: string[] = []
+  for (const k of ['bool', 'enum', 'list', 'inList', 'number', 'enumYes', 'atLeast'] as const) {
+    if (typeof b[k] === 'string') out.push(b[k] as string)
+  }
+  if (Array.isArray(b.union)) out.push(...(b.union as string[]))
+  if (typeof b.store === 'string') out.push(`pricingAnswers.${b.store}`)
+  return out
+}
+
+/** Every field a question (and its follow-ups) reads. */
+export const questionFields = (q: CxQuestion): string[] =>
+  [...bindingFields(q.answer), ...(q.followUps ?? []).flatMap(f => bindingFields(f.answer))]
+
+/** A section's progress over its questions: complete when nothing is left to answer (needsAnswers),
+ *  partial once any question — Yes/No, number or choose-any — has an answer. */
+export function axisStatus(axis: GateAxis, project: P): 'complete' | 'partial' | 'untouched' {
+  if (!needsAnswers(axis, project)) return 'complete'
+  const touched = QUESTIONS[axis].some(q =>
+    q.kind === 'yesno' ? isAnswered(q, project)
+      : q.kind === 'number' ? field(project, q.answer?.number) != null
+        : q.kind === 'any' && picksOf(q.answer ?? {}, project, q.options ?? []).length > 0)
+  return touched ? 'partial' : 'untouched'
+}
 
 export type { CxFollowUp, CxQuestion }

@@ -11,6 +11,7 @@ import { useFleetData } from '@/src/lib/useFleetData'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import RomFleetSellPrice from '@/src/components/rom/RomFleetSellPrice'
 import { updateProject, type StoredProject } from '@/src/lib/storage'
+import { withSource } from '@/src/lib/answerSources'
 
 export default function RomConfigurationPage() {
   const params = useParams()
@@ -19,9 +20,10 @@ export default function RomConfigurationPage() {
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
 
   if (loading || error || !project) return <ProjectLoadState loading={loading} error={error} what="pricing" />
-  /** One writer for the page: save, then show the saved project. */
+  /** One writer for the page: save, then show the saved project. Answers given here are marked
+   *  *Answered here* (answerSources). */
   const patch = (p: Partial<StoredProject>) => {
-    const next = updateProject(id, p)
+    const next = updateProject(id, withSource(project, p, 'pricing'))
     if (next) setProject(next)
   }
 

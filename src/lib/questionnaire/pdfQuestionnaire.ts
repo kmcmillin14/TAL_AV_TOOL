@@ -4,7 +4,8 @@ import { type PartialProjectFormData } from '@/src/lib/validations/schemas'
 import { buildQuestionnaireEnvelope } from './questionnaireExport'
 import { winAnsiSafe } from '@/src/lib/utils/winAnsi'
 import { effectivePalletEntryType, PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
-import { PALLET_STACKING_LABELS } from '@/src/lib/constants/enums'
+import { PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS } from '@/src/lib/constants/enums'
+import { storedLabels, TRAFFIC_FOLLOWUPS } from './complexityOptions'
 import { lbsToKg, inToCm, ftToM, sqftToM2, fToC, type QUnitSystem } from './useQUnit'
 
 const TAL_RED_RGB = [235 / 255, 10 / 255, 30 / 255] as const
@@ -21,6 +22,9 @@ function fmtBool(v: boolean | undefined | null): string {
   if (v == null) return '—'
   return v ? 'Yes' : 'No'
 }
+
+/** A stored complexity answer (project.pricingAnswers) in its option labels. */
+const fmtStored = (p: PartialProjectFormData, key: string) => storedLabels(key, p.pricingAnswers?.[key])
 
 export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSystem: QUnitSystem = 'imperial'): Promise<Blob> {
   // Always print both units so the PDF is unambiguous regardless of how it was filled out.
@@ -249,6 +253,8 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   const transferLabels: Record<string, string> = { forklift: 'Forklift — lifts to height', lift_table: 'Lift table — same-height transfer', pallet_truck: 'Pallet truck — floor-to-floor', conveyor: 'Conveyor', tow_cart: 'Tow cart (tugger)', custom: 'Custom' }
   row('Transfer type', p.transferType ? (transferLabels[p.transferType] ?? p.transferType) : '—')
   row('Transfer height', fmtFt(p.transferHeightFt))
+  row('Highest pick-up height', fmtFt(p.pickHeightFt))
+  row('Highest set-down height', fmtFt(p.dropHeightFt))
   row('Lift type needed', fmt(p.liftTypeNeeded))
   row('Max lift height', fmtFt(p.maxLiftHeightFt))
   row('Top of roller height', fmtFt(p.topOfRollerHeightFt))
@@ -256,6 +262,9 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   const chargingLabels: Record<string, string> = { plug_in: 'Plug in', opportunity: 'Opportunity charging', hydrogen: 'Hydrogen refueling', floor_contact: 'Floor contact / pantograph', inductive: 'Inductive (wireless)', battery_swap: 'Battery swap', not_sure: 'Not sure' }
   row('Charging preference', p.chargingStrategyPreference ? chargingLabels[p.chargingStrategyPreference] ?? p.chargingStrategyPreference : '—')
   row('Specialty applications', fmt(p.specialtyApplications))
+  row('Pick-up and drop-off points', fmt(p.pickDropLocationCount))
+  row('Other pick-up / drop-off types', fmtStored(p, 'pickDropStyles'))
+  row('Checks when picking a load up', fmtStored(p, 'loadChecks'))
 
   // ── §05  General Site Info ──────────────────────────────────────────────────
   sec('General Site Info')
@@ -271,12 +280,13 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Drive aisle width', fmtFt(p.driveAisleWidthFt))
   row('Racking aisle width', fmtFt(p.rackingAisleWidthFt))
   row('Shared traffic', fmt(p.sharedTrafficTypes))
+  for (const t of TRAFFIC_FOLLOWUPS) if ((p.sharedTrafficTypes ?? []).includes(t.type)) row(t.label, fmtStored(p, t.key), true)
   const guidanceLabels: Record<string, string> = { wire: 'Wire-guided', rail: 'Rail-guided' }
   row('VNA guidance type', p.guidanceType ? guidanceLabels[p.guidanceType] ?? p.guidanceType : '—')
   row('Ramps / grades', fmtBool(p.rampRequired))
   row('Max ramp grade', p.maxRampGrade ? `${p.maxRampGrade}%` : '—', true)
   row('Ramp length', fmtFt(p.rampDistanceFt), true)
-  row('Network ready', fmtBool(p.networkReady))
+  row('Wi-Fi along the vehicle routes', fmtBool(p.networkReady))
   row('IT contact', fmt(p.itContact))
   row('Site walkthrough available', fmtBool(p.siteWalkthroughAvailable))
   row('CAD / drawings available', fmtBool(p.cadAvailable))
@@ -322,7 +332,11 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
 
   // ── §10  Software ───────────────────────────────────────────────────────────
   sec('Software')
-  row('Barcode scanning required', fmtBool(p.barcodeScanningRequired))
+  row('Scan loads', fmtBool(p.barcodeScanningRequired))
+  const scan = p.taggingScanMethod
+  if (p.barcodeScanningRequired) row('Tagging / scan method', scan ? TAGGING_SCAN_METHODS.find(o => o.value === scan)?.label ?? scan : '—', true)
+  row('Track what is stored in each location', fmtBool(p.storageTrackingRequired))
+  if (p.storageTrackingRequired) row('Storage locations', fmtStored(p, 'storageLocations'), true)
   row('WMS required', fmtBool(p.wmsRequired))
   if (p.wmsRequired) {
     row('WMS vendor', fmt(p.wmsVendor), true)
@@ -331,14 +345,18 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     }
     row('WMS interface type', p.wmsInterfaceType ? ifaceLabels[p.wmsInterfaceType] ?? p.wmsInterfaceType : '—', true)
     const apiLabels: Record<string, string> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' }
-    row('REST API available', p.restApiAvailable ? apiLabels[p.restApiAvailable] ?? p.restApiAvailable : '—')
-    const scanLabels: Record<string, string> = {
-      barcode: 'Barcode', qr: 'QR code', rfid: 'RFID', none: 'None',
-    }
-    row('Tagging / scan method', p.taggingScanMethod ? scanLabels[p.taggingScanMethod] ?? p.taggingScanMethod : '—')
+    row('REST API available', p.restApiAvailable ? apiLabels[p.restApiAvailable] ?? p.restApiAvailable : '—', true)
+    row('Test copy of the WMS', fmtStored(p, 'wmsTestCopy'), true)
   }
 
-  // ── §11  Commercial ─────────────────────────────────────────────────────────
+  // ── §11  Installation ───────────────────────────────────────────────────────
+  sec('Installation')
+  row('Team has run AGVs / AMRs before', fmtBool(p.hasAgvExperience))
+  row('Existing, operating building', fmtStored(p, 'brownfield'))
+  if (p.pricingAnswers?.brownfield === true) row('During installation', fmtStored(p, 'productionDuringInstall'), true)
+  row('Installation limited to', fmtStored(p, 'installWindow'))
+
+  // ── §12  Commercial ─────────────────────────────────────────────────────────
   sec('Commercial')
   row('Project stage', fmt(p.projectStage))
   row('Budget status', fmt(p.budgetStatus))
@@ -350,19 +368,19 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Decision date', fmt(p.decisionDate))
   row('Target go-live', fmt(p.targetGoLiveDate))
 
-  // ── §12  TAL / Toyota ───────────────────────────────────────────────────────
+  // ── §13  TAL / Toyota ───────────────────────────────────────────────────────
   sec('TAL / Toyota')
   row('TMH / Raymond existing relationship', fmtBool(p.toyotaRaymondPartnership))
   if (p.toyotaRaymondPartnership) row('Dealership', fmt(p.toyotaRaymondDealer), true)
   row('History with TAL / Toyota', fmt(p.talHistory))
 
-  // ── §13  Vehicles you're interested in ──────────────────────────────────────
+  // ── §14  Vehicles you're interested in ──────────────────────────────────────
   sec("Vehicles you're interested in")
   row('Vehicles of interest', fmt(p.vehiclesOfInterest?.length ? p.vehiclesOfInterest : null))
   row('Vehicle in mind', fmt(p.vehicleInMind))
   row('Install date', fmt(p.desiredInstallDate))
 
-  // ── §14  Anything else ──────────────────────────────────────────────────────
+  // ── §15  Anything else ──────────────────────────────────────────────────────
   if (p.projectNotes) {
     sec('Anything else')
     row('Notes', fmt(p.projectNotes))

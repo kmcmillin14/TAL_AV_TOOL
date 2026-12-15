@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-15 — Intake asks the complexity questions too; one field per fact
+
+- **Owner decision:** Step 01 Intake covers vehicle qualification **and** the complexity score
+  (Software, Professional services). Reverses the 2026-12-10 rule "complexity questions live on Pricing only".
+- **Intake has two parts.** *Part A · Vehicle qualification* (load, transfer, site, certifications) and
+  *Part B · Software & installation* — the Pricing matrix's own questions, from the same component and the
+  same `complexity-questions.json`, with each section's live score and tier. Then *Fleet sizing* and
+  *Proposal details* (now collapsed: nothing there feeds a gate, the fleet or a price). Facility size,
+  pick/drop location count and shared traffic moved from Part A to Part B; aisle width, temperature range,
+  floor and dust/moisture moved behind *More site details*. Nothing was removed.
+- **Customer questionnaire asks the highest pick-up and set-down heights** — the lift gate's inputs; the new guard
+  test found the questionnaire never asked them, so an imported questionnaire left the lift gate unanswered.
+- **Customer questionnaire asks every complexity question**: storage tracking (+ locations), WMS test
+  copy, pick/drop point count, other pick/drop styles, load checks, pedestrian level, where forklifts meet,
+  how AGV fleets share, AGV experience, brownfield (+ production during install), install window. Option
+  lists come from `complexity-questions.json` (no points shown). The PDF prints them; the JSON carries them
+  (`pricingAnswers` included), so an import fills every complexity answer.
+- **Pricing shows each answer's source** — *From questionnaire*, *From intake* or *Answered here* — on every
+  matrix row, still editable. New optional project field `answerSources` (per field, and per value for the
+  shared traffic / interlock lists). A cleared stored answer on the questionnaire no longer blocks export.
+- **Every field has a job**, derived in `src/lib/intakeFields.ts` (Qualification · Sizing · Software
+  complexity · Installation complexity · Proposal-only). Guard test: every qualification and complexity
+  field is asked on both the questionnaire and the intake. End-to-end tests: imported questionnaire and
+  hand-filled intake reach the same fit verdicts and complexity tiers.
+- **What moves:** no point value, threshold or gate changed. A project's quoted Software / Professional
+  services tier moves only when a newly asked question is answered. Questionnaire PDFs gain rows.
+
 ## 2026-12-14 — Opening animation: results hold, CB18s back in square
 
 - **Each finished scene holds about 2 s** (site information, vehicle fit, flow calc, fleet count, fleet check, quote,

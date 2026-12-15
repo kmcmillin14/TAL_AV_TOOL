@@ -267,7 +267,7 @@ Calculator project without requiring the customer to access the main application
 main app — it imports no storage, calc engine, or step internals. This keeps the split clean:
 the questionnaire can be deployed as a separate artifact if needed.
 
-**Layout.** The form is organized into 14 sections across three tiers ("Getting started",
+**Layout.** The form is organized into 15 sections (14 until 2026-12-15) across three tiers ("Getting started",
 "Your application", "Project details") with a sticky **section scroller** (the same component
 pattern as Step 1: progress meter + click-to-scroll + active-section highlight). Labels use
 plain customer language; sections reveal follow-up fields conditionally (RFQ→number/date,
@@ -279,7 +279,8 @@ on the parent label.
 and customer identity, contacts, **RFQ**) · 02 *Why & how it's done today* · 03 *What you're
 moving* · 04 *How it's moved* · 05 *General Site Info* · 06 *Throughput & flows* ·
 07 *Operating schedule* · 08 *Certifications* · 09 *Automation interlocks* · 10 *Software* ·
-11 *Commercial* · 12 *TAL / Toyota* · 13 *Vehicles you're interested in* · 14 *Anything else*.
+11 *Installation* (2026-12-15) · 12 *Commercial* · 13 *TAL / Toyota* · 14 *Vehicles you're interested in* ·
+15 *Anything else*.
 
 Four grouping decisions behind that order:
 
@@ -300,7 +301,7 @@ ids are semantic (`q-sec-site`, `q-sec-certs`, …) and the heading number, the 
 the validation messages all read `SECTIONS[].num`. Reordering the list renumbers all three
 together.
 
-**The PDF mirrors these sections.** `pdfQuestionnaire.ts` prints the same 14 section names in
+**The PDF mirrors these sections.** `pdfQuestionnaire.ts` prints the same 15 section names in
 the same order, so a returned questionnaire can be checked line-for-line against what was
 asked. Conditional follow-ups print indented under their parent row.
 
@@ -322,6 +323,22 @@ opportunity and sales context:
 - Specialty applications of interest: trailer loading/unloading, high-reach, freezer/cold
   storage, outdoor, hazardous materials, cleanroom, custom integration, etc.
 - Customer contact name + email, TAL representative name + email, OEM dealer and rep
+
+**Complexity questions (owner, 2026-12-15).** The questionnaire asks every complexity question too,
+in the customer's words and in the positive, on the same keys as the intake and Pricing: *Track what
+is stored in each location?* (`storageTrackingRequired`; how many locations), *Test copy of the WMS
+available?* (`pricingAnswers.wmsTestCopy`), *How many pick-up and drop-off points?*
+(`pickDropLocationCount`), other pick/drop styles and load checks at pick-up, how much pedestrian
+traffic, where forklifts meet the vehicles, how other AGV fleets share the site (follow-ups of the
+shared-traffic chips), the **highest pick-up and set-down heights** (`pickHeightFt` / `dropHeightFt` —
+the lift gate's inputs, which the questionnaire had never asked; found by the guard test), and a new
+**Installation** section: *Has your team run AGVs or AMRs before?*
+(`hasAgvExperience`), *Existing, operating building?* (brownfield; production stopped or running
+during install) and *Installation limited to certain times?* The option lists are read from
+`complexity-questions.json` (labels only — no points reach the customer), so they can't drift.
+Answers with no project field of their own travel in `pricingAnswers`, so an import fills every
+complexity answer. Fleet size stays *from Sizing* — the questionnaire has no sizing engine. The PDF
+prints every one of them.
 
 **What is intentionally deferred.** Per-flow rows (the `flows` array) and multi-load entry
 are not captured in the questionnaire. The applications engineer adds flows in Step 3 after
@@ -399,15 +416,41 @@ engineer can see which answers move the Step 2 traffic lights:
    engineer, proposal date, OEM dealer, dealership, rep), 09 timeline (install date),
    10 notes. Nothing here feeds a gate or a price.
 
-**Complexity questions live on Pricing only (owner, 2026-12-10; one question, asked once).** The
-former sections *Automation interlocks* and *Software & integration* left Step 1: every question in
-them is answered in the **Configure Software** / **Configure Professional services** cards on Pricing
-(see Step 05, *Configure rows*). The fields stay in the data model, the customer questionnaire still
-asks them, and an import still fills them. The other interlocked equipment (doors, elevators,
-conveyors, fire alarms, other) is now a scored follow-up of *Automation interface (PLC)*. The two
-vendor names (WMS vendor, other AGV vendor) don't score and are not configuration, so they sit in
-section 10 next to the project notes; "Other AGVs on site" is derived from *Other AGV traffic*.
-Step 1 now has 10 sections (`section-01` … `section-10`).
+**Intake covers qualification AND the complexity score (owner, 2026-12-15 — reverses the 2026-12-10
+"complexity questions live on Pricing only").** Step 1 is now two parts, then sizing and proposal detail
+(12 sections, numbered by position):
+
+1. **Part A · Vehicle qualification** — 01 load · 02 transfer · 03 site · 04 certifications: every
+   field the gate engine reads. Site answers no gate reads (aisle width, temperature range, floor,
+   dust/moisture) sit behind a *More site details* disclosure in section 03; ramp grade and length stay
+   under *Ramps on site?*.
+2. **Part B · Software & installation** — 05 *Software* and 06 *Installation*: every question of
+   `src/content/pricing/complexity-questions.json`, rendered by the SAME component as the Pricing
+   matrix (`ComplexityQuestions`, `src/components/rom/ComplexityMatrix.tsx`), so questions, options and
+   points can't drift. Each section heads with its live score and tier. A question whose answer is a
+   Part A field (ramps, stacking) shows that answer here, read-only, with a link up to it — one
+   question, asked once; fleet size shows *from Sizing*. Facility size, pick/drop location count and
+   shared traffic moved here from Part A (they score, they don't qualify).
+3. **Fleet sizing** — 07 schedule · 08 throughput & distance (the shared flow list) · 09 labor.
+4. **Proposal details** — 10 dealer & contact · 11 timeline · 12 notes (with the WMS and other-AGV
+   vendor names). Nothing here feeds a gate, the fleet or a price, so these start **collapsed**.
+
+**One project schema, one field per fact.** Part B and the Pricing matrix read and write the same
+project fields (`src/lib/complexityMatrix.ts`); answers with no project field of their own live in
+`project.pricingAnswers`. **Every field has a job**, derived — never hand-listed — in
+`src/lib/intakeFields.ts`: *Qualification* (what the gates read, found by probing `GATES` over
+`appRequirementsFromProject`), *Software complexity* / *Installation complexity* (the answer bindings
+of the question list), *Sizing* (the sizing sections' fields), else *Proposal-only*. A guard test
+(`intakeCoverage.test.ts`) fails when a qualification or complexity field has no question on the
+customer questionnaire or on the intake.
+
+**Where an answer came from** is kept per field in `project.answerSources`
+(`questionnaire` | `intake` | `pricing`): an imported questionnaire marks every answer it carries, the
+intake marks the fields it changes, Pricing marks the ones answered there. Pricing shows it on each
+row (see Step 05, *Complexity matrix*). A Yes/No that reads one value of a shared list (the three
+traffic questions on `sharedTrafficTypes`, the PLC question on `interlocks`) is credited per value
+(`sharedTrafficTypes=Pedestrians`), so answering one doesn't re-credit its siblings. A Part B question
+locked to Part A reads *Answered in Part A*, or *Answer in Part A* while still blank.
 
 **Pricing inputs are marked `*required`.** Every label whose field feeds a complexity point
 table carries the same red `*` used for qualification-required fields, with a legend on the
@@ -415,9 +458,9 @@ Fleet Sizing & Economics tier band. The marker's `title` spells out the distinct
 consequence: a blank pricing input doesn't fail a gate, it silently scores as "simple" and
 widens the quoted range.
 
-**No section on Step 1 starts collapsed.** The whole intake reads top to bottom; a guard
-test in `src/lib/__tests__/sections.test.ts` asserts `startCollapsed` is unset on every
-section.
+**Only Proposal details start collapsed (2026-12-15; was: no section starts collapsed).** Every section
+whose answers feed a gate, the fleet or a price starts open; the three Proposal-details sections feed
+none and start collapsed. The guard test in `src/lib/__tests__/sections.test.ts` asserts exactly that.
 
 **Step 1 mirrors the questionnaire's grouping (2026-09-14).** The same three regroupings were
 applied here so an engineer transcribing a returned questionnaire answers one section per
@@ -2015,7 +2058,8 @@ Yes), **choose any** (option chips, each adding its points — *Pick/drop style*
 pick-up*), a **size picked as a band** (facility size: under 50K … 1M+ sq ft; pick/drop locations: under
 10 … 100+) — never typed on Pricing; a band writes its lower bound to the Step 1 field and a number typed
 on Step 1 shows its band — or **shown** (fleet size from
-Sizing in bands 1–5 … 41+, custom load from Step 1). A follow-up either **replaces** the Yes points with the picked
+Sizing in bands 1–5 … 41+, custom load from Step 1). (2026-12-15: the matrix is also Step 1's Part B, and a
+size can be typed exactly beside its bands.) A follow-up either **replaces** the Yes points with the picked
 option's (e.g. WMS connects by middleware: 6 instead of 5) or **adds** to them (each piece of equipment
 the PLC waits on: +1). An unanswered follow-up leaves the Yes points standing, so follow-ups never
 lower an unconfirmed score. Answers write the project's own field where Step 1 has one (WMS interface
@@ -2054,6 +2098,10 @@ unanswered row as the price already counts it, so the score does not move) and *
 from the section's configure row or the status line (see *Configure rows*); Escape, Done, the close button or a click outside
 closes it.
 
+- **Source on every row (owner, 2026-12-15).** Each answered row says where its answer came from —
+  *From questionnaire*, *From intake* or *Answered here* (`project.answerSources`) — and stays editable;
+  answering it here makes it *Answered here*. Rows never answered show no source. The tier is live as
+  soon as the intake's Part B is answered.
 - **One source.** A row reads and writes the same project field Step 1 does — no second copy. Answering
   *Pedestrian traffic* Yes adds *Pedestrians* to the shared-traffic answer; *New to AGVs / AMRs* Yes is
   `hasAgvExperience = false`; *Automation interface* is the *PLC Systems* interlock. Editable whether or

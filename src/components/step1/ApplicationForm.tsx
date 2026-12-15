@@ -1,7 +1,7 @@
 'use client'
 
 import { lastStepNumber } from '@/src/lib/features'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { reportError } from '@/src/lib/notify'
 import { useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,13 +11,20 @@ import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
-import { TYPICAL_UNIT_TYPES, CERTIFICATIONS, TRANSFER_TYPE_OPTIONS, SHARED_TRAFFIC_TYPES, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { TYPICAL_UNIT_TYPES, CERTIFICATIONS, TRANSFER_TYPE_OPTIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
 import { newFlowId } from '@/src/lib/ids'
+import { ComplexityQuestions, ComplexityScore } from '@/src/components/rom/ComplexityMatrix'
+import { withSource } from '@/src/lib/answerSources'
+import { qualificationFields } from '@/src/lib/intakeFields'
+import { resolveFleetComplexityBaseline } from '@/src/lib/romSellPriceLine'
+import { computeFleetModel } from '@/src/lib/fleetModel'
+import { useVehicleLibrary } from '@/src/lib/useProjectState'
+import type { StoredProject } from '@/src/lib/storage'
 
 
 
@@ -114,7 +121,8 @@ function initialFlowRows(initialData?: Partial<ProjectFormData>): ProjectFormDat
 // Simulation data (layout, settings — from the Simulation branch) is not edited here. The form carries them only because
 // its defaults are the whole stored project, so they are left out of what Step 1 saves — otherwise
 // every blur would re-validate the layout and could write an old copy over a newer one.
-const NOT_STEP1 = new Set(['simLayout', 'simSettings'])
+// `answerSources` is kept by the save path itself (withSource), never by the form's stale copy.
+const NOT_STEP1 = new Set(['simLayout', 'simSettings', 'answerSources'])
 
 export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFormData> {
   const cleanValue = (v: unknown): unknown => {
@@ -144,18 +152,16 @@ export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFo
  *  reads this answer (mirrors the gate engine in src/calc/gates.ts). Inputs
  *  that feed other steps get a small grey tag instead, so the asterisk count
  *  matches what the fit check actually uses.
- *
- *  `pricing` mirrors PRICING_GATE_INPUTS in src/lib/romComplexityFromProject.ts. */
+ */
 const MARK_TITLES = {
   compat: 'Used by the fit check — Step 2 matches this against every vehicle, and a blank leaves the vehicle In Progress rather than Compatible',
   widens: 'Feeds ROM pricing — leaving it blank scores as "simple" and widens the quoted range',
-  pricing: 'Used by Pricing — until this is answered, Professional services and Software show $0',
   sizing: 'Used by Fleet Sizing — sets the hours the fleet runs',
   info: 'For reference only — not a fit check; TAL engineering reviews aisle clearance',
 } as const
 
 type MarkRole = keyof typeof MARK_TITLES
-const TAG_TEXT: Partial<Record<MarkRole, string>> = { pricing: 'Pricing', sizing: 'Sizing', info: 'Info' }
+const TAG_TEXT: Partial<Record<MarkRole, string>> = { sizing: 'Sizing', info: 'Info' }
 
 function Mark({ roles }: { roles: MarkRole[] }) {
   const title = roles.map(r => MARK_TITLES[r]).join(' · ')
@@ -267,13 +273,33 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const showTransferHeight = transferTypeValue === 'forklift' || transferTypeValue === 'lift_table'
   const oemDealer = watch('oemDealer')
   const certifications = watch('certifications') || []
-  const sharedTrafficTypes = watch('sharedTrafficTypes') || []
   const palletStacking = watch('palletStacking')
   const shiftsPerDay = watch('shiftsPerDay')
   const hoursPerShift = watch('hoursPerShift')
   const operatingDaysPattern = watch('operatingDaysPattern')
   const operatingDaysCustom = watch('operatingDaysCustom') || []
   const rampRequired = watch('rampRequired')
+
+  // ── Part B: Pricing's complexity questions, answered through the form ──────────────────
+  // The shared list patches project fields; each goes through setValue so the form's own autosave
+  // carries it (writing storage directly would be overwritten by the form's next save). Fields Part A
+  // asks (the gate inputs — ramps, stacking) show read-only there: one question, asked once.
+  const { vehicles } = useVehicleLibrary()
+  const partA = useMemo(() => qualificationFields(vehicles), [vehicles])
+  const cxProject = { ...formValues, id: projectId ?? '' } as StoredProject
+  // Fleet size scores Installation too; it comes from Sizing (flows with a vehicle assigned), else 0.
+  // Re-sized only when the flows or the library change, not on every keystroke.
+  const flowsKey = JSON.stringify(cxProject.flows ?? [])
+  const totalFleet = useMemo(
+    () => (cxProject.flows ?? []).some(f => f.vehicleId) ? computeFleetModel(cxProject, vehicles).fleet.totalFleetSold : 0,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the flows' content; cxProject is rebuilt each render
+    [flowsKey, vehicles],
+  )
+  const complexity = resolveFleetComplexityBaseline(cxProject, totalFleet)
+  const patchComplexity = (patch: Partial<StoredProject>) => {
+    // Each setValue fires the form's watch → autosave; no extra save needed.
+    for (const [k, v] of Object.entries(patch)) setValue(k as keyof ProjectFormData, v as never, { shouldDirty: true })
+  }
 
   const secProps = (id: string) => {
     const m = FORM_SECTIONS.find(s => s.id === id)!
@@ -301,7 +327,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     if (!projectId) return
     const cleaned = mirrorFirstLoad(cleanFormData(data))
     try {
-      const updated = updateProject(projectId, cleaned)
+      const stored = getProject(projectId)
+      const updated = updateProject(projectId, stored ? withSource(stored, cleaned, 'intake') : cleaned)
       if (updated) {
         setVersionNumber(updated.versionNumber)
         setSaveStatus('saved')
@@ -361,7 +388,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const onSubmit: SubmitHandler<ProjectFormData> = (data) => {
     const cleaned = mirrorFirstLoad(cleanFormData(data))
     if (isNew) {
-      const created = createProject(cleaned)
+      const created = createProject(withSource({}, cleaned, 'intake'))
       router.push(`/projects/${created.id}/step2`)
     } else if (projectId) {
       autoSave(data)
@@ -374,7 +401,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     const cleaned = mirrorFirstLoad(cleanFormData(values))
     if (isNew) {
       try {
-        const created = createProject(cleaned)
+        const created = createProject(withSource({}, cleaned, 'intake'))
         router.push(`/projects/${created.id}/step2`)
       } catch (err) {
         setSaveStatus('idle')
@@ -401,12 +428,11 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const iLabel = unitSystem === 'metric' ? 'mm' : 'in'
   const tLabel = unitSystem === 'metric' ? '°C' : '°F'
 
-  const toggleArrayItem = (fieldName: 'certifications' | 'sharedTrafficTypes', value: string) => {
-    const current = fieldName === 'certifications' ? certifications : sharedTrafficTypes
-    const next = current.includes(value)
-      ? current.filter(x => x !== value)
-      : [...current, value]
-    setValue(fieldName, next, { shouldDirty: true })
+  const toggleCertification = (value: string) => {
+    const next = certifications.includes(value)
+      ? certifications.filter(x => x !== value)
+      : [...certifications, value]
+    setValue('certifications', next, { shouldDirty: true })
     onBlurSave()
   }
 
@@ -759,88 +785,12 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               <div className="help">The main drop height — the tallest in the movement you&rsquo;re sizing for, not the average. One-off exceptions are handled per material flow in Step 3. Drives the lift gate in Step 2.</div>
             </div>
 
-            <div className="fld">
-              <label>Pick/Drop Location Count <Mark roles={['pricing']} /></label>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                className="mono"
-                placeholder="0"
-                defaultValue={initialData?.pickDropLocationCount ?? ''}
-                {...register('pickDropLocationCount', { valueAsNumber: true, onBlur: onBlurSave })}
-              />
-              <div className="help">Distinct pick/drop stops in the material flow.</div>
-            </div>
           </div>
         </FormSection>
 
-        {/* ===== Section 03: Environment & site ===== */}
+        {/* ===== Section 03: General Site Info ===== */}
         <FormSection {...secProps('section-03')}>
-          <div className="fld-row-3">
-            <div className="fld">
-              <label>Min Aisle Width ({dLabel}) <Mark roles={['info']} /></label>
-              <div className="input-with-unit">
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  placeholder="12.0"
-                  className="mono"
-                  defaultValue={dispFt(initialData?.minAisleWidthFt)}
-                  {...register('minAisleWidthFt', {
-                    valueAsNumber: true,
-                    setValueAs: v => parseImperialInput(String(v), 'ft', unitSystem),
-                    onBlur: onBlurSave,
-                  })}
-                />
-                <div className="unit">{dLabel}</div>
-              </div>
-              <div className="help" style={{ color: 'var(--info)' }}>
-                Informational only — doesn’t affect qualification. Engineer verifies on-site.
-              </div>
-              {errors.minAisleWidthFt && (
-                <div className="help" style={{ color: 'var(--bad)' }}>{errors.minAisleWidthFt.message}</div>
-              )}
-            </div>
-
-            <div className="fld">
-              <label>Min Temperature ({tLabel})</label>
-              <div className="input-with-unit">
-                <input
-                  type="number"
-                  step="1"
-                  className="mono"
-                  placeholder={unitSystem === 'metric' ? '-20' : '-4'}
-                  defaultValue={dispF(initialData?.tempMinF)}
-                  {...register('tempMinF', {
-                    setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'F', unitSystem),
-                    onBlur: onBlurSave,
-                  })}
-                />
-                <div className="unit">{tLabel}</div>
-              </div>
-            </div>
-            <div className="fld">
-              <label>Max Temperature ({tLabel})</label>
-              <div className="input-with-unit">
-                <input
-                  type="number"
-                  step="1"
-                  className="mono"
-                  placeholder={unitSystem === 'metric' ? '40' : '104'}
-                  defaultValue={dispF(initialData?.tempMaxF)}
-                  {...register('tempMaxF', {
-                    setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'F', unitSystem),
-                    onBlur: onBlurSave,
-                  })}
-                />
-                <div className="unit">{tLabel}</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="fld-grid-4" style={{ marginTop: 14 }}>
+          <div className="fld-grid-4">
             <div className="fld">
               <label>Operating Environment <Mark roles={['compat']} /></label>
               <Controller
@@ -929,72 +879,96 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 </div>
               </>
             )}
-            <div className="fld">
-              <label>Floor Condition</label>
-              <select
-                {...register('floorCondition', { onBlur: onBlurSave })}
-                defaultValue={initialData?.floorCondition || ''}
-              >
-                <option value="" disabled>Select condition…</option>
-                {FLOOR_CONDITIONS.map(c => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-            <div className="fld">
-              <label>Dust / Moisture</label>
-              <select
-                {...register('dustMoisture', { onBlur: onBlurSave })}
-                defaultValue={initialData?.dustMoisture || ''}
-              >
-                <option value="">None</option>
-                {DUST_MOISTURE_OPTS.map(o => <option key={o}>{o}</option>)}
-              </select>
-            </div>
-            {/* Facility size is the single biggest integration pricing driver
-                (+4 points at 500K+ sq ft) but was questionnaire-only until
-                2026-09-11 — a project arriving without a questionnaire could
-                never confirm it, and unanswered scores as zero. */}
-            <div className="fld">
-              <label>Facility size <Mark roles={['pricing']} /></label>
-              <div className="input-with-unit">
-                <input
-                  type="number"
-                  step="1000"
-                  min="0"
-                  placeholder="0"
-                  className="mono"
-                  defaultValue={initialData?.facilitySizeSqFt ?? ''}
-                  {...register('facilitySizeSqFt', { valueAsNumber: true, onBlur: onBlurSave })}
-                />
-                <div className="unit">sq ft</div>
-              </div>
-            </div>
-            {/* Shared traffic drives BOTH pricing axes — pedestrians +1 and
-                forklifts +2 on integration, other-vendor AGVs +6 on software —
-                the largest combined pricing driver. It lives here rather than
-                under Software because it describes the operating area, which is
-                also where the questionnaire asks it. */}
-            <div className="fld span-4">
-              <label>Shared Traffic in the Operating Area <Mark roles={['pricing']} /></label>
-              <div className="cert-grid">
-                {SHARED_TRAFFIC_TYPES.map(item => {
-                  const on = sharedTrafficTypes.includes(item)
-                  return (
-                    <label key={item} className={`chk${on ? ' on' : ''}`}>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => toggleArrayItem('sharedTrafficTypes', item)}
-                      />
-                      <span className="box">
-                        {on && <Icon name="check" size={10} />}
-                      </span>
-                      <span>{item}</span>
-                    </label>
-                  )
-                })}
-              </div>
-            </div>
           </div>
+          {/* Site answers no gate reads — folded, never deleted (Simplicity rule 1; spec: Step 1). */}
+          <details className="step1-more" open={errors.minAisleWidthFt ? true : undefined}>
+            <summary>More site details <span>not a fit check</span></summary>
+            <div className="fld-row-3">
+              <div className="fld">
+                <label>Min Aisle Width ({dLabel}) <Mark roles={['info']} /></label>
+                <div className="input-with-unit">
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    placeholder="12.0"
+                    className="mono"
+                    defaultValue={dispFt(initialData?.minAisleWidthFt)}
+                    {...register('minAisleWidthFt', {
+                      valueAsNumber: true,
+                      setValueAs: v => parseImperialInput(String(v), 'ft', unitSystem),
+                      onBlur: onBlurSave,
+                    })}
+                  />
+                  <div className="unit">{dLabel}</div>
+                </div>
+                <div className="help" style={{ color: 'var(--info)' }}>
+                  Informational only — doesn’t affect qualification. Engineer verifies on-site.
+                </div>
+                {errors.minAisleWidthFt && (
+                  <div className="help" style={{ color: 'var(--bad)' }}>{errors.minAisleWidthFt.message}</div>
+                )}
+              </div>
+
+              <div className="fld">
+                <label>Min Temperature ({tLabel})</label>
+                <div className="input-with-unit">
+                  <input
+                    type="number"
+                    step="1"
+                    className="mono"
+                    placeholder={unitSystem === 'metric' ? '-20' : '-4'}
+                    defaultValue={dispF(initialData?.tempMinF)}
+                    {...register('tempMinF', {
+                      setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'F', unitSystem),
+                      onBlur: onBlurSave,
+                    })}
+                  />
+                  <div className="unit">{tLabel}</div>
+                </div>
+              </div>
+              <div className="fld">
+                <label>Max Temperature ({tLabel})</label>
+                <div className="input-with-unit">
+                  <input
+                    type="number"
+                    step="1"
+                    className="mono"
+                    placeholder={unitSystem === 'metric' ? '40' : '104'}
+                    defaultValue={dispF(initialData?.tempMaxF)}
+                    {...register('tempMaxF', {
+                      setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'F', unitSystem),
+                      onBlur: onBlurSave,
+                    })}
+                  />
+                  <div className="unit">{tLabel}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="fld-grid-4">
+              <div className="fld">
+                <label>Floor Condition</label>
+                <select
+                  {...register('floorCondition', { onBlur: onBlurSave })}
+                  defaultValue={initialData?.floorCondition || ''}
+                >
+                  <option value="" disabled>Select condition…</option>
+                  {FLOOR_CONDITIONS.map(c => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="fld">
+                <label>Dust / Moisture</label>
+                <select
+                  {...register('dustMoisture', { onBlur: onBlurSave })}
+                  defaultValue={initialData?.dustMoisture || ''}
+                >
+                  <option value="">None</option>
+                  {DUST_MOISTURE_OPTS.map(o => <option key={o}>{o}</option>)}
+                </select>
+              </div>
+            </div>
+          </details>
         </FormSection>
 
         {/* ===== Section 04: Certifications ===== */}
@@ -1021,7 +995,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                       <input
                         type="checkbox"
                         checked={on}
-                        onChange={() => toggleArrayItem('certifications', cert)}
+                        onChange={() => toggleCertification(cert)}
                       />
                       <span className="box">
                         {on && <Icon name="check" size={10} />}
@@ -1038,10 +1012,27 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
+        <TierBand label={TIER_LABELS.complexity} hint="The same questions as Pricing — they set the Software and Professional services tiers" />
+
+        {/* ===== Sections 05–06: Software · Installation — Pricing's complexity questions, one list ===== */}
+        {FORM_SECTIONS.flatMap(({ id, axis }) => axis ? [{ id, axis }] : []).map(({ id, axis }) => {
+          return (
+            <FormSection key={id} {...secProps(id)}>
+              <div className="cx-matrix step1-cx">
+                <ComplexityScore axis={axis} result={complexity[axis]} />
+                <ComplexityQuestions
+                  axis={axis} result={complexity[axis]} project={cxProject} onPatch={patchComplexity}
+                  askedElsewhere={partA} askedAt="Answered in Part A" askFirst="Answer in Part A" loadTypesHref="#section-01"
+                />
+              </div>
+            </FormSection>
+          )
+        })}
+
         <TierBand label={TIER_LABELS.sizing} hint={MARK_LEGEND} />
 
-        {/* ===== Section 05: Operating schedule ===== */}
-        <FormSection {...secProps('section-05')}>
+        {/* ===== Section 07: Operating schedule ===== */}
+        <FormSection {...secProps('section-07')}>
           <div className="fld-row-3">
             <div className="fld">
               <label>Shifts per Day <Mark roles={['sizing']} /></label>
@@ -1166,8 +1157,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        {/* ===== Section 06: Throughput & distance — the same flows Step 3 sizes ===== */}
-        <FormSection {...secProps('section-06')}>
+        {/* ===== Section 08: Throughput & distance — the same flows Step 3 sizes ===== */}
+        <FormSection {...secProps('section-08')}>
           {flowFields.length > 0 && (
             <div className="step1-flows">
               {flowFields.map((f, i) => (
@@ -1255,8 +1246,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        {/* ===== Section 07: Labor ===== */}
-        <FormSection {...secProps('section-07')}>
+        {/* ===== Section 09: Labor ===== */}
+        <FormSection {...secProps('section-09')}>
           <div className="fld-grid-4">
             <div className="fld">
               <label>Operators per Shift</label>
@@ -1287,10 +1278,10 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        <TierBand label={TIER_LABELS.proposal} hint="Captured for the proposal PDF — does not affect any gate or price" />
+        <TierBand label={TIER_LABELS.proposal} hint="For the proposal documents — no gate, fleet or price reads these" />
 
-        {/* ===== Section 08: Dealer & contact ===== */}
-        <FormSection {...secProps('section-08')}>
+        {/* ===== Section 10: Dealer & contact ===== */}
+        <FormSection {...secProps('section-10')}>
           <div className="fld-grid-4">
             <div className="fld">
               <label>Facility Location</label>
@@ -1370,8 +1361,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        {/* ===== Section 09: Timeline ===== */}
-        <FormSection {...secProps('section-09')}>
+        {/* ===== Section 11: Timeline ===== */}
+        <FormSection {...secProps('section-11')}>
           <div className="fld-grid-4">
             <div className="fld">
               <label>Desired Install Date</label>
@@ -1386,8 +1377,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        {/* ===== Section 10: Project notes ===== */}
-        <FormSection {...secProps('section-10')}>
+        {/* ===== Section 12: Project notes ===== */}
+        <FormSection {...secProps('section-12')}>
           <div className="fld-grid-4">
             {/* Site systems the proposal names but no price reads (moved from the Pricing card 2026-12-10). */}
             <div className="fld span-2">

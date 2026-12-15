@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, type ReactNode } from 'react'
-import { useForm, useFieldArray, Controller, type Control, type SubmitHandler, type Resolver } from 'react-hook-form'
+import { useForm, useFieldArray, Controller, type Control, type Path, type SubmitHandler, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import FormSection from '@/src/components/step1/FormSection'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
@@ -22,6 +22,7 @@ import {
 } from '@/src/lib/constants/enums'
 import { downloadQuestionnairePdf, exportQuestionnairePdf } from '@/src/lib/questionnaire/pdfQuestionnaire'
 import { questionnaireJsonBlob } from '@/src/lib/questionnaire/questionnaireExport'
+import { storedOptions, TRAFFIC_FOLLOWUPS, type StoredOption } from '@/src/lib/questionnaire/complexityOptions'
 import { useQUnit, lbsToKg, kgToLbs, inToCm, cmToIn, ftToM, mToFt, sqftToM2, m2ToSqft, fToC, cToF } from '@/src/lib/questionnaire/useQUnit'
 
 const DRAFT_KEY = 'tal:questionnaire-draft'
@@ -68,7 +69,7 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
     fields: ['unitLoadTypes', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletStacking', 'palletStackingType', 'palletStackCount'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['pickContext', 'dropContext', 'transferType', 'transferHeightFt', 'dwellTimeSec', 'chargingStrategyPreference', 'topOfRollerHeightFt', 'maxLiftHeightFt', 'specialtyApplications'] },
+    fields: ['pickContext', 'dropContext', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'transferType', 'transferHeightFt', 'pickHeightFt', 'dropHeightFt', 'dwellTimeSec', 'chargingStrategyPreference', 'topOfRollerHeightFt', 'maxLiftHeightFt', 'specialtyApplications'] },
   { id: 'q-sec-site', num: '05', short: 'General Site Info', tier: TIER_APP,
     fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'guidanceType', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes'] },
   { id: 'q-sec-throughput', num: '06', short: 'Throughput & material flows', tier: TIER_APP,
@@ -80,14 +81,18 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-interlocks', num: '09', short: 'Automation interlocks', tier: TIER_APP,
     fields: ['interlocks'] },
   { id: 'q-sec-software', num: '10', short: 'Software', tier: TIER_APP,
-    fields: ['barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable'] },
-  { id: 'q-sec-commercial', num: '11', short: 'Commercial', tier: TIER_DETAILS,
+    fields: ['barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable', 'storageTrackingRequired', 'pricingAnswers.wmsTestCopy', 'pricingAnswers.storageLocations'] },
+  // Installation (2026-12-15): the complexity questions about the install itself — every one scores
+  // Professional services on Pricing (spec: Customer Questionnaire, *Complexity questions*).
+  { id: 'q-sec-install', num: '11', short: 'Installation', tier: TIER_APP,
+    fields: ['hasAgvExperience', 'pricingAnswers.brownfield', 'pricingAnswers.productionDuringInstall', 'pricingAnswers.installWindow'] },
+  { id: 'q-sec-commercial', num: '12', short: 'Commercial', tier: TIER_DETAILS,
     fields: ['projectStage', 'budgetStatus', 'budgetMin', 'budgetMax', 'roiTargetYears', 'decisionDate', 'targetGoLiveDate'] },
-  { id: 'q-sec-tal', num: '12', short: 'TAL / Toyota', tier: TIER_DETAILS,
+  { id: 'q-sec-tal', num: '13', short: 'TAL / Toyota', tier: TIER_DETAILS,
     fields: ['toyotaRaymondPartnership', 'toyotaRaymondDealer', 'talHistory'] },
-  { id: 'q-sec-vehicles', num: '13', short: 'Vehicles', tier: TIER_DETAILS,
+  { id: 'q-sec-vehicles', num: '14', short: 'Vehicles', tier: TIER_DETAILS,
     fields: ['vehiclesOfInterest', 'vehicleInMind'] },
-  { id: 'q-sec-notes', num: '14', short: 'Notes', tier: TIER_DETAILS,
+  { id: 'q-sec-notes', num: '15', short: 'Notes', tier: TIER_DETAILS,
     fields: ['projectNotes'] },
 ]
 
@@ -100,6 +105,21 @@ const SECTION_NUM: Record<string, string> = Object.fromEntries(SECTIONS.map(s =>
  *  section on each keystroke. */
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return <FormSection id={id} sectionNum={SECTION_NUM[id] ?? ''} title={title}>{children}</FormSection>
+}
+
+/** A one-pick complexity answer kept in project.pricingAnswers, its options from the one question list
+ *  (complexityOptions). Clicking the chosen option clears it. Module scope so it isn't remounted per render. */
+function StoredPick({ k, control }: { k: string; control: Control<PartialProjectFormData> }) {
+  return (
+    <Controller control={control} name={`pricingAnswers.${k}`} render={({ field }) => (
+      <div className="seg-toggle">
+        {storedOptions(k).map(o => (
+          <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
+            onClick={() => field.onChange(field.value === o.value ? undefined : o.value)}>{o.label}</button>
+        ))}
+      </div>
+    )} />
+  )
 }
 
 /** Toggle a string in a string[] field (chip behavior). */
@@ -332,6 +352,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const tempEnv = values.temperatureEnvironment
   const showTempRange = tempEnv === 'refrigerated' || tempEnv === 'freezer'
   const hasExistingAutomation = values.hasExistingAutomation === true
+  const trafficFollowUps = TRAFFIC_FOLLOWUPS.filter(t => (values.sharedTrafficTypes ?? []).includes(t.type))
 
   // Keep legacy singular typicalUnitType in sync with the multi-select's first
   // choice so the main app's calc/import (which reads the singular field) works.
@@ -424,26 +445,33 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   }, [handleSubmit, onSubmit, onInvalid, clearAll])
 
   // Reusable chip multiselect (matches Step 1's .cert-grid / .chk).
-  const Chips = ({ name, options }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'unitLoadTypes' | 'sharedTrafficTypes' | 'dustMoisture'; options: readonly string[] }) => (
-    <Controller control={control} name={name} render={({ field }) => (
-      <div className="cert-grid">
-        {options.map(opt => {
-          const on = (field.value ?? []).includes(opt)
-          return (
-            <label key={opt} className={`chk${on ? ' on' : ''}`}>
-              <input type="checkbox" checked={on} onChange={() => field.onChange(toggle(field.value, opt))} />
-              <span className="box">{on && <Icon name="check" size={10} />}</span>
-              <span>{opt}</span>
-            </label>
-          )
-        })}
-      </div>
-    )} />
+  // Options are plain strings, or value/label pairs (a stored complexity answer); an emptied stored
+  // answer goes back to unanswered.
+  const Chips = ({ name, options }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'unitLoadTypes' | 'sharedTrafficTypes' | 'dustMoisture' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[] }) => (
+    <Controller control={control} name={name} render={({ field }) => {
+      const cur = Array.isArray(field.value) ? field.value as string[] : []
+      return (
+        <div className="cert-grid">
+          {options.map(o => {
+            const { value, label } = typeof o === 'string' ? { value: o, label: o } : o
+            const on = cur.includes(value)
+            const onChange = () => { const next = toggle(cur, value); field.onChange(next.length || !name.startsWith('pricingAnswers.') ? next : undefined) }
+            return (
+              <label key={value} className={`chk${on ? ' on' : ''}`}>
+                <input type="checkbox" checked={on} onChange={onChange} />
+                <span className="box">{on && <Icon name="check" size={10} />}</span>
+                <span>{label}</span>
+              </label>
+            )
+          })}
+        </div>
+      )
+    }} />
   )
 
   // Reusable No/Yes segmented toggle for a tri-state boolean. Clicking the
   // already-selected option clears it back to unanswered (undefined).
-  const YesNo = ({ name }: { name: 'isRfq' | 'cadAvailable' | 'networkReady' | 'siteWalkthroughAvailable' | 'wmsRequired' | 'rampRequired' | 'barcodeScanningRequired' | 'hasExistingAutomation' | 'toyotaRaymondPartnership' }) => (
+  const YesNo = ({ name }: { name: Path<PartialProjectFormData> }) => (
     <Controller control={control} name={name} render={({ field }) => (
       <div className="seg-toggle">
         <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => field.onChange(field.value === false ? undefined : false)}>No</button>
@@ -737,6 +765,18 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   <div className="help">How high the load is raised to pick / place</div>
                 </div>
               )}
+              <div className="fld">
+                <label>Highest pick-up height</label>
+                <UnitInput name="pickHeightFt" control={control} isMetric={isMetric}
+                  imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder="0" iDec={1} mDec={2} />
+                <div className="help">0 = picked from the floor</div>
+              </div>
+              <div className="fld">
+                <label>Highest set-down height</label>
+                <UnitInput name="dropHeightFt" control={control} isMetric={isMetric}
+                  imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder="0" iDec={1} mDec={2} />
+                <div className="help">0 = set down on the floor</div>
+              </div>
               {isLiftTable && (
                 <div className="fld">
                   <label>Top-of-roller height</label>
@@ -772,6 +812,19 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 <label>Specialty applications</label>
                 <Chips name="specialtyApplications" options={SPECIALTY_APPLICATIONS} />
                 <div className="help">Trailer loading/unloading, high reach, etc.</div>
+              </div>
+              <div className="fld">
+                <label>How many pick-up and drop-off points?</label>
+                <input type="number" step="1" min="0" inputMode="numeric" className="mono" {...register('pickDropLocationCount', { setValueAs: emptyToNum })} />
+                <div className="help">Distinct places the vehicles pick up or set down</div>
+              </div>
+              <div className="fld span-3">
+                <label>Any other pick-up or drop-off types along the routes?</label>
+                <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} />
+              </div>
+              <div className="fld span-4">
+                <label>Checks needed when picking a load up</label>
+                <Chips name="pricingAnswers.loadChecks" options={storedOptions('loadChecks')} />
               </div>
             </div>
           </Section>
@@ -838,8 +891,15 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 <Chips name="dustMoisture" options={DUST_MOISTURE_OPTS} />
               </div>
               <div className="fld span-3">
-                <label>Shared traffic in the area</label>
+                <label>Shared traffic in the area {trafficFollowUps.length > 0 && <FollowUpMarker />}</label>
                 <Chips name="sharedTrafficTypes" options={SHARED_TRAFFIC_TYPES} />
+                {trafficFollowUps.length > 0 && (
+                  <SubQuestions>
+                    {trafficFollowUps.map(t => (
+                      <div key={t.key} className="fld"><label>{t.label}</label><StoredPick k={t.key} control={control} /></div>
+                    ))}
+                  </SubQuestions>
+                )}
               </div>
               {isVNA && (
                 <div className="fld">
@@ -867,7 +927,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   <UnitInput name="rampDistanceFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '3' : '10'} isMetric={isMetric} iDec={1} mDec={2} />
                 </div>
               </>)}
-              <div className="fld"><label>Network / WiFi ready?</label><YesNo name="networkReady" /></div>
+              <div className="fld"><label>Wi-Fi available along the vehicle routes?</label><YesNo name="networkReady" /></div>
               <div className="fld"><label>Site walkthrough available?</label><YesNo name="siteWalkthroughAvailable" /></div>
               <div className="fld"><label>CAD / drawings available?</label><YesNo name="cadAvailable" /></div>
               {cadAvailable && <div className="fld span-2"><label>CAD notes</label><input {...register('cadNotes')} placeholder="Format, what's included…" /></div>}
@@ -1005,7 +1065,30 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
           <Section id="q-sec-software" title="Software">
             <div className="fld-grid-2">
-              <div className="fld"><label>Barcode scanning required?</label><YesNo name="barcodeScanningRequired" /></div>
+              <div className="fld">
+                <label>Scan loads (barcode, QR, RFID)? {values.barcodeScanningRequired && <FollowUpMarker />}</label>
+                <YesNo name="barcodeScanningRequired" />
+                {values.barcodeScanningRequired && (
+                  <SubQuestions>
+                    <div className="fld">
+                      <label>Tagging / scan method</label>
+                      <select {...register('taggingScanMethod', { setValueAs: emptyToUndef })} defaultValue="">
+                        <option value="">Select…</option>
+                        {TAGGING_SCAN_METHODS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                    </div>
+                  </SubQuestions>
+                )}
+              </div>
+              <div className="fld">
+                <label>Track what is stored in each location? {values.storageTrackingRequired && <FollowUpMarker />}</label>
+                <YesNo name="storageTrackingRequired" />
+                {values.storageTrackingRequired && (
+                  <SubQuestions>
+                    <div className="fld"><label>How many storage locations?</label><StoredPick k="storageLocations" control={control} /></div>
+                  </SubQuestions>
+                )}
+              </div>
               <div className="fld">
                 <label>WMS integration required? <FollowUpMarker /></label>
                 <YesNo name="wmsRequired" />
@@ -1026,15 +1109,29 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                     {REST_API_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 </div>
-                <div className="fld">
-                  <label>Tagging / scan method</label>
-                  <select {...register('taggingScanMethod', { setValueAs: emptyToUndef })} defaultValue="">
-                    <option value="">Select…</option>
-                    {TAGGING_SCAN_METHODS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                  </div>
+                <div className="fld"><label>Test copy of the WMS available?</label><StoredPick k="wmsTestCopy" control={control} /></div>
                   </SubQuestions>
                 )}
+              </div>
+            </div>
+          </Section>
+
+          <Section id="q-sec-install" title="Installation">
+            <div className="fld-grid-2">
+              <div className="fld"><label>Has your team run AGVs or AMRs before?</label><YesNo name="hasAgvExperience" /></div>
+              <div className="fld">
+                <label>Existing, operating building? {values.pricingAnswers?.brownfield === true && <FollowUpMarker />}</label>
+                <YesNo name="pricingAnswers.brownfield" />
+                {values.pricingAnswers?.brownfield === true && (
+                  <SubQuestions>
+                    <div className="fld"><label>During installation</label><StoredPick k="productionDuringInstall" control={control} /></div>
+                  </SubQuestions>
+                )}
+              </div>
+              <div className="fld span-2">
+                <label>Installation limited to certain times?</label>
+                <Chips name="pricingAnswers.installWindow" options={storedOptions('installWindow')} />
+                <div className="help">Leave blank if the install can run any time</div>
               </div>
             </div>
           </Section>

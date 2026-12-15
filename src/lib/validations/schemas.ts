@@ -118,9 +118,13 @@ export const projectSchema = z.object({
   transferType: z.enum(['forklift', 'lift_table', 'pallet_truck', 'conveyor', 'tow_cart', 'custom']).optional().nullable(),
   transferHeightFt: z.number().min(0).optional().nullable(),
   // Legacy transfer fields — kept for back-compat; superseded by transferType.
+  /** @deprecated Superseded by transferType; still read by the gates for old projects. */
   transferMethod: z.string().optional(),
+  /** @deprecated Superseded by transferType. */
   deliveryPattern: z.string().optional(),
+  /** @deprecated Superseded by transferType; still read by the gates for old projects. */
   liftTypeNeeded: z.enum(['to_height', 'matched_height', 'floor']).optional().nullable(),
+  /** @deprecated Superseded by pickHeightFt / dropHeightFt; the lift gate's fallback for older projects. */
   maxLiftHeightFt: z.number().positive().optional().nullable(),
   // Transfer heights above floor (ft). Drive the lift / transfer gate.
   pickHeightFt: z.number().min(0).optional().nullable(),
@@ -220,7 +224,8 @@ export const projectSchema = z.object({
   tempMinF: z.number().optional().nullable(),
   tempMaxF: z.number().optional().nullable(),
   outdoorRequired: z.boolean().optional(), // tri-state: unset / Indoor / Outdoor
-  freezerCapable: z.boolean().optional(), // legacy — superseded by temperatureEnvironment
+  /** @deprecated Superseded by temperatureEnvironment. */
+  freezerCapable: z.boolean().optional(),
   temperatureEnvironment: z.enum(['ambient', 'refrigerated', 'freezer']).optional(),
   dustMoisture: z.preprocess(
     v => (typeof v === 'string' ? (v ? [v] : []) : v),
@@ -321,7 +326,11 @@ export const projectSchema = z.object({
    *  binding in content/pricing/complexity-questions.json — e.g. `storageLocations: '100-500'`,
    *  `loadChecks: ['pocket']`, `installLive: true`. Questions that Step 1 already asks keep their own
    *  fields; this holds only the rest. */
-  pricingAnswers: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.boolean()])).optional(),
+  // A value may be undefined: a form clears an answer by unsetting it (JSON then drops the key).
+  pricingAnswers: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.boolean()]).optional()).optional(),
+  /** Where each answer came from, keyed by field (`pricingAnswers.<key>` for stored answers): the
+   *  questionnaire import, the intake, or Pricing. Shown on Pricing's matrix rows (spec: Step 05). */
+  answerSources: z.record(z.string(), z.enum(['questionnaire', 'intake', 'pricing'])).optional(),
 
   // Section 13
   projectNotes: z.string().optional(),

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "exportedAt": "2026-06-29T12:00:00.000Z",
+  "source": "questionnaire",
   "project": {
     "projectName": "Michelin Greenville DC — Tire Putaway AGV Pilot",
     "customerName": "Michelin North America",
@@ -49,6 +50,25 @@
     "certifications": ["ANSI B56.5"],
     "interlocks": ["High-Speed Doors", "Conveyors"],
     "wmsRequired": true,
+    "wmsInterfaceType": "rest_api",
+    "storageTrackingRequired": true,
+    "barcodeScanningRequired": true,
+    "taggingScanMethod": "barcode",
+    "hasAgvExperience": false,
+    "cadAvailable": true,
+    "rampRequired": false,
+    "palletStacking": "no",
+    "pickDropLocationCount": 40,
+    "sharedTrafficTypes": ["Pedestrians", "Manual forklifts"],
+    "pricingAnswers": {
+      "wmsTestCopy": "no",
+      "storageLocations": "500-2000",
+      "pedestrianLevel": "occasional",
+      "forkliftMeet": "shared_aisles",
+      "brownfield": true,
+      "productionDuringInstall": "running",
+      "loadChecks": ["wrap"]
+    },
     "wmsVendor": "Manhattan Associates",
     "projectStage": "budgeting",
     "budgetRange": "$1.5M–$3M",

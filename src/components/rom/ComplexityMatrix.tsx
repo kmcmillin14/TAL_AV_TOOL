@@ -1,9 +1,10 @@
 'use client'
 
-// One complexity section's questions (spec: Pricing, *Configure rows*): every question with its answer
-// and points, and under a Yes its follow-ups, joined to it by a rule. Questions and points come from
-// content/pricing/complexity-questions.json; answers read and write the project's own fields
-// (src/lib/complexityMatrix.ts), so answering here is answering Step 1 where Step 1 asks it.
+// One complexity section's questions (spec: Pricing, *Configure rows*; Step 1, Part B): every question
+// with its answer and points, and under a Yes its follow-ups, joined to it by a rule. Questions and
+// points come from content/pricing/complexity-questions.json; answers read and write the project's own
+// fields (src/lib/complexityMatrix.ts). ComplexityQuestions is the ONE list both Pricing's card and the
+// intake's Part B render, so their questions, options and points can't drift.
 //
 // Layout is one fixed grid — question · answer · note · points — so every control and number sits on
 // one vertical line and nothing shifts as questions are answered. The gauge on top is one continuous
@@ -14,9 +15,10 @@ import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import {
-  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, SCORING, setAnswer, setPicks, shownAnswer,
+  answerOf, answerRestAsShown, bindingFields, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, SCORING, setAnswer, setPicks, shownAnswer,
 } from '@/src/lib/complexityMatrix'
 import type { StoredProject } from '@/src/lib/storage'
+import { questionSource, type AnswerSource } from '@/src/lib/answerSources'
 
 export interface MatrixProps {
   axis: GateAxis
@@ -30,9 +32,9 @@ export interface MatrixProps {
 }
 
 const FLAG_NAME = { review: 'Engineering review', unavailable: 'Not currently available' } as const
+const SOURCE_NAME: Record<AnswerSource, string> = { questionnaire: 'From questionnaire', intake: 'From intake', pricing: 'Answered here' }
 
 const pct = (n: number, max: number) => `${max > 0 ? (Math.min(n, max) / max) * 100 : 0}%`
-const fmt = (n: number) => n.toLocaleString('en-US')
 
 /** The gauge: one track from 0 to the most the axis can score, notched at the two tier thresholds,
  *  filled to the score. Fill and knob move by transition, so a new answer slides the score along. */
@@ -68,13 +70,13 @@ function Gauge({ result, max, t2, t3 }: { result: TierResult; max: number; t2: n
 }
 
 /** Yes / No for a driver — neither lit until it is answered. */
-export function YesNo({ value, onChange, label }: { value: boolean | undefined; onChange: (on: boolean) => void; label: string }) {
+export function YesNo({ value, onChange, label, disabled }: { value: boolean | undefined; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <span className="seg-toggle cx-seg" role="group" aria-label={label}>
       {([true, false] as const).map(v => (
         <button
           key={String(v)} type="button" className={`seg-btn${value === v ? ' on' : ''}`}
-          aria-pressed={value === v} onClick={() => onChange(v)}
+          aria-pressed={value === v} disabled={disabled} onClick={() => onChange(v)}
         >
           {v ? 'Yes' : 'No'}
         </button>
@@ -92,11 +94,12 @@ const Pts = ({ n, on }: { n: number; on: boolean }) =>
 function Opt({ o, on, fixed, disabled, onToggle }: {
   o: CxOption; on: boolean; fixed?: boolean; disabled?: boolean; onToggle: () => void
 }) {
+  // A fixed pick is an answer the intake's Part A (or the questionnaire) holds in its own field.
   return (
     <button
       type="button" className={`cx-opt${on ? ' is-on' : ''}${o.flag ? ` is-${o.flag}` : ''}`}
       aria-pressed={on} disabled={disabled || fixed} onClick={onToggle}
-      title={fixed ? 'Answered on Step 1' : o.flag ? FLAG_NAME[o.flag] : undefined}
+      title={fixed ? 'Answered elsewhere on the project' : o.flag ? FLAG_NAME[o.flag] : undefined}
     >
       <span>{o.label}</span>
       {o.flag
@@ -107,8 +110,10 @@ function Opt({ o, on, fixed, disabled, onToggle }: {
 }
 
 /** A follow-up (or a choose-any question's own options) as a row of chips. */
-function Options({ binding, options, pick, readonly, project, onPatch, label }: {
+function Options({ binding, options, pick, readonly, readonlyNote, project, onPatch, label }: {
   binding: CxFollowUp['answer']; options: CxOption[]; pick: 'one' | 'any'; readonly?: boolean
+  /** Where a read-only answer is asked, e.g. a link to it. */
+  readonlyNote?: React.ReactNode
   project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void; label: string
 }) {
   const picks = picksOf(binding, project, options)
@@ -123,27 +128,49 @@ function Options({ binding, options, pick, readonly, project, onPatch, label }: 
       {options.map(o => (
         <Opt key={o.value} o={o} on={picks.includes(o.value)} fixed={fixed.has(o.value)} disabled={readonly} onToggle={() => toggle(o.value)} />
       ))}
-      {readonly && <span className="cx-opts-src">{picks.length ? 'from Step 1' : 'not answered on Step 1'}</span>}
+      {readonly && <span className="cx-opts-src">{readonlyNote ?? (picks.length ? 'from the project' : 'not answered')}</span>}
     </div>
   )
 }
 
-export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, onDone }: MatrixProps) {
-  const questions = QUESTIONS[axis]
-  const { tier2: t2, tier3: t3 } = SCORING[axis].thresholds
-  const max = maxScore(questions)
-  // Points a question scores now: its own key and every option key under it.
-  const scoredFor = (q: CxQuestion) => result.reasons
-    .filter(r => r.label === q.id || r.label.startsWith(`${q.id}.`) || (q.bands ?? []).some(b => b.key === r.label))
-    .reduce((s, r) => s + r.points, 0)
-  const scores = (q: CxQuestion) => result.reasons.some(r => r.label === q.id || r.label.startsWith(`${q.id}.`) || (q.bands ?? []).some(b => b.key === r.label))
+export interface QuestionsProps {
+  axis: GateAxis
+  result: TierResult
+  project: StoredProject
+  onPatch: (patch: Partial<StoredProject>) => void
+  /** Pricing: say on each answered row where its answer came from. */
+  showSource?: boolean
+  /** Fields another part of the page asks (the intake's Part A): a question reading one shows its
+   *  answer read-only, with `askedAt` (e.g. a link up to it) — one question, asked once. */
+  askedElsewhere?: ReadonlySet<string>
+  askedAt?: React.ReactNode
+  /** The same, while that answer is still blank. */
+  askFirst?: React.ReactNode
+  /** Where the custom-load row's load types are answered. */
+  loadTypesHref: string
+}
 
-  const followUps = (q: CxQuestion) => (
+/** The question rows of one axis — the list Pricing's card and the intake's Part B share. */
+export function ComplexityQuestions({ axis, result, project, onPatch, showSource, askedElsewhere, askedAt, askFirst, loadTypesHref }: QuestionsProps) {
+  const questions = QUESTIONS[axis]
+  // Points a question scores now: its own key and every option key under it.
+  const keysOf = (q: CxQuestion) => result.reasons
+    .filter(r => r.label === q.id || r.label.startsWith(`${q.id}.`) || (q.bands ?? []).some(b => b.key === r.label))
+  const scoredFor = (q: CxQuestion) => keysOf(q).reduce((s, r) => s + r.points, 0)
+  const scores = (q: CxQuestion) => keysOf(q).length > 0
+  const elsewhere = (q: CxQuestion) => !!askedElsewhere && bindingFields(q.answer).some(f => askedElsewhere.has(f))
+  const source = (q: CxQuestion) => {
+    const s = showSource ? questionSource(q, project) : undefined
+    return s ? SOURCE_NAME[s] : ''
+  }
+
+  const followUps = (q: CxQuestion, locked: boolean) => (
     <div className="cx-follow">
       {(q.followUps ?? []).map(fu => (
         <div key={fu.id} className="cx-fu">
           <span className="cx-fu-label">{fu.label}{fu.pick === 'any' && <em> · choose any</em>}</span>
-          <Options binding={fu.answer} options={fu.options} pick={fu.pick} readonly={fu.readonly}
+          <Options binding={fu.answer} options={fu.options} pick={fu.pick} readonly={fu.readonly || locked}
+            readonlyNote={locked ? askedAt : undefined}
             project={project} onPatch={onPatch} label={`${q.label}: ${fu.label}`} />
         </div>
       ))}
@@ -154,26 +181,29 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
     const pts = <Pts n={scores(q) ? scoredFor(q) : q.points ?? 0} on={scores(q)} />
     if (q.kind === 'yesno') {
       const answer = answerOf(q, project), answered = answer !== undefined, on = isOn(q, project)
+      const locked = elsewhere(q)
+      const note = locked ? (answered ? askedAt : askFirst) : answered ? source(q) : shownAnswer(q, project) ? 'counted as Yes' : 'counted as No'
       return (
         <li key={q.id} className="cx-q">
           <div className={`cx-row${on ? ' is-on' : ''}${answered ? '' : ' is-unanswered'}`}>
             <span className="cx-name">{q.label}</span>
-            <span className="cx-answer"><YesNo value={answer} label={q.label} onChange={v => onPatch(setAnswer(q, project, v))} /></span>
-            <span className="cx-note">{answered ? '' : shownAnswer(q, project) ? 'counted as Yes' : 'counted as No'}</span>
+            <span className="cx-answer"><YesNo value={answer} label={q.label} disabled={locked} onChange={v => onPatch(setAnswer(q, project, v))} /></span>
+            <span className="cx-note">{note}</span>
             {pts}
           </div>
-          {answer && q.followUps?.length ? followUps(q) : null}
+          {answer && q.followUps?.length ? followUps(q, locked) : null}
         </li>
       )
     }
     if (q.kind === 'any') {
       const n = picksOf(q.answer ?? {}, project, q.options ?? []).length
+      const src = n ? source(q) : ''
       return (
         <li key={q.id} className="cx-q">
           <div className={`cx-row${scores(q) ? ' is-on' : ''}`}>
             <span className="cx-name">{q.label}</span>
             <span className="cx-answer" />
-            <span className="cx-note">{n ? `${n} chosen` : 'choose any'}</span>
+            <span className="cx-note">{n ? `${n} chosen${src ? ` · ${src}` : ''}` : 'choose any'}</span>
             <Pts n={scoredFor(q)} on={scores(q)} />
           </div>
           <div className="cx-follow">
@@ -185,16 +215,25 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
       )
     }
     if (q.kind === 'number') {
-      // Picked as a band, never typed: a chip writes the band's lower bound to the Step 1 field.
+      // Typed exactly, or picked as a band (a chip writes the band's lower bound) — the same field.
       const f = q.answer?.number as 'facilitySizeSqFt' | 'pickDropLocationCount'
       const value = project[f], band = bandFor(q.bands, value ?? null)
-      const exact = value != null && band && value !== band.min ? fmt(value) : ''
       return (
         <li key={q.id} className="cx-q">
           <div className={`cx-row${scores(q) ? ' is-on' : ''}${value == null ? ' is-unanswered' : ''}`}>
             <span className="cx-name">{q.label}</span>
-            <span className="cx-answer" />
-            <span className="cx-note">{value == null ? 'not answered' : exact && `${exact} from Step 1`}</span>
+            <span className="cx-answer cx-num">
+              <input
+                type="number" min={0} step={1} inputMode="numeric" aria-label={`${q.label}, exact`}
+                value={value ?? ''} placeholder="exact"
+                onChange={e => {
+                  const n = e.target.value === '' ? null : Math.max(0, Math.round(Number(e.target.value)))
+                  if (n === null || Number.isFinite(n)) onPatch({ [f]: n })
+                }}
+              />
+              {q.unit && <span className="cx-unit">{q.unit}</span>}
+            </span>
+            <span className="cx-note">{value == null ? 'not answered' : source(q)}</span>
             {pts}
           </div>
           <div className="cx-follow">
@@ -210,7 +249,7 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
         </li>
       )
     }
-    // Decided elsewhere: the sized fleet, or Step 1's load types.
+    // Decided elsewhere: the sized fleet, or the intake's load types.
     const load = q.kind === 'load', on = scores(q)
     const band = q.kind === 'fleet' ? result.reasons.map(r => q.bands?.find(b => b.key === r.label)).find(Boolean) : undefined
     return (
@@ -218,7 +257,7 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
         <div className={`cx-row is-shown${on ? ' is-on' : ''}${load && on ? ' is-review' : ''}`}>
           <span className="cx-name">{q.label}</span>
           <span className="cx-answer cx-source">
-            {load ? <Link href={`/projects/${project.id}/step1#section-01`}>Step 1 load types</Link> : 'Sizing result'}
+            {load ? <Link href={loadTypesHref}>Intake load types</Link> : 'Sizing result'}
           </span>
           <span className="cx-note">{load ? (on ? 'engineering review' : 'standard loads') : band ? band.label : 'under 6 vehicles'}</span>
           {pts}
@@ -229,31 +268,45 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, multi
 
   const asked = questions.filter(q => q.kind !== 'fleet' && q.kind !== 'load')
   const shown = questions.filter(q => q.kind === 'fleet' || q.kind === 'load')
-  const unanswered = hasUnanswered(axis, project)
+  return <>
+    <h3 className="cx-group">Questions</h3>
+    <ul>{asked.map(row)}</ul>
+    {shown.length > 0 && <>
+      <h3 className="cx-group">From the project</h3>
+      <ul>{shown.map(row)}</ul>
+    </>}
+  </>
+}
 
+/** The score and the tier it lands in, as one gauge — the card's header, and Part B's. */
+export function ComplexityScore({ axis, result, multiplier }: { axis: GateAxis; result: TierResult; multiplier?: number }) {
+  const { tier2: t2, tier3: t3 } = SCORING[axis].thresholds
+  const max = maxScore(QUESTIONS[axis])
+  return (
+    <>
+      <div className="cx-hero">
+        <span className="cx-eyebrow">Scored tier</span>
+        <span className="cx-eyebrow">Score</span>
+        <div className="cx-hero-tier">
+          <b>{tierName(result.tier)}</b>
+          {multiplier != null && <span className="mono">{multiplier}× base rate</span>}
+        </div>
+        <div className="cx-hero-score">
+          <b className="mono">{result.score}</b><span className="mono">/ {max}</span>
+        </div>
+      </div>
+      <Gauge result={result} max={max} t2={t2} t3={t3} />
+    </>
+  )
+}
+
+export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, onDone }: MatrixProps) {
+  const unanswered = hasUnanswered(axis, project)
   return (
     <div className="cx-matrix">
-      <div className="cx-top">
-        <div className="cx-hero">
-          <span className="cx-eyebrow">Scored tier</span>
-          <span className="cx-eyebrow">Score</span>
-          <div className="cx-hero-tier">
-            <b>{tierName(result.tier)}</b>
-            {multiplier != null && <span className="mono">{multiplier}× base rate</span>}
-          </div>
-          <div className="cx-hero-score">
-            <b className="mono">{result.score}</b><span className="mono">/ {max}</span>
-          </div>
-        </div>
-        <Gauge result={result} max={max} t2={t2} t3={t3} />
-      </div>
-
-      <h3 className="cx-group">Questions</h3>
-      <ul>{asked.map(row)}</ul>
-      {shown.length > 0 && <>
-        <h3 className="cx-group">From the project</h3>
-        <ul>{shown.map(row)}</ul>
-      </>}
+      <div className="cx-top"><ComplexityScore axis={axis} result={result} multiplier={multiplier} /></div>
+      <ComplexityQuestions axis={axis} result={result} project={project} onPatch={onPatch} showSource
+        loadTypesHref={`/projects/${project.id}/step1#section-01`} />
 
       {(onDone || unanswered) && (
         <div className="cx-foot">

@@ -220,7 +220,7 @@
       "answer": { "bool": "hasAgvExperience" }, "scoresWhen": "no", "points": 2, "unansweredCounts": true
     },
     {
-      "id": "facilitySize", "label": "Facility size", "kind": "number",
+      "id": "facilitySize", "label": "Facility size", "kind": "number", "unit": "sq ft",
       "answer": { "number": "facilitySizeSqFt" },
       "bands": [
         { "min": 0, "key": "sqftBandUnder50k", "label": "Under 50K sq ft", "points": 0 },

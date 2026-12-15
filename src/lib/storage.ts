@@ -1,5 +1,6 @@
 import { partialProjectSchema, SCHEMA_VERSION, type PartialProjectFormData } from './validations/schemas'
 import { projectFilename } from './projectFilename'
+import { questionnaireSources } from './answerSources'
 import { DEFAULT_TARGET_UTILIZATION } from '@/src/calc/types'
 
 const STORAGE_KEY = 'tal:projects'
@@ -587,6 +588,10 @@ export function importProjectFromJson(json: string): StoredProject {
   }
 
   const data = partialProjectSchema.parse(migrateLegacyFields(rawProject as PartialProjectFormData))
+  // A customer questionnaire credits every complexity answer it carries to itself (Pricing shows it).
+  if (isWrapped && (parsed as Record<string, unknown>).source === 'questionnaire') {
+    data.answerSources = { ...questionnaireSources(data), ...data.answerSources }
+  }
   const id = generateId()
   stashDrawing(id, data as Record<string, unknown>)
   const now = new Date().toISOString()
