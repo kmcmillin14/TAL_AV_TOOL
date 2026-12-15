@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: pallet size is its own column
+
+- *Your loads* gains a **Pallet size** column between Load and Length. The size dropdown is full width and
+  matches the other fields instead of sitting in a small box beside the pill. Non-pallet rows leave it blank;
+  on a phone it is its own line. Choosing GMA / Euro / CHEP still fills the size fields. No data or output changes.
+
 ## 2026-12-15 — Step bar: clearer tabs and progress line
 
 - Tab names are 14 px Toyota Type in sentence case (were 11 px grey capitals); tabs ahead are no longer faded.

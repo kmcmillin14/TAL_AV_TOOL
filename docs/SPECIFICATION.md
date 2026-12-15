@@ -2484,8 +2484,9 @@ buttons (floor condition, temperature, project stage, operating days, distance t
 Other — numbered *Pallet 1*, *Pallet 2* when there are several of one type) plus Length · Width ·
 Height · Weight and a remove button. *Add a load: + Pallet · + Tote · …* adds a row of that type,
 so two pallet sizes are two Pallet rows; to change a row's type, remove it and add the other.
-A Pallet row's **size** (GMA · Euro · CHEP · Custom) is a short dropdown in line with its pill; the
-size columns show the dimensions it fills. Custom adds a description line under the row. A Pallet row has its own **pallet size**
+A Pallet row's **size** (GMA · Euro · CHEP · Custom) is its own **Pallet size** column between Load and
+Length, a full-width dropdown styled like the other fields (blank on non-pallet rows; on a phone it is a
+full-width line under the pill); choosing a standard size fills Length · Width · Height. Custom adds a description line under the row. A Pallet row has its own **pallet size**
 (GMA / Euro / CHEP fill its size via the shared `palletLoadPatch`, now in src/lib/mirrorFirstLoad.ts,
 so both forms use the same sizes; Custom asks a description); an Other row asks *Describe it*.
 `unitLoadTypes` is derived from the rows' types. A draft saved before rows had types is seeded

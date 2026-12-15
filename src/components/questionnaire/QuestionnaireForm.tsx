@@ -774,7 +774,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 <span className="fld-group-hint">Outside size with the goods on it · weight of the heaviest</span>
               </div>
               <div className="q-load-table" role="group" aria-label="Your loads">
-                <div className="q-load-head" aria-hidden="true"><span>Load</span><span>Length</span><span>Width</span><span>Height</span><span>Weight</span><span /></div>
+                <div className="q-load-head" aria-hidden="true"><span>Load</span><span>Pallet size</span><span>Length</span><span>Width</span><span>Height</span><span>Weight</span><span /></div>
                 {loadFields.length === 0 && <div className="q-load-empty">No loads yet — add the first one below.</div>}
                 {loadFields.map((f, i) => {
                   const l = loadRows[i]
@@ -782,14 +782,18 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   return (
                     <div className="q-load-row" key={f.id}>
                       {/* The type is set by the + button that added the row — a pill, numbered when there
-                          is more than one of it (Pallet 1, Pallet 2); a pallet's size sits beside it. */}
-                      <div className="fld q-load-type">
-                        <span className="q-load-pill">{name}</span>
+                          is more than one of it (Pallet 1, Pallet 2). A pallet's standard size is its own
+                          column; choosing one fills in length, width and height. */}
+                      <div className="fld q-load-type"><span className="q-load-pill">{name}</span></div>
+                      <div className="fld q-load-size">
                         {l?.unitType === 'Standard Pallet' && (
-                          <select className="q-load-size" aria-label={`${name} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
-                            <option value="">Size…</option>
-                            {PALLET_SUBTYPES.map(t => <option key={t} value={t}>{t.split(' ')[0]}</option>)}
-                          </select>
+                          <>
+                            <span className="q-load-lbl">Pallet size</span>
+                            <select aria-label={`${name} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
+                              <option value="">Choose…</option>
+                              {PALLET_SUBTYPES.map(t => <option key={t} value={t}>{t.split(' ')[0]}</option>)}
+                            </select>
+                          </>
                         )}
                       </div>
                       <div className="fld"><span className="q-load-lbl">Length</span><UnitInput ariaLabel={`${name} length`} name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
