@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: trailer work folded into Specialty applications
+
+- *Very narrow aisles or high lifts?* is now **Specialty applications**: VNA · High reach · Trailer loading or
+  unloading. Trailer opens *Trailer work* (Loading · Unloading); VNA keeps its guidance follow-up.
+- The separate trailer Yes/No under stacking is gone (same answer, one place). *Does product height vary?* stays
+  under stacking. Stored fields and outputs are unchanged.
+
 ## 2026-12-15 — Questionnaire: PLC communication and stretch-wrap questions
 
 - *Equipment the vehicles must talk to or wait on* is now *PLC communication needed?* (Yes / No / Not sure). Yes

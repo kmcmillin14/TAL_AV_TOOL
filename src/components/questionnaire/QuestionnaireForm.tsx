@@ -112,7 +112,7 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'trailerWork', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
   { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'seasonalityNote', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
@@ -428,6 +428,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const usesRacking = RACKING_LOCATIONS.has(values.pickContext ?? '') || RACKING_LOCATIONS.has(values.dropContext ?? '')
   const submissionType = values.submissionType
   const isVNA = (values.specialtyApplications ?? []).includes('VNA')
+  const trailerStop = values.pickContext === 'Trailer' || values.dropContext === 'Trailer'
+  const trailerOn = values.trailerWork === true || trailerStop
   const budgetDetailOpen = values.budgetStatus != null || (values.budgetMin != null && !BUDGET_BANDS.some(b => b.min === values.budgetMin && b.max === values.budgetMax))
   const tempEnv = values.temperatureEnvironment
   const showTempRange = tempEnv === 'refrigerated' || tempEnv === 'freezer'
@@ -558,7 +560,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   // Options are plain strings, or value/label pairs (a stored complexity answer); an emptied stored
   // answer goes back to unanswered.
   // `fixed` options are held by another answer (the pick-off / drop-off): ticked and locked, not stored here.
-  const Chips = ({ name, options, fixed = [] }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'sharedTrafficTypes' | 'dustMoisture' | 'plcProtocols' | 'operatingDaysCustom' | 'vehicleTypesOfInterest' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[]; fixed?: readonly (string | null | undefined)[] }) => (
+  // `extra`: more chips in the same row that store elsewhere (the trailer chip on specialty applications).
+  const Chips = ({ name, options, fixed = [], extra }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'sharedTrafficTypes' | 'dustMoisture' | 'plcProtocols' | 'operatingDaysCustom' | 'vehicleTypesOfInterest' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[]; fixed?: readonly (string | null | undefined)[]; extra?: ReactNode }) => (
     <Controller control={control} name={name} render={({ field }) => {
       const cur = Array.isArray(field.value) ? field.value as string[] : []
       return (
@@ -577,6 +580,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               </label>
             )
           })}
+          {extra}
         </div>
       )
     }} />
@@ -848,14 +852,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 </QRow>
               </>}
               <QRow label="Does product height vary?" hint="From one load to the next"><YesNo name="productHeightVaries" /></QRow>
-              {/* A Trailer pick-off / drop-off answers Yes and locks its direction (derivedAnswers). */}
-              <QRow label={<>Does your project require trailer loading or unloading? <FollowUpMarker /></>}><YesNo name="trailerWork" /></QRow>
-              {values.trailerWork === true && (
-                <QRow follow label="Which?" hint="Choose any">
-                  <Chips name="specialtyApplications" options={TRAILER_WORK}
-                    fixed={[values.dropContext === 'Trailer' ? 'Trailer loading' : null, values.pickContext === 'Trailer' ? 'Trailer unloading' : null]} />
-                </QRow>
-              )}
               <QRow label="Any other stop types along the routes?" hint="Your pick-off and drop-off are already ticked">
                 <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} fixed={[values.pickContext, values.dropContext]} />
               </QRow>
@@ -872,9 +868,25 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 </div>
               </QRow>
               {/* Outdoor and freezer work are read from the answers that state them (derivedAnswers). */}
-              <QRow label="Very narrow aisles or high lifts?" hint="Choose any that apply"><Chips name="specialtyApplications" options={ASKED_SPECIALTIES} /></QRow>
+              {/* Trailer work is its own answer (trailerWork); a Trailer pick-off / drop-off answers it and locks
+                  its direction (derivedAnswers). Unticking stores No, which clears the directions. */}
+              <QRow label={<>Specialty applications <FollowUpMarker /></>} hint="Choose any that apply">
+                <Chips name="specialtyApplications" options={ASKED_SPECIALTIES} extra={
+                  <label className={`chk${trailerOn ? ' on' : ''}${trailerStop ? ' is-fixed' : ''}`}>
+                    <input type="checkbox" checked={trailerOn} disabled={trailerStop} onChange={() => setValue('trailerWork', !trailerOn, { shouldDirty: true })} />
+                    <span className="box">{trailerOn && <Icon name="check" size={10} />}</span>
+                    <span>Trailer loading or unloading</span>
+                  </label>
+                } />
+              </QRow>
               {isVNA && (
                 <QRow follow label="How are trucks guided in the narrow aisles?"><Seg name="guidanceType" options={GUIDANCE_TYPES} /></QRow>
+              )}
+              {trailerOn && (
+                <QRow follow label="Trailer work" hint="Choose any">
+                  <Chips name="specialtyApplications" options={TRAILER_WORK}
+                    fixed={[values.dropContext === 'Trailer' ? 'Trailer loading' : null, values.pickContext === 'Trailer' ? 'Trailer unloading' : null]} />
+                </QRow>
               )}
               <QRow label="How should the vehicles charge?"><Seg name="chargingStrategyPreference" options={CHARGING_STRATEGIES} /></QRow>
             </QRows>

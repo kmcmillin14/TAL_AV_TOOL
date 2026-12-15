@@ -2486,7 +2486,7 @@ when its source is answered, so an older draft's own value stands until then:
 
 | Not asked any more | Comes from |
 |---|---|
-| Specialty: Trailer loading / unloading | Asked directly (*Does your project require trailer loading or unloading?* → *Which?*); a Trailer drop-off / pick-off answers Yes and locks its direction. Another location never clears a hand-ticked direction; a No does |
+| Specialty: Trailer loading / unloading | Asked directly (*Specialty applications* → Trailer loading or unloading → *Trailer work*); a Trailer drop-off / pick-off answers Yes and locks its direction. Another location never clears a hand-ticked direction; a No does |
 | Specialty: Outdoor · environment "Outdoor exposure" | Indoor or outdoor? |
 | Specialty: Freezer | Temperature = Freezer |
 | Will the new vehicles share routes with existing AGVs? | Who else uses the routes? → Other AGVs (and its follow-up) |
@@ -2538,12 +2538,14 @@ shows once a distance is typed. *Which days?* shows for Custom operating days. *
 AMRs before?* shows under *Any driverless vehicles on site today?* after a No (a Yes already answers it).
 *Stacking type / How many high?* show after a Yes to stacking.
 
-**Under stacking.** *Does product height vary?* (`productHeightVaries`, Yes / No / Not sure), then
-*Does your project require trailer loading or unloading?* (`trailerWork`, Yes / No / Not sure). Yes opens
-*Which?* — Loading trailers · Unloading trailers, stored as the Trailer loading / unloading specialty
-applications. A Trailer pick-off or drop-off answers Yes and ticks and locks its direction; a direction
-ticked by hand is not cleared by the pick/drop answers; a No clears the directions (unless a pick-off or
-drop-off is a Trailer).
+**Under stacking.** *Does product height vary?* (`productHeightVaries`, Yes / No / Not sure).
+
+**Specialty applications** (How it's moved): Very narrow aisles (VNA) · High reach · Trailer loading or
+unloading. VNA opens *How are trucks guided in the narrow aisles?*; the trailer option (`trailerWork`) opens
+*Trailer work* — Loading trailers · Unloading trailers, stored as the Trailer loading / unloading specialty
+applications. A Trailer pick-off or drop-off ticks the trailer option and its direction, both locked; a
+direction ticked by hand is not cleared by the pick/drop answers; unticking the trailer option stores No and
+clears the directions.
 
 **Why & today.** Drivers · how it's done today · *Yearly cost per operator* · *Operators per shift doing
 this work* (`operatorsPerShift` — the figure the ROI uses, so it stays; the separate total-headcount
