@@ -374,11 +374,21 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   /* The page-header's absolutely-pinned action row (save/units chip) returns to
      normal flow, centered under the title, so it doesn't overlap on a phone. */
   .page-header > .row { position: static; justify-content: center; }
-  /* Guide path on a phone: shorter track, only the current station is named. */
-  .hero-nav { padding: 10px 16px; gap: 12px; }
-  .step-dot { padding-right: 22px; }
-  .step-dot:not(.current) .name { display: none; }
-  .step-next-word { display: none; }
+  /* The five tabs stay equal-width (flex: 1) so the ribbon is always symmetric —
+     they shrink to fit rather than scrolling (which read lop-sided). The current
+     tab is tinted. Labels ellipsize as they narrow. */
+  .hero-nav { max-width: 100%; overflow: hidden; }
+  .step-dots { max-width: 100%; }
+  .step-dot.current { background: var(--bg-surface); }
+  .step-dot .label { padding: 11px 6px; gap: 6px; }
+  .step-dot .num, .step-dot .name { font-size: 10px; }
+}
+/* Very narrow: the word labels no longer fit five-across — show just the step
+   number, still equal-width and centered (symmetric), not a cramped ellipsis. */
+@media (max-width: 520px) {
+  .step-dot .name { display: none; }
+  .step-dot .label { padding: 12px 4px; justify-content: center; }
+  .step-dot .num { font-size: 12px; }
 }
 
 /* OPP / LEAD dropdown disguised as a label */
@@ -411,58 +421,40 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .hero-nav {
   background: var(--bg-base);
   border-top: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  padding: 12px 28px 11px;
 }
-/* The guide path: each step is a station — a node on the line with its name under it. A step's
-   ::after is the track to the next station: solid red once passed, dashed grey ahead. */
-.step-dots {
-  --node: 13px; --track: 2px;
-  display: flex; align-items: flex-start; min-width: 0; overflow-x: auto; scrollbar-width: none;
-}
-.step-dots::-webkit-scrollbar { display: none; }
+.step-dots { display: flex; align-items: stretch; max-width: 100%; }
 .step-dot {
-  position: relative; flex: 0 0 auto;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
-  padding: 0 72px 0 0; border: none; background: none; cursor: pointer;
-  font-family: var(--tal-font-family); text-align: left;
+  /* min-width:0 lets a tab shrink below its label's intrinsic width so 5 tabs
+     always fit the bar — no spill past the right edge on tablet/laptop widths. */
+  flex: 1; min-width: 0; display: grid; grid-template-rows: 2px 1fr; cursor: pointer;
+  padding: 0; border: none; background: none;
+  border-right: 1px solid var(--border); transition: background 0.15s;
 }
-.step-dot:last-child { padding-right: 0; }
-.step-dot::after {
-  content: ''; position: absolute; top: calc(var(--node) / 2 - var(--track) / 2);
-  left: calc(var(--node) + 6px); right: 6px; height: var(--track);
-  background: repeating-linear-gradient(90deg, var(--border-strong, var(--border)) 0 5px, transparent 5px 9px);
+.step-dot:last-child { border-right: none; }
+.step-dot .bar { height: 2px; background: transparent; transition: background 0.2s; }
+.step-dot.current .bar { background: var(--accent); }
+.step-dot.complete .bar { background: var(--accent); }
+.step-dot .label {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 12px; min-width: 0;
+  font-family: var(--tal-font-numeric); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--text-tertiary); flex-direction: row;
+  white-space: nowrap; overflow: hidden;
 }
-.step-dot:last-child::after { display: none; }
-.step-dot.complete::after { background: var(--accent); }
-.step-dot .node {
-  width: var(--node); height: var(--node); border-radius: 50%; box-sizing: border-box;
-  border: 2px solid var(--border-strong, var(--text-tertiary)); background: var(--bg-base);
-  transition: transform 0.15s ease;
-}
-.step-dot.complete .node { border-color: var(--accent); background: var(--accent); }
-/* The current station: a red ring with a halo — the one bold mark on the bar. */
-.step-dot.current .node {
-  border: 3px solid var(--accent); background: var(--bg-surface);
-  box-shadow: 0 0 0 4px var(--accent-soft);
-}
-.step-dot .name { font-size: 14px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; line-height: 1.2; }
-.step-dot.upcoming .name { color: var(--text-tertiary); }
-.step-dot.current .name { font-weight: 700; color: var(--text-primary); }
-.step-dot:hover .name { color: var(--text-primary); }
-.step-dot:hover .node { transform: scale(1.15); }
-.step-dot:focus-visible { outline: none; }
-.step-dot:focus-visible .name { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
-@media (prefers-reduced-motion: reduce) { .step-dot .node { transition: none; } .step-dot:hover .node { transform: none; } }
-.step-next {
-  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 12px 7px 14px; border-radius: 8px; border: 1.5px solid var(--accent);
-  background: none; color: var(--accent); cursor: pointer;
-  font-family: var(--tal-font-family); font-size: 13px; font-weight: 600; white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.step-next:hover { background: var(--accent); color: #fff; }
-.step-next:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.step-dot .name { overflow: hidden; text-overflow: ellipsis; }
+.step-dot .num { font-size: 10px; font-weight: 700; color: var(--text-tertiary); }
+.step-dot .name { font-size: 11px; font-weight: 600; color: var(--text-tertiary); }
+.step-dot .desc { display: none; }
+.step-dot.current .num { color: var(--accent); }
+.step-dot.current .name { color: var(--text-primary); }
+.step-dot.complete .name { color: var(--text-secondary); }
+.step-dot.complete .num { color: var(--text-secondary); }
+.step-dot:hover:not(.upcoming) { background: var(--bg-surface); }
+.step-dot:hover:not(.upcoming) .name { color: var(--text-primary); }
+.step-dot.upcoming { opacity: 0.55; }
+.step-dot.upcoming:hover { opacity: 1; background: var(--bg-surface); }
+.step-dot.upcoming:hover .name { color: var(--text-primary); }
 
 /* ============================================ WORKSPACE ============================================ */
 

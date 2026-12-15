@@ -1,10 +1,9 @@
 # Changelog
 
-## 2026-12-15 — Step bar redesigned as a guide path
+## 2026-12-15 — Step bar: guide-path redesign reverted
 
-- The six equal grey tabs are now a left-aligned line of stations, like an AGV's floor tape: solid red up to the
-  current step, dashed ahead; the current step is a red ring with a bold name. Names only, sentence case.
-- New *Next: <step>* button at the right of the bar. Every step remains clickable. No data or output changes.
+- The guide-path step bar (0001a41) is reverted at the owner's request; the six equal tabs with the red top rule
+  are back. No data or output changes.
 
 ## 2026-12-15 — Project Setup: drag and drop a questionnaire to import
 

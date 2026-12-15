@@ -12,7 +12,7 @@ import GuidedTour from './GuidedTour'
 import AppVersionLog from './AppVersionLog'
 import { APP_VERSION } from '@/src/content/appVersions'
 import { prefetchVehicles } from '@/src/lib/vehicleCache'
-import { STEP_LABEL, visibleSteps } from '@/src/lib/features'
+import { STEP_LABEL, stepNumber, visibleSteps } from '@/src/lib/features'
 import PptxSectionPicker from './rom/PptxSectionPicker'
 import { downloadXlsx } from '@/src/lib/downloadXlsx'
 import HoldToClearButton from './HoldToClearButton'
@@ -51,7 +51,6 @@ export default function PersistentHeader({
 }: PersistentHeaderProps) {
   const router = useRouter()
   const steps = STEPS.filter(s => visibleSteps().includes(s.id))
-  const nextStep = steps[steps.findIndex(s => s.id === currentStep) + 1]
   const [editing, setEditing] = useState<EditField | null>(null)
   const [editValues, setEditValues] = useState({
     projectName: project.projectName,
@@ -506,30 +505,23 @@ export default function PersistentHeader({
         </div>
       </div>
 
-      {/* The guide path (spec: App-wide step bar): the steps as stations on one line, like the floor
-          tape an AGV follows — solid up to the current step, dashed after. Names only. */}
-      <nav className="hero-nav" aria-label="Steps">
+      <nav className="hero-nav">
         <div className="step-dots" ref={stepDotsRef}>
           {steps.map(s => (
             <button
               key={s.id}
-              type="button"
               className={`step-dot ${stepClass(s.id)}`}
-              aria-current={s.id === currentStep ? 'step' : undefined}
-              title={s.desc}
               onClick={() => navigateTo(s.id)}
             >
-              <span className="node" aria-hidden />
-              <span className="name">{s.label}</span>
+              <div className="bar" />
+              <div className="label">
+                <span className="num">{stepNumber(s.id)}</span>
+                <span className="name">{s.label}</span>
+                <span className="desc">{s.desc}</span>
+              </div>
             </button>
           ))}
         </div>
-        {nextStep && (
-          <button type="button" className="step-next" onClick={() => navigateTo(nextStep.id)}>
-            <span className="step-next-word">Next:</span> {nextStep.label}
-            <Icon name="chevron" size={13} />
-          </button>
-        )}
       </nav>
     </header>
     <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} currentStep={currentStep} />
