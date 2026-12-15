@@ -278,7 +278,9 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Specialty applications', fmt(p.specialtyApplications))
   row('Pick-up and drop-off points', fmt(p.pickDropLocationCount))
   row('Other pick-up / drop-off types', fmtStored(p, 'pickDropStyles'))
-  row('Checks when picking a load up', fmtStored(p, 'loadChecks'))
+  row('Stretch wrap over pockets', yn('stretchWrapOverPockets', p.stretchWrapOverPockets))
+  // Other load checks are configured on Pricing; printed when an older questionnaire carries them.
+  if ((p.pricingAnswers?.loadChecks as string[] | undefined)?.some(c => c !== 'wrap')) row('Checks when picking a load up', fmtStored(p, 'loadChecks'))
 
   // ── §05  Volume & schedule ──────────────────────────────────────────────────
   sec('Volume & schedule')
@@ -338,7 +340,12 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
 
   // ── §07  Equipment & software ───────────────────────────────────────────────
   sec('Equipment & software')
-  row('Interlocks', fmt(p.interlocks))
+  row('PLC communication needed', yn('plcRequired', p.plcRequired))
+  if (p.plcRequired) {
+    row('Protocol', fmt(p.plcProtocols?.length ? p.plcProtocols : null), true)
+    const equip = (p.interlocks ?? []).filter(i => i !== 'PLC Systems' && i !== 'None')
+    row('Equipment it waits on', fmt(equip.length ? equip : null), true)
+  } else if (p.plcRequired == null && (p.interlocks ?? []).length) row('Interlocks', fmt(p.interlocks))
   row('Scan loads', yn('barcodeScanningRequired', p.barcodeScanningRequired))
   const scan = p.taggingScanMethod
   if (p.barcodeScanningRequired) row('Tagging / scan method', scan ? TAGGING_SCAN_METHODS.find(o => o.value === scan)?.label ?? scan : '—', true)

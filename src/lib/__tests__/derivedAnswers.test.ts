@@ -15,6 +15,16 @@ describe('derivedAnswers — the questionnaire asks each fact once', () => {
     expect(derivedAnswers({ trailerWork: false, specialtyApplications: ['Trailer loading', 'VNA'] }).specialtyApplications).toEqual(['VNA'])
     expect(derivedAnswers({ trailerWork: false, dropContext: 'Trailer' }).trailerWork).toBe(true)
   })
+  it('PLC communication drives the PLC interlock; No means no interlocks', () => {
+    expect(derivedAnswers({ plcRequired: true, interlocks: ['None'] }).interlocks).toEqual(['PLC Systems'])
+    expect(derivedAnswers({ plcRequired: false, interlocks: ['PLC Systems', 'Elevators'] }).interlocks).toEqual(['None'])
+    expect(derivedAnswers({ interlocks: ['PLC Systems', 'Conveyors'] })).toEqual({ plcRequired: true })
+  })
+  it('stretch wrap over pockets is the wrap load check', () => {
+    expect(derivedAnswers({ stretchWrapOverPockets: true }).pricingAnswers).toEqual({ loadChecks: ['wrap'] })
+    expect(derivedAnswers({ stretchWrapOverPockets: false, pricingAnswers: { loadChecks: ['wrap'] } }).pricingAnswers).toEqual({ loadChecks: undefined })
+    expect(derivedAnswers({ pricingAnswers: { loadChecks: ['wrap', 'pocket'] } })).toEqual({ stretchWrapOverPockets: true })
+  })
   it('leaves an older draft alone while the source is unanswered', () => {
     expect(derivedAnswers({ specialtyApplications: ['Trailer unloading'] })).toEqual({ trailerWork: true })
   })

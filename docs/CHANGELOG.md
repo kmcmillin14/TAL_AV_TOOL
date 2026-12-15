@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15 — Questionnaire: PLC communication and stretch-wrap questions
+
+- *Equipment the vehicles must talk to or wait on* is now *PLC communication needed?* (Yes / No / Not sure). Yes
+  opens *Which protocol?* (OPC UA, Modbus, EtherNet/IP, API, Not sure — new field) and the equipment list as a
+  second follow-up, matching how Pricing scores it (PLC interface, then equipment it waits on). No records "None".
+- *Checks needed when picking a load up* is replaced by *Stretch wrap over pockets?* (Yes / No / Not sure), which
+  sets the priced stretch-wrap check. Pocket-detection and overhang checks are no longer asked on the
+  questionnaire; they stay configurable on Pricing.
+- Pricing inputs unchanged in shape: the questionnaire still writes `interlocks` and `pricingAnswers.loadChecks`.
+  The PDF prints the PLC answer, protocols and equipment, and the stretch-wrap answer.
+
 ## 2026-12-15 — Questionnaire: trailer and product-height questions
 
 - Under the stacking question in *How it's moved*: *Does product height vary?* (new, Yes / No / Not sure) and

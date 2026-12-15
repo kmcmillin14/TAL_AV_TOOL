@@ -2564,6 +2564,17 @@ style it is flagged for TAL review, not priced (configure-to-order rule 3).
 on for any other stored figure). Custom operating days list Mon–Sun as chips (`operatingDaysCustom`),
 stored Mon → Sun whatever the click order.
 
+**PLC communication** (Equipment & software). *PLC communication needed?* (`plcRequired`, Yes / No / Not
+sure). Yes opens *Which protocol?* (`plcProtocols`: OPC UA · Modbus · EtherNet/IP · API · Not sure) and
+*Equipment the vehicles wait on* (the `interlocks` list without PLC Systems / None). The answer is stored
+the way Pricing reads it: Yes adds 'PLC Systems' to `interlocks` (the priced *Automation interface (PLC)*
+question; each piece of equipment is its follow-up), No stores `['None']`. An older draft's interlocks
+list answers the question.
+
+**Stretch wrap over pockets?** (How it's moved; `stretchWrapOverPockets`, Yes / No / Not sure) replaces
+*Checks needed when picking a load up*. Yes / No sets the `wrap` load check Pricing scores; pallet-pocket
+detection and overhang checks are configured on Pricing, not asked here.
+
 **Anything else — vehicles.** *Vehicle types you're considering* (chips, `vehicleTypesOfInterest`:
 Automated forklift, Tugger, Unit load, Mini load, Pallet truck, Cart mover, Tunnel, VNA, Reach truck,
 Stacker, Not sure). *Interested in a specific TAL vehicle?* (`specificVehicleInterest`, Yes/No/Not sure):

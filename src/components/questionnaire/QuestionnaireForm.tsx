@@ -19,7 +19,7 @@ import {
   UNIT_LOAD_TYPE_OPTIONS, CERTIFICATIONS,
   PROJECT_DRIVERS, PALLET_SUBTYPES,
   SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
-  REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS,
+  REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS, PLC_PROTOCOLS,
   PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, VEHICLE_TYPES,
 } from '@/src/lib/constants/enums'
 import { EXAMPLE_ANSWERS } from '@/src/lib/questionnaire/exampleAnswers'
@@ -57,6 +57,9 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 const HOUR_CHOICES = [8, 10, 12] as const
 // The specialty applications no other answer states. Outdoor and Freezer are derived; trailer work
 // has its own question.
+// The equipment a PLC interface waits on — the interlocks list without the PLC itself and 'None'
+// (both are the PLC question's answer, derivedAnswers).
+const PLC_EQUIPMENT = INTERLOCKS.filter(i => i !== 'PLC Systems' && i !== 'None')
 const TRAILER_WORK = [{ value: 'Trailer loading', label: 'Loading trailers' }, { value: 'Trailer unloading', label: 'Unloading trailers' }]
 const ASKED_SPECIALTIES = [{ value: 'VNA', label: 'Very narrow aisles (VNA)' }, { value: 'High reach', label: 'High reach' }]
 const TEMPERATURES = [{ value: 'ambient', label: 'Ambient' }, { value: 'refrigerated', label: 'Refrigerated' }, { value: 'freezer', label: 'Freezer' }]
@@ -109,13 +112,13 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'trailerWork', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'trailerWork', 'pickDropLocationCount', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'dwellTimeSec', 'chargingStrategyPreference', 'specialtyApplications', 'guidanceType'] },
   { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'seasonalityNote', 'avgDistanceFt', 'distanceType', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
     fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes', 'certifications', 'hazardZoneClassification'] },
   { id: 'q-sec-software', num: '07', short: 'Equipment & software', tier: TIER_APP,
-    fields: ['interlocks', 'barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable', 'storageTrackingRequired', 'pricingAnswers.wmsTestCopy', 'pricingAnswers.storageLocations'] },
+    fields: ['plcRequired', 'plcProtocols', 'interlocks', 'barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable', 'storageTrackingRequired', 'pricingAnswers.wmsTestCopy', 'pricingAnswers.storageLocations'] },
   // Installation (2026-12-15): the complexity questions about the install itself — every one scores
   // Professional services on Pricing (spec: Customer Questionnaire, *Complexity questions*).
   { id: 'q-sec-install', num: '08', short: 'Installation', tier: TIER_APP,
@@ -444,7 +447,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const derivedKey = JSON.stringify([values.pickContext, values.dropContext, values.outdoorRequired, values.temperatureEnvironment,
     values.specialtyApplications, values.dustMoisture, values.hasExistingAutomation, values.hasAgvExperience, values.submissionType,
     values.dealershipName, values.toyotaRaymondPartnership, values.toyotaRaymondDealer, values.flows, values.loads, values.unitLoadTypes, values.pickDropLocationCount,
-    values.vehiclesOfInterest, values.vehicleInMind, values.specificVehicleInterest, values.trailerWork])
+    values.vehiclesOfInterest, values.vehicleInMind, values.specificVehicleInterest, values.trailerWork,
+    values.interlocks, values.plcRequired, values.stretchWrapOverPockets, values.pricingAnswers?.loadChecks])
   useEffect(() => {
     for (const [k, v] of Object.entries(derivedAnswers(getValues()))) setValue(k as keyof PartialProjectFormData, v as never)
   }, [derivedKey, getValues, setValue])
@@ -554,7 +558,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   // Options are plain strings, or value/label pairs (a stored complexity answer); an emptied stored
   // answer goes back to unanswered.
   // `fixed` options are held by another answer (the pick-off / drop-off): ticked and locked, not stored here.
-  const Chips = ({ name, options, fixed = [] }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'sharedTrafficTypes' | 'dustMoisture' | 'operatingDaysCustom' | 'vehicleTypesOfInterest' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[]; fixed?: readonly (string | null | undefined)[] }) => (
+  const Chips = ({ name, options, fixed = [] }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'sharedTrafficTypes' | 'dustMoisture' | 'plcProtocols' | 'operatingDaysCustom' | 'vehicleTypesOfInterest' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[]; fixed?: readonly (string | null | undefined)[] }) => (
     <Controller control={control} name={name} render={({ field }) => {
       const cur = Array.isArray(field.value) ? field.value as string[] : []
       return (
@@ -859,7 +863,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 hint={(values.flows ?? []).length ? 'Counted from your material flows' : 'Distinct places the vehicles pick up or set down'}>
                 <input id="q-points" type="number" step="1" min="0" inputMode="numeric" className="mono" {...register('pickDropLocationCount', { setValueAs: emptyToNum })} />
               </QRow>
-              <QRow label="Checks needed when picking a load up" hint="Choose any"><Chips name="pricingAnswers.loadChecks" options={storedOptions('loadChecks')} /></QRow>
+              {/* The 'wrap' load check on Pricing (derivedAnswers); the other load checks are configured there. */}
+              <QRow label="Stretch wrap over pockets?" hint="Film across the fork pockets"><YesNo name="stretchWrapOverPockets" /></QRow>
               <QRow label="How long does a load wait at each stop?" hint="A rough guess is fine">
                 <div className="input-with-unit">
                   <input type="number" step="1" min="0" inputMode="numeric" className="mono" aria-label="Wait at each stop" {...register('dwellTimeSec', { setValueAs: emptyToNum })} />
@@ -1010,9 +1015,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
           <Section id="q-sec-software" title="Equipment &amp; software">
             <QRows>
-              <QRow label="Equipment the vehicles must talk to or wait on" hint="Choose any">
-                <Chips name="interlocks" options={INTERLOCKS} />
-              </QRow>
+              <QRow label={<>PLC communication needed? <FollowUpMarker /></>}><YesNo name="plcRequired" /></QRow>
+              {values.plcRequired === true && <>
+                <QRow follow label="Which protocol?" hint="Choose any"><Chips name="plcProtocols" options={PLC_PROTOCOLS} /></QRow>
+                <QRow follow label="Equipment the vehicles wait on" hint="Choose any"><Chips name="interlocks" options={PLC_EQUIPMENT} /></QRow>
+              </>}
               <QRow label={<>Connect to your warehouse system (WMS)? <FollowUpMarker /></>}><YesNo name="wmsRequired" /></QRow>
               {wmsRequired && <>
                 <QRow follow label="WMS vendor" htmlFor="q-wms-vendor"><input id="q-wms-vendor" {...register('wmsVendor')} /></QRow>

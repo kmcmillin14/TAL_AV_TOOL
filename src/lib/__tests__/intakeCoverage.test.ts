@@ -80,6 +80,8 @@ describe('the customer questionnaire asks every qualification and complexity fie
   it('complexity', () => {
     // The load types are the load rows' types (2026-12-15: each + button adds a typed row).
     const covered = (f: string) => asks(QUESTIONNAIRE, f) || (f === 'unitLoadTypes' && /appendLoad\(\{[^}]*unitType/.test(QUESTIONNAIRE))
+      // Load checks: the questionnaire asks the stretch-wrap one; pocket / overhang checks are set on Pricing.
+      || (f === 'pricingAnswers.loadChecks' && asks(QUESTIONNAIRE, 'stretchWrapOverPockets'))
     expect(ALL_COMPLEXITY_FIELDS.filter(f => !covered(f))).toEqual([])
   })
 })

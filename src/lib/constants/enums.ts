@@ -100,6 +100,9 @@ export const INTERLOCKS = [
   'High-Speed Doors', 'Elevators', 'Conveyors', 'PLC Systems', 'Fire Alarms', 'None', 'Other',
 ] as const
 
+/** Questionnaire: how the vehicles talk to the PLC (multi-select). */
+export const PLC_PROTOCOLS = ['OPC UA', 'Modbus', 'EtherNet/IP', 'API', 'Not sure'] as const
+
 /** §05 shared traffic in the operating area (multi-select). */
 export const SHARED_TRAFFIC_TYPES = [
   'Pedestrians', 'Manual forklifts', 'Other AGVs', 'None',

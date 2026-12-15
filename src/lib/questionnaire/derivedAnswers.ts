@@ -23,6 +23,23 @@ export function derivedAnswers(v: V): Partial<V> {
   if (trailerStop || (trailerTicked && v.trailerWork == null)) set('trailerWork', true)
   const noTrailers = v.trailerWork === false && !trailerStop
 
+  // PLC communication is the 'PLC Systems' interlock: an older draft's list answers the question;
+  // Yes adds it, No means no interlocks ('None' — the equipment list is a follow-up of Yes).
+  const locks = v.interlocks ?? []
+  if (v.plcRequired == null) {
+    if (locks.includes('PLC Systems')) set('plcRequired', true)
+    else if (locks.includes('None')) set('plcRequired', false)
+  } else if (v.plcRequired) set('interlocks', toggled(locks, [['PLC Systems', true], ['None', false]]))
+  else set('interlocks', ['None'])
+
+  // Stretch wrap over the pockets is the 'wrap' load check (Pricing reads loadChecks).
+  const checks = Array.isArray(v.pricingAnswers?.loadChecks) ? v.pricingAnswers.loadChecks as string[] : []
+  if (v.stretchWrapOverPockets == null) { if (checks.includes('wrap')) set('stretchWrapOverPockets', true) }
+  else {
+    const next = toggled(checks, [['wrap', v.stretchWrapOverPockets]])
+    if (norm(next) !== norm(checks)) set('pricingAnswers', { ...v.pricingAnswers, loadChecks: next.length ? next : undefined })
+  }
+
   // Specialty applications that another answer already states.
   const sources: Array<[string, boolean | undefined]> = [
     // A trailer pick-off / drop-off adds trailer work; other locations leave it alone — the

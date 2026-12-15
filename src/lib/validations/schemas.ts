@@ -258,6 +258,11 @@ export const projectSchema = z.object({
   // specialty applications), and whether product height varies.
   trailerWork: z.boolean().optional(),
   productHeightVaries: z.boolean().optional(),
+  // Questionnaire (2026-12-15): PLC communication (drives 'PLC Systems' in `interlocks`) and its
+  // protocols; stretch wrap over the pallet pockets (drives the 'wrap' load check).
+  plcRequired: z.boolean().optional(),
+  plcProtocols: z.array(z.string()).max(10).optional(),
+  stretchWrapOverPockets: z.boolean().optional(),
   pickContext: z.string().optional(),
   pickContextCustom: z.string().optional(),
   dropContext: z.string().optional(),
