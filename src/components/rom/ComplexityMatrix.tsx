@@ -1,10 +1,10 @@
 'use client'
 
-// One complexity section's questions (spec: Pricing, *Configure rows*; Step 1, Part B): every question
-// with its answer and points, and under a Yes its follow-ups, joined to it by a rule. Questions and
-// points come from content/pricing/complexity-questions.json; answers read and write the project's own
-// fields (src/lib/complexityMatrix.ts). ComplexityQuestions is the ONE list both Pricing's card and the
-// intake's Part B render, so their questions, options and points can't drift.
+// One complexity section's questions on Pricing's configure card (spec: Pricing, *Configure rows*):
+// every question with its answer and points, and under a Yes its follow-ups, joined to it by a rule.
+// Questions and points come from content/pricing/complexity-questions.json; answers read and write the
+// project's own fields (src/lib/complexityMatrix.ts) — the same fields the intake's Part B asks as a
+// plain questionnaire (src/components/QuestionList.tsx), so the two can't disagree.
 //
 // Layout is one fixed grid — question · answer · note · points — so every control and number sits on
 // one vertical line and nothing shifts as questions are answered. The gauge on top is one continuous
@@ -15,7 +15,7 @@ import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import {
-  answerOf, answerRestAsShown, bindingFields, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, SCORING, setAnswer, setPicks, shownAnswer,
+  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, SCORING, setAnswer, setPicks, shownAnswer,
 } from '@/src/lib/complexityMatrix'
 import type { StoredProject } from '@/src/lib/storage'
 import { questionSource, type AnswerSource } from '@/src/lib/answerSources'
@@ -70,13 +70,13 @@ function Gauge({ result, max, t2, t3 }: { result: TierResult; max: number; t2: n
 }
 
 /** Yes / No for a driver — neither lit until it is answered. */
-export function YesNo({ value, onChange, label, disabled }: { value: boolean | undefined; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
+export function YesNo({ value, onChange, label }: { value: boolean | undefined; onChange: (on: boolean) => void; label: string }) {
   return (
     <span className="seg-toggle cx-seg" role="group" aria-label={label}>
       {([true, false] as const).map(v => (
         <button
           key={String(v)} type="button" className={`seg-btn${value === v ? ' on' : ''}`}
-          aria-pressed={value === v} disabled={disabled} onClick={() => onChange(v)}
+          aria-pressed={value === v} onClick={() => onChange(v)}
         >
           {v ? 'Yes' : 'No'}
         </button>
@@ -110,10 +110,8 @@ function Opt({ o, on, fixed, disabled, onToggle }: {
 }
 
 /** A follow-up (or a choose-any question's own options) as a row of chips. */
-function Options({ binding, options, pick, readonly, readonlyNote, project, onPatch, label }: {
+function Options({ binding, options, pick, readonly, project, onPatch, label }: {
   binding: CxFollowUp['answer']; options: CxOption[]; pick: 'one' | 'any'; readonly?: boolean
-  /** Where a read-only answer is asked, e.g. a link to it. */
-  readonlyNote?: React.ReactNode
   project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void; label: string
 }) {
   const picks = picksOf(binding, project, options)
@@ -128,49 +126,41 @@ function Options({ binding, options, pick, readonly, readonlyNote, project, onPa
       {options.map(o => (
         <Opt key={o.value} o={o} on={picks.includes(o.value)} fixed={fixed.has(o.value)} disabled={readonly} onToggle={() => toggle(o.value)} />
       ))}
-      {readonly && <span className="cx-opts-src">{readonlyNote ?? (picks.length ? 'from the project' : 'not answered')}</span>}
+      {readonly && <span className="cx-opts-src">{picks.length ? 'from Intake' : 'not answered on Intake'}</span>}
     </div>
   )
 }
 
-export interface QuestionsProps {
+interface QuestionsProps {
   axis: GateAxis
   result: TierResult
   project: StoredProject
   onPatch: (patch: Partial<StoredProject>) => void
   /** Pricing: say on each answered row where its answer came from. */
   showSource?: boolean
-  /** Fields another part of the page asks (the intake's Part A): a question reading one shows its
-   *  answer read-only, with `askedAt` (e.g. a link up to it) — one question, asked once. */
-  askedElsewhere?: ReadonlySet<string>
-  askedAt?: React.ReactNode
-  /** The same, while that answer is still blank. */
-  askFirst?: React.ReactNode
   /** Where the custom-load row's load types are answered. */
   loadTypesHref: string
 }
 
-/** The question rows of one axis — the list Pricing's card and the intake's Part B share. */
-export function ComplexityQuestions({ axis, result, project, onPatch, showSource, askedElsewhere, askedAt, askFirst, loadTypesHref }: QuestionsProps) {
+/** The question rows of one axis, with their points and sources. */
+function ComplexityQuestions({ axis, result, project, onPatch, showSource, loadTypesHref }: QuestionsProps) {
   const questions = QUESTIONS[axis]
   // Points a question scores now: its own key and every option key under it.
   const keysOf = (q: CxQuestion) => result.reasons
     .filter(r => r.label === q.id || r.label.startsWith(`${q.id}.`) || (q.bands ?? []).some(b => b.key === r.label))
   const scoredFor = (q: CxQuestion) => keysOf(q).reduce((s, r) => s + r.points, 0)
   const scores = (q: CxQuestion) => keysOf(q).length > 0
-  const elsewhere = (q: CxQuestion) => !!askedElsewhere && bindingFields(q.answer).some(f => askedElsewhere.has(f))
   const source = (q: CxQuestion) => {
     const s = showSource ? questionSource(q, project) : undefined
     return s ? SOURCE_NAME[s] : ''
   }
 
-  const followUps = (q: CxQuestion, locked: boolean) => (
+  const followUps = (q: CxQuestion) => (
     <div className="cx-follow">
       {(q.followUps ?? []).map(fu => (
         <div key={fu.id} className="cx-fu">
           <span className="cx-fu-label">{fu.label}{fu.pick === 'any' && <em> · choose any</em>}</span>
-          <Options binding={fu.answer} options={fu.options} pick={fu.pick} readonly={fu.readonly || locked}
-            readonlyNote={locked ? askedAt : undefined}
+          <Options binding={fu.answer} options={fu.options} pick={fu.pick} readonly={fu.readonly}
             project={project} onPatch={onPatch} label={`${q.label}: ${fu.label}`} />
         </div>
       ))}
@@ -181,17 +171,16 @@ export function ComplexityQuestions({ axis, result, project, onPatch, showSource
     const pts = <Pts n={scores(q) ? scoredFor(q) : q.points ?? 0} on={scores(q)} />
     if (q.kind === 'yesno') {
       const answer = answerOf(q, project), answered = answer !== undefined, on = isOn(q, project)
-      const locked = elsewhere(q)
-      const note = locked ? (answered ? askedAt : askFirst) : answered ? source(q) : shownAnswer(q, project) ? 'counted as Yes' : 'counted as No'
+      const note = answered ? source(q) : shownAnswer(q, project) ? 'counted as Yes' : 'counted as No'
       return (
         <li key={q.id} className="cx-q">
           <div className={`cx-row${on ? ' is-on' : ''}${answered ? '' : ' is-unanswered'}`}>
             <span className="cx-name">{q.label}</span>
-            <span className="cx-answer"><YesNo value={answer} label={q.label} disabled={locked} onChange={v => onPatch(setAnswer(q, project, v))} /></span>
+            <span className="cx-answer"><YesNo value={answer} label={q.label} onChange={v => onPatch(setAnswer(q, project, v))} /></span>
             <span className="cx-note">{note}</span>
             {pts}
           </div>
-          {answer && q.followUps?.length ? followUps(q, locked) : null}
+          {answer && q.followUps?.length ? followUps(q) : null}
         </li>
       )
     }
@@ -278,8 +267,8 @@ export function ComplexityQuestions({ axis, result, project, onPatch, showSource
   </>
 }
 
-/** The score and the tier it lands in, as one gauge — the card's header, and Part B's. */
-export function ComplexityScore({ axis, result, multiplier }: { axis: GateAxis; result: TierResult; multiplier?: number }) {
+/** The score and the tier it lands in, as one gauge — the card's header. */
+function ComplexityScore({ axis, result, multiplier }: { axis: GateAxis; result: TierResult; multiplier?: number }) {
   const { tier2: t2, tier3: t3 } = SCORING[axis].thresholds
   const max = maxScore(QUESTIONS[axis])
   return (

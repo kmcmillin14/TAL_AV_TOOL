@@ -1,7 +1,7 @@
 'use client'
 
 import { lastStepNumber } from '@/src/lib/features'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { reportError } from '@/src/lib/notify'
 import { useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -18,11 +18,11 @@ import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
 import { newFlowId } from '@/src/lib/ids'
-import { ComplexityQuestions, ComplexityScore } from '@/src/components/rom/ComplexityMatrix'
+import QuestionList from '@/src/components/QuestionList'
+import { bindingFields, QUESTIONS } from '@/src/lib/complexityMatrix'
+import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { withSource } from '@/src/lib/answerSources'
 import { qualificationFields } from '@/src/lib/intakeFields'
-import { resolveFleetComplexityBaseline } from '@/src/lib/romSellPriceLine'
-import { computeFleetModel } from '@/src/lib/fleetModel'
 import { useVehicleLibrary } from '@/src/lib/useProjectState'
 import type { StoredProject } from '@/src/lib/storage'
 
@@ -280,22 +280,16 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const operatingDaysCustom = watch('operatingDaysCustom') || []
   const rampRequired = watch('rampRequired')
 
-  // ── Part B: Pricing's complexity questions, answered through the form ──────────────────
-  // The shared list patches project fields; each goes through setValue so the form's own autosave
-  // carries it (writing storage directly would be overwritten by the form's next save). Fields Part A
-  // asks (the gate inputs — ramps, stacking) show read-only there: one question, asked once.
+  // ── Part B: Pricing's complexity questions, asked as a questionnaire ─────────────────
+  // Answers patch project fields; each goes through setValue so the form's own autosave carries it
+  // (writing storage directly would be overwritten by the form's next save). A question whose answer
+  // Part A already asks (the gate inputs — ramps, stacking) is left out: one question, asked once.
+  // Fleet size comes from Sizing and the custom-load check from Part A's load types, so neither is asked.
   const { vehicles } = useVehicleLibrary()
-  const partA = useMemo(() => qualificationFields(vehicles), [vehicles])
+  const partA = qualificationFields(vehicles)
   const cxProject = { ...formValues, id: projectId ?? '' } as StoredProject
-  // Fleet size scores Installation too; it comes from Sizing (flows with a vehicle assigned), else 0.
-  // Re-sized only when the flows or the library change, not on every keystroke.
-  const flowsKey = JSON.stringify(cxProject.flows ?? [])
-  const totalFleet = useMemo(
-    () => (cxProject.flows ?? []).some(f => f.vehicleId) ? computeFleetModel(cxProject, vehicles).fleet.totalFleetSold : 0,
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the flows' content; cxProject is rebuilt each render
-    [flowsKey, vehicles],
-  )
-  const complexity = resolveFleetComplexityBaseline(cxProject, totalFleet)
+  const partBQuestions = (axis: GateAxis) => QUESTIONS[axis].filter(q =>
+    (q.kind === 'yesno' || q.kind === 'any' || q.kind === 'number') && !bindingFields(q.answer).some(f => partA.has(f)))
   const patchComplexity = (patch: Partial<StoredProject>) => {
     // Each setValue fires the form's watch → autosave; no extra save needed.
     for (const [k, v] of Object.entries(patch)) setValue(k as keyof ProjectFormData, v as never, { shouldDirty: true })
@@ -1012,19 +1006,13 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        <TierBand label={TIER_LABELS.complexity} hint="The same questions as Pricing — they set the Software and Professional services tiers" />
+        <TierBand label={TIER_LABELS.complexity} hint="Answers here configure Software and Professional services on Pricing" />
 
         {/* ===== Sections 05–06: Software · Installation — Pricing's complexity questions, one list ===== */}
         {FORM_SECTIONS.flatMap(({ id, axis }) => axis ? [{ id, axis }] : []).map(({ id, axis }) => {
           return (
             <FormSection key={id} {...secProps(id)}>
-              <div className="cx-matrix step1-cx">
-                <ComplexityScore axis={axis} result={complexity[axis]} />
-                <ComplexityQuestions
-                  axis={axis} result={complexity[axis]} project={cxProject} onPatch={patchComplexity}
-                  askedElsewhere={partA} askedAt="Answered in Part A" askFirst="Answer in Part A" loadTypesHref="#section-01"
-                />
-              </div>
+              <QuestionList questions={partBQuestions(axis)} project={cxProject} onPatch={patchComplexity} />
             </FormSection>
           )
         })}

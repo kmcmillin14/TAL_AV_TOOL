@@ -84,12 +84,12 @@ describe('the intake asks every qualification and complexity field', () => {
     expect([...qualification].filter(f => !covered(f))).toEqual([])
   })
 
-  it('complexity — Part B renders the shared list for both axes', () => {
-    expect(INTAKE).toMatch(/<ComplexityQuestions\b/)
+  it('complexity — Part B renders the shared question list for both axes', () => {
+    expect(INTAKE).toMatch(/<QuestionList\b/)
     expect(FORM_SECTIONS.filter(s => s.axis).map(s => s.axis)).toEqual(['software', 'integration'])
   })
 
-  it('a question Part B shows read-only is asked in Part A — every field of it', () => {
+  it('a question Part B leaves out (its answer is a gate input) is asked in Part A — every field of it', () => {
     for (const q of [...QUESTIONS.software, ...QUESTIONS.integration]) {
       if (!bindingFields(q.answer).some(f => qualification.has(f))) continue
       expect(questionFields(q).filter(f => !asks(INTAKE, f)), q.id).toEqual([])

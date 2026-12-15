@@ -5,6 +5,7 @@ import { useForm, useFieldArray, Controller, type Control, type Path, type Submi
 import { zodResolver } from '@hookform/resolvers/zod'
 import FormSection from '@/src/components/step1/FormSection'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
+import { QRow, QRows } from '@/src/components/QuestionList'
 import Icon from '@/src/design-system/components/Icon'
 import VehiclePicker from './VehiclePicker'
 import LoadTypePicker from './LoadTypePicker'
@@ -108,17 +109,35 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 /** A one-pick complexity answer kept in project.pricingAnswers, its options from the one question list
- *  (complexityOptions). Clicking the chosen option clears it. Module scope so it isn't remounted per render. */
+ *  (complexityOptions) — the same controls as the intake's QuestionList. Clicking the chosen option clears it. Module scope so it isn't remounted per render. */
 function StoredPick({ k, control }: { k: string; control: Control<PartialProjectFormData> }) {
   return (
-    <Controller control={control} name={`pricingAnswers.${k}`} render={({ field }) => (
-      <div className="seg-toggle">
-        {storedOptions(k).map(o => (
-          <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
-            onClick={() => field.onChange(field.value === o.value ? undefined : o.value)}>{o.label}</button>
-        ))}
-      </div>
-    )} />
+    <Controller control={control} name={`pricingAnswers.${k}`} render={({ field }) => {
+      const opts = storedOptions(k)
+      const pick = (v: string) => field.onChange(field.value === v ? undefined : v)
+      // Up to three options as a segmented control; more as round (radio) chips, so a long list wraps.
+      return opts.length <= 3 ? (
+        <div className="seg-toggle">
+          {opts.map(o => (
+            <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
+              onClick={() => pick(o.value)}>{o.label}</button>
+          ))}
+        </div>
+      ) : (
+        <div className="cert-grid is-radio">
+          {opts.map(o => {
+            const on = field.value === o.value
+            return (
+              <label key={o.value} className={`chk${on ? ' on' : ''}`}>
+                <input type="checkbox" checked={on} onChange={() => pick(o.value)} />
+                <span className="box">{on && <Icon name="check" size={10} />}</span>
+                <span>{o.label}</span>
+              </label>
+            )
+          })}
+        </div>
+      )
+    }} />
   )
 }
 
@@ -1053,87 +1072,63 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             </div>
           </Section>
 
+          {/* Interlocks, Software and Installation are the complexity questions: one row per question,
+              question left, answer right, follow-ups indented under the answer (QRow, shared with
+              the intake's Part B). */}
           <Section id="q-sec-interlocks" title="Automation interlocks">
-            <div className="fld-grid-4">
-              <div className="fld span-4">
-                <label>Equipment the fleet must interlock with</label>
+            <QRows>
+              <QRow label="Equipment the vehicles must talk to or wait on" hint="Choose any">
                 <Chips name="interlocks" options={INTERLOCKS} />
-                <div className="help">Anything the vehicles must talk to or wait on — doors, lifts, conveyors, controls, alarms.</div>
-              </div>
-            </div>
+              </QRow>
+            </QRows>
           </Section>
 
           <Section id="q-sec-software" title="Software">
-            <div className="fld-grid-2">
-              <div className="fld">
-                <label>Scan loads (barcode, QR, RFID)? {values.barcodeScanningRequired && <FollowUpMarker />}</label>
-                <YesNo name="barcodeScanningRequired" />
-                {values.barcodeScanningRequired && (
-                  <SubQuestions>
-                    <div className="fld">
-                      <label>Tagging / scan method</label>
-                      <select {...register('taggingScanMethod', { setValueAs: emptyToUndef })} defaultValue="">
-                        <option value="">Select…</option>
-                        {TAGGING_SCAN_METHODS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
-                    </div>
-                  </SubQuestions>
-                )}
-              </div>
-              <div className="fld">
-                <label>Track what is stored in each location? {values.storageTrackingRequired && <FollowUpMarker />}</label>
-                <YesNo name="storageTrackingRequired" />
-                {values.storageTrackingRequired && (
-                  <SubQuestions>
-                    <div className="fld"><label>How many storage locations?</label><StoredPick k="storageLocations" control={control} /></div>
-                  </SubQuestions>
-                )}
-              </div>
-              <div className="fld">
-                <label>WMS integration required? <FollowUpMarker /></label>
-                <YesNo name="wmsRequired" />
-                {wmsRequired && (
-                  <SubQuestions>
-                <div className="fld"><label>WMS vendor</label><input {...register('wmsVendor')} /></div>
-                <div className="fld">
-                  <label>WMS interface type</label>
+            <QRows>
+              <QRow label={<>WMS integration required? <FollowUpMarker /></>}><YesNo name="wmsRequired" /></QRow>
+              {wmsRequired && <>
+                <QRow follow label="WMS vendor" htmlFor="q-wms-vendor"><input id="q-wms-vendor" {...register('wmsVendor')} /></QRow>
+                <QRow follow label="WMS interface type">
                   <select {...register('wmsInterfaceType', { setValueAs: emptyToUndef })} defaultValue="">
                     <option value="">Select…</option>
                     {WMS_INTERFACE_TYPES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
-                </div>
-                <div className="fld">
-                  <label>REST API available?</label>
+                </QRow>
+                <QRow follow label="REST API available?">
                   <select {...register('restApiAvailable', { setValueAs: emptyToUndef })} defaultValue="">
                     <option value="">Select…</option>
                     {REST_API_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
-                </div>
-                <div className="fld"><label>Test copy of the WMS available?</label><StoredPick k="wmsTestCopy" control={control} /></div>
-                  </SubQuestions>
-                )}
-              </div>
-            </div>
+                </QRow>
+                <QRow follow label="Test copy of the WMS available?"><StoredPick k="wmsTestCopy" control={control} /></QRow>
+              </>}
+              <QRow label={<>Track what is stored in each location? <FollowUpMarker /></>}><YesNo name="storageTrackingRequired" /></QRow>
+              {values.storageTrackingRequired && (
+                <QRow follow label="How many storage locations?"><StoredPick k="storageLocations" control={control} /></QRow>
+              )}
+              <QRow label={<>Scan loads (barcode, QR, RFID)? <FollowUpMarker /></>}><YesNo name="barcodeScanningRequired" /></QRow>
+              {values.barcodeScanningRequired && (
+                <QRow follow label="Tagging / scan method">
+                  <select {...register('taggingScanMethod', { setValueAs: emptyToUndef })} defaultValue="">
+                    <option value="">Select…</option>
+                    {TAGGING_SCAN_METHODS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </QRow>
+              )}
+            </QRows>
           </Section>
 
           <Section id="q-sec-install" title="Installation">
-            <div className="fld-grid-2">
-              <div className="fld"><label>Has your team run AGVs or AMRs before?</label><YesNo name="hasAgvExperience" /></div>
-              <div className="fld">
-                <label>Existing, operating building? {values.pricingAnswers?.brownfield === true && <FollowUpMarker />}</label>
-                <YesNo name="pricingAnswers.brownfield" />
-                {values.pricingAnswers?.brownfield === true && (
-                  <SubQuestions>
-                    <div className="fld"><label>During installation</label><StoredPick k="productionDuringInstall" control={control} /></div>
-                  </SubQuestions>
-                )}
-              </div>
-              <div className="fld span-2">
-                <label>Installation limited to certain times?</label>
+            <QRows>
+              <QRow label="Has your team run AGVs or AMRs before?"><YesNo name="hasAgvExperience" /></QRow>
+              <QRow label={<>Existing, operating building? <FollowUpMarker /></>}><YesNo name="pricingAnswers.brownfield" /></QRow>
+              {values.pricingAnswers?.brownfield === true && (
+                <QRow follow label="During installation"><StoredPick k="productionDuringInstall" control={control} /></QRow>
+              )}
+              <QRow label="Installation limited to certain times?" hint="Leave blank if the install can run any time">
                 <Chips name="pricingAnswers.installWindow" options={storedOptions('installWindow')} />
-                <div className="help">Leave blank if the install can run any time</div>
-              </div>
-            </div>
+              </QRow>
+            </QRows>
           </Section>
 
           {/* ── Project details (commercial / context) ── */}

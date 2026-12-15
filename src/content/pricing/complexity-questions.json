@@ -21,8 +21,8 @@
           "id": "testCopy", "label": "Test copy of the WMS available?", "pick": "one", "scores": "add",
           "answer": { "store": "wmsTestCopy" },
           "options": [
-            { "value": "yes", "label": "Yes", "points": 0 },
-            { "value": "no", "label": "No", "points": 2 }
+            { "value": "no", "label": "No", "points": 2 },
+            { "value": "yes", "label": "Yes", "points": 0 }
           ]
         }
       ]

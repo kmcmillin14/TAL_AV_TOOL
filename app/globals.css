@@ -3994,11 +3994,51 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   .cx-gauge-bands b { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .cx-gauge-fill, .cx-gauge-knob { transition: none; } }
-/* Intake Part B (2026-12-15): the same score and question rows as the Pricing card, inside a form section. */
-.step1-cx .cx-gauge { margin-bottom: 4px; }
-.step1-cx .cx-hero-tier b, .step1-cx .cx-hero-score b { font-size: 22px; }
-.step1-cx .cx-seg .seg-btn:disabled { cursor: default; }
-.step1-cx .cx-seg .seg-btn:disabled:not(.on) { opacity: 0.55; }
+/* Question rows (src/components/QuestionList.tsx — intake Part B, questionnaire Software / Installation /
+   Interlocks): an engineering form. Question in a fixed label column, answer beside it, one hairline per
+   row — every answer starts on the same vertical line and every control is the same height. Follow-ups
+   are indented rows on a light band under the answer that revealed them. */
+.q-rows { --q-ctl: 36px; container-type: inline-size; margin-top: 4px; }
+/* The questionnaire's controls are 40px everywhere; its rows follow. */
+.q-form .q-rows { --q-ctl: 40px; }
+.q-row {
+  display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 28px; align-items: center;
+  min-height: 56px; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.q-row-label { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; font-weight: 600; color: var(--text-primary); line-height: 1.35; }
+.q-hint { font-size: 12px; font-weight: 400; color: var(--text-tertiary); }
+/* The band bleeds 12px either side so the follow-up's answer stays on the parent's answer line. */
+.q-row.is-follow { background: var(--bg-surface-2); margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
+.q-row.is-follow .q-row-label {
+  position: relative; padding-left: 16px; font-weight: 500; color: var(--text-secondary);
+}
+.q-row.is-follow .q-row-label::before {
+  content: ''; position: absolute; left: 0; top: -2px; width: 9px; height: 10px;
+  border-left: 1.5px solid var(--border-strong, var(--border)); border-bottom: 1.5px solid var(--border-strong, var(--border));
+  border-bottom-left-radius: 4px;
+}
+/* Controls: one height (--q-ctl), fixed-width segments, fields capped so they don't sprawl. */
+/* The answer cell is a .fld (field styling) — left-align its control rather than stretch it. */
+.q-row-answer.fld { align-items: flex-start; }
+.q-row-answer .cert-grid { align-self: stretch; }
+.q-row-answer .seg-toggle { display: inline-flex; width: auto; }
+.q-row-answer .seg-btn { flex: 0 0 auto; min-width: 104px; height: var(--q-ctl); padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; }
+.q-row-answer .cert-grid { margin-top: 0; gap: 8px; }
+.q-row-answer .chk { min-height: var(--q-ctl); padding: 0 12px; }
+.q-row-answer .input-with-unit, .q-row-answer > input, .q-row-answer > select { max-width: 320px; }
+.q-row-answer input, .q-row-answer select { height: var(--q-ctl); min-height: 0; padding-top: 0; padding-bottom: 0; }
+.q-row-answer .seg-toggle { min-height: 0; }
+/* Pick-one chips read as radio buttons: a round box. */
+.cert-grid.is-radio .chk .box { border-radius: 50%; }
+/* A pick another answer holds (the pick-up / set-down locations): ticked and fixed. */
+.chk.is-fixed { cursor: default; opacity: 0.75; }
+/* Narrow: the label sits above its answer. */
+@container (max-width: 620px) {
+  .q-row { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding: 12px 0; }
+  .q-row.is-follow { padding-left: 12px; }
+  .q-row-answer .seg-toggle { display: flex; width: 100%; }
+  .q-row-answer .seg-btn { flex: 1; min-width: 0; }
+}
 
 /* Intake Part A: answers no gate reads, folded under one disclosure (never deleted). */
 .step1-more { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); }

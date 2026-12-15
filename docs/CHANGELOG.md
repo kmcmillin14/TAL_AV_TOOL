@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-15 — Intake Part B and the questionnaire read as questionnaires
+
+- **Part B no longer looks like the Pricing sheet**: no points, score, tier or gauge. Each question is one row —
+  question on the left in a fixed column, answer (No / Yes, choice chips or a number) on the right, every control
+  one height — and follow-ups appear as indented rows under the answer that reveals them, their answers on the
+  same line. Questions Part A already asks (ramps, stacking) are no longer repeated in Part B.
+- **The customer questionnaire's Automation interlocks, Software and Installation sections use the same rows**,
+  replacing the two-column grid whose follow-ups made the columns uneven. A five-option answer wraps as round
+  chips instead of overflowing. The WMS test-copy follow-up reads No / Yes like every other toggle.
+
 ## 2026-12-15 — Intake asks the complexity questions too; one field per fact
 
 - **Owner decision:** Step 01 Intake covers vehicle qualification **and** the complexity score

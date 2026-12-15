@@ -324,7 +324,9 @@ opportunity and sales context:
   storage, outdoor, hazardous materials, cleanroom, custom integration, etc.
 - Customer contact name + email, TAL representative name + email, OEM dealer and rep
 
-**Complexity questions (owner, 2026-12-15).** The questionnaire asks every complexity question too,
+**Complexity questions (owner, 2026-12-15).** Its *Automation interlocks*, *Software* and *Installation*
+sections use the intake's question rows (`QRow`, `src/components/QuestionList.tsx`): question left,
+answer right, follow-ups indented beneath. The questionnaire asks every complexity question too,
 in the customer's words and in the positive, on the same keys as the intake and Pricing: *Track what
 is stored in each location?* (`storageTrackingRequired`; how many locations), *Test copy of the WMS
 available?* (`pricingAnswers.wmsTestCopy`), *How many pick-up and drop-off points?*
@@ -424,12 +426,17 @@ engineer can see which answers move the Step 2 traffic lights:
    field the gate engine reads. Site answers no gate reads (aisle width, temperature range, floor,
    dust/moisture) sit behind a *More site details* disclosure in section 03; ramp grade and length stay
    under *Ramps on site?*.
-2. **Part B · Software & installation** — 05 *Software* and 06 *Installation*: every question of
-   `src/content/pricing/complexity-questions.json`, rendered by the SAME component as the Pricing
-   matrix (`ComplexityQuestions`, `src/components/rom/ComplexityMatrix.tsx`), so questions, options and
-   points can't drift. Each section heads with its live score and tier. A question whose answer is a
-   Part A field (ramps, stacking) shows that answer here, read-only, with a link up to it — one
-   question, asked once; fleet size shows *from Sizing*. Facility size, pick/drop location count and
+2. **Part B · Software & installation** — 05 *Software* and 06 *Installation*: the questions of
+   `src/content/pricing/complexity-questions.json`, asked as a **questionnaire** (owner, 2026-12-15) — no
+   points, scores, tiers or gauges; those stay on Pricing's configure card. Rendered by
+   `QuestionList` (`src/components/QuestionList.tsx`) from the same list Pricing scores, writing the same
+   fields, so the two can't disagree. Layout is an engineering form: one row per question, the question
+   in a fixed 300 px label column and its answer beside it (No / Yes, choice chips — round for pick-one,
+   square for choose-any — or a number with its unit), every control one height, a hairline per row;
+   follow-ups appear as indented rows on a light band under the answer that reveals them, their answers
+   on the same vertical line. On a phone the label sits above its answer. A question whose answer Part A
+   already asks (ramps, stacking) is left out — one question, asked once; fleet size (from Sizing) and
+   custom load (from Part A's load types) aren't asked. Facility size, pick/drop location count and
    shared traffic moved here from Part A (they score, they don't qualify).
 3. **Fleet sizing** — 07 schedule · 08 throughput & distance (the shared flow list) · 09 labor.
 4. **Proposal details** — 10 dealer & contact · 11 timeline · 12 notes (with the WMS and other-AGV
@@ -450,7 +457,7 @@ intake marks the fields it changes, Pricing marks the ones answered there. Prici
 row (see Step 05, *Complexity matrix*). A Yes/No that reads one value of a shared list (the three
 traffic questions on `sharedTrafficTypes`, the PLC question on `interlocks`) is credited per value
 (`sharedTrafficTypes=Pedestrians`), so answering one doesn't re-credit its siblings. A Part B question
-locked to Part A reads *Answered in Part A*, or *Answer in Part A* while still blank.
+asked in Part A is not repeated in Part B.
 
 **Pricing inputs are marked `*required`.** Every label whose field feeds a complexity point
 table carries the same red `*` used for qualification-required fields, with a legend on the
@@ -2058,8 +2065,7 @@ Yes), **choose any** (option chips, each adding its points — *Pick/drop style*
 pick-up*), a **size picked as a band** (facility size: under 50K … 1M+ sq ft; pick/drop locations: under
 10 … 100+) — never typed on Pricing; a band writes its lower bound to the Step 1 field and a number typed
 on Step 1 shows its band — or **shown** (fleet size from
-Sizing in bands 1–5 … 41+, custom load from Step 1). (2026-12-15: the matrix is also Step 1's Part B, and a
-size can be typed exactly beside its bands.) A follow-up either **replaces** the Yes points with the picked
+Sizing in bands 1–5 … 41+, custom load from Step 1). (2026-12-15: a size can be typed exactly beside its bands.) A follow-up either **replaces** the Yes points with the picked
 option's (e.g. WMS connects by middleware: 6 instead of 5) or **adds** to them (each piece of equipment
 the PLC waits on: +1). An unanswered follow-up leaves the Yes points standing, so follow-ups never
 lower an unconfirmed score. Answers write the project's own field where Step 1 has one (WMS interface
