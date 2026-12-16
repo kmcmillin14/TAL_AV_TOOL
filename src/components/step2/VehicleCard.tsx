@@ -91,6 +91,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
               ? <TalLogo className="veh-tal-logo" />
               : <div className="veh-integration int-3p">3rd Party</div>
             }
+            <View3DButton vehicle={vehicle} unitSystem={unitSystem} tabIndex={isBack ? -1 : 0} />
           </div>
 
           <div className="veh-body">
@@ -193,7 +194,6 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
             </div>
 
             <div className="veh-foot">
-              <View3DButton vehicle={vehicle} unitSystem={unitSystem} tabIndex={isBack ? -1 : 0} />
               <button
                 type="button"
                 className="link-btn"

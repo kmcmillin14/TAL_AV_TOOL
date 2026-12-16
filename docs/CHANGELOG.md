@@ -2,7 +2,7 @@
 
 ## 2026-12-16 — View in 3D on the vehicle cards (CB18)
 
-- **View in 3D** on a vehicle card (and the phone detail sheet) opens a full-screen 3D viewer: turn,
+- **View in 3D** — a chip on the vehicle card's photo, bottom-right (and a button in the phone detail sheet), opens a full-screen 3D viewer: turn,
   zoom, lift the forks through free-lift and the mast stages, put a pallet on, show dimensions, and
   read the spec sheet alongside.
 - **CB18 model** — converted from TAL engineering's STEP (SolidWorks): screws, nuts, chains and

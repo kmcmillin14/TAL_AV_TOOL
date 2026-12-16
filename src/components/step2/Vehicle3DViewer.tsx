@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** *View in 3D* button + its viewer. Renders nothing for a vehicle without `display.model3d`. */
-export function View3DButton({ vehicle, unitSystem, className = 'link-btn v3d-open', tabIndex }: {
+export function View3DButton({ vehicle, unitSystem, className = 'v3d-chip', tabIndex }: {
   vehicle: Vehicle; unitSystem: UnitSystem; className?: string; tabIndex?: number
 }) {
   const [open, setOpen] = useState(false)
