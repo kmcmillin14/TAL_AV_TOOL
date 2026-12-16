@@ -3377,8 +3377,11 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .ft-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
 .ft-legend .ft-u { width: 8px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .ft-legend b { color: var(--text-primary); }
+/* Sticky over the sections: never taller than the space under the header (many vehicle types). */
+.engine-result-sticky.ft { max-height: calc(100vh - 146px); overflow-y: auto; }
 @media (max-width: 760px) {
   .ft { grid-template-columns: 1fr; gap: 16px; }
+  .engine-result-sticky.ft { position: static; max-height: none; }
   .ft-rows { border-left: 0; padding-left: 0; }
 }
 .ft-empty { margin: 0; font-size: 13px; color: var(--text-tertiary); font-style: italic; }

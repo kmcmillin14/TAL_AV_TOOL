@@ -8,6 +8,9 @@
   gauge reads it instead of its own copy — the gauge's figure is unchanged.
 - **Cleanup** — the card's three stages (strip, bar, legend) come from one list; it takes the flows
   and derives moves/hour and the flow count itself.
+- **Review fixes** — *Sized for …* counts only flows with a vehicle (the ones the fleet is sized
+  for); each vehicle row is a labelled group for screen readers; the card stops being sticky where it
+  stacks (≤ 760 px) and is never taller than the space under the header.
 
 ## 2026-12-16 — Sizing: Total fleet card shows the fleet as vehicle blocks
 

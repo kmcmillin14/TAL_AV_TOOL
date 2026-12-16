@@ -32,7 +32,9 @@ export default function FleetTotal({ fleet, flows, vehicleById }: Props) {
   const maxSold = Math.max(0, ...fleet.groups.map(g => g.fleetSold))
   const asBar = maxSold > MAX_BLOCKS
   const single = fleet.groups.length === 1
-  const movesPerHr = Math.round(flows.reduce((s, f) => s + (f.thruPerHr || 0), 0))
+  // Only flows with a vehicle are sized (fleetFromFlows skips the rest).
+  const sized = flows.filter(f => f.vehicleId)
+  const movesPerHr = Math.round(sized.reduce((s, f) => s + (f.thruPerHr || 0), 0))
 
   return (
     <section className="engine-result engine-result-sticky ft" aria-label="Total fleet">
@@ -43,7 +45,7 @@ export default function FleetTotal({ fleet, flows, vehicleById }: Props) {
           <span className="ft-label">Total fleet</span>
           <div className="ft-num">{total}<small>{total === 1 ? 'vehicle' : 'vehicles'}</small></div>
           <p className="ft-input">
-            Sized for <b>{movesPerHr} moves/hour</b> on <b>{flows.length} material flow{flows.length === 1 ? '' : 's'}</b>
+            Sized for <b>{movesPerHr} moves/hour</b> on <b>{sized.length} material flow{sized.length === 1 ? '' : 's'}</b>
           </p>
           <details className="ft-math">
             <summary>Show the math</summary>
@@ -61,7 +63,7 @@ export default function FleetTotal({ fleet, flows, vehicleById }: Props) {
             const v = vehicleById.get(g.vehicleId)
             const name = v?.name ?? g.vehicleId
             return (
-              <div key={g.vehicleId} className="ft-row"
+              <div key={g.vehicleId} className="ft-row" role="group"
                 aria-label={`${name}: ${g.fleetSold} — ${g.baseFleet} base fleet, ${g.chargingDelta} charging, ${g.utilizationDelta} buffer`}>
                 <span className="ft-veh"><VehicleDot vehicle={v} size="sm" /><span>{name}</span></span>
                 {asBar ? (
