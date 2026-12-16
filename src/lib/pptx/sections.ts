@@ -2,9 +2,9 @@
 // selectable section, and which slide is each vehicle chassis's overview.
 // This is TEMPLATE structure (slide indices), not vehicle data — vehicle names
 // come from the JSON library at render time.
-// The body tells one story in eight slides (2026-12-16): application · vehicle fit ·
+// The body tells one story in nine slides (2026-12-16): application · vehicle fit ·
 // every vehicle checked · fleet · route diagram · route table · complexity ·
-// investment and payback. Three of them have no template slide of their own —
+// investment and payback · investment summary. Four of them have no template slide of their own —
 // they are S18 clones moved into place (`clone` sections). S20, S22, S23, S25,
 // S26 and S28 are retired.
 
@@ -31,6 +31,7 @@ export const PPTX_SECTIONS: readonly PptxSection[] = [
   { key: 'materialFlow', label: 'The routes in detail',     slides: [24] },
   { key: 'complexity',   label: 'What shapes the project',  slides: [], clone: true },
   { key: 'investment',   label: 'Investment and payback',   slides: [27] },
+  { key: 'investDetail', label: 'Investment summary',       slides: [], clone: true },
   { key: 'services',     label: 'Services & Support',       slides: [29, 30, 31, 32] },
   { key: 'whyTal',       label: 'Why TAL',                  slides: [33] },
   { key: 'contact',      label: 'Thank You / Contact',      slides: [34] },
@@ -38,10 +39,11 @@ export const PPTX_SECTIONS: readonly PptxSection[] = [
 
 /** Where a cloned body slide goes: before the first of these template slides
  *  still in the deck (S35, the appendix divider, is never removed). */
-export const CLONE_BEFORE: Readonly<Record<'compat' | 'flowMap' | 'complexity', number[]>> = {
+export const CLONE_BEFORE: Readonly<Record<'compat' | 'flowMap' | 'complexity' | 'investDetail', number[]>> = {
   compat: [21, 24, 27, 29, 33, 34, 35],
   flowMap: [24, 27, 29, 33, 34, 35],
   complexity: [27, 29, 33, 34, 35],
+  investDetail: [29, 33, 34, 35],
 }
 
 /** app vehicleId → its overview slide number. Cleanfix (S17) has no app vehicle
@@ -87,7 +89,6 @@ export const APPENDIX_SLIDES = [
   { key: 'FLEET BUILD-UP', label: 'Fleet sizing — fleet build-up' },
   { key: 'method', label: 'Methodology — how the fleet is calculated' },
   { key: 'math', label: 'Cycle math — per flow' },
-  { key: 'invest', label: 'Investment — line by line' },
   { key: 'cost', label: 'Cost model detail' },
   { key: 'sell', label: 'ROM sell price — internal detail' },
 ] as const

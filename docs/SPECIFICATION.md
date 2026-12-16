@@ -199,7 +199,7 @@ exports it**. Pricing stays Step 05; this step follows it.
   keeps the current slide in view.
 - **The appendix is previewed** (owner, 2026-12-10): after Thank you, in deck order and numbered A1,
   A2… as exported — screening verdicts, the sizing derivations, methodology (pages of 4 stages), cycle
-  math, investment line by line, cost detail and, when a chassis is priced, *ROM sell price — internal
+  math, cost detail and, when a chassis is priced, *ROM sell price — internal
   detail* (unticked by default). Drawn from the same builders as the PowerPoint appendix, so the
   preview matches the deck one for one.
 - **Template slides show as pictures** (owner, 2026-12-10): Cover, Company & Approach, the product
@@ -2210,15 +2210,18 @@ the title and pushed the proof down. Captions sit **after the measured content**
 estimates each table row's wrapped height from its text and column width, so a note never draws over
 a table. Tables are light: white header with a single TAL-red underline rule, hairline row dividers.
 
-**The customer story — eight body slides (2026-12-16, deck audit).** Each answers one question, in
+**The customer story — nine body slides (2026-12-16, deck audit).** Each answers one question, in
 order, and leads with a figure, a picture or one clear table. Template slides used: S18 (cloned for
 the new slides), S19, S21, S24, S27. **S20, S22, S23, S25, S26 and S28 are always removed**
 (`RETIRED_SLIDES`); their content lives on the slides below or in the appendix.
 
-1. **Your application** (S18) — up to **six large facts** (figure + plain label), from the answers
-   already read for requirements: heaviest load and unit type, loads per hour across N routes, hours
-   per day (shifts × hours), highest pick/drop, indoor/outdoor and temperature, ramps. Unanswered
-   facts are skipped, never printed as "—". (Was a requirement → value table.)
+1. **Your application** (S18) — **three labelled columns** of label → value rows, each row only when
+   answered (never "—"): **What you move** (each load — type and pallet size, L × W × H, weight; up
+   to 3, then *N more*; stacking; transfer; highest lift — the larger of the pick/drop heights and the
+   routes' lift) · **How much, how often** (loads an hour, routes, longest route, shifts × hours) ·
+   **Where it runs** (site, floor area, indoor/outdoor and temperature, floor, narrowest aisle,
+   steepest ramp or *Ramps None*, standards). (2026-12-16: was six large facts, which left out the
+   load, the site and the aisle.)
 2. **The vehicle that fits** (S19) — per engineer-assigned chassis: photo, name, category and
    *runs N of M routes*; **capability bars** — capacity against the heaviest load and lift height
    against the highest pick/drop (black bar = what the vehicle can do, red mark = what the site
@@ -2230,39 +2233,48 @@ the new slides), S19, S21, S24, S27. **S20, S22, S23, S25, S26 and S28 are alway
    library vehicle (✓ / ✕ / ? to confirm / – not checked; the assigned chassis' columns lead the
    header in bold), and a **Verdict** row (*Fits* / *Review* / *Ruled out*). Everything reviewed is
    shown; nothing is hidden. Replaces the appendix gate grid.
-4. **Your fleet** (S21) — the fleet drawn as vehicles (one picture per unit up to 12, per chassis;
-   above 12 one picture with "× N"), with a strip of plain figures: vehicles of work at N moves/hr,
-   share of each shift spent working (workload ÷ fleet), extra for charging (*charges between
-   shifts* when none), and the recommended fleet in red. A charging or headroom adder shows only
-   when it adds a vehicle. The template's "STEP 03-01" label is removed.
-5. **How loads move** (S18 clone, new) — a **route diagram** drawn from the flows (`flowMap.ts`):
-   stops deduplicated by name, laid out left to right by flow order, line weight = loads per hour,
-   each route labelled *N /hr · distance · vehicles*. Schematic, not to scale; up to 10 routes (the
-   busiest), the rest counted in the footer. Canvas PNG, same picture in the preview.
+4. **Your fleet** (S21) — left: **one photo per chassis with × N** and the recommended fleet in red
+   (any fleet size fits; was one picture per unit). Right: **What the N vehicles are doing** — one
+   bar per route (the vehicles its work keeps busy, busiest first; past 6 routes the rest share one
+   *N other routes* bar), then **Charging** (when it adds vehicles) and **Headroom** (the margin to the
+   target utilization plus rounding up to whole vehicles). The bars add up to the fleet; the caption
+   gives the share of the fleet's time spent carrying loads. The template's "STEP 03-01" label is
+   removed.
+5. **How loads move** (S18 clone, new) — **one row per route** (`flowMap.ts`): the origin box, an
+   arrow whose weight is loads an hour (labelled *N loads/hr · distance*), the destination box, and
+   the route's vehicles. Up to 8 routes (the busiest, in flow order), the rest counted in the
+   caption. Canvas PNG, same picture in the preview. (2026-12-16: was a left-to-right network, hard
+   to read once routes crossed.)
 6. **The routes in detail** (S24) — the flow table, kept (owner, 2026-12-16): # · Route · Distance ·
    Moves/hr · Layout · Lift · Vehicle · Work (vehicles) · + Charging · Vehicles, with a TOTAL row. A
    column that is zero on every row (+ Charging) or identical on every row (Vehicle — one chassis)
    is hidden and the footer says so.
 7. **What shapes the project** (S18 clone, new) — **software** and **site and integration**
-   complexity, each with its priced tier as the three-step scale (*Tier 2 complexity*,
-   `resolveFleetTiers`) and **every question reviewed** with one of three outcomes: **Adds** (it
-   triggers points), **no impact** (answered, nothing triggered — shown with the answer, e.g. *Not
-   needed*) or **To confirm** (unanswered). No points, thresholds or multipliers on the customer
-   slide. The "To confirm" items are the ones that hold pricing back.
+   complexity side by side. Each shows its priced tier (*Tier 2 complexity*, `resolveFleetTiers`) on
+   a **tier scale**: three equal bands labelled with their point ranges (*Tier 2 · 5–10 pts*), the
+   priced band in red and the **score marked** (*7 points*). Below it, **What adds complexity** —
+   each question that adds, heaviest first, with its points and answer (*+4 Facility size —
+   500K–1M sq ft*); then **To confirm** (unanswered; a default that already counts shows *+N
+   counted*) and **Answered, adds nothing**. When TAL engineering set the tier, a note says so and
+   gives the tier the answers score. (2026-12-16, owner: show clearly what adds to complexity — was
+   outcome lists with no points.)
 8. **Investment and payback** (S27; merges the former Financials S25 and ROI S28) — priced: the
    **total range** large, a breakdown (Vehicles · Software · Professional services · Options) as a
    stacked bar with each part's figure, and the **payback chart** (`renderPaybackChartPng`) with the
    annual labor offset; title *Pays back in about N years*. Not priced (pricing gate blocked): one
    slide — *Pricing follows the site survey*, with *Site survey — sets your investment range* beside the annual labor offset, which
-   survives the gate. The line-by-line table moves to the appendix.
+   survives the gate.
+9. **Investment summary** (S18 clone, 2026-12-16 — was the appendix's *Investment, line by line*) —
+   the Pricing step's table as standard: Hardware and each vehicle (qty, unit price, amount),
+   Software, Professional services, Options and each option, and a red TOTAL INVESTMENT range. Blocked
+   or unconfigured parts read *Not priced*; the slide list flags it on Pricing when prices are
+   withheld.
 
 **Appendix** (after the template's end slide, S35 — the TAL logo — which gains an *Appendix* label
 beneath the logo and is dropped when no appendix slide is included). Titles are numbered **A1, A2…** in deck order so body slides and calls
 can point to them: vehicle screening verdicts (why each vehicle was ruled out) · sizing derivations
 (raw fleet / charging / fleet build-up) · methodology (**split over pages of 4 stages** so it never runs
-off the slide) · per-flow cycle math (9 flows a page) · **investment, line by line** (the Pricing
-step's table: Hardware and each vehicle, Software, Professional services, Options, TOTAL) · cost
-detail · **ROM sell price — internal detail**, which is **off by default** (2026-12-16): it is TAL's
+off the slide) · per-flow cycle math (9 flows a page) · cost detail · **ROM sell price — internal detail**, which is **off by default** (2026-12-16): it is TAL's
 internal price build-up and must be ticked on deliberately.
 
 **Cover and Thank you.** Filled from the project (rep name, project line, customer). Title, email and
@@ -2273,7 +2285,7 @@ A **Section Picker** (the slide list on 06 ROM Presentation, and `PptxSectionPic
 chooses which sections to include; **Product Overview slides are auto-limited to the
 engineer-assigned fleet chassis** (Cleanfix always dropped). The builder removes unselected and
 retired slides via OOXML (`presentation.xml` sldIdLst + rels + `[Content_Types]`). New body slides
-are cloned from S18 and moved into place (`moveSlideAfter`). Cover (S1) + contact (S34) use
+are cloned from S18 and moved into place (`moveSlideBefore`). Cover (S1) + contact (S34) use
 **bracket replacement**. All body and appendix slides compose through the shared `layout.ts` frame,
 which removes the template's empty body Content Placeholder and the "STEP …" label so nothing ghosts
 behind them. Detail is relocated, never

@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-16 — ROM deck: clearer application, fleet, routes and complexity; investment summary in the body
+
+- **Your application** — three labelled columns (*What you move* · *How much, how often* · *Where it
+  runs*) of label → value rows: each load with its size and weight, transfer, highest lift, loads an
+  hour, routes, longest route, schedule, site, floor area, environment, floor, narrowest aisle, ramps
+  and standards. Was six big facts that left most of this out.
+- **Your fleet** — one photo per chassis with *× N* (a large fleet no longer fills the slide with
+  pictures) beside **What the N vehicles are doing**: one bar per route, then charging and headroom,
+  adding up to the fleet. The tile strip is gone; its figures are the bars and the caption.
+- **How loads move** — one row per route: origin → arrow (weight = loads an hour, labelled with loads
+  and distance) → destination, and the route's vehicles. Replaces the network diagram.
+- **What shapes the project** — each tier on a point scale (three bands with their ranges, the score
+  marked), and **What adds complexity** listed with each question's points and answer, heaviest first;
+  then what's to confirm and what adds nothing. A tier set by TAL engineering is noted.
+- **Investment summary** — the line-by-line investment table is now a standard body slide after
+  Investment and payback (was appendix *Investment — line by line*; that appendix entry is gone).
+- **Fix** — an empty table cell no longer defaults to 18 pt, which made rows with blanks taller than
+  measured and pushed the caption onto the table.
+- Removed the unused KPI tile code (`metricTile`, the frame's `tiles`). Figures are unchanged.
+
 ## 2026-12-16 — ROM deck: an eight-slide customer story, and the audit fixes
 
 - **Story.** The body is eight slides, each answering one question: *Your application* (six big facts, was a

@@ -33,27 +33,34 @@ describe('one source for the deck and the 06 ROM Presentation preview', () => {
     const exporter = read('src/lib/pptxTemplateExport.ts')
     const preview = read('src/components/rom/PresentationReview.tsx')
     for (const fn of ['requirementsSlide', 'vehiclesSlide', 'compatSlide', 'fleetSizingSlide', 'flowMapSlide',
-      'materialFlowSlide', 'complexitySlide', 'investSlide', 'appendixSlides', 'appendixTitle']) {
+      'materialFlowSlide', 'complexitySlide', 'investSlide', 'investmentDetailSlide', 'appendixSlides', 'appendixTitle']) {
       expect(exporter).toContain(fn)
       expect(preview).toContain(fn)
     }
   })
 
-  it('application: large facts, an empty intake is flagged, the title falls back', () => {
+  it('application: three labelled columns, only answered rows; an empty intake is flagged', () => {
     const c = requirementsSlide({} as StoredProject)
     expect(c.empty).toBe(true)
+    expect(c.groups).toEqual([])
     expect(slideTitle(c)).toBe(c.fallback)
     const model = computeFleetModel(PROJECT, vehicles)
-    const facts = requirementsSlide(PROJECT, model).facts!
-    expect(facts.length).toBeLessThanOrEqual(6)
-    expect(facts.map(f => f.value)).toEqual(['2,500 lbs', '35', '16 hr', 'Indoor', 'Lift'])
-    expect(facts[1].label).toBe('Loads an hour across 2 routes')
+    const g = requirementsSlide({
+      ...PROJECT, loads: [{ id: 'l1', unitType: 'Standard Pallet', palletSubtype: 'GMA (48×40)', lengthIn: 48, widthIn: 40, heightIn: 48, weightLbs: 1800 }],
+      facilityLocation: 'Anytown', minAisleWidthFt: 12, certifications: ['ANSI B56.5'],
+    } as StoredProject, model).groups!
+    const rows = Object.fromEntries(g.map(x => [x.title, Object.fromEntries(x.rows)]))
+    expect(g.map(x => x.title)).toEqual(['What you move', 'How much, how often', 'Where it runs'])
+    expect(rows['What you move']['Standard Pallet (GMA (48×40))']).toBe('48 × 40 × 48 in, 1,800 lbs')
+    expect(rows['What you move'].Transfer).toBe('Lift')
+    expect(rows['How much, how often']).toMatchObject({ 'Loads an hour': '35', Routes: '2', 'Longest route': '300 ft', Schedule: '2 shifts × 8 hr' })
+    expect(rows['Where it runs']).toMatchObject({ Site: 'Anytown', Environment: 'Indoor, Ambient', 'Narrowest aisle': '12 ft', Standards: 'ANSI B56.5' })
   })
 
-  it('application: the stacking answer backfills a fact (2026-12-11)', () => {
-    const fact = (p: Partial<StoredProject>) => requirementsSlide(p as StoredProject).facts?.find(f => f.label === 'Stacking')?.value
-    expect(fact({ palletStacking: 'yes', palletStackCount: 3, palletStackingType: 'flat' })).toBe('Yes — 3 high, Flat bottom')
-    expect(fact({})).toBeUndefined()
+  it('application: the stacking answer shows when given (2026-12-11)', () => {
+    const val = (p: Partial<StoredProject>) => requirementsSlide(p as StoredProject).groups?.flatMap(g => g.rows).find(([k]) => k === 'Stacking')?.[1]
+    expect(val({ palletStacking: 'yes', palletStackCount: 3, palletStackingType: 'flat' })).toBe('Yes — 3 high, Flat bottom')
+    expect(val({})).toBeUndefined()
   })
 
   it('vehicle fit: a capacity bar against the heaviest load and a pill per check', () => {
@@ -86,27 +93,45 @@ describe('one source for the deck and the 06 ROM Presentation preview', () => {
     expect(c.table!.colW.reduce((a, b) => a + b, 0)).toBeCloseTo(10820400, -2)
   })
 
-  it('fleet: the fleet as pictures, and no zero adders', () => {
+  it('fleet: one picture per chassis with its count, and bars of what the vehicles do that add to the fleet', () => {
     const model = computeFleetModel(PROJECT, vehicles)
-    const c = fleetSizingSlide(model, names, vehicles)
-    expect(c.units!.reduce((s, u) => s + u.count, 0)).toBe(model.fleet.totalFleetSold)
-    expect(c.tiles!.some(t => t.value === '+0')).toBe(false)
-    expect(c.tiles!.at(-1)).toMatchObject({ value: String(model.fleet.totalFleetSold), accent: true })
+    const f = fleetSizingSlide(model, names, vehicles).fleet!
+    expect(f.units).toEqual([expect.objectContaining({ id: 'cb18', count: model.fleet.totalFleetSold })])
+    expect(f.total).toBe(model.fleet.totalFleetSold)
+    expect(f.work.filter(r => r.kind === 'route').map(r => r.label)).toEqual(['Dock → Rack A', 'Rack A → Pack'])
+    expect(f.work.reduce((s, r) => s + r.vehicles, 0)).toBeCloseTo(f.total, 6)
+    expect(f.work.some(r => r.vehicles <= 0)).toBe(false)
   })
 
-  it('complexity: every question with an outcome, no points', () => {
+  it('fleet: many routes fold into one "other routes" bar', () => {
+    const flows = Array.from({ length: 9 }, (_, i) => ({ ...PROJECT.flows![0], id: `f${i}`, origin: `S${i}` }))
+    const model = computeFleetModel({ ...PROJECT, flows } as StoredProject, vehicles)
+    const work = fleetSizingSlide(model, names, vehicles).fleet!.work
+    expect(work.filter(r => r.kind === 'route').length).toBe(7)
+    expect(work.find(r => r.label === '3 other routes')).toBeDefined()
+  })
+
+  it('complexity: every question with an outcome; what adds first, with its points and the score behind the tier', () => {
     const model = computeFleetModel(PROJECT, vehicles)
     const c = complexitySlide(PROJECT, model)
     expect(c.cx!.map(p => p.title)).toEqual(['Software', 'Site and integration'])
     const rows = c.cx!.flatMap(p => p.rows)
     expect(rows.every(r => ['adds', 'none', 'confirm'].includes(r.outcome))).toBe(true)
     expect(rows.find(r => r.id === 'wmsIntegration')!.outcome).toBe('confirm')     // not answered
-    expect(JSON.stringify(c)).not.toMatch(/points/i)
+    for (const p of c.cx!) {
+      const order = p.rows.map(r => ({ adds: 0, confirm: 1, none: 2 })[r.outcome])
+      expect(order).toEqual([...order].sort((a, b) => a - b))
+      expect(p.rows.filter(r => r.outcome === 'adds').every(r => r.points > 0)).toBe(true)
+      expect(p.rows.filter(r => r.outcome === 'none').every(r => r.points === 0)).toBe(true)
+      expect(p.tier2).toBeLessThan(p.tier3)
+      expect(p.max).toBeGreaterThanOrEqual(p.tier3)
+      expect(p.scored).toBe(p.score >= p.tier3 ? 3 : p.score >= p.tier2 ? 2 : 1)
+    }
     const answered = complexitySlide({ ...PROJECT, wmsRequired: false } as StoredProject, model)
     expect(answered.cx![0].rows.find(r => r.id === 'wmsIntegration')).toMatchObject({ outcome: 'none', answer: 'No' })
   })
 
-  it('appendix: one ordered list, numbered A1…, with the investment line by line', () => {
+  it('appendix: one ordered list, numbered A1…; the investment summary is a body slide', () => {
     const model = computeFleetModel(PROJECT, vehicles)
     const list = appendixSlides(PROJECT, model, vehicles, names)
     const keys = list.map(a => a.key)
@@ -116,7 +141,7 @@ describe('one source for the deck and the 06 ROM Presentation preview', () => {
     expect(appendixTitle(3, list[2].c)).toMatch(/^A3 /)
   })
 
-  it('investment line by line: hardware lines, an unconfigured bucket says Not priced, total is the band', () => {
+  it('investment summary: hardware lines, an unconfigured bucket says Not priced, total is the band', () => {
     const model = {
       fleet: { totalFleetSold: 2 },
       rom: { pricing: { lines: [{}], totalMin: 400000, totalMax: 500000, totalMid: 450000 } },

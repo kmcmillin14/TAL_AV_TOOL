@@ -1,11 +1,11 @@
-// What each slide SAYS — title claim, facts, cards, tiles, tables, captions — as plain data.
+// What each slide SAYS — title claim, facts, groups, cards, fleet, tables, captions — as plain data.
 // One source for two renderers: the PowerPoint fillers (tables.ts writes it into the template)
 // and the on-screen preview on 06 ROM Presentation (PresentationReview.tsx draws it). So the
 // preview can't drift from the export. Pure: no zip, no DOM, no fetch.
 //
-// The body is one customer story in eight slides (spec: Branded PowerPoint, 2026-12-16):
+// The body is one customer story in nine slides (spec: Branded PowerPoint, 2026-12-16):
 // application · vehicle fit · every vehicle checked · fleet · route diagram · route table ·
-// complexity · investment and payback. The appendix list is built here too (appendixSlides), so
+// complexity · investment and payback · investment summary. The appendix list is built here too (appendixSlides), so
 // the exporter and the preview number and order it the same way.
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -21,12 +21,13 @@ import type { RomSellPriceLine } from '@/src/lib/romSellPriceLine'
 import { resolveFleetComplexityBaseline, resolveFleetTiers } from '@/src/lib/romSellPriceLine'
 import type { FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
 import type { PricingGate } from '@/src/lib/romComplexityFromProject'
-import { reviewQuestions, type CxReviewRow } from '@/src/lib/complexityMatrix'
+import { reviewQuestions, QUESTIONS, SCORING, type CxReviewRow } from '@/src/lib/complexityMatrix'
+import { maxScore } from '@/src/calc/complexityInputs'
 import { cycleDerivation, chargingDerivation, bufferDerivation, type Derivation } from '@/src/lib/derivation'
 import { TAL_RED, type TableCell } from './ooxml'
-import { usd, pct, priced, NOT_PRICED, type TileSpec } from './layout'
+import { usd, pct, priced, NOT_PRICED } from './layout'
 import { VEHICLE_SLIDE, type AppendixKey } from './sections'
-import { flowMapLayout, type FlowMapLayout } from './flowMap'
+import { flowMapLayout, flowVehicles, routeName, type FlowMapLayout } from './flowMap'
 import {
   requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, investmentTitle, complexityTitle, FALLBACK_TITLE,
 } from './takeaways'
@@ -37,8 +38,11 @@ export interface SlideTable {
   rowH?: number
 }
 
-/** A large figure with a plain label (the application facts). */
+/** A large figure with a plain label (the unpriced investment slide). */
 export interface Fact { value: string; label: string }
+
+/** A titled column of label → value rows (the application slide). */
+export interface InfoGroup { title: string; rows: Array<[label: string, value: string]> }
 
 /** What a vehicle can do against what the site needs, drawn as a bar with a mark. */
 export interface FitBar { label: string; have: number; need: number | null; text: string }
@@ -57,11 +61,28 @@ export interface VehicleCard {
   pills: FitPill[]
 }
 
-/** The fleet as vehicles: one picture per unit (per chassis). */
+/** One chassis in the fleet: its picture and how many. */
 export interface FleetUnit { id: string; name: string; img?: string; count: number }
 
-/** One complexity section: its priced tier and every question with its outcome. */
-export interface CxPanel { title: string; tier: 1 | 2 | 3; rows: CxReviewRow[] }
+/** One bar of *What the vehicles are doing*, in vehicles: a route's work, charging or headroom. */
+export interface WorkRow { label: string; vehicles: number; kind: 'route' | 'charging' | 'headroom' }
+
+/** Your fleet: the chassis × count, and the fleet split by what it does (the bars add to `total`). */
+export interface FleetBlock { units: FleetUnit[]; total: number; work: WorkRow[] }
+
+/** One complexity section: its priced tier, the score behind it and every question with its outcome.
+ *  `scored` is the tier the answers score; `tier` differs only when TAL engineering set it. */
+export interface CxPanel {
+  title: string
+  tier: 1 | 2 | 3
+  scored: 1 | 2 | 3
+  score: number
+  /** Where Tier 2 and Tier 3 start, and the most the section can score. */
+  tier2: number
+  tier3: number
+  max: number
+  rows: CxReviewRow[]
+}
 
 /** Investment and payback, priced. (Not priced, the slide shows two facts instead.) */
 export interface InvestBlock {
@@ -77,10 +98,9 @@ export interface SlideContent {
   claim: string | null
   fallback: string
   facts?: Fact[]
+  groups?: InfoGroup[]
   cards?: VehicleCard[]
-  units?: FleetUnit[]
-  tiles?: TileSpec[]
-  tilesH?: number
+  fleet?: FleetBlock
   /** The route diagram (flowMap.ts) — drawn as a picture. */
   map?: FlowMapLayout
   cx?: CxPanel[]
@@ -101,11 +121,12 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 /** Verdict palette — gate glyphs, check pills and verdict cells (pass · review · fail · incomplete). */
 export const STATUS_COLOR = { GREEN: '2E7D32', YELLOW: 'C77700', RED: 'C62828', INCOMPLETE: '8A8A8E' } as const
 
-export const WATERFALL_H = 1300000
 const MAX_FLOW_ROWS = 8
-const MAX_FACTS = 6
-/** Units drawn one picture each; above this, one picture per chassis with "× N". */
-export const MAX_UNIT_PICTURES = 12
+const MAX_LOAD_ROWS = 3
+/** Routes drawn as their own bar on *Your fleet*; the rest share one "other routes" bar. */
+export const MAX_WORK_ROUTES = 6
+
+const inch = (n: number | null | undefined) => (n ? `${n}` : '?')
 
 /** Highest pick or drop the site asks for (ft), or null. */
 function highestLift(project: StoredProject): number | null {
@@ -113,37 +134,60 @@ function highestLift(project: StoredProject): number | null {
   return h > 0 ? h : null
 }
 
-/** Your application — up to six large facts. `empty` = nothing answered yet on Intake. */
+/** Your application — what you move, how much and how often, and where it runs: three columns of
+ *  label → value rows, each row only when answered. `empty` = nothing answered yet. */
 export function requirementsSlide(project: StoredProject, model?: FleetModel): SlideContent & { empty: boolean } {
-  const facts: Fact[] = []
-  const add = (value: string | null | undefined, label: string) => { if (value) facts.push({ value, label }) }
-  const unit = project.typicalUnitType?.trim()
-  if ((project.maxLoadWeightLbs ?? 0) > 0) {
-    add(`${project.maxLoadWeightLbs!.toLocaleString()} lbs`, unit ? `Heaviest load, ${unit.toLowerCase()}` : 'Heaviest load')
-  }
   const flows = model?.flows ?? []
+  const row = (rows: Array<[string, string]>, label: string, value: string | null | undefined) => { if (value) rows.push([label, value]) }
+
+  const move: Array<[string, string]> = []
+  const loads = project.loads ?? []
+  loads.slice(0, MAX_LOAD_ROWS).forEach((l, i) => {
+    const name = [l.unitType?.trim(), l.palletSubtype?.trim() && `(${l.palletSubtype.trim()})`].filter(Boolean).join(' ') || `Load ${i + 1}`
+    const dims = l.lengthIn || l.widthIn || l.heightIn ? `${inch(l.lengthIn)} × ${inch(l.widthIn)} × ${inch(l.heightIn)} in` : ''
+    const lbs = l.weightLbs ? `${l.weightLbs.toLocaleString()} lbs` : ''
+    row(move, name, [dims, lbs].filter(Boolean).join(', '))
+  })
+  if (loads.length > MAX_LOAD_ROWS) move.push(['More loads', `${loads.length - MAX_LOAD_ROWS} more in the project file`])
+  if (move.length === 0 && (project.maxLoadWeightLbs ?? 0) > 0) row(move, 'Heaviest load', `${project.maxLoadWeightLbs!.toLocaleString()} lbs`)
+  row(move, 'Stacking', stackingSummary(project))
+  row(move, 'Transfer', project.transferMethod?.trim())
+  const lift = Math.max(highestLift(project) ?? 0, ...flows.map(f => f.liftHeightFt || 0))
+  if (lift > 0) row(move, 'Highest lift', ft(lift))
+
+  const often: Array<[string, string]> = []
   const thru = Math.round(flows.reduce((s, fl) => s + (fl.thruPerHr || 0), 0))
-  if (thru > 0) add(String(thru), `Loads an hour across ${plural(flows.length, 'route')}`)
-  const hrPerDay = Math.min(24, (project.shiftsPerDay ?? 0) * (project.hoursPerShift ?? 0))
-  if (hrPerDay > 0) add(`${hrPerDay} hr`, `A day, ${plural(project.shiftsPerDay!, 'shift')} of ${project.hoursPerShift} hr`)
-  const lift = highestLift(project)
-  if (lift != null) add(ft(lift), 'Highest pick or drop')
+  if (thru > 0) row(often, 'Loads an hour', String(thru))
+  if (flows.length > 0) row(often, 'Routes', String(flows.length))
+  const longest = Math.max(0, ...flows.map(f => f.distanceFt || 0))
+  if (longest > 0) row(often, 'Longest route', `${Math.round(longest).toLocaleString()} ft`)
+  if ((project.shiftsPerDay ?? 0) > 0 && (project.hoursPerShift ?? 0) > 0) {
+    row(often, 'Schedule', `${plural(project.shiftsPerDay!, 'shift')} × ${project.hoursPerShift} hr`)
+  }
+
+  const where: Array<[string, string]> = []
+  row(where, 'Site', project.facilityLocation?.trim())
+  if ((project.facilitySizeSqFt ?? 0) > 0) row(where, 'Floor area', `${project.facilitySizeSqFt!.toLocaleString()} sq ft`)
   const env = project.temperatureEnvironment ?? (project.freezerCapable ? 'freezer' : undefined)
   if (project.outdoorRequired != null || env) {
-    add(project.outdoorRequired ? 'Outdoor' : 'Indoor', env ? `${TEMP_LABEL[env] ?? env} temperature` : 'Operating environment')
+    row(where, 'Environment', [project.outdoorRequired ? 'Outdoor' : project.outdoorRequired === false ? 'Indoor' : '',
+      env ? (TEMP_LABEL[env] ?? env) : ''].filter(Boolean).join(', '))
   }
-  if (project.rampRequired != null || (project.maxRampGrade ?? 0) > 0) {
-    const grade = project.maxRampGrade ?? 0
-    if (grade > 0) add(`${grade}%`, 'Steepest ramp on the route')
-    else add(project.rampRequired ? 'Yes' : 'None', 'Ramps on the route')
-  }
-  // Backfill when the headline facts aren't answered yet.
-  add(project.transferMethod?.trim(), 'Transfer method')
-  add(stackingSummary(project), 'Stacking')
-  const empty = facts.length === 0
+  row(where, 'Floor', project.floorCondition?.trim())
+  if ((project.minAisleWidthFt ?? 0) > 0) row(where, 'Narrowest aisle', ft(project.minAisleWidthFt!))
+  if ((project.maxRampGrade ?? 0) > 0) row(where, 'Steepest ramp', `${project.maxRampGrade}%`)
+  else if (project.rampRequired != null) row(where, 'Ramps', project.rampRequired ? 'Yes' : 'None')
+  if (project.certifications?.length) row(where, 'Standards', project.certifications.join(', '))
+
+  const groups = [
+    { title: 'What you move', rows: move },
+    { title: 'How much, how often', rows: often },
+    { title: 'Where it runs', rows: where },
+  ].filter(g => g.rows.length > 0)
+  const empty = groups.length === 0
   return {
     claim: requirementsTitle(project), fallback: FALLBACK_TITLE.requirements,
-    facts: facts.slice(0, MAX_FACTS),
+    groups,
     caption: empty ? 'No requirements captured yet (Intake).' : 'Captured in discovery — the project file holds the full input set',
     empty,
   }
@@ -272,63 +316,47 @@ export function compatSlide(project: StoredProject, vehicles: Vehicle[]): SlideC
   }
 }
 
-/** Your fleet — the fleet drawn as vehicles, with the sizing in plain figures. A charging or
- *  headroom adder shows only when it adds a vehicle. */
+/** Your fleet — each chassis × its count, and the fleet split by what it does: the vehicles each
+ *  route keeps busy (the busiest MAX_WORK_ROUTES on their own bar), charging, and headroom (the
+ *  margin to the target utilization, and rounding up to whole vehicles). The bars add to the fleet. */
 export function fleetSizingSlide(model: FleetModel, names: Record<string, string>, vehicles: Vehicle[] = []): SlideContent {
-  const { fleet, flows, settings } = model
+  const { fleet, flows, derivedByFlowId } = model
   const img = new Map(vehicles.map(v => [v.id, v.display.heroImage]))
-  const thru = Math.round(flows.reduce((s, fl) => s + (fl.thruPerHr || 0), 0))
-  const raw = fleet.groups.reduce((s, g) => s + g.groupRaw, 0)
+  const total = fleet.totalFleetSold
+  const routes = flows
+    .map(f => ({ label: routeName(f), vehicles: derivedByFlowId.get(f.id)?.rawVehicles ?? 0, kind: 'route' as const }))
+    .filter(r => r.vehicles > 0)
+    .sort((a, b) => b.vehicles - a.vehicles)
+  const work: WorkRow[] = routes.slice(0, MAX_WORK_ROUTES)
+  const rest = routes.slice(MAX_WORK_ROUTES)
+  if (rest.length) work.push({ label: `${plural(rest.length, 'other route')}`, vehicles: rest.reduce((s, r) => s + r.vehicles, 0), kind: 'route' })
+  const raw = routes.reduce((s, r) => s + r.vehicles, 0)
   const chg = fleet.totalChargingDelta
-  const head = fleet.totalUtilizationDelta
-  const tiles: TileSpec[] = [
-    { value: String(fleet.totalBaseFleet), label: 'Vehicles of work', compact: true,
-      desc: `to carry ${thru} loads an hour across ${plural(flows.length, 'route')}` },
-  ]
-  if (fleet.totalFleetSold > 0 && raw > 0) {
-    tiles.push({ value: pct(raw / fleet.totalFleetSold), label: 'Of each shift working', compact: true,
-      desc: 'the rest is charging, headroom and waiting' })
-  }
-  tiles.push(chg > 0
-    ? { value: `+${chg}`, label: 'For charging', compact: true, desc: 'keeps the fleet moving while batteries recover' }
-    : { value: 'None', label: 'Extra for charging', compact: true, desc: 'charges between shifts' })
-  if (head > 0) {
-    tiles.push({ value: `+${head}`, label: 'Headroom', compact: true,
-      desc: `to run at ${Math.round(settings.targetUtilization * 100)}% of available time` })
-  }
-  tiles.push({ value: String(fleet.totalFleetSold), label: 'Recommended fleet', accent: true, compact: true,
-    desc: fleet.groups.map(g => `${names[g.vehicleId] ?? g.vehicleId} × ${g.fleetSold}`).join(', ') })
+  if (chg > 0) work.push({ label: 'Charging', vehicles: chg, kind: 'charging' })
+  const head = total - raw - chg
+  if (head > 0.005) work.push({ label: 'Headroom', vehicles: head, kind: 'headroom' })
   return {
     claim: fleetTitle(model), fallback: FALLBACK_TITLE.fleet,
-    units: fleet.groups.filter(g => g.fleetSold > 0)
-      .map(g => ({ id: g.vehicleId, name: names[g.vehicleId] ?? g.vehicleId, img: img.get(g.vehicleId), count: g.fleetSold })),
-    tiles, tilesH: WATERFALL_H,
+    fleet: {
+      units: fleet.groups.filter(g => g.fleetSold > 0)
+        .map(g => ({ id: g.vehicleId, name: names[g.vehicleId] ?? g.vehicleId, img: img.get(g.vehicleId), count: g.fleetSold })),
+      total, work: total > 0 ? work : [],
+    },
     caption: flows.length === 0
       ? 'Assign vehicles to material flows (Sizing) to size the fleet.'
-      : 'Sized from your throughput, distances and shift pattern — the worked sizing is in the appendix',
+      : `Vehicles, averaged over a shift: ${raw > 0 && total > 0 ? `${pct(raw / total)} of the fleet's time carries loads; ` : ''}`
+        + `headroom keeps it at ${Math.round(model.settings.targetUtilization * 100)}% of available time and rounds up to whole vehicles. The worked sizing is in the appendix`,
   }
 }
 
-/** Each flow's share of the fleet (raw + its share of charging) ÷ target utilization, by flow id. */
-function flowVehicles(model: FleetModel): Map<string, number | null> {
-  const { flows, fleet, settings, derivedByFlowId } = model
-  const groupByVeh = new Map(fleet.groups.map(g => [g.vehicleId, g]))
-  return new Map(flows.map(flow => {
-    const raw = derivedByFlowId.get(flow.id)?.rawVehicles ?? null
-    const grp = flow.vehicleId ? groupByVeh.get(flow.vehicleId) : undefined
-    const chg = raw != null && grp && grp.groupRaw > 0 ? grp.chargingDelta * (raw / grp.groupRaw) : 0
-    return [flow.id, raw != null ? (raw + chg) / settings.targetUtilization : null]
-  }))
-}
-
-/** How loads move — the route diagram. */
+/** How loads move — one row per route: from, to, loads an hour (arrow weight) and vehicles. */
 export function flowMapSlide(model: FleetModel): SlideContent {
   const map = flowMapLayout(model.flows, flowVehicles(model))
   return {
     claim: flowTitle(model), fallback: FALLBACK_TITLE.flowMap,
     map,
     caption: model.flows.length === 0 ? 'No material flows defined yet (Sizing).'
-      : 'Line weight shows loads an hour. Schematic, not to scale.'
+      : 'Arrow weight shows loads an hour; vehicles include each route\'s share of charging and headroom.'
         + (map.more > 0 ? ` The ${plural(map.more, 'quieter route')} ${map.more === 1 ? 'is' : 'are'} in the table that follows.` : ''),
   }
 }
@@ -363,7 +391,7 @@ export function materialFlowSlide(model: FleetModel, names: Record<string, strin
     const buffered = raw != null ? (raw + (chg ?? 0)) / settings.targetUtilization : null
     rows.push(keep([
       { t: String(i + 1), align: 'ctr' },
-      { t: `${flow.origin || '—'} → ${flow.destination || '—'}` },
+      { t: routeName(flow) },
       { t: ft(flow.distanceFt), align: 'r' },
       { t: String(flow.thruPerHr ?? 0), align: 'r' },
       { t: ROUTE_LABEL[flow.routeLayout] ?? flow.routeLayout, align: 'ctr' },
@@ -406,14 +434,37 @@ export function materialFlowSlide(model: FleetModel, names: Record<string, strin
   }
 }
 
+/** A section's three tiers as point ranges ("Tier 2 · 5–10"), for the tier scale. */
+export function tierBands(p: CxPanel): Array<{ tier: 1 | 2 | 3; label: string }> {
+  return [
+    { tier: 1, label: `Tier 1 · 0–${p.tier2 - 1} pts` },
+    { tier: 2, label: `Tier 2 · ${p.tier2}–${p.tier3 - 1} pts` },
+    { tier: 3, label: `Tier 3 · ${p.tier3}+ pts` },
+  ]
+}
+
+/** Where the score sits on a scale of three equal bands, 0–1: its place within its own band. */
+export function scorePos(p: CxPanel): number {
+  const top = Math.max(p.max, p.tier3 + 1, p.score + 1)
+  const [from, to, band] = p.score >= p.tier3 ? [p.tier3, top, 2] : p.score >= p.tier2 ? [p.tier2, p.tier3, 1] : [0, p.tier2, 0]
+  return (band + (p.score - from) / (to - from)) / 3
+}
+
+const OUTCOME_ORDER: Record<CxReviewRow['outcome'], number> = { adds: 0, confirm: 1, none: 2 }
+
 /** What shapes the project — software and site/integration tiers and every question reviewed. */
 export function complexitySlide(project: StoredProject, model: FleetModel): SlideContent {
   const size = model.fleet.totalFleetSold
-  const tiers = resolveFleetTiers(resolveFleetComplexityBaseline(project, size), project.romTierOverrides)
-  const cx: CxPanel[] = [
-    { title: 'Software', tier: tiers.software.tier, rows: reviewQuestions('software', project, size) },
-    { title: 'Site and integration', tier: tiers.integration.tier, rows: reviewQuestions('integration', project, size) },
-  ]
+  const baseline = resolveFleetComplexityBaseline(project, size)
+  const tiers = resolveFleetTiers(baseline, project.romTierOverrides)
+  const panel = (axis: 'software' | 'integration', title: string): CxPanel => ({
+    title, tier: tiers[axis].tier, scored: baseline[axis].tier, score: baseline[axis].score,
+    ...SCORING[axis].thresholds, max: maxScore(QUESTIONS[axis]),
+    // What adds first, heaviest first; then what's still to confirm, then what adds nothing.
+    rows: reviewQuestions(axis, project, size)
+      .sort((a, b) => OUTCOME_ORDER[a.outcome] - OUTCOME_ORDER[b.outcome] || b.points - a.points),
+  })
+  const cx = [panel('software', 'Software'), panel('integration', 'Site and integration')]
   const confirm = cx.reduce((n, p) => n + p.rows.filter(r => r.outcome === 'confirm').length, 0)
   return {
     claim: complexityTitle(tiers.integration.tier, tiers.software.tier), fallback: FALLBACK_TITLE.complexity,
@@ -463,7 +514,7 @@ export function investSlide(model: FleetModel): SlideContent {
   }
 }
 
-/** Appendix — the Pricing step's investment, line by line (a range, never a single quote). */
+/** Investment summary — the Pricing step's investment, line by line (a range, never a single quote). */
 export function investmentDetailSlide(model: FleetModel): SlideContent {
   const { lines, total } = model.quote
   const { gate } = model
@@ -502,7 +553,7 @@ export function investmentDetailSlide(model: FleetModel): SlideContent {
   rows.push([redCell('TOTAL INVESTMENT', 'l'), redCell(String(total.totalQty || model.fleet.totalFleetSold), 'ctr'), redCell('', 'l'),
     redCell(priced(blocked, `${money(total.band.lowTotal)} – ${money(total.band.highTotal)}`), 'r')])
   return {
-    claim: null, fallback: 'Investment — line by line',
+    claim: null, fallback: FALLBACK_TITLE.investDetail,
     table: { colW: [4200000, 1200000, 2710200, 2710200], rows, rowH: 340000 },
     caption: 'Budgetary estimate from TAL standard options. Final pricing follows a site survey; this is not a quote.',
   }
@@ -794,7 +845,6 @@ export function appendixSlides(
   paged([...METHODOLOGY], STAGES_PER_METHOD_SLIDE).forEach((p, i) => add('method', methodologySlide(p.items, p.page), `method${i}`))
   const flows = flowMathPages(model)
   flows.forEach((f, i) => add('math', flowMathSlide(model, vehicles, names, f, flows.length > 1 ? ` (${i + 1}/${flows.length})` : ''), `math${i}`))
-  if (model.quote.lines.length > 0) add('invest', investmentDetailSlide(model))
   if (model.rom.pricing.totalMid > 0) add('cost', costDetailSlide(model, project.serviceLifeYears ?? 10))
   const sell = romSellPriceSlide(model.quote.lines, model.quote.total, model.gate)
   if (sell) add('sell', sell)

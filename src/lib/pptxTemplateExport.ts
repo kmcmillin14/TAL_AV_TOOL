@@ -1,5 +1,5 @@
 // Branded ROM PowerPoint export: load the TAL template deck, clone the body slides the template
-// lacks (every vehicle checked · route diagram · complexity) and one shell per appendix slide,
+// lacks (every vehicle checked · route diagram · complexity · investment summary) and one shell per appendix slide,
 // remove unselected and retired slides, move the clones into place, fill every slide with native
 // content, and download. S19 is dropped when no vehicles are assigned — the tool never picks a
 // vehicle. This is the only fetch/DOM site in the pptx pipeline; src/lib/pptx/* is pure and never
@@ -14,7 +14,7 @@ import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderSlide } from '@/src/lib/pptx/tables'
 import {
   requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
-  complexitySlide, investSlide, appendixSlides, appendixTitle, assignedVehicleIds,
+  complexitySlide, investSlide, investmentDetailSlide, appendixSlides, appendixTitle, assignedVehicleIds,
 } from '@/src/lib/pptx/slideContent'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
 import { renderFlowMapPng } from '@/src/lib/pptx/flowMap'
@@ -77,11 +77,11 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
   const names = Object.fromEntries(vehicles.map(v => [v.id, v.name]))
   const vehicleById = new Map(vehicles.map(v => [v.id, v]))
 
-  // ── Shells, cloned from S18 BEFORE anything is filled: the three body slides the template has
+  // ── Shells, cloned from S18 BEFORE anything is filled: the four body slides the template has
   // no slide for, then one per included appendix slide (appended after the end slide, in order).
   const on = (key: string) => !!selection.sections[key]
   const clone = (key: keyof typeof CLONE_BEFORE) => (on(key) ? cloneSlide(zip, ROM_SLIDE.requirements) : null)
-  const compatN = clone('compat'), mapN = clone('flowMap'), cxN = clone('complexity')
+  const compatN = clone('compat'), mapN = clone('flowMap'), cxN = clone('complexity'), detailN = clone('investDetail')
   const appendix = appendixSlides(project, model, vehicles, names)
     .filter(a => appendixOn(selection, a.key))
     .map(a => ({ ...a, slide: cloneSlide(zip, ROM_SLIDE.requirements) }))
@@ -94,7 +94,7 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
   if (cardIds.length === 0) removed.add(ROM_SLIDE.vehicles)
   if (appendix.length === 0) removed.add(ROM_SLIDE.divider)
   removeSlides(zip, [...removed])
-  for (const [n, key] of [[compatN, 'compat'], [mapN, 'flowMap'], [cxN, 'complexity']] as const) {
+  for (const [n, key] of [[compatN, 'compat'], [mapN, 'flowMap'], [cxN, 'complexity'], [detailN, 'investDetail']] as const) {
     if (n != null) moveSlideBefore(zip, n, CLONE_BEFORE[key])
   }
   replaceInSlides(zip, buildCoverTokens(project))
@@ -121,6 +121,7 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
     const c = investSlide(model)
     renderSlide(zip, ROM_SLIDE.investment, c, { chart: c.invest?.chart ? renderPaybackChartPng(model.rom) : null })
   }
+  if (detailN != null) renderSlide(zip, detailN, investmentDetailSlide(model))
 
   // ── The appendix: numbered A1, A2… in deck order, after a titled divider.
   if (kept(ROM_SLIDE.divider)) {

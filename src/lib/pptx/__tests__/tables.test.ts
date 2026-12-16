@@ -49,12 +49,13 @@ describe('slide renderer (end-to-end on the real template)', () => {
     return reopen(zip).file(`ppt/slides/slide${slide}.xml`)!.asText()
   }
 
-  it('Your application = claim title + up to six facts, no table, no eyebrow', () => {
+  it('Your application = claim title + three labelled columns, no table, no eyebrow', () => {
     const model = computeFleetModel(PROJECT, vehicles)
     const xml = draw(18, requirementsSlide(PROJECT, model))
     expect(xml).toMatch(/Moving 2,500-lb pallets/)
-    expect(xml).toContain('2,500 lbs')
-    expect(xml).toContain('Steepest ramp on the route')
+    expect(xml).toContain('What you move')
+    expect(xml).toContain('Where it runs')
+    expect(xml).toContain('Steepest ramp')
     expect(xml).not.toContain('<a:tbl>')
     expect(xml).not.toContain('01 — APPLICATION')
     expect(xml).not.toMatch(/<p:ph\b[^>]*\bidx="1"/)
@@ -79,12 +80,13 @@ describe('slide renderer (end-to-end on the real template)', () => {
     expect(xml).toContain('✓')
   })
 
-  it('Your fleet = pictures per unit + plain figures; the template STEP label is gone', () => {
+  it('Your fleet = a picture per chassis + bars of what the vehicles do; the template STEP label is gone', () => {
     const model = computeFleetModel(PROJECT, vehicles)
     const xml = draw(21, fleetSizingSlide(model, names, vehicles), { photos: { cb18: PNG, ml2: PNG } })
     expect(xml).toMatch(/Your operation needs a fleet of \d+/)
-    expect((xml.match(/<p:pic>/g) ?? []).length).toBe(model.fleet.totalFleetSold)
+    expect((xml.match(/<p:pic>/g) ?? []).length).toBe(model.fleet.groups.filter(g => g.fleetSold > 0).length)
     expect(xml).toContain('Recommended fleet')
+    expect(xml).toContain(`What the ${model.fleet.totalFleetSold} vehicles are doing`)
     expect(xml).not.toContain('+0')
     expect(xml).not.toMatch(/STEP \d+/)
   })
@@ -113,6 +115,8 @@ describe('slide renderer (end-to-end on the real template)', () => {
     expect(xml).toMatch(/Tier \d site work, Tier \d software/)
     expect(xml).toContain('Tier 1 complexity')
     expect(xml).toContain('Site and integration')
+    expect(xml).toMatch(/\d+ points?/)                                  // the score on the scale
+    expect(xml).toMatch(/Tier 2 · \d+–\d+/)
   })
 
   it('Investment and payback = the total range, its parts and the payback chart', () => {

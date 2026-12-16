@@ -17,12 +17,12 @@ describe('sections (customer-deck body)', () => {
     for (const n of [18, 19, 21, 24, 27, 35]) expect(removed).not.toContain(n)
   })
 
-  it('the story is eight body sections, three of them clones placed before a surviving slide', () => {
-    const body = ['appReq', 'matrix', 'compat', 'fleetEngine', 'flowMap', 'materialFlow', 'complexity', 'investment']
+  it('the story is nine body sections, four of them clones placed before a surviving slide', () => {
+    const body = ['appReq', 'matrix', 'compat', 'fleetEngine', 'flowMap', 'materialFlow', 'complexity', 'investment', 'investDetail']
     const keys = PPTX_SECTIONS.map(s => s.key)
     expect(keys.filter(k => body.includes(k))).toEqual(body)
     const clones = PPTX_SECTIONS.filter(s => s.clone).map(s => s.key)
-    expect(clones).toEqual(['compat', 'flowMap', 'complexity'])
+    expect(clones).toEqual(['compat', 'flowMap', 'complexity', 'investDetail'])
     for (const k of clones) expect(CLONE_BEFORE[k as keyof typeof CLONE_BEFORE].at(-1)).toBe(35)
     const owned = PPTX_SECTIONS.flatMap(s => s.slides)
     for (const n of RETIRED_SLIDES) expect(owned).not.toContain(n)

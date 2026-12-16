@@ -189,7 +189,8 @@ export function axisStatus(axis: GateAxis, project: P): 'complete' | 'partial' |
 /** What one question did to the price, in customer words: it adds work, it was answered and adds
  *  nothing, or it still needs an answer. */
 export type CxOutcome = 'adds' | 'none' | 'confirm'
-export interface CxReviewRow { id: string; label: string; answer: string; outcome: CxOutcome }
+/** `points` = what the answer adds to the section's score (0 unless it adds). */
+export interface CxReviewRow { id: string; label: string; answer: string; outcome: CxOutcome; points: number }
 
 /** Every question of a section with its answer and outcome — the deck's *What shapes the project*
  *  slide. Unanswered comes first (a counted default still needs confirming), then triggered. */
@@ -216,8 +217,9 @@ export function reviewQuestions(axis: GateAxis, project: P, totalFleetSize: numb
       answered = v !== undefined
       answer = v === undefined ? '' : v ? 'Yes' : 'No'
     }
-    const triggered = hit.some(k => k === q.id || k.startsWith(`${q.id}.`) || (q.bands ?? []).some(b => b.key === k))
-    return { id: q.id, label: q.label, answer, outcome: !answered ? 'confirm' : triggered ? 'adds' : 'none' }
+    const mine = hit.filter(k => k === q.id || k.startsWith(`${q.id}.`) || (q.bands ?? []).some(b => b.key === k))
+    const points = mine.reduce((s, k) => s + SCORING[axis].points[k], 0)
+    return { id: q.id, label: q.label, answer, outcome: !answered ? 'confirm' : mine.length ? 'adds' : 'none', points }
   })
 }
 

@@ -16,6 +16,7 @@ export const FALLBACK_TITLE = {
   flow: 'The routes in detail',
   complexity: 'What shapes the project',
   investment: 'Investment and payback',
+  investDetail: 'Investment summary',
 } as const
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`

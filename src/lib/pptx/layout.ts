@@ -1,11 +1,11 @@
 // Shared slide grammar for the branded ROM deck. Every filled data slide
-// composes the same anatomy — title(claim via setSlideTitle) → proof (facts /
-// tiles / picture / table) → caption — through a y-cursor frame, so zone order
+// composes the same anatomy — title(claim via setSlideTitle) → proof (drawn
+// shapes / picture / table) → caption — through a y-cursor frame, so zone order
 // and spacing are identical on every slide by construction. Pure zip/XML edits.
 import type PizZip from 'pizzip'
 import {
   appendShapesToSlide, removeBodyPlaceholder, removeStepLabel, nextShapeId,
-  metricTile, textBox,
+  textBox,
   table as tableShape, addImage, containRect, pngSize,
   setSlideTitle,
   type TableCell, type TableBand,
@@ -34,12 +34,6 @@ export const usdRange = (min: number, max: number) =>
   min === max ? usd(min) : `${usd(min)} – ${usd(max)}`
 export const pct = (x: number) => `${Math.round(x * 100)}%`
 
-export interface TileSpec {
-  value: string; unit?: string; label: string
-  barColor?: string; accent?: boolean; figSz?: number; compact?: boolean
-  desc?: string
-}
-
 /** A table's drawn height: each row as tall as its most-wrapped cell. PowerPoint grows a row to fit
  *  its text, so a fixed `rows × rowH` under-counts and a caption placed by it lands on the table. The
  *  estimate is deliberately generous (average glyph ≈ 0.55 em). */
@@ -59,7 +53,6 @@ export interface Frame {
   readonly y: number
   /** Advance the cursor by h + GAP (same rhythm as every other zone). */
   skip(h: number): void
-  tiles(specs: TileSpec[], opts?: { cols?: number; h?: number }): void
   image(png: Uint8Array, maxH: number): void
   table(colW: number[], rows: TableCell[][],
     opts?: { bands?: TableBand[]; center?: boolean; rowH?: number }): void
@@ -82,27 +75,6 @@ export function frame(zip: PizZip, slide: number): Frame {
   return {
     get y() { return y },
     skip(h) { advance(h) },
-    tiles(specs, opts = {}) {
-      if (specs.length === 0) return
-      const cols = opts.cols ?? specs.length
-      const h = opts.h ?? 1300000
-      const tileW = Math.round((BODY.cx - (cols - 1) * GAP) / cols)
-      let id = nextShapeId(zip, slide)
-      const xml = specs.map((t, i) => {
-        const r = Math.floor(i / cols), c = i % cols
-        const s = metricTile({
-          id, x: BODY.x + c * (tileW + GAP), y: y + r * (h + GAP), cx: tileW, cy: h,
-          value: t.value, unit: t.unit, label: t.label,
-          barColor: t.barColor, accent: t.accent, figSz: t.figSz, compact: t.compact,
-          desc: t.desc,
-        })
-        id += 2   // metricTile consumes id and id+1 (card + accent rule)
-        return s
-      }).join('')
-      appendShapesToSlide(zip, slide, xml)
-      const rows = Math.ceil(specs.length / cols)
-      advance(rows * h + (rows - 1) * GAP)
-    },
     image(png, maxH) {
       const { w, h } = pngSize(png)
       const box = containRect(w, h, { x: BODY.x, y, cx: BODY.cx, cy: maxH })

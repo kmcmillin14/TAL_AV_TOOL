@@ -278,63 +278,6 @@ export function textBox(opts: {
     + `<p:txBody><a:bodyPr wrap="square">${opts.shrink === false ? '' : '<a:normAutofit/>'}</a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`
 }
 
-// ── Engineering KPI metric tile (S25/26) ─────────────────────────────────────
-
-const TILE_CARD = 'FAFAFA'      // soft card surface
-const TILE_BORDER = 'E4E4E7'    // hairline card outline
-const TILE_LABEL = '8A8A8E'     // muted label / unit
-const TILE_INK = '2B2B2B'       // figure ink
-const TILE_BAR = 386000         // accent-rule height (EMU, ~0.42pt of card top)
-
-/**
- * One engineering metric tile: a soft card with a TAL-red (accent) or muted top
- * accent rule, a big bold figure with an optional smaller unit, and a spaced
- * caps label beneath. Emitted as two shapes (card + accent bar) using `id` and
- * `id+1`, so the caller must space tile ids by 2. EMU units.
- */
-export function metricTile(opts: {
-  id: number; x: number; y: number; cx: number; cy: number
-  value: string; unit?: string; label: string; accent?: boolean
-  /** Override the figure size (hundredths of pt) for long values (e.g. money ranges). */
-  figSz?: number
-  /** Override the accent-rule color (6-hex, e.g. a status color). Defaults to red/muted. */
-  barColor?: string
-  /** Tighter vertical rhythm for short tiles (e.g. the Fleet-Engine progression row). */
-  compact?: boolean
-  /** One-line plain-English explanation under the label (sz 900, muted). */
-  desc?: string
-}): string {
-  const barColor = opts.barColor ?? (opts.accent ? TAL_RED : TILE_LABEL)
-  const figSz = opts.figSz ?? (opts.compact ? 2400 : opts.accent ? 3600 : 3000)
-  const topIns = opts.compact ? 160020 : TILE_BAR + 91440
-  const num = `<a:r><a:rPr lang="en-US" sz="${figSz}" b="1" dirty="0"><a:solidFill><a:srgbClr val="${TILE_INK}"/></a:solidFill></a:rPr><a:t>${escapeXml(opts.value)}</a:t></a:r>`
-  const unit = opts.unit
-    ? `<a:r><a:rPr lang="en-US" sz="1600" b="1" dirty="0"><a:solidFill><a:srgbClr val="${TILE_LABEL}"/></a:solidFill></a:rPr><a:t>${escapeXml(' ' + opts.unit)}</a:t></a:r>`
-    : ''
-  const label = `<a:r><a:rPr lang="en-US" sz="1050" spc="60" dirty="0"><a:solidFill><a:srgbClr val="${TILE_LABEL}"/></a:solidFill></a:rPr><a:t>${escapeXml(opts.label)}</a:t></a:r>`
-  const desc = opts.desc
-    ? `<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="300"/></a:spcBef></a:pPr>`
-      + `<a:r><a:rPr lang="en-US" sz="900" dirty="0"><a:solidFill><a:srgbClr val="${TILE_LABEL}"/></a:solidFill></a:rPr>`
-      + `<a:t>${escapeXml(opts.desc)}</a:t></a:r></a:p>`
-    : ''
-  const card = `<p:sp><p:nvSpPr><p:cNvPr id="${opts.id}" name="KPI Tile ${opts.id}"/>`
-    + `<p:cNvSpPr/><p:nvPr/></p:nvSpPr>`
-    + `<p:spPr><a:xfrm><a:off x="${opts.x}" y="${opts.y}"/><a:ext cx="${opts.cx}" cy="${opts.cy}"/></a:xfrm>`
-    + `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 6000"/></a:avLst></a:prstGeom>`
-    + `<a:solidFill><a:srgbClr val="${TILE_CARD}"/></a:solidFill>`
-    + `<a:ln w="6350"><a:solidFill><a:srgbClr val="${TILE_BORDER}"/></a:solidFill></a:ln></p:spPr>`
-    + `<p:txBody><a:bodyPr lIns="118872" tIns="${topIns}" rIns="118872" bIns="68580" anchor="t"/><a:lstStyle/>`
-    + `<a:p><a:pPr algn="l"/>${num}${unit}</a:p>`
-    + `<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="500"/></a:spcBef></a:pPr>${label}</a:p>${desc}</p:txBody></p:sp>`
-  // Accent rule: a thin rect flush to the top of the card, inset to the rounded corners.
-  const bar = rect({
-    id: opts.id + 1, x: opts.x + 91440, y: opts.y + 91440,
-    cx: opts.cx - 182880, cy: 45720, color: barColor,
-    name: `KPI Rule ${opts.id + 1}`,
-  })
-  return card + bar
-}
-
 // ── Native editable tables (`<a:tbl>` graphic frame) ─────────────────────────
 
 export interface TableCell {
@@ -362,7 +305,7 @@ function cellXml(c: TableCell, header: boolean): string {
   const spc = header ? ' spc="40"' : ''   // header letter-spacing
   const run = c.t
     ? `<a:r><a:rPr lang="en-US" sz="${sz}"${bold}${spc} dirty="0"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:rPr><a:t>${escapeXml(c.t)}</a:t></a:r>`
-    : '<a:endParaRPr lang="en-US"/>'
+    : `<a:endParaRPr lang="en-US" sz="${sz}"/>`   // sized like its row, or an empty cell grows the row to 18 pt
   // tcPr child order per schema: borders (lnB) then fill group.
   const border = header
     ? `<a:lnB w="19050" cap="flat"><a:solidFill><a:srgbClr val="${TAL_RED}"/></a:solidFill></a:lnB>`

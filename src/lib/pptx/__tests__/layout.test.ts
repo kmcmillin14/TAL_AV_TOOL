@@ -9,18 +9,16 @@ const load = () => new PizZip(readFileSync(TEMPLATE))
 const reopen = (zip: PizZip) => new PizZip(zip.generate({ type: 'uint8array' }))
 
 describe('frame (shared slide grammar)', () => {
-  it('composes tiles → table → caption in call order, with no eyebrow or rule', () => {
+  it('composes table → caption in call order, with no eyebrow or rule', () => {
     const zip = load()
     const f = frame(zip, 18)
-    f.tiles([{ value: '1', label: 'A', desc: 'one of two' }, { value: '2', label: 'B' }])
     f.table([5000000, 5820400], [[{ t: 'K' }, { t: 'V' }], [{ t: 'a' }, { t: 'b' }]])
     f.caption('legend line')
 
     const xml = reopen(zip).file('ppt/slides/slide18.xml')!.asText()
-    const order = ['KPI Tile', '<a:tbl>', 'legend line'].map(s => xml.indexOf(s))
+    const order = ['<a:tbl>', 'legend line'].map(s => xml.indexOf(s))
     expect(order.every(i => i >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(xml).toContain('one of two')
     expect(xml).not.toContain('ROM Rule')
     expect(xml).not.toMatch(/<p:ph\b[^>]*\bidx="1"/)
   })
@@ -61,7 +59,7 @@ describe('frame (shared slide grammar)', () => {
     zip.remove('ppt/slides/slide18.xml')
     expect(() => {
       const f = frame(zip, 18)
-      f.tiles([{ value: '1', label: 'A' }]); f.caption('y')
+      f.table([5000000], [[{ t: 'K' }]]); f.caption('y')
     }).not.toThrow()
   })
 

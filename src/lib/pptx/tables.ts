@@ -1,6 +1,6 @@
 // Draws a slide's shared content (slideContent.ts) into the template as native, editable shapes:
-// facts · vehicle cards · fleet pictures · tiles · route diagram · complexity panels · investment ·
-// table · caption, in that order, through the layout frame. Pictures (vehicle photos, the route
+// facts · application groups · vehicle cards · fleet · route diagram · complexity panels ·
+// investment · table · caption, in that order, through the layout frame. Pictures (vehicle photos, the route
 // diagram, the payback chart) are passed in as PNG bytes — this module never fetches or draws a
 // canvas. Pure data → XML.
 import type PizZip from 'pizzip'
@@ -10,8 +10,9 @@ import {
 } from './ooxml'
 import { frame, setTitle, BODY, GAP, GRAY, type Frame } from './layout'
 import {
-  STATUS_COLOR, MAX_UNIT_PICTURES,
-  type SlideContent, type Fact, type VehicleCard, type FleetUnit, type CxPanel, type InvestBlock, type PillTone,
+  STATUS_COLOR, tierBands, scorePos,
+  type SlideContent, type Fact, type InfoGroup, type VehicleCard, type FleetBlock, type WorkRow, type CxPanel,
+  type InvestBlock, type PillTone,
 } from './slideContent'
 
 /** The pictures a slide may need, as PNG bytes (any may be missing — the slide degrades to text). */
@@ -38,10 +39,10 @@ export function renderSlide(zip: PizZip, slide: number, c: SlideContent, media: 
   else setTitle(zip, slide, c.claim, c.fallback)
   const f = frame(zip, slide)
   if (c.facts) drawFacts(zip, slide, f, c.facts)
+  if (c.groups?.length) drawGroups(zip, slide, f, c.groups)
   if (c.cards?.length) drawCards(zip, slide, f, c.cards, media.photos ?? {})
-  if (c.units?.length) drawUnits(zip, slide, f, c.units, media.photos ?? {})
-  if (c.tiles) f.tiles(c.tiles, { h: c.tilesH })
-  if (c.map && media.map) f.image(media.map, 3500000)
+  if (c.fleet?.units.length) drawFleet(zip, slide, f, c.fleet, media.photos ?? {})
+  if (c.map && media.map) f.image(media.map, 3600000)
   if (c.cx) drawComplexity(zip, slide, f, c.cx)
   if (c.invest) drawInvest(zip, slide, f, c.invest, media.chart ?? null)
   if (c.table) f.table(c.table.colW, c.table.rows, { rowH: c.table.rowH })
@@ -51,7 +52,7 @@ export function renderSlide(zip: PizZip, slide: number, c: SlideContent, media: 
 const add = (zip: PizZip, slide: number, xml: string) => appendShapesToSlide(zip, slide, xml)
 const id = (zip: PizZip, slide: number) => nextShapeId(zip, slide)
 
-// ── Facts: up to six large figures in a 3-column grid ───────────────────────────
+// ── Facts: a few large figures in a 3-column grid ───────────────────────────────
 
 const FACT_VALUE_H = 700000
 const FACT_LABEL_H = 420000
@@ -77,6 +78,31 @@ function drawFacts(zip: PizZip, slide: number, f: Frame, facts: Fact[]): void {
   })
   const rows = Math.ceil(facts.length / cols)
   f.skip(rows * rowH + (rows - 1) * rowGap)
+}
+
+// ── Application: three titled columns of label → value rows ─────────────────────
+
+function drawGroups(zip: PizZip, slide: number, f: Frame, groups: InfoGroup[]): void {
+  const w = Math.round((BODY.cx - (groups.length - 1) * GAP * 2) / groups.length)
+  let used = 0
+  groups.forEach((g, i) => {
+    const x = BODY.x + i * (w + GAP * 2)
+    let y = f.y
+    add(zip, slide, textBox({ id: id(zip, slide), x, y, cx: w, cy: 380000, paras: [[{ t: g.title, sz: 1600, bold: true, color: INK }]] }))
+    y += 380000
+    add(zip, slide, rect({ id: id(zip, slide), x: x + 91440, y, cx: w - 182880, cy: PT * 2, color: INK }))
+    y += 100000
+    for (const [label, value] of g.rows) {
+      const vh = textH(value, 1400, w, 1.15) - 91440
+      add(zip, slide, textBox({
+        id: id(zip, slide), x, y, cx: w, cy: 260000 + vh, shrink: false,
+        paras: [[{ t: label, sz: 1000, color: GRAY }], [{ t: value, sz: 1400, bold: true, color: INK }]],
+      }))
+      y += 260000 + vh
+    }
+    used = Math.max(used, y - f.y)
+  })
+  f.skip(used)
 }
 
 // ── Vehicle cards: photo + capability bars + check pills ────────────────────────
@@ -170,76 +196,153 @@ function drawCardDetails(zip: PizZip, slide: number, card: VehicleCard, x: numbe
   return y - y0
 }
 
-// ── Fleet: one picture per unit ─────────────────────────────────────────────────
+// ── Fleet: each chassis × count beside the bars of what the vehicles are doing ──
 
-const UNITS_H = 1900000
+const WORK_COLOR: Record<WorkRow['kind'], string> = { route: INK, charging: '6B6B70', headroom: 'BDBDC2' }
+const FLEET_LEFT_W = 3300000
 
-function drawUnits(zip: PizZip, slide: number, f: Frame, units: FleetUnit[], photos: Record<string, Uint8Array | null>): void {
-  const total = units.reduce((s, u) => s + u.count, 0)
-  const each = total <= MAX_UNIT_PICTURES
-  // Each box is one unit, or (a large fleet) one chassis with its count beside it.
-  const boxes = each ? units.flatMap(u => Array.from({ length: u.count }, () => ({ u, n: 0 }))) : units.map(u => ({ u, n: u.count }))
-  const rows = each && boxes.length > 6 ? 2 : 1
-  const perRow = Math.ceil(boxes.length / rows)
-  const slotW = Math.min(each ? 1500000 : 3400000, Math.round((BODY.cx - (perRow - 1) * GAP) / perRow))
-  const slotH = Math.round((UNITS_H - (rows - 1) * GAP) / rows)
-  boxes.forEach((b, i) => {
-    const r = Math.floor(i / perRow), c = i % perRow
-    const inRow = Math.min(perRow, boxes.length - r * perRow)
-    const x0 = BODY.x + Math.round((BODY.cx - (inRow * slotW + (inRow - 1) * GAP)) / 2)
-    const x = x0 + c * (slotW + GAP), y = f.y + r * (slotH + GAP)
-    const picW = b.n ? Math.round(slotW * 0.6) : slotW
-    const png = photos[b.u.id]
+function drawFleet(zip: PizZip, slide: number, f: Frame, fleet: FleetBlock, photos: Record<string, Uint8Array | null>): void {
+  // Left: the vehicles, one picture per chassis with its count, then the total.
+  const units = fleet.units.slice(0, 3)
+  const slotH = units.length === 1 ? 1900000 : units.length === 2 ? 1250000 : 900000
+  const picW = Math.round(FLEET_LEFT_W * 0.55)
+  let y = f.y
+  for (const u of units) {
+    const png = photos[u.id]
     if (png) {
       const { w, h } = pngSize(png)
-      addImage(zip, slide, png, containRect(w, h, { x, y, cx: picW, cy: slotH }))
-    } else {
-      add(zip, slide, pill({ id: id(zip, slide), x, y: y + slotH / 2 - 200000, cx: picW, cy: 400000, text: b.u.name, line: HAIR, color: INK, sz: 1000 }))
+      addImage(zip, slide, png, containRect(w, h, { x: BODY.x, y, cx: picW, cy: slotH }))
     }
-    if (b.n) {
+    add(zip, slide, textBox({
+      id: id(zip, slide), x: BODY.x + (png ? picW : 0), y: y + slotH / 2 - 420000, cx: FLEET_LEFT_W - (png ? picW : 0), cy: 840000,
+      paras: [[{ t: `× ${u.count}`, sz: 3200, bold: true, color: INK }], [{ t: u.name, sz: 1100, color: GRAY }]],
+    }))
+    y += slotH + 60000
+  }
+  add(zip, slide, rect({ id: id(zip, slide), x: BODY.x + 91440, y, cx: FLEET_LEFT_W - 182880, cy: PT, color: HAIR }))
+  y += PT + 40000
+  add(zip, slide, textBox({
+    id: id(zip, slide), x: BODY.x, y, cx: FLEET_LEFT_W, cy: 760000,
+    paras: [[{ t: String(fleet.total), sz: 3600, bold: true, color: TAL_RED }], [{ t: 'Recommended fleet', sz: 1200, color: GRAY }]],
+  }))
+  y += 760000
+  let used = y - f.y
+
+  // Right: what the vehicles are doing, one bar per route, then charging and headroom.
+  if (fleet.work.length) {
+    const x = BODY.x + FLEET_LEFT_W + GAP * 2
+    const w = BODY.x + BODY.cx - x
+    let ry = f.y
+    add(zip, slide, textBox({
+      id: id(zip, slide), x, y: ry, cx: w, cy: 380000,
+      paras: [[{ t: `What the ${fleet.total} vehicles are doing`, sz: 1600, bold: true, color: INK }]],
+    }))
+    ry += 420000
+    const labelW = 2900000, valW = 700000
+    const trackX = x + labelW, trackW = w - labelW - valW
+    const rowH = Math.min(380000, Math.round(3000000 / fleet.work.length))
+    const scale = Math.max(...fleet.work.map(r => r.vehicles), 1)
+    for (const r of fleet.work) {
       add(zip, slide, textBox({
-        id: id(zip, slide), x: x + picW, y: y + slotH / 2 - 400000, cx: slotW - picW, cy: 800000,
-        paras: [[{ t: `× ${b.n}`, sz: 3200, bold: true, color: INK }], [{ t: b.u.name, sz: 1000, color: GRAY }]],
+        id: id(zip, slide), x, y: ry, cx: labelW, cy: rowH,
+        paras: [[{ t: r.label, sz: 1100, bold: r.kind !== 'route', color: INK }]],
       }))
+      const barH = Math.round(rowH * 0.5)
+      add(zip, slide, rect({
+        id: id(zip, slide), x: trackX, y: ry + Math.round((rowH - barH) / 2),
+        cx: Math.max(25400, Math.round((r.vehicles / scale) * trackW)), cy: barH, color: WORK_COLOR[r.kind],
+      }))
+      add(zip, slide, textBox({
+        id: id(zip, slide), x: trackX + trackW, y: ry, cx: valW, cy: rowH, align: 'r',
+        paras: [[{ t: r.vehicles.toFixed(1), sz: 1200, bold: true, color: INK }]],
+      }))
+      ry += rowH
     }
-  })
-  f.skip(UNITS_H)
+    add(zip, slide, rect({ id: id(zip, slide), x: x + 91440, y: ry + 30000, cx: w - 182880, cy: PT, color: HAIR }))
+    add(zip, slide, textBox({
+      id: id(zip, slide), x, y: ry + 60000, cx: w, cy: rowH,
+      paras: [[{ t: `Together   ${fleet.total} vehicles`, sz: 1200, bold: true, color: INK }]], align: 'r',
+    }))
+    used = Math.max(used, ry + 60000 + rowH - f.y)
+  }
+  f.skip(used)
 }
 
 // ── Complexity: two panels, each a tier scale and its questions by outcome ──────
 
-const OUTCOME = [
-  { key: 'adds', label: 'Adds work', color: TAL_RED },
-  { key: 'confirm', label: 'To confirm', color: STATUS_COLOR.YELLOW },
-  { key: 'none', label: 'Answered, no impact', color: GRAY },
-] as const
+/** Draw the tier scale: three equal bands with their point ranges, the priced band filled, and the
+ *  score marked within its band. Returns the height used. */
+function drawTierScale(zip: PizZip, slide: number, p: CxPanel, x: number, y: number, w: number): number {
+  const bands = tierBands(p)
+  const tx = x + 91440, bw = Math.round((w - 182880) / 3)
+  const barY = y + 300000, barH = 140000
+  const sx = tx + Math.round(scorePos(p) * bw * 3)
+  add(zip, slide, textBox({
+    id: id(zip, slide), x: Math.max(x, Math.min(sx - 700000, x + w - 1400000)), y, cx: 1400000, cy: 280000, align: 'ctr',
+    paras: [[{ t: `${p.score} point${p.score === 1 ? '' : 's'}`, sz: 1100, bold: true, color: INK }]],
+  }))
+  bands.forEach((b, i) => {
+    const on = b.tier === p.tier
+    add(zip, slide, rect({ id: id(zip, slide), x: tx + i * bw + 12700, y: barY, cx: bw - 25400, cy: barH, color: on ? TAL_RED : TRACK }))
+    add(zip, slide, textBox({
+      id: id(zip, slide), x: tx + i * bw, y: barY + barH + 20000, cx: bw, cy: 260000, align: 'ctr',
+      paras: [[{ t: b.label, sz: 1000, bold: on, color: on ? INK : GRAY }]],
+    }))
+  })
+  add(zip, slide, rect({ id: id(zip, slide), x: sx - 19050, y: barY - 70000, cx: 38100, cy: barH + 140000, color: INK }))
+  return barY + barH + 300000 - y
+}
 
 function drawComplexity(zip: PizZip, slide: number, f: Frame, panels: CxPanel[]): void {
   const w = Math.round((BODY.cx - GAP * 2) / panels.length)
+  const line = (sz: number) => (sz / 100) * PT * 1.4
   let used = 0
   panels.forEach((p, i) => {
     const x = BODY.x + i * (w + GAP * 2)
     let y = f.y
-    add(zip, slide, textBox({ id: id(zip, slide), x, y, cx: w, cy: 300000, paras: [[{ t: p.title, sz: 1300, bold: true, color: GRAY }]] }))
-    y += 300000
-    add(zip, slide, textBox({ id: id(zip, slide), x, y, cx: w, cy: 480000, paras: [[{ t: `Tier ${p.tier} complexity`, sz: 2400, bold: true, color: INK }]] }))
+    add(zip, slide, textBox({
+      id: id(zip, slide), x, y, cx: w, cy: 460000,
+      paras: [[{ t: `${p.title}   `, sz: 1300, bold: true, color: GRAY }, { t: `Tier ${p.tier} complexity`, sz: 2000, bold: true, color: INK }]],
+    }))
     y += 480000
-    const stepW = 560000
-    for (let s = 1; s <= 3; s++) {
-      add(zip, slide, rect({ id: id(zip, slide), x: x + 91440 + (s - 1) * (stepW + 45720), y, cx: stepW, cy: 91440, color: s <= p.tier ? TAL_RED : TRACK }))
+    y += drawTierScale(zip, slide, p, x, y, w)
+    if (p.tier !== p.scored) {
+      add(zip, slide, textBox({
+        id: id(zip, slide), x, y, cx: w, cy: 260000,
+        paras: [[{ t: `Set to Tier ${p.tier} by TAL engineering — the answers score Tier ${p.scored}.`, sz: 1000, color: GRAY }]],
+      }))
+      y += 280000
     }
-    y += 91440 + 220000
+
+    // What adds, one row each with its points; then what's to confirm and what adds nothing.
+    const adds = p.rows.filter(r => r.outcome === 'adds')
+    const confirm = p.rows.filter(r => r.outcome === 'confirm')
+    const none = p.rows.filter(r => r.outcome === 'none')
     const paras: TextRun[][] = []
     let h = 91440
-    const line = (1100 / 100) * PT * 1.45
-    for (const o of OUTCOME) {
-      const rows = p.rows.filter(r => r.outcome === o.key)
-      if (rows.length === 0) continue
-      const items = rows.map(r => (o.key === 'adds' && r.answer && r.answer !== 'Yes' && r.answer !== 'No' ? `${r.label} (${r.answer})` : r.label)).join(', ')
-      if (paras.length) { paras.push([]); h += line }
-      paras.push([{ t: `${o.label} · ${rows.length}`, sz: 1100, bold: true, color: o.color }])
-      paras.push([{ t: items, sz: 1100, color: INK }])
-      h += line * (1 + Math.ceil((items.length * 11 * 0.55 * PT) / (w - 182880)))
+    const push = (runs: TextRun[], sz: number, text: string) => {
+      paras.push(runs)
+      h += line(sz) * Math.ceil((text.length * (sz / 100) * PT * 0.55) / (w - 182880) || 1)
+    }
+    push([{ t: adds.length ? 'What adds complexity' : 'Nothing adds complexity', sz: 1200, bold: true, color: TAL_RED }], 1200, 'x')
+    for (const r of adds) {
+      const detail = r.answer && r.answer !== 'Yes' && r.answer !== 'No' ? ` — ${r.answer}` : ''
+      push([
+        { t: `+${r.points}   `, sz: 1100, bold: true, color: TAL_RED },
+        { t: r.label, sz: 1100, color: INK }, { t: detail, sz: 1100, color: GRAY },
+      ], 1100, `+${r.points}   ${r.label}${detail}`)
+    }
+    if (confirm.length) {
+      const t = confirm.map(r => r.label + (r.points ? ` (+${r.points} counted)` : '')).join(', ')
+      paras.push([]); h += line(600)
+      push([{ t: `To confirm · ${confirm.length}`, sz: 1100, bold: true, color: STATUS_COLOR.YELLOW }], 1100, 'x')
+      push([{ t, sz: 1000, color: INK }], 1000, t)
+    }
+    if (none.length) {
+      const t = none.map(r => r.label).join(', ')
+      paras.push([]); h += line(600)
+      push([{ t: `Answered, adds nothing · ${none.length}`, sz: 1000, bold: true, color: GRAY }], 1000, 'x')
+      push([{ t, sz: 900, color: GRAY }], 900, t)
     }
     add(zip, slide, textBox({ id: id(zip, slide), x, y, cx: w, cy: Math.round(h), paras, shrink: false }))
     used = Math.max(used, y + h - f.y)
