@@ -1610,7 +1610,10 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 999px; cursor: pointer;
 }
 .v3d-chip:hover { border-color: var(--accent); }
-.v3d-overlay { position: fixed; inset: 0; z-index: 320; /* above .m-fullsheet (260) it opens from; below the tour (400) */ background: var(--bg-base); color: var(--text-primary); }
+.v3d-overlay { /* a modal <dialog>: top layer, so no z-index */
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--bg-base); color: var(--text-primary);
+}
 .v3d-stage { position: absolute; inset: 0; overflow: hidden; }
 .v3d-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .v3d-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--text-secondary); pointer-events: none; }

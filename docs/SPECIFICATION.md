@@ -2738,7 +2738,8 @@ lift gate if a height transfer is required. The reason reads "Tows carts that ca
 
 A vehicle whose JSON declares `display.model3d` shows a **View in 3D** button: a chip in the
 bottom-right corner of the card's photo, and in the phone detail sheet (`VehicleSheet`). It opens a
-full-screen viewer (`Vehicle3DViewer`) over the step; **Esc** or **×** closes it. A vehicle without
+full-screen viewer (`Vehicle3DViewer`, a modal `<dialog>`: focus moves in and returns to the button)
+over the step; **Esc** or **×** closes it. A vehicle without
 a model shows no button — nothing else changes.
 
 - **Data** — `display.model3d = { src }` is a GLB under `public/models/`

@@ -155,7 +155,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     camGoal.on = false; stopSpin()
   }
   host.addEventListener('wheel', onWheel, { capture: true, passive: false })
-  ctl.addEventListener('start', stopSpin)
+  ctl.addEventListener('start', () => { camGoal.on = false; zoomGoal = null; stopSpin() })
 
   let w = 0, h = 0
   const resize = () => {

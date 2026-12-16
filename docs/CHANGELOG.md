@@ -14,6 +14,9 @@
 - **Cleanup** — the viewer draws only while something moves; dimension labels use the spec sheet's
   wording (`9.59 ft`, not inches); its buttons are the app's standard `.btn`; the card's hidden face is
   `inert` instead of per-control `tabIndex` juggling.
+- **Review fixes** — the viewer is a native modal dialog: focus moves in, stays in, and returns to
+  *View in 3D* on close. The fork-height slider stays where it is dragged while the mast catches up.
+  Dragging the model stops a camera-view glide instead of fighting it.
 
 ## 2026-12-16 — ROM deck: clearer application, fleet, routes and complexity; investment summary in the body
 

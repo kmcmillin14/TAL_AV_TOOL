@@ -36,12 +36,16 @@ type Toggle = 'setPallet' | 'setDims' | 'setSpin'
  * The three.js scene (`vehicleScene`) is imported on open, so the card grid never loads it.
  */
 function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; unitSystem: UnitSystem; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const api = useRef<SceneApi | null>(null)
   /** Loading or error text; null once the model is up. */
   const [status, setStatus] = useState<string | null>('Loading the 3D model…')
   const [canLift, setCanLift] = useState(false)
   const [liftIn, setLiftIn] = useState(0)
+  /** Where the user put the slider; the thumb stays there until the mast catches up. */
+  const [aim, setAim] = useState<number | null>(null)
+  if (aim !== null && aim === liftIn) setAim(null)
   const [on, setOn] = useState<Record<Toggle, boolean>>({ setPallet: true, setDims: false, setSpin: true })
 
   const c = vehicle.calc
@@ -49,11 +53,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const freeLiftFt = c.freeLiftHeightFt ?? 0
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
 
+  // A native modal <dialog>: the page behind is inert, focus moves in (to Close) and Esc cancels.
+  // Focus goes back to the *View in 3D* button on close.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    const d = dialogRef.current, opener = document.activeElement as HTMLElement | null
+    d?.showModal()
+    return () => { d?.close(); opener?.focus() }
+  }, [])
 
   useEffect(() => {
     let live = true
@@ -83,7 +89,10 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     : `Mast extending: inner stages up ${inLabel(liftIn - freeLiftFt * 12)}.`
 
   return createPortal(
-    <div className="v3d-overlay" role="dialog" aria-modal="true" aria-label={`${vehicle.name} in 3D`}>
+    <dialog
+      ref={dialogRef} className="v3d-overlay" aria-label={`${vehicle.name} in 3D`}
+      onCancel={e => { e.preventDefault(); onClose() }}
+    >
       <div className="v3d-stage" ref={stageRef} />
       {status && <div className="v3d-status">{status}</div>}
 
@@ -99,14 +108,14 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             <label htmlFor="v3d-h">Fork height</label>
             <output>{inLabel(liftIn)}</output>
             <input
-              id="v3d-h" type="range" min={0} max={Math.round(maxLiftFt * 12)} step={1} value={liftIn}
-              onChange={e => api.current?.setLift(+e.target.value / 12)}
+              id="v3d-h" type="range" min={0} max={Math.round(maxLiftFt * 12)} step={1} value={aim ?? liftIn}
+              onChange={e => { setAim(+e.target.value); api.current?.setLift(+e.target.value / 12) }}
             />
             {freeLiftFt > 0 && <p>{stage}</p>}
           </div>
         )}
         <div className="v3d-row">
-          {canLift && <button type="button" className="btn primary sm" onClick={() => api.current?.runCycle()}>Run a lift cycle</button>}
+          {canLift && <button type="button" className="btn primary sm" onClick={() => { setAim(null); api.current?.runCycle() }}>Run a lift cycle</button>}
           {toggles.map(([k, label]) => (
             <button key={k} type="button" className={`btn ghost sm${on[k] ? ' is-on' : ''}`} aria-pressed={on[k]} onClick={() => toggle(k)}>
               {label}
@@ -123,7 +132,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       <div className="v3d-panel v3d-spec">
         {spec}
       </div>
-    </div>,
+    </dialog>,
     document.body,
   )
 }
