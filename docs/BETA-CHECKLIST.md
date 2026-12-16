@@ -85,8 +85,10 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [ ] **Upkeep:** re-run `npm run render:template` whenever the PowerPoint template changes (needs
         LibreOffice + Toyota Type installed; the script stops if the font is missing).
   - [ ] **Operations on the slides** (review, 2026-12-10 — *Owner:* which to do):
-    - [ ] Material Flow slide leads with the operation map; trimmed table (route, moves/hr, vehicle,
-          vehicles); Raw / + Chg to the appendix.
+    - [x] Material Flow slide leads with the operation map; trimmed table (route, moves/hr, vehicle,
+          vehicles); Raw / + Chg to the appendix. — **Done differently (2026-12-16):** *How loads move*
+          (one row per route, arrow weight = loads/hr) comes before *The routes in detail*; the table
+          hides *Vehicle* with one chassis and *+ Charging* when it is zero; cycle math is in the appendix.
     - [ ] Fleet Sizing slide: one line each for redundancy (*covers 89% of demand with one vehicle
           down*) and battery runtime vs the shift.
     - [ ] Appendix *Assumptions* slide: one charger per vehicle, fleet works through breaks, 80% depth of
@@ -97,6 +99,13 @@ The features the beta needs. Each starts with the owner's answer to its question
           — pick one definition and label it.
   - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
         that they match the on-screen summary (items, Qty, set prices, ranges, options).
+        *Deck side done (2026-12-16):* the Pricing table (items, Qty, unit price, ranges, options, total)
+        is now the body slide *Investment summary*; the internal sell price is off by default. **Still
+        open:** the .xlsx check.
+  - [x] **Deck story (2026-12-16, pushed):** nine body slides — Your application (three labelled
+        columns) · The vehicle that fits · Every vehicle checked · Your fleet (what the vehicles are
+        doing) · How loads move · The routes in detail · What shapes the project (tier scale, what adds
+        complexity with its points) · Investment and payback · Investment summary; appendix A1, A2…
 - [x] **Clearer routes in** (owner, 2026-12-10): Start's three cards say where they open — Check
       compatibility → Intake; Import intake form → library with fit markers; Size a fleet → library
       without them. The library shows no verdicts until Intake has answers; Sizing notes any flow whose
@@ -133,11 +142,19 @@ The features the beta needs. Each starts with the owner's answer to its question
       shown on the Step 2 cards and spec sheet. The fields exist for all 6 vehicles
       (`src/content/vehicles/*.json`); acceleration and deceleration are estimates today (`calc.sim.dataNote`).
       *Owner:* the cut-sheet or OEM values for each vehicle.
+  - [x] Loaded / unloaded and **reverse** speed, direction of travel, vehicle weight, safety scanners,
+        navigation and pick & drop orientation on the spec sheet (2026-12-11 → 12-14, from the UVT
+        exports and cutsheets; E7 from Oppent's digital twin).
+  - [ ] Acceleration, deceleration and lift speed are not shown yet; the 0.7 m/s² acceleration is a
+        template default in every export (*provisional*).
 - [ ] **Intake forms:** customers fill a form; the answers import into Step 1. Options:
   - Microsoft Forms → its Excel export → import into the app (needs a column mapping).
   - The app's own questionnaire page (`QUESTIONNAIRE_ONLY` deployment; already exports a .pdf/.json the
     app imports).
   - *Owner:* which one — and is the questionnaire public, or sign-in only?
+  - [x] **The app's own questionnaire, built out (2026-12-15):** main-app look, one question per row,
+        *Not sure*, typed load rows with pallet size, folded follow-ups, an *Example* button; its PDF
+        drags and drops onto Project Setup to import. Microsoft Forms is not built.
 - [ ] **3D vehicle views on the cards** (made in Blender): a rendered image per vehicle on its card, and
       the interactive 3D model in the vehicle's detail view (as the CB18 viewer demo).
       *Owner:* a 3D model or CAD file per vehicle (the CB18 model exists).
@@ -176,7 +193,8 @@ The features the beta needs. Each starts with the owner's answer to its question
 - [x] Push `dce0589` (docs) to `feature/fleet-simulation`.
 - [x] Create `feature/simulation-v2` from `feature/fleet-simulation` — Simulation work continues there
       (the *Later revisions — simulation* section of `docs/SPECIFICATION.md`: simpler path, 3D, exports).
-- [ ] `main` = everything except Simulation (2026-12-10). Beta work lands on `main` (via `feature/fleet-simulation` or short branches); tag `v1.0.0-beta.1`.
+- [x] `main` = everything except Simulation (2026-12-10). Beta work lands on `main` (via `feature/fleet-simulation` or short branches) — in place; work has been pushed to `main` since 2026-12-11.
+- [ ] Tag `v1.0.0-beta.1`.
 - [ ] Keep `feature/simulation-v2` current by merging `main` into it after each beta fix. The commit that removed Simulation from `main` is recorded on that branch as already merged (`git merge -s ours`), so later merges bring fixes without deleting Simulation.
 
 ## 2. Hide Simulation for beta (code)
@@ -211,7 +229,9 @@ The features the beta needs. Each starts with the owner's answer to its question
 
 ## 4. Quality gates
 
-- [ ] `npx tsc --noEmit` · `npx vitest run` (812 green today) · `npm run check:arch` — clean.
+- [ ] `npx tsc --noEmit` · `npx vitest run` (589 green on `main`, 2026-12-16 — the 812 counted
+      Simulation's tests, which live on `feature/simulation-v2`) · `npm run check:arch` — clean.
+      All three pass on every push (pre-push hook); tick at the beta build.
 - [x] Lint per decision 0.2 — `npx eslint .` 0 errors.
 - [ ] Full run-through on a real project, Start → Export, light and dark.
 - [ ] Exports: deck (.pptx), workbook (.xlsx), project file (.json) save + re-import, questionnaire PDF.
@@ -226,7 +246,8 @@ The features the beta needs. Each starts with the owner's answer to its question
 - [x] Version label **Beta** (reads *App v1.0* today) + release notes from the changelog.
 - [ ] **Send feedback** in the **?** menu (decision 0.3).
 - [ ] Known-issues list.
-- [ ] Deck wording: *ROM, not a quote* and a validity period.
+- [ ] Deck wording: *ROM, not a quote* and a validity period. *Half done:* the investment slides say
+      "Budgetary estimate from TAL standard options … this is not a quote"; **no validity period yet.**
 - [x] `.github/copilot-instructions.md` — the CLAUDE.md rules, so Copilot follows them.
 - [ ] Font licence: confirm Toyota Type may be served from an internal site.
 
