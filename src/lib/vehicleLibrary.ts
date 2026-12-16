@@ -98,6 +98,17 @@ export interface VehicleDisplay {
   /** Explicit display order for the Step 2 card grid (ascending). Vehicles
    *  without it sort after, by name. */
   order?: number
+  /** 3D model for the card's *View in 3D* viewer. Without it the card shows no button. */
+  model3d?: Model3d
+}
+
+/** A vehicle's 3D model (GLB under /public/models). Frame: feet, Y up, fork face at x = 0, body
+ *  toward +x. Root nodes `body`, `car` (carriage + forks), `st2`, `st3` (inner mast stages); a model
+ *  without `car` has no lift controls. */
+export interface Model3d {
+  src: string
+  /** Carriage travel before the mast stages start to extend (inches). Default 0. */
+  freeLiftIn?: number
 }
 
 /** How a vehicle transfers a load vertically:

@@ -2734,6 +2734,27 @@ lift gate if a height transfer is required. The reason reads "Tows carts that ca
 
 ---
 
+## Step 2 — View in 3D
+
+A vehicle whose JSON declares `display.model3d` shows a **View in 3D** button: in the card's front
+footer beside *Full Spec Sheet →*, and in the phone detail sheet (`VehicleSheet`). It opens a
+full-screen viewer (`Vehicle3DViewer`) over the step; **Esc** or **×** closes it. A vehicle without
+a model shows no button — nothing else changes.
+
+- **Data** — `display.model3d = { src, freeLiftIn? }`: `src` is a GLB under `public/models/`
+  (CB18: `/models/cb18.glb`, converted from TAL engineering's STEP, hardware stripped, ~11 MB,
+  ~4 MB gzipped). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
+  named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
+- **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
+  alone up to `freeLiftIn` (free-lift), then `st3` extends by the excess and `st2` by half of it.
+  A model without the stage nodes turns and zooms but has no lift controls.
+- **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), *Pallet* (48 × 40 in on
+  the forks), *Dimensions* (overall length, width and mast-lowered height from `calc`, drawn on
+  the model's measured extents), *Turntable*, and five camera views (¾, side, forks, rear, top).
+- **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows.
+- **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
+  card grid is unchanged in weight. No WebGL → the viewer says so and shows the spec sheet.
+
 ## Step 2 — Vehicle cutsheet download
 
 Each vehicle JSON declares a `display.cutsheet` path (e.g.

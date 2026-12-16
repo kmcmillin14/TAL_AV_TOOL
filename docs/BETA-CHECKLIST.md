@@ -155,9 +155,14 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [x] **The app's own questionnaire, built out (2026-12-15):** main-app look, one question per row,
         *Not sure*, typed load rows with pallet size, folded follow-ups, an *Example* button; its PDF
         drags and drops onto Project Setup to import. Microsoft Forms is not built.
-- [ ] **3D vehicle views on the cards** (made in Blender): a rendered image per vehicle on its card, and
+- [ ] **3D vehicle views on the cards**: a rendered image per vehicle on its card, and
       the interactive 3D model in the vehicle's detail view (as the CB18 viewer demo).
       *Owner:* a 3D model or CAD file per vehicle (the CB18 model exists).
+  - [x] **View in 3D** (2026-12-16, local): a card button (and the phone detail sheet) opens a
+        full-screen viewer — lift, pallet, dimensions, spec sheet. CB18 converted from engineering's
+        STEP; other vehicles get the button when their `display.model3d` is added.
+  - [ ] Card photos rendered from the models (sharper than the current 8TB50A / 8HBC40A photos).
+  - [ ] STEP files for the other five vehicles (simplified exterior, moving parts separate).
 - [ ] **Tier selection logic:** how a project lands in tier 1 / 2 / 3 (today: integration points against
       thresholds 5 / 11 and software 4 / 9 in `src/content/pricing/global-assumptions.json`).
       *Owner:* the rules — what counts as a point, and the thresholds.

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import TrafficLight from '@/src/design-system/components/TrafficLight'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
+import { View3DButton } from './Vehicle3DViewer'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
@@ -192,6 +193,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
             </div>
 
             <div className="veh-foot">
+              <View3DButton vehicle={vehicle} unitSystem={unitSystem} tabIndex={isBack ? -1 : 0} />
               <button
                 type="button"
                 className="link-btn"

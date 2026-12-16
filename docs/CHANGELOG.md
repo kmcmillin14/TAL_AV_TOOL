@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-16 — View in 3D on the vehicle cards (CB18)
+
+- **View in 3D** on a vehicle card (and the phone detail sheet) opens a full-screen 3D viewer: turn,
+  zoom, lift the forks through free-lift and the mast stages, put a pallet on, show dimensions, and
+  read the spec sheet alongside.
+- **CB18 model** — converted from TAL engineering's STEP (SolidWorks): screws, nuts, chains and
+  hoses removed, mast split into its stages, ~11 MB (`public/models/cb18.glb`). Its size matches the
+  cut-sheet within about an inch.
+- **Data** — new optional `display.model3d { src, freeLiftIn }` in the vehicle JSON; only the CB18
+  has one so far. Vehicles without it are unchanged. three.js loads only when the viewer opens.
+
 ## 2026-12-16 — ROM deck: clearer application, fleet, routes and complexity; investment summary in the body
 
 - **Your application** — three labelled columns (*What you move* · *How much, how often* · *Where it

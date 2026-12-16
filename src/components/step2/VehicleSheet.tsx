@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import TrafficLight from '@/src/design-system/components/TrafficLight'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
+import { View3DButton } from './Vehicle3DViewer'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { QualificationResult, GateResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
@@ -109,6 +110,7 @@ export default function VehicleSheet({ vehicle, result, showFit = true, unitSyst
         <div className="m-group">Full spec sheet</div>
         <VehicleSpecSheet vehicle={vehicle} unitSystem={unitSystem} />
 
+        <View3DButton vehicle={vehicle} unitSystem={unitSystem} className="m-fs-cutsheet" />
         {vehicle.display.cutsheet && (
           <a className="m-fs-cutsheet" href={vehicle.display.cutsheet} download target="_blank" rel="noopener noreferrer">
             <Icon name="download" size={13} /> Download spec sheet (PDF)
