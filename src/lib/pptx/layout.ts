@@ -1,14 +1,13 @@
 // Shared slide grammar for the branded ROM deck. Every filled data slide
-// composes the same anatomy — title(claim via setSlideTitle) → eyebrow → rule
-// → proof (tiles / image / table) → caption — through a y-cursor frame, so
-// zone order and spacing are identical on every slide by construction. Pure
-// zip/XML edits.
+// composes the same anatomy — title(claim via setSlideTitle) → proof (facts /
+// tiles / picture / table) → caption — through a y-cursor frame, so zone order
+// and spacing are identical on every slide by construction. Pure zip/XML edits.
 import type PizZip from 'pizzip'
 import {
   appendShapesToSlide, removeBodyPlaceholder, removeStepLabel, nextShapeId,
   metricTile, textBox,
-  table as tableShape, addImage, containRect, pngSize, TAL_RED,
-  rect, setSlideTitle,
+  table as tableShape, addImage, containRect, pngSize,
+  setSlideTitle,
   type TableCell, type TableBand,
 } from './ooxml'
 
@@ -18,10 +17,8 @@ export const GAP = 200000        // shared inter-zone / inter-tile gap
 export const ROW_H = 400000      // default table row height (PowerPoint grows rows to fit text)
 export const GRAY = '8A8A8E'     // muted label / caption ink
 
-const EYEBROW_H = 360000
-const RULE_W = 600000     // short brand rule under the eyebrow (~0.63")
-const RULE_H = 45720
 const CAPTION_LINE_H = 330000
+const CAPTION_CHARS = 150   // ~characters per caption line at 13 pt across the body
 // Content may run slightly past BODY.cy into the bottom margin (pre-existing
 // behavior); warn only past the slide-safe limit above the footer.
 const MAX_Y = BODY.y + 4800000
@@ -43,10 +40,23 @@ export interface TileSpec {
   desc?: string
 }
 
+/** A table's drawn height: each row as tall as its most-wrapped cell. PowerPoint grows a row to fit
+ *  its text, so a fixed `rows × rowH` under-counts and a caption placed by it lands on the table. The
+ *  estimate is deliberately generous (average glyph ≈ 0.55 em). */
+export function tableHeight(colW: number[], rows: TableCell[][], rowH = ROW_H): number {
+  const PT = 12700, MARGIN_X = 182880, MARGIN_Y = 91440
+  return rows.reduce((sum, row, i) => {
+    const sz = (i === 0 ? 11 : 10) * PT
+    const lines = Math.max(1, ...row.map((c, j) => {
+      const inner = Math.max(1, (colW[j] ?? colW[colW.length - 1]) - MARGIN_X)
+      return Math.ceil((c.t.length * sz * 0.55) / inner)
+    }))
+    return sum + Math.max(rowH, Math.round(lines * sz * 1.2 + MARGIN_Y))
+  }, 0)
+}
+
 export interface Frame {
   readonly y: number
-  eyebrow(text: string): void
-  rule(): void
   /** Advance the cursor by h + GAP (same rhythm as every other zone). */
   skip(h: number): void
   tiles(specs: TileSpec[], opts?: { cols?: number; h?: number }): void
@@ -71,19 +81,6 @@ export function frame(zip: PizZip, slide: number): Frame {
   }
   return {
     get y() { return y },
-    eyebrow(text) {
-      appendShapesToSlide(zip, slide, textBox({
-        id: nextShapeId(zip, slide), x: BODY.x, y, cx: BODY.cx, cy: EYEBROW_H,
-        paras: [[{ t: text, bold: true, sz: 1400, color: TAL_RED }]],
-      }))
-      advance(EYEBROW_H)
-    },
-    rule() {
-      appendShapesToSlide(zip, slide, rect({
-        id: nextShapeId(zip, slide), x: BODY.x, y, cx: RULE_W, cy: RULE_H, color: TAL_RED,
-      }))
-      advance(RULE_H)
-    },
     skip(h) { advance(h) },
     tiles(specs, opts = {}) {
       if (specs.length === 0) return
@@ -113,7 +110,7 @@ export function frame(zip: PizZip, slide: number): Frame {
     },
     table(colW, rows, opts = {}) {
       const rowH = opts.rowH ?? ROW_H
-      const cy = (rows.length + (opts.bands ? 1 : 0)) * rowH
+      const cy = tableHeight(colW, rows, rowH) + (opts.bands ? rowH : 0)
       // `center` balances a sole table in the space remaining below the cursor.
       const ty = opts.center ? y + Math.max(0, (BODY.y + BODY.cy - y - cy) / 2) : y
       const ok = appendShapesToSlide(zip, slide, tableShape({
@@ -124,7 +121,7 @@ export function frame(zip: PizZip, slide: number): Frame {
     },
     caption(lines) {
       const arr = typeof lines === 'string' ? [lines] : lines
-      const cy = arr.length * CAPTION_LINE_H
+      const cy = arr.reduce((n, l) => n + Math.max(1, Math.ceil(l.length / CAPTION_CHARS)), 0) * CAPTION_LINE_H
       appendShapesToSlide(zip, slide, textBox({
         id: nextShapeId(zip, slide), x: BODY.x, y, cx: BODY.cx, cy,
         paras: arr.map(l => [{ t: l, sz: 1300, color: GRAY }]),

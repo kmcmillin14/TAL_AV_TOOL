@@ -2,53 +2,58 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import PizZip from 'pizzip'
-import { frame, setTitle, usd, usdRange, pct, GAP } from '../layout'
+import { frame, setTitle, tableHeight, usd, usdRange, pct, GAP, ROW_H } from '../layout'
 
 const TEMPLATE = resolve(process.cwd(), 'public/templates/tal-rom-template.pptx')
 const load = () => new PizZip(readFileSync(TEMPLATE))
 const reopen = (zip: PizZip) => new PizZip(zip.generate({ type: 'uint8array' }))
 
 describe('frame (shared slide grammar)', () => {
-  it('composes eyebrow → rule → tiles → table → caption in call order', () => {
+  it('composes tiles → table → caption in call order, with no eyebrow or rule', () => {
     const zip = load()
     const f = frame(zip, 18)
-    f.eyebrow('01 — TEST SECTION')
-    f.rule()
     f.tiles([{ value: '1', label: 'A', desc: 'one of two' }, { value: '2', label: 'B' }])
     f.table([5000000, 5820400], [[{ t: 'K' }, { t: 'V' }], [{ t: 'a' }, { t: 'b' }]])
     f.caption('legend line')
 
     const xml = reopen(zip).file('ppt/slides/slide18.xml')!.asText()
-    const order = ['01 — TEST SECTION', 'ROM Rule', 'KPI Tile', '<a:tbl>', 'legend line']
-      .map(s => xml.indexOf(s))
+    const order = ['KPI Tile', '<a:tbl>', 'legend line'].map(s => xml.indexOf(s))
     expect(order.every(i => i >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(xml).toContain('one of two')                       // tile desc rendered
+    expect(xml).toContain('one of two')
+    expect(xml).not.toContain('ROM Rule')
     expect(xml).not.toMatch(/<p:ph\b[^>]*\bidx="1"/)
   })
 
-  it('skip() advances the cursor by h + GAP', () => {
+  it('a table advances the cursor by its wrapped height, so the caption lands below it', () => {
+    const short = [[{ t: 'K' }, { t: 'V' }], [{ t: 'a' }, { t: 'b' }]]
+    const long = [[{ t: 'K' }, { t: 'V' }], [{ t: 'a' }, { t: 'word '.repeat(80) }]]
+    const colW = [2000000, 2000000]
+    expect(tableHeight(colW, short)).toBe(2 * ROW_H)
+    expect(tableHeight(colW, long)).toBeGreaterThan(3 * ROW_H)
     const zip = load()
     const f = frame(zip, 18)
     const y0 = f.y
+    f.table(colW, long)
+    expect(f.y).toBe(y0 + tableHeight(colW, long) + GAP)
+  })
+
+  it('skip() advances the cursor by h + GAP', () => {
+    const f = frame(load(), 18)
+    const y0 = f.y
     f.skip(500000)
-    expect(f.y).toBe(y0 + 500000 + GAP)                       // h + GAP
+    expect(f.y).toBe(y0 + 500000 + GAP)
   })
 
-  it('setTitle falls back to fallback when the claim is null', () => {
-    const zip = load()
-    setTitle(zip, 18, null, 'Fleet sizing')
-    const xml = zip.file('ppt/slides/slide18.xml')!.asText()
-    expect(xml).toContain('Fleet sizing')
-    expect(xml).not.toContain('Your operation')
-  })
-
-  it('setTitle uses the claim when provided, ignoring the fallback', () => {
-    const zip2 = load()
-    setTitle(zip2, 18, 'Your operation needs a fleet of 12', 'Fleet sizing')
-    const xml = zip2.file('ppt/slides/slide18.xml')!.asText()
+  it('setTitle uses the claim, else the fallback', () => {
+    const a = load()
+    setTitle(a, 18, null, 'Your fleet')
+    expect(a.file('ppt/slides/slide18.xml')!.asText()).toContain('Your fleet')
+    const b = load()
+    setTitle(b, 18, 'Your operation needs a fleet of 12', 'Your fleet')
+    const xml = b.file('ppt/slides/slide18.xml')!.asText()
     expect(xml).toContain('Your operation needs a fleet of 12')
-    expect(xml).not.toContain('Fleet sizing')
+    expect(xml).not.toContain('Your fleet')
   })
 
   it('no-ops cleanly on a removed slide', () => {
@@ -56,7 +61,7 @@ describe('frame (shared slide grammar)', () => {
     zip.remove('ppt/slides/slide18.xml')
     expect(() => {
       const f = frame(zip, 18)
-      f.eyebrow('X'); f.rule(); f.tiles([{ value: '1', label: 'A' }]); f.caption('y')
+      f.tiles([{ value: '1', label: 'A' }]); f.caption('y')
     }).not.toThrow()
   })
 

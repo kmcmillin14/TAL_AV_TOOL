@@ -92,7 +92,7 @@ export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLif
   // on — payback and net benefit. Labor offset, OPEX, TCO and cost/move are
   // diligence material and fold away: seven money figures at equal weight is a
   // report, not an answer. Same split the customer deck already makes between
-  // fillFinancials (3 tiles) and fillCostDetail (the rest).
+  // investSlide (Investment and payback) and costDetailSlide (the appendix).
   if (view === 'finance') {
     return (
       <div className="rom2-summary">

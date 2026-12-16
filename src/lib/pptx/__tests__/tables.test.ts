@@ -4,32 +4,30 @@ import { resolve } from 'node:path'
 import PizZip from 'pizzip'
 import { loadVehicleLibrary, type Vehicle } from '../../vehicleLibrary'
 import { computeFleetModel } from '../../fleetModel'
+import { renderSlide } from '../tables'
 import {
-  fillRequirements,
-  fillVehicleCards, fillVerdictAppendix, fillGateGrid,
-  fillFleetSizing, buildTierDerivations, fillDerivation,
-  fillMaterialFlow, fillInvestment, fillRoi,
-  fillMethodology, fillFlowMath,
-} from '../tables'
+  requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
+  complexitySlide, investSlide, buildTierDerivations, derivationSlide, methodologySlide, flowMathSlide,
+  verdictsSlide, appendixTitle,
+} from '../slideContent'
 import { cloneSlide } from '../ooxml'
 import type { StoredProject } from '../../storage'
 
 const TEMPLATE = resolve(process.cwd(), 'public/templates/tal-rom-template.pptx')
 const load = () => new PizZip(readFileSync(TEMPLATE))
 const reopen = (zip: PizZip) => new PizZip(zip.generate({ type: 'uint8array' }))
+const PNG = new Uint8Array(Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'))
 
 const PROJECT = {
   projectName: 'Smoke', maxLoadWeightLbs: 2500, typicalUnitType: 'Pallet',
-  // Gating intake (src/lib/romComplexityFromProject.ts PRICING_GATE_INPUTS) —
-  // without these the deck withholds every price and the pricing assertions
-  // below would silently be testing the "Not priced" path.
+  // Gating intake (PRICING_GATE_INPUTS) — without these every price is withheld.
   pickDropLocationCount: 12, facilitySizeSqFt: 120000, hasAgvExperience: true,
   sharedTrafficTypes: ['None'], wmsRequired: false, storageTrackingRequired: false,
   interlocks: ['None'],
   transferMethod: 'Lift', deliveryPattern: 'Floor-Floor', minAisleWidthFt: 10,
   temperatureEnvironment: 'refrigerated', rampRequired: true, maxRampGrade: 5,
   outdoorRequired: false, shiftsPerDay: 2, hoursPerShift: 8, certifications: ['UL'],
-  // Labor cost data — required for a non-null paybackYears (drives S28 takeaway).
   operatorsPerShift: 3, fullyBurdenedRateUsdPerYear: 65000,
   loads: [{ id: 'l1', unitType: 'Pallet', lengthIn: 48, widthIn: 40, heightIn: 50, weightLbs: 2500 }],
   flows: [
@@ -38,213 +36,121 @@ const PROJECT = {
   ],
 } as unknown as StoredProject
 
-describe('P2 table fillers (end-to-end on the real template)', () => {
+describe('slide renderer (end-to-end on the real template)', () => {
   let vehicles: Vehicle[]
   let names: Record<string, string>
   beforeAll(async () => {
     vehicles = await loadVehicleLibrary()
     names = Object.fromEntries(vehicles.map(v => [v.id, v.name]))
   })
-
-  // ── S18 — trimmed requirements table ───────────────────────────────────────
-
-  it('S18 = claim title + ≤8-row design-driver table + footnote (no tiles)', () => {
+  const draw = (slide: number, c: Parameters<typeof renderSlide>[2], media = {}, title?: string) => {
     const zip = load()
-    fillRequirements(zip, PROJECT)
-    const xml = reopen(zip).file('ppt/slides/slide18.xml')!.asText()
-    expect(xml).toContain('01 — APPLICATION')
-    expect(xml).toMatch(/Moving 2,500-lb pallets/)            // claim in the title
-    expect(xml).not.toContain('KPI Tile')                     // tiles retired here
-    for (const l of ['Max load', 'Payload / unit type', 'Transfer method']) expect(xml).toContain(l)
-    // ≤ 8 data rows + header
-    expect((xml.match(/<a:tr h=/g) ?? []).length).toBeLessThanOrEqual(9)
-    expect(xml).toContain('project file holds the full input set')
+    renderSlide(zip, slide, c, media, title)
+    return reopen(zip).file(`ppt/slides/slide${slide}.xml`)!.asText()
+  }
+
+  it('Your application = claim title + up to six facts, no table, no eyebrow', () => {
+    const model = computeFleetModel(PROJECT, vehicles)
+    const xml = draw(18, requirementsSlide(PROJECT, model))
+    expect(xml).toMatch(/Moving 2,500-lb pallets/)
+    expect(xml).toContain('2,500 lbs')
+    expect(xml).toContain('Steepest ramp on the route')
+    expect(xml).not.toContain('<a:tbl>')
+    expect(xml).not.toContain('01 — APPLICATION')
+    expect(xml).not.toMatch(/<p:ph\b[^>]*\bidx="1"/)
   })
 
-  it('S18 table structure is well-formed (red underline, no zebra)', () => {
-    const zip = load()
-    fillRequirements(zip, PROJECT)
-    const s18 = reopen(zip).file('ppt/slides/slide18.xml')!.asText()
-    expect(s18).toContain('<a:tbl>')
-    expect(s18).toContain('<a:lnB w="19050" cap="flat"><a:solidFill><a:srgbClr val="EB0A1E"/></a:solidFill></a:lnB>') // red header rule
-    expect(s18).not.toContain('F6F6F7')                         // zebra gone
-    expect(s18).toContain('<a:srgbClr val="E4E4E7"/>')          // hairline body dividers
-    expect(s18).toContain('<a:srgbClr val="2B2B2B"/>')          // ink text
-    expect(s18).toContain('<a:noFill/>')                        // header/body cells unpainted
-  })
-
-  // ── S19 — fit cards + screening appendix ───────────────────────────────────
-
-  it('S19 = one card per assigned chassis with quick specs, no verdicts', () => {
-    const zip = load()
-    fillVehicleCards(zip, PROJECT, vehicles, {})       // PROJECT assigns cb18 + ml2
-    const xml = reopen(zip).file('ppt/slides/slide19.xml')!.asText()
-    expect(xml).toContain('02 — VEHICLE SELECTION')
-    expect(xml).toContain('2 vehicles fit your application')  // claim in the title
-    expect(xml).toContain('screening matrix in appendix')
-    // names of the two assigned chassis appear; unassigned chassis don't
+  it('The vehicle that fits = one column per assigned chassis, bars and check pills', () => {
+    const xml = draw(19, vehiclesSlide(PROJECT, vehicles), { photos: { cb18: PNG } })
     const cb18 = vehicles.find(v => v.id === 'cb18')!, m10 = vehicles.find(v => v.id === 'm10')!
+    expect(xml).toContain('2 vehicles fit your application')
     expect(xml).toContain(cb18.name)
     expect(xml).not.toContain(m10.name)
-    // spec block, not qualification verdicts
-    for (const l of ['Capacity', 'Transfer', 'Lift', 'Battery']) expect(xml).toContain(l)
-    expect(xml).toContain(`${cb18.calc.maxWeightLbs.toLocaleString()} lbs`)
-    expect(xml).toContain('Serves 1 of 2 flows')
-    for (const s of ['QUALIFIED', 'REVIEW REQUIRED', 'Screening flags', 'Meets every requirement']) {
-      expect(xml).not.toContain(s)
-    }
+    expect(xml).toContain('your heaviest load 2,500 lbs')
+    expect(xml).toContain('ROM Pill')
+    expect(xml).toContain('Weight Capacity')
+    expect(xml).toContain('<p:pic>')                               // the supplied photo
   })
 
-  it('S19 no-ops when no vehicle is assigned', () => {
-    const zip = load()
-    const before = zip.file('ppt/slides/slide19.xml')!.asText()
-    fillVehicleCards(zip, { projectName: 'E' } as unknown as StoredProject, vehicles, {})
-    expect(zip.file('ppt/slides/slide19.xml')!.asText()).toBe(before)
+  it('Every vehicle checked = the gate grid with the site column and verdicts', () => {
+    const xml = draw(18, compatSlide(PROJECT, vehicles))
+    expect(xml).toContain('<a:t>Your site</a:t>')
+    expect(xml).toContain('<a:t>Verdict</a:t>')
+    expect(xml).toContain('✓')
   })
 
-  it('screening appendix = verdict table + gate grid on cloned slides', () => {
-    const zip = load()
-    const verdict = cloneSlide(zip, 18)!, grid = cloneSlide(zip, 18)!
-    fillVerdictAppendix(zip, verdict, PROJECT, vehicles)
-    fillGateGrid(zip, grid, PROJECT, vehicles)
-    const out = reopen(zip)
-    const vx = out.file(`ppt/slides/slide${verdict}.xml`)!.asText()
-    const gx = out.file(`ppt/slides/slide${grid}.xml`)!.asText()
-    expect(vx).toContain('APPENDIX — VEHICLE SCREENING')
-    for (const v of vehicles) expect(vx).toContain(v.name)     // all chassis, not just assigned
-    expect(gx).toContain('APPENDIX — VEHICLE SCREENING')
-    expect(gx).toContain('✓ pass')
-  })
-
-  // ── S21 — fleet-sizing waterfall + derivation appendix ─────────────────────
-
-  it('S21 = fleet claim + 4-tile waterfall with plain-English descs + mix caption', () => {
-    const zip = load()
+  it('Your fleet = pictures per unit + plain figures; the template STEP label is gone', () => {
     const model = computeFleetModel(PROJECT, vehicles)
-    fillFleetSizing(zip, model, names)
-    const xml = reopen(zip).file('ppt/slides/slide21.xml')!.asText()
-    expect(xml).toContain('03 — FLEET SIZING')
+    const xml = draw(21, fleetSizingSlide(model, names, vehicles), { photos: { cb18: PNG, ml2: PNG } })
     expect(xml).toMatch(/Your operation needs a fleet of \d+/)
-    for (const l of ['WORKLOAD', '+ CHARGING', '+ HEADROOM', '= FLEET']) expect(xml).toContain(l)
-    expect((xml.match(/name="KPI Tile \d+"/g) ?? []).length).toBe(4)
-    expect(xml).toContain('batteries recover')                 // human desc, not formula
-    expect(xml).toContain('Fleet mix —')
-    expect(xml).toContain('full derivation in appendix')
-    expect(xml).not.toContain('What it means')                 // derivation table gone from body
+    expect((xml.match(/<p:pic>/g) ?? []).length).toBe(model.fleet.totalFleetSold)
+    expect(xml).toContain('Recommended fleet')
+    expect(xml).not.toContain('+0')
+    expect(xml).not.toMatch(/STEP \d+/)
   })
 
-  it('tier derivations render on appendix slides', () => {
-    const zip = load()
+  it('How loads move = the route diagram picture when one is drawn', () => {
     const model = computeFleetModel(PROJECT, vehicles)
-    const tiers = buildTierDerivations(model, vehicles, names)
-    expect(tiers.map(t => t.name)).toEqual(['RAW FLEET', 'CHARGING', 'FLEET BUILD-UP'])
-    const slide = cloneSlide(zip, 18)!
-    fillDerivation(zip, slide, tiers[0])
-    const xml = reopen(zip).file(`ppt/slides/slide${slide}.xml`)!.asText()
-    expect(xml).toContain('APPENDIX — SIZING DERIVATION')
-    expect(xml).toContain('What it means')
+    expect(draw(18, flowMapSlide(model), { map: PNG })).toContain('<p:pic>')
+    expect(draw(18, flowMapSlide(model), { map: null })).not.toContain('<p:pic>')
   })
 
-  // ── S24 — flow table is the single proof (diagram dropped 2026-07-10) ──────
-
-  it('S24 shows full inputs → output per flow + the fleet build-up strip', () => {
-    const zip = load()
+  it('The routes in detail = inputs → vehicles per route with a TOTAL row', () => {
     const model = computeFleetModel(PROJECT, vehicles)
-    fillMaterialFlow(zip, model, names)
-    const xml = reopen(zip).file('ppt/slides/slide24.xml')!.asText()
-    expect(xml).toContain('04 — MATERIAL FLOW')
-    expect(xml).toMatch(/2 flows move 35 loads every hour/)
-    for (const l of ['Route', 'Distance', 'Moves/hr', 'Layout', 'Lift', 'Vehicle', 'Raw', '+ Chg', 'Vehicles']) {
+    const xml = draw(24, materialFlowSlide(model, names))
+    for (const l of ['Route', 'Distance', 'Moves/hr', 'Layout', 'Lift', 'Vehicle', 'Work (vehicles)', 'Vehicles']) {
       expect(xml).toContain(`<a:t>${l}</a:t>`)
     }
-    expect(xml).toContain('300 ft')                        // input: flow 1 distance
-    expect(xml).toContain('Mixed')                         // input: route layout label
-    expect(xml).toMatch(/<a:t>\d+\.\d\d<\/a:t>/)           // output: fractional raw demand
-    expect(xml).toMatch(/<a:t>\+\d+\.\d\d<\/a:t>/)         // output: per-flow charging share
-    // TOTAL row in the table (Σ moves/hr · Σ raw · Σ charging · fleet sold) — no tile strip
+    expect(xml).toContain('300 ft')
     expect(xml).toContain('<a:t>TOTAL</a:t>')
-    expect(xml).toContain('<a:t>35</a:t>')                 // Σ moves/hr for the fixture's 2 flows
-    expect(xml).not.toContain('KPI Tile')
-    expect(xml).not.toContain('<p:pic>')                   // no diagram image
-    expect(xml).not.toMatch(/<a:t>STEP \d+<\/a:t>/)        // template STEP label stripped
-    expect(xml).toContain('cycle math in the appendix')
+    expect(xml).toContain('<a:t>35</a:t>')
+    expect(xml).not.toMatch(/STEP \d+/)
   })
 
-  // ── S27/S28 — title claims wired ───────────────────────────────────────────
-
-  it('S27/S28 lead with claims in the title placeholder (takeaway zone gone)', () => {
-    const zip = load()
+  it('What shapes the project = two tier scales and the questions by outcome', () => {
     const model = computeFleetModel(PROJECT, vehicles)
-    fillInvestment(zip, model)
-    fillRoi(zip, model, 10, null)
-    const s27 = reopen(zip).file('ppt/slides/slide27.xml')!.asText()
-    const s28 = reopen(zip).file('ppt/slides/slide28.xml')!.asText()
-    expect(s27).toMatch(/\$.+ for \d+ vehicles/)
-    expect(s27).toContain('TOTAL')
-    expect(s27).toContain('Budgetary estimate from TAL standard options')
-    expect(s28).toMatch(/back over 10 years|Simple payback in/)
-    expect(s28).toContain('Annual operating cost')
-    expect(s28).toContain('gross of operating cost')
+    const xml = draw(18, complexitySlide(PROJECT, model))
+    expect(xml).toMatch(/Tier \d site work, Tier \d software/)
+    expect(xml).toContain('Tier 1 complexity')
+    expect(xml).toContain('Site and integration')
   })
 
-  it('S27 is the Pricing step\'s investment summary: buckets, vehicle lines, TOTAL', () => {
-    const zip = load()
+  it('Investment and payback = the total range, its parts and the payback chart', () => {
     const model = computeFleetModel(PROJECT, vehicles)
-    fillInvestment(zip, model)
-    const s27 = reopen(zip).file('ppt/slides/slide27.xml')!.asText()
-    expect(s27).toContain('<a:tbl>')
-    for (const bucket of ['Hardware', 'Software', 'Professional services', 'TOTAL INVESTMENT']) expect(s27).toContain(bucket)
-    for (const l of model.quote.lines) expect(s27).toContain(l.vehicleName)
-    expect(s27).toContain('TOTAL')
-    expect(s27).toMatch(/\$[\d.,]+[MK]?/)              // money-formatted range
-    expect(s27).not.toMatch(/<p:ph\b[^>]*\bidx="1"/)   // placeholder cleared
-    expect(s27).toContain('06 — INVESTMENT')             // eyebrow
+    const xml = draw(27, investSlide(model), { chart: PNG })
+    expect(xml).toMatch(/Pays back in about \d+\.\d years|\$.+ for \d+ vehicles/)
+    expect(xml).toContain('Total investment range')
+    expect(xml).toContain('Vehicles')
+    expect(xml).toContain('<p:pic>')
+    expect(xml).toContain('not a quote')
   })
 
-  it('S28 ROI table fills alone, and embeds the chart when a PNG is supplied', () => {
+  it('appendix slides take a numbered title and draw their table', () => {
     const model = computeFleetModel(PROJECT, vehicles)
-    // table-only (non-DOM): no image
-    const a = load()
-    fillRoi(a, model, 10)
-    const s28a = reopen(a).file('ppt/slides/slide28.xml')!.asText()
-    expect(s28a).toContain('Simple payback')
-    expect(s28a).not.toContain('<p:pic>')
-    expect(s28a).toContain('06 — RETURN ON INVESTMENT')   // eyebrow
-    // with a chart PNG
-    const b = load()
-    const png = new Uint8Array(Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-      'base64'))
-    fillRoi(b, model, 10, png)
-    expect(reopen(b).file('ppt/slides/slide28.xml')!.asText()).toContain('<p:pic>')
+    const zip = load()
+    const slides = [cloneSlide(zip, 18)!, cloneSlide(zip, 18)!, cloneSlide(zip, 18)!, cloneSlide(zip, 18)!]
+    const contents = [
+      verdictsSlide(PROJECT, vehicles),
+      derivationSlide(buildTierDerivations(model, vehicles, names)[0]),
+      methodologySlide(),
+      flowMathSlide(model, vehicles, names, model.flows),
+    ]
+    contents.forEach((c, i) => renderSlide(zip, slides[i], c, {}, appendixTitle(i + 1, c)))
+    const out = reopen(zip)
+    const xml = (n: number) => out.file(`ppt/slides/slide${n}.xml`)!.asText()
+    expect(xml(slides[0])).toContain('A1 Vehicle screening — verdicts')
+    for (const v of vehicles) expect(xml(slides[0])).toContain(v.name)
+    expect(xml(slides[1])).toContain('What it means')
+    expect(xml(slides[2])).toContain('(Q × cycle) ÷ 3600')
+    expect(xml(slides[3])).toContain('Dock → Rack A')
+    expect((xml(slides[3]).match(/<a:tr\b/g) ?? []).length).toBe(1 + model.flows.filter(f => f.vehicleId).length)
   })
 
-  // ── Appendix helpers (unchanged) ────────────────────────────────────────────
-
-  it('fillMethodology builds the variables/formula/why reference table on a cloned slide', () => {
+  it('no-ops on a removed slide', () => {
     const zip = load()
-    const slide = cloneSlide(zip, 18)!
-    fillMethodology(zip, slide)
-    const xml = reopen(zip).file(`ppt/slides/slide${slide}.xml`)!.asText()
-    expect(xml).toContain('<a:tbl>')
-    expect(xml).toContain('Variables')                    // header
-    expect(xml).toContain('(Q × cycle) ÷ 3600')           // a formula
-    expect(xml).toContain('Availability')                 // a variable name
-    expect(xml).not.toMatch(/<p:ph\b[^>]*\bidx="1"/)       // body placeholder cleared
-    expect(xml).toContain('APPENDIX — METHODOLOGY')        // eyebrow
-  })
-
-  it('fillFlowMath shows each flow\'s substituted cycle formula and demand', () => {
-    const zip = load()
-    const slide = cloneSlide(zip, 18)!
+    zip.remove('ppt/slides/slide27.xml')
     const model = computeFleetModel(PROJECT, vehicles)
-    fillFlowMath(zip, slide, model, vehicles, names, model.flows)
-    const xml = reopen(zip).file(`ppt/slides/slide${slide}.xml`)!.asText()
-    expect(xml).toContain('<a:tbl>')
-    expect(xml).toContain('Dock → Rack A')                 // a flow, by route
-    expect(xml).toContain('÷ 3600')                        // demand formula with figures
-    // a row per assigned flow (PROJECT has 2) + header
-    expect((xml.match(/<a:tr\b/g) ?? []).length).toBe(1 + model.flows.filter(f => f.vehicleId).length)
-    expect(xml).toContain('APPENDIX — CYCLE MATH')          // eyebrow
+    expect(() => renderSlide(zip, 27, investSlide(model))).not.toThrow()
+    expect(() => reopen(zip)).not.toThrow()
   })
 })

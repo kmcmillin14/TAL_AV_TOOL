@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import PizZip from 'pizzip'
-import { removeSlides, replaceInSlides, slideParts, appendShapesToSlide, textBox, nextShapeId, removeBodyPlaceholder, table, metricTile, addImage, containRect, pngSize, cloneSlide, setSlideTitle, rect } from '../ooxml'
+import { removeSlides, replaceInSlides, slideParts, appendShapesToSlide, textBox, nextShapeId, removeBodyPlaceholder, removeStepLabel, table, metricTile, addImage, containRect, pngSize, cloneSlide, setSlideTitle, rect, pill, moveSlideBefore } from '../ooxml'
 import { slidesToRemove, type PptxSelection, PPTX_SECTIONS } from '../sections'
 
 const TEMPLATE = resolve(process.cwd(), 'public/templates/tal-rom-template.pptx')
@@ -12,7 +12,7 @@ const reopen = (zip: PizZip) => new PizZip(zip.generate({ type: 'uint8array' }))
 describe('slidesToRemove', () => {
   const allSections = Object.fromEntries(PPTX_SECTIONS.map(s => [s.key, true]))
 
-  it('everything selected → removes Cleanfix (S17) + retired body slides (S20/22/23/26)', () => {
+  it('everything selected → removes Cleanfix (S17) + retired body slides (S20/22/23/25/26/28)', () => {
     const sel: PptxSelection = {
       sections: allSections,
       vehicles: { '8tb50a': true, '8hbc40a': true, m10: true, ml2: true, ebase7: true, cb18: true },
@@ -21,9 +21,9 @@ describe('slidesToRemove', () => {
     // Cleanfix always removed
     expect(removed).toContain(17)
     // Retired body slides always removed by RETIRED_SLIDES
-    for (const n of [20, 22, 23, 26]) expect(removed).toContain(n)
+    for (const n of [20, 22, 23, 25, 26, 28]) expect(removed).toContain(n)
     // Nothing else removed when everything is selected
-    for (const n of [18, 19, 21, 24, 25, 27, 28]) expect(removed).not.toContain(n)
+    for (const n of [18, 19, 21, 24, 27]) expect(removed).not.toContain(n)
   })
 
   it('nothing selected → removes every section and vehicle slide (cover and contact too), keeps the trailing slide', () => {
@@ -266,5 +266,49 @@ describe('rect + metricTile desc', () => {
     expect(xml).toContain('recommended fleet size')
     expect(xml).toContain('sz="900"')
     expect(xml.indexOf('FLEET')).toBeLessThan(xml.indexOf('recommended fleet size'))
+  })
+})
+
+describe('moveSlideBefore (placing a cloned body slide)', () => {
+  const order = (zip: PizZip): number[] => {
+    const pres = zip.file('ppt/presentation.xml')!.asText()
+    const rels = zip.file('ppt/_rels/presentation.xml.rels')!.asText()
+    const target = new Map([...rels.matchAll(/Id="([^"]+)"[^>]*Target="slides\/slide(\d+)\.xml"/g)].map(m => [m[1], Number(m[2])]))
+    return [...pres.matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map(m => target.get(m[1])!)
+  }
+
+  it('moves a clone from the end to before the first surviving candidate', () => {
+    const zip = load()
+    const n = cloneSlide(zip, 18)!
+    removeSlides(zip, [21])
+    expect(moveSlideBefore(zip, n, [21, 24, 35])).toBe(true)
+    const o = reopen(zip)
+    const seq = order(o)
+    expect(seq.indexOf(n)).toBe(seq.indexOf(24) - 1)
+    expect(seq.length).toBe(35)
+  })
+
+  it('returns false when the slide or every candidate is gone', () => {
+    const zip = load()
+    expect(moveSlideBefore(zip, 999, [24])).toBe(false)
+    const n = cloneSlide(zip, 18)!
+    removeSlides(zip, [24])
+    expect(moveSlideBefore(zip, n, [24])).toBe(false)
+  })
+})
+
+describe('removeStepLabel + pill', () => {
+  it('removes a "STEP 03-01: …" label, not only a bare "STEP 01"', () => {
+    const zip = load()
+    expect(zip.file('ppt/slides/slide21.xml')!.asText()).toMatch(/STEP 03-01/)
+    expect(removeStepLabel(zip, 21)).toBe(true)
+    expect(zip.file('ppt/slides/slide21.xml')!.asText()).not.toMatch(/STEP \d+/)
+  })
+
+  it('pill is a rounded shape with centered, escaped text', () => {
+    const xml = pill({ id: 7, x: 1, y: 2, cx: 3, cy: 4, text: 'A & B', fill: 'EAF4EB', line: '2E7D32', color: '2E7D32' })
+    expect(xml).toContain('prst="roundRect"')
+    expect(xml).toContain('A &amp; B')
+    expect(xml).toContain('algn="ctr"')
   })
 })

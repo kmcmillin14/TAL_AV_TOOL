@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import PizZip from 'pizzip'
 import { computeFleetModel } from '../../fleetModel'
-import { fillFinancials, fillCostDetail } from '../content'
-import { fillInvestment, fillRoi } from '../tables'
+import { renderSlide } from '../tables'
+import { investSlide, investmentDetailSlide, costDetailSlide } from '../slideContent'
 import { ROM_SLIDE } from '../sections'
 import type { StoredProject } from '../../storage'
 import type { Vehicle } from '../../vehicleLibrary'
@@ -53,54 +53,51 @@ const xmlFor = (fill: (zip: PizZip) => void, slide: number): string => {
   return zip.file(`ppt/slides/slide${slide}.xml`)!.asText()
 }
 
+const PNG = new Uint8Array(Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'))
+const RANGE = /\$[\d.,]+[MK]?\s*(–|-)\s*\$[\d.,]+/
+
 describe('the deck inherits the pricing gate', () => {
-  it('prices normally when the intake supports a quote', () => {
+  it('prices normally when the intake supports a quote: range, parts, payback chart', () => {
     const model = computeFleetModel(QUOTABLE, vehicles)
     expect(model.gate.blocked).toBe(false)
-    const xml = xmlFor(z => fillFinancials(z, model), ROM_SLIDE.financials)
+    const xml = xmlFor(z => renderSlide(z, ROM_SLIDE.investment, investSlide(model), { chart: PNG }), ROM_SLIDE.investment)
     expect(xml).not.toContain('Not priced')
-    expect(xml).toContain('$')
+    expect(xml).toMatch(RANGE)
+    expect(xml).toContain('Labor offset a year')
+    expect(xml).toContain('<p:pic>')
   })
 
-  it('S25 withholds the ROM investment and payback when blocked', () => {
+  it('Investment and payback withholds the range and the payback curve when blocked', () => {
     const model = computeFleetModel(BLOCKED, vehicles)
     expect(model.gate.blocked).toBe(true)
-    const xml = xmlFor(z => fillFinancials(z, model), ROM_SLIDE.financials)
-    expect(xml).toContain('Not priced')
-    // The investment range must not survive anywhere on the slide.
-    expect(xml).not.toMatch(/\$[\d,]+\s*(–|-)\s*\$[\d,]+/)
-  })
-
-  it('S27 withholds unit price, line total and the TOTAL row when blocked', () => {
-    const model = computeFleetModel(BLOCKED, vehicles)
-    const xml = xmlFor(z => fillInvestment(z, model), ROM_SLIDE.investment)
-    expect(xml).toContain('Not priced')
-    expect(xml).not.toMatch(/\$[\d,]+\s*(–|-)\s*\$[\d,]+/)
-  })
-
-  it('S28 withholds payback and OPEX, and drops the payback chart, when blocked', () => {
-    const model = computeFleetModel(BLOCKED, vehicles)
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
-    const xml = xmlFor(z => fillRoi(z, model, 10, png), ROM_SLIDE.roi)
-    expect(xml).toContain('Not priced')
+    const xml = xmlFor(z => renderSlide(z, ROM_SLIDE.investment, investSlide(model), { chart: PNG }), ROM_SLIDE.investment)
+    expect(xml).toContain('Pricing follows the site survey')
+    expect(xml).toContain('Sets your investment range')
+    expect(xml).not.toMatch(RANGE)
     // The curve is drawn from CAPEX — it must not ship when CAPEX is withheld.
     expect(xml).not.toContain('<p:pic>')
   })
 
-  it('the cost-detail appendix withholds every CAPEX-derived row when blocked', () => {
-    const model = computeFleetModel(BLOCKED, vehicles)
-    const xml = xmlFor(z => fillCostDetail(z, ROM_SLIDE.investment, model, 10), ROM_SLIDE.investment)
-    expect(xml).toContain('Not priced')
-    // Every row left on this slide is CAPEX-derived, so nothing escapes the
-    // gate. Energy used to be the one exception; it left the model 2026-10-04.
-    expect(xml).not.toMatch(/kWh/)
-    expect(xml).not.toMatch(/\$[\d,]+/)
-  })
-
   it('labor offset survives the gate — it is not derived from CAPEX', () => {
     const model = computeFleetModel(BLOCKED, vehicles)
-    const xml = xmlFor(z => fillRoi(z, model, 10, null), ROM_SLIDE.roi)
-    expect(xml).toContain('Annual labor offset')
-    expect(xml).toMatch(/\$[\d,]+/)
+    const xml = xmlFor(z => renderSlide(z, ROM_SLIDE.investment, investSlide(model)), ROM_SLIDE.investment)
+    expect(xml).toContain('Labor offset a year')
+    expect(xml).toMatch(/\$[\d.,]+/)
+  })
+
+  it('the line-by-line appendix withholds unit price, line total and the TOTAL when blocked', () => {
+    const model = computeFleetModel(BLOCKED, vehicles)
+    const xml = xmlFor(z => renderSlide(z, 18, investmentDetailSlide(model)), 18)
+    expect(xml).toContain('Not priced')
+    expect(xml).not.toMatch(RANGE)
+  })
+
+  it('the cost-detail appendix withholds every CAPEX-derived row when blocked', () => {
+    const model = computeFleetModel(BLOCKED, vehicles)
+    const xml = xmlFor(z => renderSlide(z, 18, costDetailSlide(model, 10)), 18)
+    expect(xml).toContain('Not priced')
+    expect(xml).not.toMatch(/kWh/)
+    expect(xml).not.toMatch(/\$[\d,]+/)
   })
 })

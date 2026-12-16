@@ -3,7 +3,7 @@
 // project-wide list of them, the ROM option list for that fleet, and the fleet-wide total (options + ROM band,
 // computed once — see src/calc/fleetSellPrice.ts). Single source of truth for
 // this pipeline — both the ROM Configuration step UI
-// (RomFleetSellPrice.tsx) and the PPTX appendix (src/lib/pptx/romSellPrice.ts)
+// (RomFleetSellPrice.tsx) and the PPTX appendix (romSellPriceSlide in src/lib/pptx/slideContent.ts)
 // call this instead of each re-deriving it, so a missing-romInputs vehicle
 // behaves identically in both places (dropped — "pricing not configured" is a
 // per-line exclusion, not a partial result).

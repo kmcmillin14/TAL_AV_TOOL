@@ -4,7 +4,7 @@
 // Step 1 field live in `project.pricingAnswers`. This module is the only reader/writer of those
 // bindings: the price (complexityAnswersFromProject → buildTriggers) and the configure card both go
 // through it, so the card can't disagree with the price.
-import { pointTable, type ComplexityAnswers, type CxBinding, type CxFollowUp, type CxQuestion } from '@/src/calc/complexityInputs'
+import { pointTable, buildTriggers, bandFor, type ComplexityAnswers, type CxBinding, type CxFollowUp, type CxQuestion } from '@/src/calc/complexityInputs'
 import type { TierPointTable } from '@/src/calc/scoreTier'
 import { COMPLEXITY_QUESTIONS, PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
@@ -184,6 +184,41 @@ export function axisStatus(axis: GateAxis, project: P): 'complete' | 'partial' |
       : q.kind === 'number' ? field(project, q.answer?.number) != null
         : q.kind === 'any' && picksOf(q.answer ?? {}, project, q.options ?? []).length > 0)
   return touched ? 'partial' : 'untouched'
+}
+
+/** What one question did to the price, in customer words: it adds work, it was answered and adds
+ *  nothing, or it still needs an answer. */
+export type CxOutcome = 'adds' | 'none' | 'confirm'
+export interface CxReviewRow { id: string; label: string; answer: string; outcome: CxOutcome }
+
+/** Every question of a section with its answer and outcome — the deck's *What shapes the project*
+ *  slide. Unanswered comes first (a counted default still needs confirming), then triggered. */
+export function reviewQuestions(axis: GateAxis, project: P, totalFleetSize: number): CxReviewRow[] {
+  const answers = complexityAnswersFromProject(project)
+  const triggers = buildTriggers(QUESTIONS[axis], answers, totalFleetSize)
+  // Only keys worth points count — a 0-point band (e.g. under 50K sq ft) is answered, not adding.
+  const hit = Object.keys(triggers).filter(k => (SCORING[axis].points[k] ?? 0) > 0)
+  return QUESTIONS[axis].map(q => {
+    const a = answers[q.id]
+    let answer = ''
+    let answered: boolean
+    if (q.kind === 'number' || q.kind === 'fleet') {
+      const v = q.kind === 'fleet' ? (totalFleetSize > 0 ? totalFleetSize : null) : a.value
+      answered = v != null
+      answer = v == null ? '' : bandFor(q.bands, v)?.label ?? `${v.toLocaleString()}${q.unit ? ` ${q.unit}` : ''}`
+    } else if (q.kind === 'any') {
+      const picks = a.picks[''] ?? []
+      answered = picks.length > 0
+      const labels = (q.options ?? []).filter(o => picks.includes(o.value)).map(o => o.label)
+      answer = labels.length ? labels.join(', ') : answered ? 'None' : ''
+    } else {
+      const v = answerOf(q, project)
+      answered = v !== undefined
+      answer = v === undefined ? '' : v ? 'Yes' : 'No'
+    }
+    const triggered = hit.some(k => k === q.id || k.startsWith(`${q.id}.`) || (q.bands ?? []).some(b => b.key === k))
+    return { id: q.id, label: q.label, answer, outcome: !answered ? 'confirm' : triggered ? 'adds' : 'none' }
+  })
 }
 
 export type { CxFollowUp, CxQuestion }

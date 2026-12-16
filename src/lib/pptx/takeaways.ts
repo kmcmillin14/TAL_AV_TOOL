@@ -5,17 +5,17 @@
 // FALLBACK_TITLE — a customer deck never shows a blank or a formula.
 import type { FleetModel } from '@/src/lib/fleetModel'
 import type { StoredProject } from '@/src/lib/storage'
-import { paybackSeries } from '@/src/calc/romCharts'
-import { usd, usdRange } from './layout'
+import { usdRange } from './layout'
 
 export const FALLBACK_TITLE = {
-  requirements: 'Application requirements',
-  vehicles: 'Vehicle selection',
-  fleet: 'Fleet sizing',
-  flow: 'Material flow',
-  financials: 'Financials',
-  investment: 'Investment summary',
-  roi: 'Return on investment',
+  requirements: 'Your application',
+  vehicles: 'The vehicle that fits',
+  compat: 'Every vehicle checked',
+  fleet: 'Your fleet',
+  flowMap: 'How loads move',
+  flow: 'The routes in detail',
+  complexity: 'What shapes the project',
+  investment: 'Investment and payback',
 } as const
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -55,47 +55,28 @@ export function fleetTitle(model: FleetModel): string | null {
   return sold > 0 ? `Your operation needs a fleet of ${sold}` : null
 }
 
-/** S24 — "4 flows move 210 loads every hour" / "1 flow moves 35 loads every hour". */
+/** How loads move — "4 routes move 210 loads an hour" / "1 route moves 35 loads an hour". */
 export function flowTitle(model: FleetModel): string | null {
   const n = model.flows.length
   if (n === 0) return null
   const thru = Math.round(model.flows.reduce((s, f) => s + (f.thruPerHr || 0), 0))
   const verb = n === 1 ? 'moves' : 'move'
   return thru > 0
-    ? `${plural(n, 'flow')} ${verb} ${thru} loads every hour`
-    : `${plural(n, 'flow')} across your facility`
+    ? `${plural(n, 'route')} ${verb} ${thru} loads an hour`
+    : `${plural(n, 'route')} across your facility`
 }
 
-/** S25 — "Payback in about 2.3 years", else the investment range. */
-export function financialsTitle(model: FleetModel): string | null {
-  // A withheld price never reaches a title — the slide's own figures read Not priced.
-  if (model.gate.blocked) return null
-  const { rom } = model
-  if (rom.payback.paybackYears != null) {
-    return `Payback in about ${rom.payback.paybackYears.toFixed(1)} years`
-  }
-  return rom.pricing.totalMid > 0
-    ? `A ${usdRange(rom.pricing.totalMin, rom.pricing.totalMax)} ROM investment` : null
+/** What shapes the project — "Tier 2 site work, Tier 1 software". */
+export function complexityTitle(integrationTier: 1 | 2 | 3, softwareTier: 1 | 2 | 3): string {
+  return `Tier ${integrationTier} site work, Tier ${softwareTier} software`
 }
 
-/** S27 — "$980K – $1.2M for 13 vehicles". */
+/** Investment and payback — "Pays back in about 2.3 years", else the range for the fleet. Not priced
+ *  (the gate is blocking): "Pricing follows the site survey". */
 export function investmentTitle(model: FleetModel): string | null {
   const { rom, fleet } = model
-  if (model.gate.blocked) return null
+  if (model.gate.blocked) return 'Pricing follows the site survey'
+  if (rom.payback.paybackYears != null) return `Pays back in about ${rom.payback.paybackYears.toFixed(1)} years`
   if (rom.pricing.lines.length === 0 || rom.pricing.totalMid <= 0) return null
   return `${usdRange(rom.pricing.totalMin, rom.pricing.totalMax)} for ${plural(fleet.totalFleetSold, 'vehicle')}`
-}
-
-/**
- * S28 — "$3.40M back over 10 years".
- * Returns null when payback is unavailable (no labor) OR when the cumulative
- * benefit is ≤ 0 (avoids duplicating S25's "Payback in about X.X years" claim).
- */
-export function roiTitle(model: FleetModel, serviceLifeYears: number): string | null {
-  const payback = model.rom.payback.paybackYears
-  if (payback == null || model.gate.blocked) return null
-  const { points } = paybackSeries(model.rom, serviceLifeYears)
-  const last = points[points.length - 1]?.cumulative
-  if (last != null && last > 0) return `${usd(last)} back over ${serviceLifeYears} years`
-  return null
 }

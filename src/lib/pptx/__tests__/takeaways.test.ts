@@ -4,7 +4,7 @@ import { computeFleetModel, type FleetModel } from '../../fleetModel'
 import type { StoredProject } from '../../storage'
 import {
   requirementsTitle, vehiclesTitle, fleetTitle, flowTitle,
-  financialsTitle, investmentTitle, roiTitle, FALLBACK_TITLE,
+  investmentTitle, complexityTitle, FALLBACK_TITLE,
 } from '../takeaways'
 
 // Sized fleet with labor economics → every takeaway computable.
@@ -31,19 +31,16 @@ describe('slide title claims', () => {
 
   it('full model → short second-person claims (≤ 60 chars, no trailing period)', () => {
     const m = priced(computeFleetModel(FULL, vehicles))
-    const titles = [
-      fleetTitle(m), flowTitle(m), financialsTitle(m), investmentTitle(m), roiTitle(m, 10),
-    ]
+    const titles = [fleetTitle(m), flowTitle(m), investmentTitle(m), complexityTitle(2, 1)]
     for (const t of titles) {
       expect(t).toBeTruthy()
       expect(t!.length).toBeLessThanOrEqual(60)
       expect(t!.endsWith('.')).toBe(false)
     }
     expect(fleetTitle(m)).toMatch(/^Your operation needs a fleet of \d+$/)
-    expect(flowTitle(m)).toMatch(/^2 flows move \d+ loads every hour$/)
-    expect(financialsTitle(m)).toMatch(/^Payback in about \d+\.\d years$/)
-    expect(investmentTitle(m)).toMatch(/^\$.+ for \d+ vehicles$/)
-    expect(roiTitle(m, 10)).toMatch(/^\$.+ back over 10 years$/)
+    expect(flowTitle(m)).toMatch(/^2 routes move \d+ loads an hour$/)
+    expect(investmentTitle(m)).toMatch(/^Pays back in about \d+\.\d years$/)
+    expect(complexityTitle(2, 1)).toBe('Tier 2 site work, Tier 1 software')
     expect(vehiclesTitle(2)).toBe('2 vehicles fit your application')
     expect(vehiclesTitle(1)).toBe('One vehicle fits your application')
   })
@@ -70,27 +67,24 @@ describe('slide title claims', () => {
   it('flowTitle singular uses "moves" (verb agreement)', () => {
     const oneFlow = { ...FULL, flows: [FULL.flows![0]] } as unknown as StoredProject
     const m = computeFleetModel(oneFlow, vehicles)
-    expect(flowTitle(m)).toMatch(/^1 flow moves \d+ loads every hour$/)
+    expect(flowTitle(m)).toMatch(/^1 route moves \d+ loads an hour$/)
   })
 
-  it('degrades: no payback → investment-range financials claim; nulls when empty', () => {
+  it('degrades: no payback → the range for the fleet; nulls when empty', () => {
     const m = priced(computeFleetModel(NO_LABOR, vehicles))
-    expect(financialsTitle(m)).toMatch(/^A \$.+ ROM investment$/)
-    expect(roiTitle(m, 10)).toBeNull()
+    expect(investmentTitle(m)).toMatch(/^\$.+ for \d+ vehicles$/)
 
-    const e = computeFleetModel(EMPTY, vehicles)
+    const e = priced(computeFleetModel(EMPTY, vehicles))
     expect(fleetTitle(e)).toBeNull()
     expect(flowTitle(e)).toBeNull()
-    expect(financialsTitle(e)).toBeNull()
     expect(investmentTitle(e)).toBeNull()
     expect(vehiclesTitle(0)).toBeNull()
   })
 
   it('a withheld price never reaches a title', () => {
     const m = { ...computeFleetModel(FULL, vehicles), gate: { ...computeFleetModel(FULL, vehicles).gate, blocked: true } }
-    expect(financialsTitle(m)).toBeNull()
-    expect(investmentTitle(m)).toBeNull()
-    expect(roiTitle(m, 10)).toBeNull()
+    expect(investmentTitle(m)).toBe('Pricing follows the site survey')
+    expect(investmentTitle(m)).not.toMatch(/\$/)
     expect(fleetTitle(m)).toBeTruthy()
   })
 

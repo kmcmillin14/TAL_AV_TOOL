@@ -107,6 +107,36 @@ export function cloneSlide(zip: PizZip, sourceSlideNum: number): number | null {
   return newNum
 }
 
+/** The presentation rId of a slide part, or null when it is not in the deck. */
+function slideRId(rels: string, n: number): string | null {
+  const m = rels.match(new RegExp(`<Relationship\\b[^>]*?Target="slides/slide${n}\\.xml"\\s*/>`))
+  return m?.[0].match(/Id="([^"]+)"/)?.[1] ?? null
+}
+
+/**
+ * Move slide `n` in the deck order (sldIdLst) to just before the first slide of
+ * `before` still in the deck — cloned body slides are appended at the end and
+ * placed this way. No-op when `n` is absent or no candidate survives.
+ */
+export function moveSlideBefore(zip: PizZip, n: number, before: readonly number[]): boolean {
+  const rels = readXml(zip, PRES_RELS)
+  const own = slideRId(rels, n)
+  if (!own) return false
+  let pres = readXml(zip, PRESENTATION)
+  const entry = pres.match(new RegExp(`<p:sldId\\b[^>]*?r:id="${own}"\\s*/>`))?.[0]
+  if (!entry) return false
+  for (const b of before) {
+    const rId = slideRId(rels, b)
+    const anchor = rId && pres.match(new RegExp(`<p:sldId\\b[^>]*?r:id="${rId}"\\s*/>`))?.[0]
+    if (!anchor) continue
+    pres = pres.replace(entry, '')
+    pres = pres.replace(anchor, entry + anchor)
+    zip.file(PRESENTATION, pres)
+    return true
+  }
+  return false
+}
+
 // ── Native shape injection (editable content into a slide body) ──────────────
 
 export interface TextRun {
@@ -180,9 +210,9 @@ export function removeBodyPlaceholder(zip: PizZip, slideNum: number): boolean {
 }
 
 /**
- * Remove the template's static "STEP NN" label shape — the numbered eyebrow
- * carries section numbering on filled slides, so the template label duplicates
- * it (and appendix clones of S18 would all read "STEP 01"). Matched by the
+ * Remove the template's static "STEP NN…" label shape (e.g. "STEP 03-01: Raw
+ * Fleet Count" on S21) — it numbers the template's old step order, not the
+ * deck's, and every clone of S18 would read "STEP 01". Matched by the
  * shape's combined text, since the placeholder idx varies per slide. No-op if
  * absent.
  */
@@ -193,7 +223,7 @@ export function removeStepLabel(zip: PizZip, slideNum: number): boolean {
   const xml = f.asText()
   for (const sp of xml.match(/<p:sp>[\s\S]*?<\/p:sp>/g) ?? []) {
     const text = [...sp.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m => m[1]).join('').trim()
-    if (/^STEP \d+$/i.test(text)) {
+    if (/^STEP \d+/i.test(text)) {
       zip.file(path, xml.replace(sp, ''))
       return true
     }
@@ -214,16 +244,38 @@ export function rect(opts: {
     + `<p:txBody><a:bodyPr/><a:lstStyle/><a:p/></p:txBody></p:sp>`
 }
 
+/** A rounded label — a check pill or a tag — with centered text. `fill` / `line` are 6-hex;
+ *  omit `fill` for an outlined pill. EMU units. */
+export function pill(opts: {
+  id: number; x: number; y: number; cx: number; cy: number; text: string
+  fill?: string; line?: string; color: string; sz?: number; bold?: boolean
+}): string {
+  const fill = opts.fill ? `<a:solidFill><a:srgbClr val="${opts.fill}"/></a:solidFill>` : '<a:noFill/>'
+  const ln = opts.line ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${opts.line}"/></a:solidFill></a:ln>` : '<a:ln><a:noFill/></a:ln>'
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${opts.id}" name="ROM Pill ${opts.id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`
+    + `<p:spPr><a:xfrm><a:off x="${opts.x}" y="${opts.y}"/><a:ext cx="${opts.cx}" cy="${opts.cy}"/></a:xfrm>`
+    + `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 50000"/></a:avLst></a:prstGeom>${fill}${ln}</p:spPr>`
+    + `<p:txBody><a:bodyPr lIns="45720" tIns="0" rIns="45720" bIns="0" anchor="ctr" wrap="none"/><a:lstStyle/>`
+    + `<a:p><a:pPr algn="ctr"/>${runXml({ t: opts.text, sz: opts.sz ?? 900, bold: opts.bold, color: opts.color })}</a:p></p:txBody></p:sp>`
+}
+
 /** A native, editable text box `<p:sp>` (rect, theme font). EMU units. Kept for
  *  free-standing content (e.g. images/graphics) where no placeholder exists. */
 export function textBox(opts: {
   id: number; x: number; y: number; cx: number; cy: number; paras: TextRun[][]
+  /** Paragraph alignment for every paragraph (default left). */
+  align?: 'l' | 'ctr' | 'r'
+  /** false = never shrink the text to fit the box (a list whose height is only estimated). */
+  shrink?: boolean
 }): string {
+  const paras = opts.align && opts.align !== 'l'
+    ? parasXml(opts.paras).replace(/<a:p>/g, `<a:p><a:pPr algn="${opts.align}"/>`)
+    : parasXml(opts.paras)
   return `<p:sp><p:nvSpPr><p:cNvPr id="${opts.id}" name="ROM Content ${opts.id}"/>`
     + `<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr/></p:nvSpPr>`
     + `<p:spPr><a:xfrm><a:off x="${opts.x}" y="${opts.y}"/><a:ext cx="${opts.cx}" cy="${opts.cy}"/></a:xfrm>`
     + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>`
-    + `<p:txBody><a:bodyPr wrap="square"><a:normAutofit/></a:bodyPr><a:lstStyle/>${parasXml(opts.paras)}</p:txBody></p:sp>`
+    + `<p:txBody><a:bodyPr wrap="square">${opts.shrink === false ? '' : '<a:normAutofit/>'}</a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`
 }
 
 // ── Engineering KPI metric tile (S25/26) ─────────────────────────────────────

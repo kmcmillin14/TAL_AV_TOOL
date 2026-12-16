@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-16 — ROM deck: an eight-slide customer story, and the audit fixes
+
+- **Story.** The body is eight slides, each answering one question: *Your application* (six big facts, was a
+  table) · *The vehicle that fits* (photo, capacity and lift bars against your heaviest load and highest pick,
+  a green pill per check passed) · *Every vehicle checked* (**new** — the gate grid with a *Your site* column
+  and a verdict row, moved out of the appendix) · *Your fleet* (the fleet drawn as vehicles, with workload,
+  % busy and charging in plain figures) · *How loads move* (**new** route diagram, line weight = loads/hr) ·
+  *The routes in detail* (the flow table, kept) · *What shapes the project* (**new** — software and site
+  complexity tiers and every question reviewed: Adds / no impact / To confirm, no points) · *Investment and
+  payback* (Financials S25 and ROI S28 merged into S27). S25 and S28 are retired; the line-by-line
+  investment table moves to the appendix.
+- **Fixes.** The *ROM sell price — internal detail* appendix is **off by default** (it showed TAL's hardware
+  price in a deck whose customer slides said *Not priced*). Captions sit below the measured table height
+  (no more notes over tables); methodology splits over pages; the "STEP 03-01" leftover is removed; the
+  end slide is labelled *Appendix* and dropped when there is no appendix; appendix titles are numbered A1, A2…; eyebrows and
+  rules are gone; zero-value tiles and all-zero columns are hidden. Cover and Thank you show *Needs input*
+  in the slide list when the rep name is blank.
+- Figures are unchanged — only what is shown and where.
+
 ## 2026-12-15 — Questionnaire: pallet size is its own column
 
 - *Your loads* gains a **Pallet size** column between Load and Length. The size dropdown is full width and

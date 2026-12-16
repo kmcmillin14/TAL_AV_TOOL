@@ -2,33 +2,47 @@
 // selectable section, and which slide is each vehicle chassis's overview.
 // This is TEMPLATE structure (slide indices), not vehicle data — vehicle names
 // come from the JSON library at render time.
-// Body slides S20, S22, S23, S26 are retired (2026-07-10): gate grid,
-// charging/buffer tier math, and KPI-tile grid move to appendix slides.
+// The body tells one story in eight slides (2026-12-16): application · vehicle fit ·
+// every vehicle checked · fleet · route diagram · route table · complexity ·
+// investment and payback. Three of them have no template slide of their own —
+// they are S18 clones moved into place (`clone` sections). S20, S22, S23, S25,
+// S26 and S28 are retired.
 
 export interface PptxSection {
   key: string
   label: string
   slides: number[]      // 1-based template slide numbers
+  /** No template slide — an S18 clone placed by CLONE_BEFORE. */
+  clone?: true
 }
 
 /** Sections in deck order. Product Overviews (S11–S17) are handled separately
- *  via VEHICLE_SLIDE (per-vehicle, fleet-filtered). S35 is a trailing slide,
- *  never removed (absent from every section). Retired slides S20/S22/S23/S26
- *  are NOT listed here — they are always removed via RETIRED_SLIDES. */
+ *  via VEHICLE_SLIDE (per-vehicle, fleet-filtered). S35 (the appendix divider) is
+ *  owned by no section. A `clone` section has no template slide: the exporter
+ *  clones S18 and moves it before the first surviving slide of `before`. */
 export const PPTX_SECTIONS: readonly PptxSection[] = [
-  { key: 'cover',        label: 'Cover',                   slides: [1] },
-  { key: 'company',      label: 'Company & Approach',      slides: [2, 3, 4, 5, 6, 7, 8, 9, 10] },
-  { key: 'appReq',       label: 'Application Requirements', slides: [18] },
-  { key: 'matrix',       label: 'Vehicle Selection',        slides: [19] },
-  { key: 'fleetEngine',  label: 'Fleet Sizing',             slides: [21] },
-  { key: 'materialFlow', label: 'Material Flow Diagram',   slides: [24] },
-  { key: 'kpis',         label: 'Financials',               slides: [25] },
-  { key: 'investment',   label: 'Investment Summary',      slides: [27] },
-  { key: 'roi',          label: 'ROI Calculation',         slides: [28] },
-  { key: 'services',     label: 'Services & Support',      slides: [29, 30, 31, 32] },
-  { key: 'whyTal',       label: 'Why TAL',                 slides: [33] },
-  { key: 'contact',      label: 'Thank You / Contact',     slides: [34] },
+  { key: 'cover',        label: 'Cover',                    slides: [1] },
+  { key: 'company',      label: 'Company & Approach',       slides: [2, 3, 4, 5, 6, 7, 8, 9, 10] },
+  { key: 'appReq',       label: 'Your application',         slides: [18] },
+  { key: 'matrix',       label: 'The vehicle that fits',    slides: [19] },
+  { key: 'compat',       label: 'Every vehicle checked',    slides: [], clone: true },
+  { key: 'fleetEngine',  label: 'Your fleet',               slides: [21] },
+  { key: 'flowMap',      label: 'How loads move',           slides: [], clone: true },
+  { key: 'materialFlow', label: 'The routes in detail',     slides: [24] },
+  { key: 'complexity',   label: 'What shapes the project',  slides: [], clone: true },
+  { key: 'investment',   label: 'Investment and payback',   slides: [27] },
+  { key: 'services',     label: 'Services & Support',       slides: [29, 30, 31, 32] },
+  { key: 'whyTal',       label: 'Why TAL',                  slides: [33] },
+  { key: 'contact',      label: 'Thank You / Contact',      slides: [34] },
 ]
+
+/** Where a cloned body slide goes: before the first of these template slides
+ *  still in the deck (S35, the appendix divider, is never removed). */
+export const CLONE_BEFORE: Readonly<Record<'compat' | 'flowMap' | 'complexity', number[]>> = {
+  compat: [21, 24, 27, 29, 33, 34, 35],
+  flowMap: [24, 27, 29, 33, 34, 35],
+  complexity: [27, 29, 33, 34, 35],
+}
 
 /** app vehicleId → its overview slide number. Cleanfix (S17) has no app vehicle
  *  and is always dropped. */
@@ -41,22 +55,22 @@ export const VEHICLE_SLIDE: Readonly<Record<string, number>> = {
   'cb18': 16,
 }
 
-/** Body slides retired by the customer-deck redesign (2026-07-10): gate grid,
- *  charging/buffer tier math, and the KPI-tile grid. Their content now renders
- *  on appendix slides; the template slides are always removed. */
-export const RETIRED_SLIDES: readonly number[] = [20, 22, 23, 26]
+/** Template slides the deck never uses: the gate grid (S20, now *Every vehicle
+ *  checked*), the charging/buffer tier math (S22/S23, appendix), the KPI grid
+ *  (S26), Financials (S25) and ROI (S28) — both merged into Investment and
+ *  payback on S27 (2026-12-16). Always removed. */
+export const RETIRED_SLIDES: readonly number[] = [20, 22, 23, 25, 26, 28]
 
 /** Semantic slide numbers the content fillers write into — single source of
  *  truth so `content.ts`/`tables.ts` never hardcode literals that can drift
  *  from the section map above. */
 export const ROM_SLIDE = {
-  requirements: 18,    // 01 — Application Requirements (trimmed table)
-  vehicles: 19,        // 02 — Vehicle Selection (fit cards, assigned chassis only)
-  fleetSizing: 21,     // 03 — Fleet Sizing (waterfall; replaces the 3 tier slides)
-  materialFlow: 24,    // 04 — Material Flow (diagram + trimmed table)
-  financials: 25,      // 05 — Financials (3 tiles)
-  investment: 27,      // 06 — Investment (pricing table)
-  roi: 28,             // 06 — ROI (chart + 3-row table)
+  requirements: 18,    // Your application (six facts); also the shell every clone copies
+  vehicles: 19,        // The vehicle that fits (assigned chassis only)
+  fleetSizing: 21,     // Your fleet
+  materialFlow: 24,    // The routes in detail
+  investment: 27,      // Investment and payback
+  divider: 35,         // The end slide (TAL logo) — labelled Appendix ahead of the appendix
 } as const
 
 /** Every product-overview slide (used to compute the default "remove" set). */
@@ -68,12 +82,12 @@ export const TOTAL_SLIDES = 35
  *  (owner, 2026-12-10: every slide is selectable). Cycle math is one key for all its pages. */
 export const APPENDIX_SLIDES = [
   { key: 'verdicts', label: 'Vehicle screening — verdicts' },
-  { key: 'grid', label: 'Vehicle screening — gate results' },
   { key: 'RAW FLEET', label: 'Fleet sizing — raw fleet' },
   { key: 'CHARGING', label: 'Fleet sizing — charging' },
   { key: 'FLEET BUILD-UP', label: 'Fleet sizing — fleet build-up' },
   { key: 'method', label: 'Methodology — how the fleet is calculated' },
   { key: 'math', label: 'Cycle math — per flow' },
+  { key: 'invest', label: 'Investment — line by line' },
   { key: 'cost', label: 'Cost model detail' },
   { key: 'sell', label: 'ROM sell price — internal detail' },
 ] as const
@@ -83,12 +97,18 @@ export type AppendixKey = typeof APPENDIX_SLIDES[number]['key']
 export interface PptxSelection {
   sections: Record<string, boolean>     // section key → included
   vehicles: Record<string, boolean>     // app vehicleId → included
-  /** Appendix key → included. Absent (older callers) or a missing key = included. */
+  /** Appendix key → included. A missing key = included, except the internal sell price
+   *  (`DEFAULT_OFF`), which is out unless ticked. */
   appendix?: Partial<Record<AppendixKey, boolean>>
 }
 
+/** Appendix slides left out unless ticked: the internal ROM sell price is TAL's own build-up,
+ *  not customer content (2026-12-16). */
+const DEFAULT_OFF: ReadonlySet<AppendixKey> = new Set<AppendixKey>(['sell'])
+
 /** Whether an appendix slide is in the export. */
-export const appendixOn = (sel: PptxSelection, key: AppendixKey): boolean => sel.appendix?.[key] !== false
+export const appendixOn = (sel: PptxSelection, key: AppendixKey): boolean =>
+  sel.appendix?.[key] ?? !DEFAULT_OFF.has(key)
 
 /**
  * Resolve which 1-based slide numbers to REMOVE for a given selection.

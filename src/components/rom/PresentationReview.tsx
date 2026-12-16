@@ -4,8 +4,8 @@
 // will see, slide by slide, then exports it. The slide list (include box + Ready / Needs input) sits
 // beside an on-screen preview of the selected slide. The preview draws the SAME content the PowerPoint
 // fillers write (src/lib/pptx/slideContent.ts), so the two can't drift. PDF = the included previews
-// through the browser's print dialog — no server. The Financials and ROI slides carry their inputs
-// (operators, labor rate, operating days, maintenance, service life) beneath the preview.
+// through the browser's print dialog — no server. The Investment and payback slide carries its inputs
+// (operators, labor rate, operating days, maintenance, service life) beside the preview.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -19,14 +19,13 @@ import { PPTX_SECTIONS, VEHICLE_SLIDE, APPENDIX_SLIDES, appendixOn, type Appendi
 import { exportBrandedRomPptx, fleetVehicleIds, defaultSelection } from '@/src/lib/pptxTemplateExport'
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
+import { renderFlowMapPng } from '@/src/lib/pptx/flowMap'
 import type { TableCell } from '@/src/lib/pptx/ooxml'
-import { verdictsSlide, gateGridSlide } from '@/src/lib/pptx/tables'
 import AssumptionsPanel from './AssumptionsPanel'
 import { RomFinanceDetail } from './RomView'
 import {
-  requirementsSlide, vehiclesSlide, fleetSizingSlide, materialFlowSlide, financialsSlide,
-  investmentSlide, roiSlide, slideTitle, buildTierDerivations, derivationSlide, flowMathPages, flowMathSlide,
-  methodologySlide, romSellPriceSlide, costDetailSlide,
+  requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
+  complexitySlide, investSlide, appendixSlides, appendixTitle, slideTitle, MAX_UNIT_PICTURES,
   type SlideContent,
 } from '@/src/lib/pptx/slideContent'
 
@@ -48,7 +47,7 @@ const NATIVE = new Set(['cover', 'company', 'services', 'whyTal', 'contact'])
 const nativeSrc = (n: number) => `/templates/slides/${String(n).padStart(2, '0')}.jpg`
 
 /** Slides whose numbers rest on the economic assumptions — their inputs sit on the slide (owner, 2026-12-10). */
-const ROI_SLIDES = new Set(['kpis', 'roi'])
+const INPUT_SLIDES = new Set(['investment'])
 
 export default function PresentationReview({ project, onPatch, backHref }: {
   project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void
@@ -93,24 +92,12 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const vehicleById = useMemo(() => new Map(vehicles.map(v => [v.id, v])), [vehicles])
   const base = `/projects/${project.id}`
 
-  // The appendix, as the exporter builds it: each slide with its content when the preview can draw
-  // it (the worked sizing with this project's numbers, methodology, cycle math, sell price).
-  const appendix = useMemo(() => {
-    const out: Array<{ key: string; appKey: AppendixKey; label: string; c?: SlideContent }> = []
-    const add = (appKey: AppendixKey, c?: SlideContent, key: string = appKey) =>
-      out.push({ key: `app:${key}`, appKey, label: c ? slideTitle(c) : APPENDIX_SLIDES.find(a => a.key === appKey)!.label, c })
-    add('verdicts', verdictsSlide(project, vehicles))
-    add('grid', gateGridSlide(project, vehicles))
-    for (const tier of buildTierDerivations(model, vehicles, names)) if (tier.deriv) add(tier.name, derivationSlide(tier))
-    add('method', methodologySlide())
-    const pages = flowMathPages(model)
-    pages.forEach((flows, i) => add('math', flowMathSlide(model, vehicles, names, flows, pages.length > 1 ? ` (${i + 1}/${pages.length})` : ''), `math${i}`))
-    if (model.rom.pricing.totalMid > 0) add('cost', costDetailSlide(model, project.serviceLifeYears ?? 10))
-    const sell = romSellPriceSlide(model.quote.lines, model.quote.total, model.gate)
-    if (sell) add('sell', sell)
-    return out
-  }, [project, model, vehicles, names])
-  const appendixContent = useMemo(() => new Map(appendix.flatMap(a => (a.c ? [[a.key, a.c] as const] : []))), [appendix])
+  // The appendix, as the exporter builds it (one list, so the order and A-numbers match).
+  const appendix = useMemo(
+    () => appendixSlides(project, model, vehicles, names).map(a => ({ key: `app:${a.id}`, appKey: a.key, c: a.c })),
+    [project, model, vehicles, names],
+  )
+  const appendixContent = useMemo(() => new Map(appendix.map(a => [a.key, a.c] as const)), [appendix])
 
   // Deck order: cover · company · product overviews (fleet only) · data sections · closing · appendix.
   // Every slide has a box (owner, 2026-12-10) — nothing is forced in.
@@ -125,18 +112,26 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         }
       }
     }
-    for (const a of appendix) out.push({ key: a.key, label: `Appendix — ${a.label}`, appKey: a.appKey })
+    for (const a of appendix) out.push({ key: a.key, label: slideTitle(a.c), appKey: a.appKey })
     return out
   }, [project, names, appendix])
 
   const content = useMemo(() => contentFor(project, model, vehicles, names), [project, model, vehicles, names])
 
   const fixFor = (key: string): Fix | null => {
-    if (key === 'appReq' && content.appReq.empty) return { why: 'No requirements answered yet', href: `${base}/step1`, where: 'Intake' }
+    if ((key === 'appReq' || key === 'compat') && content.appReq.empty) return { why: 'No requirements answered yet', href: `${base}/step1`, where: 'Intake' }
     if (key === 'matrix' && !content.matrix.cards?.length) return { why: 'No vehicles assigned — the slide is left out', href: `${base}/step3`, where: 'Sizing' }
-    if ((key === 'fleetEngine' || key === 'materialFlow') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
-    if ((key === 'kpis' || key === 'investment' || key === 'roi') && model.gate.blocked) {
+    if ((key === 'fleetEngine' || key === 'flowMap' || key === 'materialFlow') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
+    if (key === 'complexity') {
+      const n = content.complexity.cx?.reduce((s, p) => s + p.rows.filter(r => r.outcome === 'confirm').length, 0) ?? 0
+      if (n > 0) return { why: `${n} answer${n === 1 ? '' : 's'} to confirm`, href: `${base}/step5`, where: 'Pricing' }
+    }
+    if (key === 'investment' && model.gate.blocked) {
       return { why: `Prices withheld: ${model.gate.missingAll.join(', ')}`, href: `${base}/step5`, where: 'Pricing' }
+    }
+    // Title, email and phone have no project field — they stay as editable brackets in the deck.
+    if ((key === 'cover' || key === 'contact') && !project.bastianRep?.trim()) {
+      return { why: 'No TAL representative named', href: `${base}/step0`, where: 'Start' }
     }
     return null
   }
@@ -156,6 +151,8 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   }))
 
   const shown = items.filter(included)
+  /** Included appendix slides are numbered A1, A2… in deck order — exactly as the export titles them. */
+  const appendixNo = new Map(shown.filter(it => it.appKey).map((it, i) => [it.key, i + 1] as const))
   const pending = shown.filter(it => fixFor(it.key)).length
   const index = Math.max(0, items.findIndex(i => i.key === current))
   const currentItem = items[index]
@@ -213,7 +210,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   }
 
   const coverTokens = useMemo(() => buildCoverTokens(project), [project])
-  const slide = (it: Item, at = 0) => <Slide item={it} at={at} model={model} content={content} appendix={appendixContent} names={names} />
+  const slide = (it: Item, at = 0) => <Slide item={it} at={at} model={model} content={content} appendix={appendixContent} names={names} no={appendixNo.get(it.key)} />
 
   return (
     <div className="pres" ref={root}>
@@ -235,7 +232,9 @@ export default function PresentationReview({ project, onPatch, backHref }: {
                   type="checkbox" checked={on} onChange={() => toggle(it)} aria-label={`Include ${it.label}`}
                 />
                 <button type="button" onClick={() => select(it.key)} aria-current={it.key === current ? 'true' : undefined}>
-                  <span className="pres-item-name">{it.label}</span>
+                  <span className="pres-item-name">
+                    {appendixNo.has(it.key) ? `A${appendixNo.get(it.key)} ` : it.appKey ? 'Appendix: ' : ''}{it.label}
+                  </span>
                   <span className={`pres-status ${fix ? 'is-warn' : 'is-ok'}`}>{fix ? 'Needs input' : 'Ready'}</span>
                 </button>
               </li>
@@ -244,7 +243,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         </ol>
       </nav>
 
-      <section className={`pres-stage${ROI_SLIDES.has(currentItem.key) ? ' has-inputs' : ''}`} aria-label="Slide preview">
+      <section className={`pres-stage${INPUT_SLIDES.has(currentItem.key) ? ' has-inputs' : ''}`} aria-label="Slide preview">
         <div className="pres-notes">
           {(() => {
             const fix = fixFor(currentItem.key)
@@ -279,7 +278,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
             Next <Icon name="arrowR" size={13} />
           </button>
         </div>
-        {ROI_SLIDES.has(currentItem.key) && (
+        {INPUT_SLIDES.has(currentItem.key) && (
           // Return on investment moved here from Pricing: edit what drives the slide, see it redraw.
           <aside className="pres-inputs" aria-label="Inputs on this slide">
             <h3>Inputs on this slide</h3>
@@ -335,29 +334,32 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   )
 }
 
-type DataKey = 'appReq' | 'matrix' | 'fleetEngine' | 'materialFlow' | 'kpis' | 'investment' | 'roi'
+type DataKey = 'appReq' | 'matrix' | 'compat' | 'fleetEngine' | 'flowMap' | 'materialFlow' | 'complexity' | 'investment'
 type Contents = Record<DataKey, SlideContent> & { appReq: SlideContent & { empty: boolean } }
 
 function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle[], names: Record<string, string>): Contents {
   return {
-    appReq: requirementsSlide(project),
+    appReq: requirementsSlide(project, model),
     matrix: vehiclesSlide(project, vehicles),
-    fleetEngine: fleetSizingSlide(model, names),
+    compat: compatSlide(project, vehicles),
+    fleetEngine: fleetSizingSlide(model, names, vehicles),
+    flowMap: flowMapSlide(model),
     materialFlow: materialFlowSlide(model, names),
-    kpis: financialsSlide(model),
-    investment: investmentSlide(model),
-    roi: roiSlide(model, project.serviceLifeYears ?? 10),
+    complexity: complexitySlide(project, model),
+    investment: investSlide(model),
   }
 }
 
 /** One slide, drawn in the deck's anatomy on a 16:9 sheet — or, for a template slide used as is,
- *  the picture rendered from the template. `at` picks which of a section's pictures. */
-function Slide({ item, at, model, content, appendix, names }: {
-  item: Item; at: number; model: FleetModel; content: Contents; appendix: Map<string, SlideContent>; names: Record<string, string>
+ *  the picture rendered from the template. `at` picks which of a section's pictures; `no` is an
+ *  included appendix slide's A-number. */
+function Slide({ item, at, model, content, appendix, names, no }: {
+  item: Item; at: number; model: FleetModel; content: Contents; appendix: Map<string, SlideContent>
+  names: Record<string, string>; no?: number
 }) {
   if (item.key in content) return <DataSlide c={content[item.key as DataKey]} model={model} />
   const app = appendix.get(item.key)
-  if (app) return <DataSlide c={app} model={model} />
+  if (app) return <DataSlide c={app} model={model} title={no ? appendixTitle(no, app) : undefined} />
   const n = item.native?.[at]
   if (n != null) {
     return (
@@ -378,19 +380,69 @@ function Slide({ item, at, model, content, appendix, names }: {
   )
 }
 
-function DataSlide({ c, model }: { c: SlideContent; model: FleetModel }) {
-  const chartUrl = useMemo(() => {
-    if (!c.chart) return null
-    const png = renderPaybackChartPng(model.rom)
-    return png ? URL.createObjectURL(new Blob([png as BlobPart], { type: 'image/png' })) : null
-  }, [c.chart, model.rom])
-  useEffect(() => () => { if (chartUrl) URL.revokeObjectURL(chartUrl) }, [chartUrl])
+/** A PNG (or nothing) as an object URL for an <img>, revoked when it changes. */
+function usePngUrl(png: Uint8Array | null): string | null {
+  const url = useMemo(() => (png ? URL.createObjectURL(new Blob([png as BlobPart], { type: 'image/png' })) : null), [png])
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
+  return url
+}
+
+const OUTCOMES = [
+  { key: 'adds', label: 'Adds work' },
+  { key: 'confirm', label: 'To confirm' },
+  { key: 'none', label: 'Answered, no impact' },
+] as const
+
+function DataSlide({ c, model, title }: { c: SlideContent; model: FleetModel; title?: string }) {
+  const wantChart = !!c.invest?.chart
+  const chartUrl = usePngUrl(useMemo(() => (wantChart ? renderPaybackChartPng(model.rom) : null), [wantChart, model.rom]))
+  const mapUrl = usePngUrl(useMemo(() => (c.map ? renderFlowMapPng(c.map) : null), [c.map]))
+  const unitTotal = c.units?.reduce((s, u) => s + u.count, 0) ?? 0
 
   return (
     <div className="pres-sheet">
-      <h3 className="pres-title">{slideTitle(c)}</h3>
-      <p className="pres-eyebrow">{c.eyebrow}</p>
-      {c.rule !== false && <span className="pres-rule" />}
+      <h3 className="pres-title">{title ?? slideTitle(c)}</h3>
+      {c.facts && (
+        <div className={`pres-facts${c.facts.length < 3 ? ' is-wide' : ''}`}>
+          {c.facts.map(f => <div key={f.label} className="pres-fact"><b>{f.value}</b><span>{f.label}</span></div>)}
+        </div>
+      )}
+      {c.cards && (
+        <div className={`pres-cards${c.cards.length === 1 ? ' is-one' : ''}`}>
+          {c.cards.length === 0 && <p className="pres-std-note">No vehicles assigned — this slide is left out of the deck.</p>}
+          {c.cards.map(card => (
+            <div key={card.id} className="pres-card">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the library photo */}
+              {card.img && <img className="pres-card-img" src={card.img} alt="" />}
+              <div className="pres-card-body">
+                <b>{card.name}</b>
+                <span className="pres-card-cat">{card.category}. {card.served}.</span>
+                {card.bars.map(bar => {
+                  const scale = Math.max(bar.have, bar.need ?? 0) * 1.12 || 1
+                  return (
+                    <div key={bar.label} className="pres-fitbar">
+                      <span><strong>{bar.label}</strong> {bar.text}</span>
+                      <i className="pres-fitbar-track">
+                        <i className="pres-fitbar-have" style={{ width: `${(bar.have / scale) * 100}%` }} />
+                        {bar.need != null && <i className="pres-fitbar-need" style={{ left: `${(bar.need / scale) * 100}%` }} />}
+                      </i>
+                    </div>
+                  )
+                })}
+                <dl>{card.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                <div className="pres-pills">{card.pills.map(p => <span key={p.t} className={`pres-pill is-${p.tone}`}>{p.t}</span>)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {c.units && c.units.length > 0 && (
+        <div className="pres-units">
+          {c.units.flatMap(u => (unitTotal <= MAX_UNIT_PICTURES
+            ? Array.from({ length: u.count }, (_, i) => <Unit key={`${u.id}${i}`} img={u.img} name={u.name} />)
+            : [<span key={u.id} className="pres-unit-group"><Unit img={u.img} name={u.name} /><b>× {u.count}</b></span>]))}
+        </div>
+      )}
       {c.tiles && (
         <div className="pres-tiles" style={{ gridTemplateColumns: `repeat(${c.tiles.length}, minmax(0, 1fr))` }}>
           {c.tiles.map(t => (
@@ -402,25 +454,55 @@ function DataSlide({ c, model }: { c: SlideContent; model: FleetModel }) {
           ))}
         </div>
       )}
-      {c.cards && (
-        <div className="pres-cards">
-          {c.cards.length === 0 && <p className="pres-std-note">No vehicles assigned — this slide is left out of the deck.</p>}
-          {c.cards.map(card => (
-            <div key={card.id} className="pres-card">
-              <b>{card.name}</b>
-              <span className="pres-card-cat">{card.category}</span>
-              <dl>{card.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-              <span className="pres-card-cat">{card.served}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a generated blob URL, nothing to optimise */}
+      {mapUrl && <img className="pres-map" src={mapUrl} alt="Route diagram" />}
+      {c.cx && (
+        <div className="pres-cx">
+          {c.cx.map(p => (
+            <div key={p.title}>
+              <span className="pres-cx-name">{p.title}</span>
+              <b className="pres-cx-tier">Tier {p.tier} complexity</b>
+              <span className="pres-cx-scale" aria-hidden="true">{[1, 2, 3].map(s => <i key={s} className={s <= p.tier ? 'is-on' : undefined} />)}</span>
+              {OUTCOMES.map(o => {
+                const rows = p.rows.filter(r => r.outcome === o.key)
+                return rows.length > 0 && (
+                  <p key={o.key} className={`pres-cx-group is-${o.key}`}>
+                    <strong>{o.label} · {rows.length}</strong>
+                    {rows.map(r => (o.key === 'adds' && r.answer && r.answer !== 'Yes' && r.answer !== 'No' ? `${r.label} (${r.answer})` : r.label)).join(', ')}
+                  </p>
+                )
+              })}
             </div>
           ))}
         </div>
       )}
-      {/* eslint-disable-next-line @next/next/no-img-element -- a generated blob URL, nothing to optimise */}
-      {chartUrl && <img className="pres-chart" src={chartUrl} alt="Payback curve" />}
+      {c.invest && (
+        <div className="pres-invest">
+          <div>
+            <b className="pres-invest-total">{c.invest.total}</b>
+            <span className="pres-invest-label">Total investment range</span>
+            <span className="pres-invest-bar">
+              {c.invest.parts.map((p, i) => <i key={p.label} className={`is-p${i}`} style={{ flexGrow: p.amount }} />)}
+            </span>
+            <ul className="pres-invest-legend">
+              {c.invest.parts.map((p, i) => <li key={p.label}><i className={`is-p${i}`} />{p.label} <b>{p.text}</b></li>)}
+            </ul>
+            <b className="pres-invest-offset">{c.invest.offset}</b>
+            <span className="pres-invest-label">Labor offset a year</span>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a generated blob URL, nothing to optimise */}
+          {chartUrl && <img className="pres-chart" src={chartUrl} alt="Payback curve" />}
+        </div>
+      )}
       {c.table && <SlideTableView rows={c.table.rows} />}
-      {c.caption && <p className="pres-caption">{[c.caption].flat().join(' · ')}</p>}
+      {c.caption && <p className="pres-caption">{[c.caption].flat().join(' ')}</p>}
     </div>
   )
+}
+
+function Unit({ img, name }: { img?: string; name: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- the library photo
+  return img ? <img className="pres-unit" src={img} alt={name} /> : <span className="pres-unit is-text">{name}</span>
 }
 
 const ALIGN = { l: 'left', ctr: 'center', r: 'right' } as const

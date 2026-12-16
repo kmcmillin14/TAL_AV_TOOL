@@ -1,29 +1,25 @@
-// Branded ROM PowerPoint export: load the TAL template deck, clone appendix shells
-// (verdicts · gate grid · sizing derivations · methodology · cycle math · cost
-// detail), remove unselected body slides, fill all body + appendix slides with
-// native content, and download. S19 is dropped when no vehicles are assigned —
-// the tool never picks a vehicle. This is the only fetch/DOM site in the pptx
-// pipeline; src/lib/pptx/* is pure and never fetches. Client-side only.
+// Branded ROM PowerPoint export: load the TAL template deck, clone the body slides the template
+// lacks (every vehicle checked · route diagram · complexity) and one shell per appendix slide,
+// remove unselected and retired slides, move the clones into place, fill every slide with native
+// content, and download. S19 is dropped when no vehicles are assigned — the tool never picks a
+// vehicle. This is the only fetch/DOM site in the pptx pipeline; src/lib/pptx/* is pure and never
+// fetches (the canvas renders return null outside a browser). Client-side only.
 import PizZip from 'pizzip'
 import type { StoredProject } from '@/src/lib/storage'
-import { computeFleetModel, type FleetModel } from '@/src/lib/fleetModel'
-import { flowMathPages } from '@/src/lib/pptx/slideContent'
+import { computeFleetModel } from '@/src/lib/fleetModel'
 import { projectFilename } from '@/src/lib/projectFilename'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
-import { removeSlides, replaceInSlides, cloneSlide } from '@/src/lib/pptx/ooxml'
+import { removeSlides, replaceInSlides, cloneSlide, moveSlideBefore, textBox, appendShapesToSlide, nextShapeId } from '@/src/lib/pptx/ooxml'
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
-import { fillFinancials, fillCostDetail } from '@/src/lib/pptx/content'
+import { renderSlide } from '@/src/lib/pptx/tables'
 import {
-  fillRequirements, fillVehicleCards, fillVerdictAppendix, fillGateGrid,
-  fillFleetSizing, buildTierDerivations, fillDerivation,
-  fillMaterialFlow, fillInvestment, fillRoi, fillMethodology, fillFlowMath,
-  assignedVehicleIds,
-} from '@/src/lib/pptx/tables'
+  requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
+  complexitySlide, investSlide, appendixSlides, appendixTitle, assignedVehicleIds,
+} from '@/src/lib/pptx/slideContent'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
-import { resolveAllRomSellPriceLines, resolveFleetSellPriceTotal } from '@/src/lib/romSellPriceLine'
-import { fillRomSellPriceAppendix } from '@/src/lib/pptx/romSellPrice'
+import { renderFlowMapPng } from '@/src/lib/pptx/flowMap'
 import {
-  PPTX_SECTIONS, VEHICLE_SLIDE, ROM_SLIDE, slidesToRemove, appendixOn, type PptxSelection, type AppendixKey,
+  PPTX_SECTIONS, VEHICLE_SLIDE, ROM_SLIDE, CLONE_BEFORE, slidesToRemove, appendixOn, type PptxSelection,
 } from '@/src/lib/pptx/sections'
 
 const TEMPLATE_URL = '/templates/tal-rom-template.pptx'
@@ -39,7 +35,7 @@ export function fleetVehicleIds(project: StoredProject): string[] {
   return [...ids]
 }
 
-/** Everything on by default: all toggleable sections + every fleet vehicle. */
+/** Every section and fleet vehicle on; the appendix at its defaults (all in but the internal sell price). */
 export function defaultSelection(project: StoredProject): PptxSelection {
   const sections: Record<string, boolean> = {}
   for (const s of PPTX_SECTIONS) sections[s.key] = true
@@ -59,118 +55,83 @@ function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-/** Filename convention: "Rev# Opp# Customer Project.pptx" (shared by all exports). */
-function buildFilename(p: StoredProject): string {
-  return projectFilename(p, 'pptx')
+/** A vehicle's library photo as PNG bytes, or null (missing, failed, or an HTML fallback page). */
+async function fetchPng(url: string | undefined): Promise<Uint8Array | null> {
+  try {
+    const r = url ? await fetch(url) : null
+    if (!r?.ok) return null
+    const bytes = new Uint8Array(await r.arrayBuffer())
+    // PNG magic bytes 89 50 4E 47 — rejects an SPA fallback page served for a missing image.
+    return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 ? bytes : null
+  } catch { return null }
 }
 
-/** Build and download the branded ROM deck for the given section/vehicle selection. */
-export async function exportBrandedRomPptx(
-  project: StoredProject,
-  selection: PptxSelection,
-): Promise<void> {
+/** Build and download the branded ROM deck for the given section/vehicle/appendix selection. */
+export async function exportBrandedRomPptx(project: StoredProject, selection: PptxSelection): Promise<void> {
   const res = await fetch(TEMPLATE_URL)
   if (!res.ok) throw new Error(`Could not load PPTX template (${res.status})`)
-  const buf = await res.arrayBuffer()
-  const zip = new PizZip(buf)
+  const zip = new PizZip(await res.arrayBuffer())
 
   const vehicles = await fetchVehiclesCached()
   const model = computeFleetModel(project, vehicles)
   const names = Object.fromEntries(vehicles.map(v => [v.id, v.name]))
   const vehicleById = new Map(vehicles.map(v => [v.id, v]))
-  const serviceLifeYears = project.serviceLifeYears ?? 10
 
-  // ── Appendix shells cloned BEFORE removal/fill (S18 must still be a clean shell).
-  // Deck order after contact: verdicts · gate grid · sizing derivations ·
-  // methodology · cycle math · cost detail.
-  // Each one only when the engineer left it ticked on 06 ROM Presentation.
-  const on = (key: AppendixKey) => appendixOn(selection, key)
-  const shell = (key: AppendixKey) => (on(key) ? cloneSlide(zip, ROM_SLIDE.requirements) : null)
-  const verdictSlide = shell('verdicts')
-  const gridSlide = shell('grid')
-  const tiers = buildTierDerivations(model, vehicles, names)
-  const tierSlides = tiers.map(t => (t.deriv ? shell(t.name) : null))
-  const methodSlide = shell('method')
-  const mathPages: Array<{ slide: number; flows: FleetModel['flows'] }> = []
-  for (const flows of on('math') ? flowMathPages(model) : []) {
-    const slide = cloneSlide(zip, ROM_SLIDE.requirements)
-    if (slide != null) mathPages.push({ slide, flows })
-  }
-  const costSlide = model.rom.pricing.totalMid > 0 ? shell('cost') : null
-  // Internal ROM sell price (Hardware + Integration + Software + Adders) —
-  // separate concept from the customer-facing rom.pricing above; see
-  // src/calc/sellPriceRom.ts. Only cloned when at least one assigned chassis
-  // has configured pricing (romInputs).
-  const sellPriceLines = resolveAllRomSellPriceLines(project, model.fleet, vehicleById)
-  const sellPriceFleetTotal = sellPriceLines.length > 0 ? resolveFleetSellPriceTotal(project, sellPriceLines) : null
-  const sellPriceSlide = sellPriceLines.length > 0 ? shell('sell') : null
+  // ── Shells, cloned from S18 BEFORE anything is filled: the three body slides the template has
+  // no slide for, then one per included appendix slide (appended after the end slide, in order).
+  const on = (key: string) => !!selection.sections[key]
+  const clone = (key: keyof typeof CLONE_BEFORE) => (on(key) ? cloneSlide(zip, ROM_SLIDE.requirements) : null)
+  const compatN = clone('compat'), mapN = clone('flowMap'), cxN = clone('complexity')
+  const appendix = appendixSlides(project, model, vehicles, names)
+    .filter(a => appendixOn(selection, a.key))
+    .map(a => ({ ...a, slide: cloneSlide(zip, ROM_SLIDE.requirements) }))
 
-  // ── Remove unselected slides. S19 shows only assigned chassis — nothing
-  // assigned means the tool would have to pick, and it never picks: drop it.
-  // S19 cards use library membership (cardIds); overview slides use VEHICLE_SLIDE
-  // membership (fleetVehicleIds) — the two rules are intentional.
+  // ── Remove unselected and retired slides. S19 shows only assigned chassis — nothing assigned
+  // means the tool would have to pick, and it never picks: drop it. The appendix divider goes
+  // when there's no appendix.
   const removed = new Set(slidesToRemove(selection))
   const cardIds = assignedVehicleIds(project).filter(id => vehicleById.has(id))
   if (cardIds.length === 0) removed.add(ROM_SLIDE.vehicles)
+  if (appendix.length === 0) removed.add(ROM_SLIDE.divider)
   removeSlides(zip, [...removed])
+  for (const [n, key] of [[compatN, 'compat'], [mapN, 'flowMap'], [cxN, 'complexity']] as const) {
+    if (n != null) moveSlideBefore(zip, n, CLONE_BEFORE[key])
+  }
   replaceInSlides(zip, buildCoverTokens(project))
 
-  // ── Vehicle photos for the fit cards (only when S19 survives; card renders
-  // text-only for any photo that fails to load).
+  // ── Vehicle photos for the fit cards and the fleet pictures (any that fail: text instead).
+  const kept = (n: number) => !removed.has(n)
+  const photoIds = kept(ROM_SLIDE.vehicles) || kept(ROM_SLIDE.fleetSizing)
+    ? [...new Set([...cardIds, ...model.fleet.groups.map(g => g.vehicleId)])] : []
   const photos: Record<string, Uint8Array | null> = {}
-  if (!removed.has(ROM_SLIDE.vehicles)) {
-    await Promise.all(cardIds.map(async id => {
-      const hero = vehicleById.get(id)?.display.heroImage
-      try {
-        const r = hero ? await fetch(hero) : null
-        if (!r?.ok) { photos[id] = null; return }
-        const buf = await r.arrayBuffer()
-        const bytes = new Uint8Array(buf)
-        // Reject SPA fallback pages masquerading as images (PNG magic bytes: 89 50 4E 47)
-        photos[id] = (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47)
-          ? bytes : null
-      } catch { photos[id] = null }
+  await Promise.all(photoIds.map(async id => { photos[id] = await fetchPng(vehicleById.get(id)?.display.heroImage) }))
+
+  // ── The story, in deck order. renderSlide no-ops on a removed slide; the guards skip the work.
+  if (kept(ROM_SLIDE.requirements)) renderSlide(zip, ROM_SLIDE.requirements, requirementsSlide(project, model))
+  if (kept(ROM_SLIDE.vehicles)) renderSlide(zip, ROM_SLIDE.vehicles, vehiclesSlide(project, vehicles), { photos })
+  if (compatN != null) renderSlide(zip, compatN, compatSlide(project, vehicles))
+  if (kept(ROM_SLIDE.fleetSizing)) renderSlide(zip, ROM_SLIDE.fleetSizing, fleetSizingSlide(model, names, vehicles), { photos })
+  if (mapN != null) {
+    const c = flowMapSlide(model)
+    renderSlide(zip, mapN, c, { map: c.map ? renderFlowMapPng(c.map) : null })
+  }
+  if (kept(ROM_SLIDE.materialFlow)) renderSlide(zip, ROM_SLIDE.materialFlow, materialFlowSlide(model, names))
+  if (cxN != null) renderSlide(zip, cxN, complexitySlide(project, model))
+  if (kept(ROM_SLIDE.investment)) {
+    const c = investSlide(model)
+    renderSlide(zip, ROM_SLIDE.investment, c, { chart: c.invest?.chart ? renderPaybackChartPng(model.rom) : null })
+  }
+
+  // ── The appendix: numbered A1, A2… in deck order, after a titled divider.
+  if (kept(ROM_SLIDE.divider)) {
+    appendShapesToSlide(zip, ROM_SLIDE.divider, textBox({
+      // The end slide carries the logo at its centre; the label sits beneath it.
+      id: nextShapeId(zip, ROM_SLIDE.divider), x: 0, y: 4480560, cx: 12192000, cy: 600000, align: 'ctr',
+      paras: [[{ t: 'Appendix', sz: 2800, bold: true, color: '8A8A8E' }]],
     }))
   }
-
-  // ── Body slides (each filler no-ops on a removed slide).
-  fillRequirements(zip, project)                       // S18
-  fillVehicleCards(zip, project, vehicles, photos)     // S19
-  fillFleetSizing(zip, model, names) // S21
-  fillFinancials(zip, model)                           // S25
-  fillInvestment(zip, model)                    // S27
-
-  fillMaterialFlow(zip, model, names)                  // S24 (table is the proof)
-
-  // S28 ROI — payback-curve chart (browser canvas) on top, metrics table beneath.
-  const paybackPng = removed.has(ROM_SLIDE.roi) ? null : renderPaybackChartPng(model.rom)
-  fillRoi(zip, model, serviceLifeYears, paybackPng)
-
-  // ── Appendix fills (each guarded non-null).
-  if (verdictSlide != null) {
-    fillVerdictAppendix(zip, verdictSlide, project, vehicles)
-  }
-  if (gridSlide != null) {
-    fillGateGrid(zip, gridSlide, project, vehicles)
-  }
-  tiers.forEach((tier, i) => {
-    const slide = tierSlides[i]
-    if (slide != null) fillDerivation(zip, slide, tier)
-  })
-  if (methodSlide != null) {
-    fillMethodology(zip, methodSlide)
-  }
-  mathPages.forEach((page, i) => {
-    const suffix = mathPages.length > 1 ? ` (${i + 1}/${mathPages.length})` : ''
-    fillFlowMath(zip, page.slide, model, vehicles, names, page.flows, suffix)
-  })
-  if (costSlide != null) {
-    fillCostDetail(zip, costSlide, model, serviceLifeYears)
-  }
-  if (sellPriceSlide != null && sellPriceFleetTotal != null) {
-    fillRomSellPriceAppendix(zip, sellPriceSlide, sellPriceLines, sellPriceFleetTotal, model.gate)
-  }
+  appendix.forEach((a, i) => { if (a.slide != null) renderSlide(zip, a.slide, a.c, {}, appendixTitle(i + 1, a.c)) })
 
   const blob = zip.generate({ type: 'blob', mimeType: PPTX_MIME }) as Blob
-  triggerDownload(blob, buildFilename(project))
+  triggerDownload(blob, projectFilename(project, 'pptx'))
 }

@@ -28,12 +28,12 @@ name for file compatibility and still means *Pricing reviewed*.
 
 | Dashboard content | New home |
 |---|---|
-| Financials hero (ROM CAPEX, net benefit, payback, labor offset, annual OPEX, TCO, cost / move), ROM pricing, payback and TCO charts, CAPEX chart | **06 ROM Presentation**, beside the Financials and ROI slides (*Financial detail* dialog) — moved from 05 Pricing 2026-12-10 |
-| Economic inputs edited only through the drivers rail — **maintenance % of CAPEX** and **service life** | **06 ROM Presentation**, *Inputs on this slide* under the Financials and ROI slides (2026-12-10) |
+| Financials hero (ROM CAPEX, net benefit, payback, labor offset, annual OPEX, TCO, cost / move), ROM pricing, payback and TCO charts, CAPEX chart | **06 ROM Presentation**, beside the Investment and payback slide (*Financial detail* dialog) — moved from 05 Pricing 2026-12-10 |
+| Economic inputs edited only through the drivers rail — **maintenance % of CAPEX** and **service life** | **06 ROM Presentation**, *Inputs on this slide* under the Investment and payback slide (2026-12-16) |
 | Fleet & flow hero, operation map, *What the fleet does*, utilization, availability / charging gauges, battery state of charge and runtime, redundancy, *How the fleet is calculated* | **04 Simulation**, its first stage, **Overview** (`RomOperations`) — the static estimate. It opens there until a layout is drawn, then on Layout; the stage strip moves between them. Estimate beside simulated after a run comes with the Results stage. |
-| The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **Retired (2026-12-10).** The Financials and ROI slide titles carry the claim. |
+| The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **Retired (2026-12-10).** The Investment and payback slide title carries the claim. |
 | Requirements met | **02 Vehicle library**, a *Requirements met by the sized fleet* disclosure below the cards once Sizing assigns vehicles |
-| Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* on 06 ROM Presentation's Financials and ROI slides — where operators, labor rate, operating days, maintenance % and service life are edited in place |
+| Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* on 06 ROM Presentation's Investment and payback slide — where operators, labor rate, operating days, maintenance % and service life are edited in place |
 | Export bar (Customer deck, PDF, Internal model, Save revision) | **06 ROM Presentation** |
 | **Scenario drivers** (rail, Baseline / Scenario toggle, *Scenario vs baseline*, `src/lib/scenario.ts`) | **Removed (owner, 2026-11-18).** The baseline inputs they could edit live in Step 1 (operators, shifts, labor rate), Step 3 (target utilization) and 05 Pricing (maintenance, service life). Throughput boost had no baseline; a what-if on volume is now an edit to the flows in Sizing. |
 
@@ -197,14 +197,11 @@ exports it**. Pricing stays Step 05; this step follows it.
   ← / → (Page Up / Down) keys when not typing in a field, and the **mouse wheel over the slide** (one
   slide per scroll gesture; a slide whose table overflows scrolls itself first; not on phones). The list
   keeps the current slide in view.
-- **The appendix is previewed** (owner, 2026-12-10): after Thank you, in deck order — *Fleet sizing —
-  raw fleet / charging / fleet build-up* (worked with this project's numbers), *Methodology*, *Cycle
-  math — per flow* (one per page of 9 flows) and, when a chassis is priced, *ROM sell price — internal
-  detail*. Always exported (no checkbox); drawn from the same builders as the PowerPoint appendix
-  (`derivationSlide`, `methodologySlide`, `flowMathSlide`, `romSellPriceSlide` in `slideContent.ts`).
-  The screening verdicts, gate grid and cost detail are drawn too (`verdictsSlide`, `gateGridSlide` in
-  `tables.ts`, `costDetailSlide`), so every exported slide is previewed — the preview matches the deck
-  one for one.
+- **The appendix is previewed** (owner, 2026-12-10): after Thank you, in deck order and numbered A1,
+  A2… as exported — screening verdicts, the sizing derivations, methodology (pages of 4 stages), cycle
+  math, investment line by line, cost detail and, when a chassis is priced, *ROM sell price — internal
+  detail* (unticked by default). Drawn from the same builders as the PowerPoint appendix, so the
+  preview matches the deck one for one.
 - **Template slides show as pictures** (owner, 2026-12-10): Cover, Company & Approach, the product
   overviews, Services & Support, Why TAL and Thank you are pictures of the TAL template's own slides,
   rendered with LibreOffice in Toyota Type by `npm run render:template` (→ `public/templates/slides/`).
@@ -217,7 +214,7 @@ exports it**. Pricing stays Step 05; this step follows it.
   out first, kept 16:9), and one bottom bar holds *Back to Pricing* and the four exports. A phone
   stacks and scrolls.
 - **Return on investment lives here** (owner, 2026-12-10; moved from 05 Pricing). Beside the
-  **Financials** and **ROI** slide previews, *Inputs on this slide* (a rail to the right) edits what drives them — operators
+  **Investment and payback** slide preview, *Inputs on this slide* (a rail to the right) edits what drives them — operators
   displaced (Step 1's operators per shift × shifts), fully-burdened labor rate, operating days per
   year, maintenance % of CAPEX, service life — and the slide redraws. The financial detail (KPI row,
   ROM pricing table, CAPEX chart) opens from *Financial detail* in a dialog. **CAPEX is the Pricing summary's total**
@@ -2155,10 +2152,10 @@ hide — the Dashboard, the PPTX deck and anything else built on the model.
 **The customer deck builds either way; it withholds the numbers.** The deck is
 never blocked — an engineer may legitimately need the fleet, flow and schedule
 slides on a thin project. Its pricing surfaces print `Not priced` instead:
-S25 ROM investment and simple payback, S27 unit price / line total / TOTAL,
-S28 payback and operating cost (and the payback curve is omitted, since its
-y-axis is CAPEX), and the cost-detail appendix's net benefit, OPEX, TCO and
-cost-per-move. The sell-price appendix shows `$0` for the withheld categories
+the Investment and payback slide shows *Your investment range follows the site
+survey* with the labor offset (no total, no payback curve — its y-axis is CAPEX), the
+line-by-line appendix prints Not priced, and the cost-detail appendix withholds net benefit,
+OPEX, TCO and cost-per-move. The sell-price appendix shows `$0` for the withheld categories
 and a HARDWARE SUBTOTAL row in place of TOTAL — the same treatment as Step 4.
 Labor offset and energy survive the gate: neither derives from CAPEX.
 
@@ -2203,94 +2200,83 @@ deck (`public/templates/tal-rom-template.pptx`) rather than building slides from
 preserving its theme, masters, and media (Toyota Type, TAL red). Client-side via **PizZip**
 (`src/lib/pptxTemplateExport.ts` + `src/lib/pptx/*`).
 
-Every filled data slide (S18–S28 + appendices) follows a shared **slide anatomy**
-(`src/lib/pptx/layout.ts`): **native title** (an auto-generated claim set via `setSlideTitle`;
-second-person, confident, ≈ ≤ 60 chars — e.g. "Your operation needs a fleet of 12",
-"Payback in about 2.3 years"; a per-slide descriptive fallback `FALLBACK_TITLE` is used when
-the figure isn't computable — the title is never blank and never shows a formula) **→ eyebrow**
-(spaced red caps numbered section label) **→ red rule → proof** (at most one of: tile strip /
-table ≤ 6–8 rows / image+table) **→ gray footnote caption** (source / assumption / appendix
-pointer). Claims come from `src/lib/pptx/takeaways.ts` title builders. Tables are light: white
-header with a single TAL-red underline rule, hairline row dividers, no zebra — red appears only
-where it carries meaning (eyebrow, key figures, verdict fills, the TOTAL row).
+Every filled data slide follows a shared **slide anatomy** (`src/lib/pptx/layout.ts`): **native
+title** (an auto-generated claim set via `setSlideTitle`; second-person, confident, ≈ ≤ 60 chars —
+e.g. "Your operation needs a fleet of 12", "Pays back in about 2.3 years"; a per-slide descriptive
+fallback `FALLBACK_TITLE` is used when the figure isn't computable — never blank, never a formula)
+**→ proof** (one lead: facts, a picture, a diagram or one table) **→ gray footnote caption**. The
+numbered red eyebrow and short rule under the title are gone (2026-12-16, deck audit): they repeated
+the title and pushed the proof down. Captions sit **after the measured content** — the frame
+estimates each table row's wrapped height from its text and column width, so a note never draws over
+a table. Tables are light: white header with a single TAL-red underline rule, hairline row dividers.
 
-The deck presents exactly **7 body data slides** (S18, S19, S21, S24, S25, S27, S28);
-**S20, S22, S23, and S26 are always removed** — their content is relocated to the appendix,
-not deleted. Eyebrow section labels: S18 `01 — APPLICATION` · S19 `02 — VEHICLE SELECTION` ·
-S21 `03 — FLEET SIZING` · S24 `04 — MATERIAL FLOW` · S25 `05 — FINANCIALS` ·
-S27 `06 — INVESTMENT` · S28 `06 — RETURN ON INVESTMENT`.
+**The customer story — eight body slides (2026-12-16, deck audit).** Each answers one question, in
+order, and leads with a figure, a picture or one clear table. Template slides used: S18 (cloned for
+the new slides), S19, S21, S24, S27. **S20, S22, S23, S25, S26 and S28 are always removed**
+(`RETIRED_SLIDES`); their content lives on the slides below or in the appendix.
 
-**S18 Application Requirements** — proof: a native `<a:tbl>` requirement → value table,
-≤ 8 rows, only the fields that drive the design (max load, unit type, stacking, transfer method,
-throughput, distance/shifts, environment); rows with no captured value are omitted. **Stacking**
-(2026-12-11) reads "Yes — 3 high, Flat bottom" / "No" / "Not sure" (`stackingSummary`,
-`src/lib/constants/enums.ts`); the PDF's Section 1 carries the same row. The workbook has no
-requirements table, so it has no stacking row.
+1. **Your application** (S18) — up to **six large facts** (figure + plain label), from the answers
+   already read for requirements: heaviest load and unit type, loads per hour across N routes, hours
+   per day (shifts × hours), highest pick/drop, indoor/outdoor and temperature, ramps. Unanswered
+   facts are skipped, never printed as "—". (Was a requirement → value table.)
+2. **The vehicle that fits** (S19) — per engineer-assigned chassis: photo, name, category and
+   *runs N of M routes*; **capability bars** — capacity against the heaviest load and lift height
+   against the highest pick/drop (black bar = what the vehicle can do, red mark = what the site
+   needs); battery; and **one pill per screening check** it passes (green), or amber for one to
+   confirm. One chassis: photo left, details right. Two to four: columns. Footer points to slide 3.
+   No assignment → the slide is dropped (the tool never picks a vehicle).
+3. **Every vehicle checked** (S18 clone, new) — the gate grid moved from the appendix into the story:
+   one row per active check with a **Your site** column (the requirement behind it), one column per
+   library vehicle (✓ / ✕ / ? to confirm / – not checked; the assigned chassis' columns lead the
+   header in bold), and a **Verdict** row (*Fits* / *Review* / *Ruled out*). Everything reviewed is
+   shown; nothing is hidden. Replaces the appendix gate grid.
+4. **Your fleet** (S21) — the fleet drawn as vehicles (one picture per unit up to 12, per chassis;
+   above 12 one picture with "× N"), with a strip of plain figures: vehicles of work at N moves/hr,
+   share of each shift spent working (workload ÷ fleet), extra for charging (*charges between
+   shifts* when none), and the recommended fleet in red. A charging or headroom adder shows only
+   when it adds a vehicle. The template's "STEP 03-01" label is removed.
+5. **How loads move** (S18 clone, new) — a **route diagram** drawn from the flows (`flowMap.ts`):
+   stops deduplicated by name, laid out left to right by flow order, line weight = loads per hour,
+   each route labelled *N /hr · distance · vehicles*. Schematic, not to scale; up to 10 routes (the
+   busiest), the rest counted in the footer. Canvas PNG, same picture in the preview.
+6. **The routes in detail** (S24) — the flow table, kept (owner, 2026-12-16): # · Route · Distance ·
+   Moves/hr · Layout · Lift · Vehicle · Work (vehicles) · + Charging · Vehicles, with a TOTAL row. A
+   column that is zero on every row (+ Charging) or identical on every row (Vehicle — one chassis)
+   is hidden and the footer says so.
+7. **What shapes the project** (S18 clone, new) — **software** and **site and integration**
+   complexity, each with its priced tier as the three-step scale (*Tier 2 complexity*,
+   `resolveFleetTiers`) and **every question reviewed** with one of three outcomes: **Adds** (it
+   triggers points), **no impact** (answered, nothing triggered — shown with the answer, e.g. *Not
+   needed*) or **To confirm** (unanswered). No points, thresholds or multipliers on the customer
+   slide. The "To confirm" items are the ones that hold pricing back.
+8. **Investment and payback** (S27; merges the former Financials S25 and ROI S28) — priced: the
+   **total range** large, a breakdown (Vehicles · Software · Professional services · Options) as a
+   stacked bar with each part's figure, and the **payback chart** (`renderPaybackChartPng`) with the
+   annual labor offset; title *Pays back in about N years*. Not priced (pricing gate blocked): one
+   slide — *Pricing follows the site survey*, with *Site survey — sets your investment range* beside the annual labor offset, which
+   survives the gate. The line-by-line table moves to the appendix.
 
-**S19 Vehicle Selection fit cards** — proof: one card per distinct chassis the engineer
-assigned to flows: vehicle photo, name, category, and a short spec block (Capacity ·
-Transfer · Lift · Battery) plus "Serves N of M flows". No qualification verdicts on this
-slide (2026-07-10: the engineer already selected these vehicles; screening verdicts live
-in the appendix). Footnote: "Selected from N chassis screened · screening matrix in
-appendix." **The tool never auto-selects a vehicle** (the engineer always assigns);
-if no flows have an assigned vehicle, S19 is **dropped from the export entirely** — the
-screening matrix remains in the appendix regardless.
+**Appendix** (after the template's end slide, S35 — the TAL logo — which gains an *Appendix* label
+beneath the logo and is dropped when no appendix slide is included). Titles are numbered **A1, A2…** in deck order so body slides and calls
+can point to them: vehicle screening verdicts (why each vehicle was ruled out) · sizing derivations
+(raw fleet / charging / fleet build-up) · methodology (**split over pages of 4 stages** so it never runs
+off the slide) · per-flow cycle math (9 flows a page) · **investment, line by line** (the Pricing
+step's table: Hardware and each vehicle, Software, Professional services, Options, TOTAL) · cost
+detail · **ROM sell price — internal detail**, which is **off by default** (2026-12-16): it is TAL's
+internal price build-up and must be ticked on deliberately.
 
-**S21 Fleet Sizing** (single slide, replaces former S21–23) — proof: the
-`Workload + Charging × Buffer = Fleet` waterfall tile strip, four tiles each with a numeric
-result and a one-line human explanation (no formulas), plus a fleet-mix caption. Worked
-derivation tables (Raw / Charging / Buffer) are relocated to the appendix.
-
-**S24 Material Flow** — proof: the flow table — full inputs → outputs per flow:
-# · Route · Distance · Moves/hr · Layout · Lift · Vehicle · Raw · + Chg · Vehicles
-(outputs fractional and unrounded — charging/buffer allocated per flow by share of raw
-demand; up to 6 rows + an overflow line), closed by a red TOTAL row in the same table:
-Σ moves/hr · Σ raw · Σ charging · fleet sold (chassis-level rounding; no tile strip). The canvas flow-network PNG was
-dropped (2026-07-10): it duplicated the table and was the deck's last non-native
-graphic; the flow diagram remains a web-app feature. Per-flow cycle math stays in the
-appendix.
-
-**S25 Financials** — proof: three large-number tiles: ROM investment range · labor offset/yr ·
-simple payback. Figures recomputed from the shared `FleetModel`. TCO, cost/move, and annual
-OPEX relocate to the cost-detail appendix; status gauges (Utilization · Availability ·
-Charging · Redundancy) are web-app-only and are dropped from the export entirely. No S26
-(retired; always removed).
-
-**S27 Investment** — the Pricing step's investment summary (owner, 2026-12-10; was a per-vehicle
-catalogue-range table): Item · Qty · Unit price · Amount. **Hardware** (subtotal, then each vehicle:
-qty, set unit price, amount), **Software** and **Professional services** (their ranges, or *Not
-priced* until their inputs are answered), **Options** (when any are selected, each line) and a red
-**TOTAL INVESTMENT** row with the total range. From `model.quote` (`resolveFleetSellPriceTotal`), the
-same figures as 05 Pricing. Money cells are withheld while the pricing gate is blocked.
-
-**S28 ROI** — proof: payback-curve chart (`romChart.ts` → `renderPaybackChartPng`, from the
-pure `paybackSeries`) over a 3-row metrics table (simple payback · annual labor offset · annual
-OPEX); table-only fallback when no DOM. Canvas image placed at native aspect ratio.
+**Cover and Thank you.** Filled from the project (rep name, project line, customer). Title, email and
+phone have no project field and stay as the template's editable brackets; the slide list marks Cover
+and Thank you *Needs input* when the rep name is blank.
 
 A **Section Picker** (the slide list on 06 ROM Presentation, and `PptxSectionPicker` from the header menu)
 chooses which sections to include; **Product Overview slides are auto-limited to the
 engineer-assigned fleet chassis** (Cleanfix always dropped). The builder removes unselected and
-retired slides via OOXML (`presentation.xml` sldIdLst + rels + `[Content_Types]`). Cover (S1)
-+ contact (S34) use **bracket replacement**. All body and appendix slides compose through the
-shared `layout.ts` frame, which removes the template's empty body Content Placeholder so
-nothing ghosts behind them.
-
-An **appendix chain** is cloned after S35 for every export (via `cloneSlide` in `ooxml.ts`,
-which wires part/rels/content-type/`sldIdLst`), in this order: (1) **vehicle verdict table**
-(all screened chassis, verdict + notes, eyebrow `APPENDIX — VEHICLE SCREENING`); (2) **gate ×
-vehicle screening grid** (✓/✗/~/– per gate×chassis from `qualifyVehicle`, with glyph legend,
-eyebrow `APPENDIX — VEHICLE SCREENING`); (3) **sizing derivations** (3 slides: Raw / Charging /
-Buffer — worked Step · What it means · Calculation · Result tables from `src/lib/derivation.ts`,
-eyebrow `APPENDIX — SIZING DERIVATION`); (4) **methodology** (Stage · Formula · Variables · Why
-from `src/content/methodology.ts`, eyebrow `APPENDIX — METHODOLOGY`); (5) **per-flow cycle
-math** (`fillFlowMath` — each assigned flow's substituted formula, paginated 9 flows/slide,
-eyebrow `APPENDIX — CYCLE MATH`); (6) **cost detail** (TCO @ service life, cost/move, and
-other cut financial figures, eyebrow `APPENDIX — COST DETAIL`); (7) **ROM sell price**
-(2026-09-09, additive — Hardware/Integration/Software/Adders per assigned chassis + a red
-TOTAL row, plus a footnote naming each vehicle's Integration/Software tier, eyebrow
-`APPENDIX — ROM SELL PRICE`; `src/lib/pptx/romSellPrice.ts`; the slide is cloned only when
-at least one assigned chassis has a valid `romInputs`, and no-ops otherwise — see the
-Internal ROM — sell price note above). Detail is relocated, never
+retired slides via OOXML (`presentation.xml` sldIdLst + rels + `[Content_Types]`). New body slides
+are cloned from S18 and moved into place (`moveSlideAfter`). Cover (S1) + contact (S34) use
+**bracket replacement**. All body and appendix slides compose through the shared `layout.ts` frame,
+which removes the template's empty body Content Placeholder and the "STEP …" label so nothing ghosts
+behind them. Detail is relocated, never
 deleted. Filename: `Rev# Opp# Customer Project.pptx`. Contract: `docs/PPTX-TOKEN-CONTRACT.md`.
 
 ---

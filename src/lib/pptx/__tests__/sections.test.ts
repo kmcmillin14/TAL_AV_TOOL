@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { PPTX_SECTIONS, ROM_SLIDE, RETIRED_SLIDES, slidesToRemove, appendixOn, type PptxSelection } from '../sections'
+import {
+  PPTX_SECTIONS, ROM_SLIDE, RETIRED_SLIDES, CLONE_BEFORE, slidesToRemove, appendixOn, type PptxSelection,
+} from '../sections'
 
 const allOn = (): PptxSelection => ({
   sections: Object.fromEntries(PPTX_SECTIONS.map(s => [s.key, true])),
@@ -9,26 +11,33 @@ const allOn = (): PptxSelection => ({
 describe('sections (customer-deck body)', () => {
   it('retired body slides are removed even with everything selected', () => {
     const removed = slidesToRemove(allOn())
+    expect(RETIRED_SLIDES).toEqual([20, 22, 23, 25, 26, 28])
     for (const n of RETIRED_SLIDES) expect(removed).toContain(n)
-    expect(RETIRED_SLIDES).toEqual([20, 22, 23, 26])
     expect(removed).toContain(17)                       // Cleanfix still always dropped
-    for (const n of [18, 19, 21, 24, 25, 27, 28]) expect(removed).not.toContain(n)
+    for (const n of [18, 19, 21, 24, 27, 35]) expect(removed).not.toContain(n)
   })
-  it('no section owns a retired slide; ROM_SLIDE names the 7 body slides', () => {
+
+  it('the story is eight body sections, three of them clones placed before a surviving slide', () => {
+    const body = ['appReq', 'matrix', 'compat', 'fleetEngine', 'flowMap', 'materialFlow', 'complexity', 'investment']
+    const keys = PPTX_SECTIONS.map(s => s.key)
+    expect(keys.filter(k => body.includes(k))).toEqual(body)
+    const clones = PPTX_SECTIONS.filter(s => s.clone).map(s => s.key)
+    expect(clones).toEqual(['compat', 'flowMap', 'complexity'])
+    for (const k of clones) expect(CLONE_BEFORE[k as keyof typeof CLONE_BEFORE].at(-1)).toBe(35)
     const owned = PPTX_SECTIONS.flatMap(s => s.slides)
     for (const n of RETIRED_SLIDES) expect(owned).not.toContain(n)
-    expect(ROM_SLIDE).toEqual({
-      requirements: 18, vehicles: 19, fleetSizing: 21,
-      materialFlow: 24, financials: 25, investment: 27, roi: 28,
-    })
+    expect(ROM_SLIDE).toEqual({ requirements: 18, vehicles: 19, fleetSizing: 21, materialFlow: 24, investment: 27, divider: 35 })
   })
-  it('every section can be left out, and appendix slides are in unless unticked', () => {
+
+  it('every section can be left out; the appendix is in unless unticked, except the internal sell price', () => {
     const removed = slidesToRemove({ ...allOn(), sections: { ...allOn().sections, cover: false, contact: false } })
     expect(removed).toContain(1)
     expect(removed).toContain(34)
     const sel = allOn()
-    expect(appendixOn(sel, 'method')).toBe(true)                       // no appendix map → included
+    expect(appendixOn(sel, 'method')).toBe(true)
     expect(appendixOn({ ...sel, appendix: { method: false } }, 'method')).toBe(false)
     expect(appendixOn({ ...sel, appendix: { method: false } }, 'math')).toBe(true)
+    expect(appendixOn(sel, 'sell')).toBe(false)                         // TAL-internal: off by default
+    expect(appendixOn({ ...sel, appendix: { sell: true } }, 'sell')).toBe(true)
   })
 })

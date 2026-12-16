@@ -4838,24 +4838,76 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-family: var(--tal-font-family); container-type: inline-size;
 }
 .pres-title { margin: 0 0 1.6cqw; font-size: max(22px, 2.6cqw); font-weight: 700; color: var(--s-ink); }
-.pres-eyebrow { margin: 0; font: 700 max(10px, 1.05cqw) var(--tal-font-numeric); letter-spacing: 0.06em; color: var(--s-gray); }
-.pres-rule { display: block; width: 5.5cqw; height: 0.35cqw; margin: 0.8cqw 0 1.8cqw; background: var(--s-red); }
 .pres-tiles { display: grid; gap: 1.6cqw; margin-bottom: 1.8cqw; }
 .pres-tile { padding: 1.6cqw; border: 1px solid var(--s-line); border-radius: 0.6cqw; }
 .pres-tile b { display: block; font-size: max(27px, 3.2cqw); line-height: 1.1; }
 .pres-tile b small { font-size: max(12px, 1.4cqw); font-weight: 400; color: var(--s-gray); }
-.pres-tile span { display: block; margin-top: 0.6cqw; font: 700 max(10px, 1cqw) var(--tal-font-numeric); letter-spacing: 0.06em; color: var(--s-gray); }
+.pres-tile span { display: block; margin-top: 0.6cqw; font-size: max(11px, 1.2cqw); font-weight: 700; color: var(--s-gray); }
 .pres-tile p { margin: 0.6cqw 0 0; font-size: max(10px, 1.2cqw); color: var(--s-ink); }
 .pres-tile.is-accent { border-color: var(--s-red); }
 .pres-tile.is-accent b { color: var(--s-red); }
-.pres-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 1.6cqw; margin-bottom: 1.8cqw; }
-.pres-card { display: grid; gap: 0.5cqw; align-content: start; padding: 1.4cqw; border: 1px solid var(--s-line); border-radius: 0.6cqw; font-size: max(11px, 1.25cqw); }
-.pres-card b { font-size: max(14px, 1.7cqw); }
+/* Your application — six facts, figure over label. */
+.pres-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4cqw 3cqw; margin-bottom: 1.8cqw; }
+.pres-facts.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pres-fact { padding-top: 0.9cqw; border-top: 1px solid var(--s-line); }
+.pres-fact b { display: block; font-size: max(24px, 3.4cqw); line-height: 1.1; color: var(--s-ink); }
+.pres-fact span { display: block; margin-top: 0.5cqw; font-size: max(11px, 1.3cqw); color: var(--s-gray); }
+/* The vehicle that fits — photo, bars against the site, check pills. */
+.pres-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 2cqw; margin-bottom: 1.4cqw; }
+.pres-card { display: grid; gap: 1cqw; align-content: start; font-size: max(11px, 1.15cqw); }
+.pres-cards.is-one .pres-card { grid-template-columns: 36% 1fr; gap: 2.4cqw; }
+.pres-card-img { width: 100%; max-height: 13cqw; object-fit: contain; }
+.pres-cards.is-one .pres-card-img { max-height: 28cqw; }
+.pres-card-body { display: grid; gap: 0.6cqw; align-content: start; }
+.pres-card b { font-size: max(15px, 1.9cqw); }
 .pres-card-cat { color: var(--s-gray); font-size: max(10px, 1.15cqw); }
-.pres-card dl { margin: 0.6cqw 0; display: grid; gap: 0.3cqw; }
+.pres-fitbar { display: grid; gap: 0.5cqw; margin-top: 0.4cqw; }
+.pres-fitbar-track { position: relative; display: block; height: 0.6cqw; min-height: 5px; background: var(--s-line); }
+.pres-fitbar-have { position: absolute; inset: 0 auto 0 0; background: var(--s-ink); }
+.pres-fitbar-need { position: absolute; top: -0.5cqw; bottom: -0.5cqw; width: 3px; margin-left: -1.5px; background: var(--s-red); }
+.pres-card dl { margin: 0.4cqw 0 0; display: grid; gap: 0.3cqw; }
 .pres-card dl div { display: flex; gap: 0.8cqw; }
-.pres-card dt { min-width: 7cqw; color: var(--s-gray); }
+.pres-card dt { min-width: 6cqw; font-weight: 700; }
 .pres-card dd { margin: 0; }
+.pres-pills { display: flex; flex-wrap: wrap; gap: 0.5cqw; margin-top: 0.4cqw; }
+.pres-pill { padding: 0.25cqw 0.9cqw; border: 1px solid; border-radius: 999px; font-size: max(9px, 0.95cqw); font-weight: 700; }
+.pres-pill.is-pass { color: #2E7D32; border-color: #2E7D32; background: #EAF4EB; }
+.pres-pill.is-review { color: #C77700; border-color: #C77700; background: #FDF3E3; }
+.pres-pill.is-fail { color: #C62828; border-color: #C62828; background: #FBEAEA; }
+/* Your fleet — one picture per vehicle. */
+.pres-units { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.2cqw; min-height: 12cqw; margin-bottom: 1.6cqw; }
+.pres-unit { width: 11cqw; height: 9cqw; object-fit: contain; }
+.pres-unit.is-text { display: grid; place-items: center; height: 4cqw; border: 1px solid var(--s-line); border-radius: 999px; font-size: max(10px, 1cqw); }
+.pres-unit-group { display: inline-flex; align-items: center; gap: 1cqw; }
+.pres-unit-group b { font-size: max(22px, 3cqw); }
+/* How loads move. */
+.pres-map { display: block; width: 100%; max-height: 30cqw; object-fit: contain; margin-bottom: 1.2cqw; }
+/* What shapes the project — two tier panels, questions grouped by outcome. */
+.pres-cx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3cqw; margin-bottom: 1.2cqw; }
+.pres-cx-name { display: block; font-size: max(11px, 1.3cqw); font-weight: 700; color: var(--s-gray); }
+.pres-cx-tier { display: block; margin-top: 0.3cqw; font-size: max(18px, 2.4cqw); color: var(--s-ink); }
+.pres-cx-scale { display: flex; gap: 0.4cqw; margin: 0.7cqw 0 1.4cqw; }
+.pres-cx-scale i { width: 5cqw; height: 0.8cqw; min-height: 5px; background: var(--s-line); }
+.pres-cx-scale i.is-on { background: var(--s-red); }
+.pres-cx-group { margin: 0 0 1cqw; font-size: max(10px, 1.1cqw); line-height: 1.4; color: var(--s-ink); }
+.pres-cx-group strong { display: block; }
+.pres-cx-group.is-adds strong { color: var(--s-red); }
+.pres-cx-group.is-confirm strong { color: #C77700; }
+.pres-cx-group.is-none strong { color: var(--s-gray); }
+/* Investment and payback — the range and its parts beside the payback curve. */
+.pres-invest { display: grid; grid-template-columns: 38% 1fr; gap: 2.4cqw; align-items: start; margin-bottom: 1.2cqw; }
+.pres-invest-total, .pres-invest-offset { display: block; font-size: max(22px, 3.2cqw); line-height: 1.1; color: var(--s-ink); }
+.pres-invest-offset { margin-top: 1.6cqw; padding-top: 1cqw; border-top: 1px solid var(--s-line); font-size: max(18px, 2.6cqw); }
+.pres-invest-label { display: block; margin-top: 0.4cqw; font-size: max(10px, 1.15cqw); color: var(--s-gray); }
+.pres-invest-bar { display: flex; gap: 2px; height: 2cqw; min-height: 12px; margin: 1.2cqw 0 0.8cqw; }
+.pres-invest-bar i { flex-basis: 0; }
+.pres-invest-legend { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3cqw; font-size: max(10px, 1.1cqw); color: var(--s-gray); }
+.pres-invest-legend i { display: inline-block; width: 0.9cqw; height: 0.9cqw; margin-right: 0.6cqw; vertical-align: -0.1cqw; }
+.pres-invest-legend b { margin-left: 0.4cqw; color: var(--s-ink); }
+.pres-invest .is-p0 { background: #2B2B2B; }
+.pres-invest .is-p1 { background: #6B6B70; }
+.pres-invest .is-p2 { background: #A1A1AA; }
+.pres-invest .is-p3 { background: #D4D4D8; }
 .pres-chart { display: block; width: 100%; max-height: 22cqw; object-fit: contain; margin-bottom: 1.4cqw; }
 .pres-table-wrap { overflow-x: auto; }
 .pres-table { width: 100%; border-collapse: collapse; font-size: max(11px, 1.25cqw); }
