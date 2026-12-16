@@ -622,7 +622,8 @@ form sections. Both pieces are the shared `src/components/ScrollSpyNav.tsx` /
 
 **Hero — Total fleet card** (`FleetTotal`, owner 2026-12-16): the headline is always the **total
 fleet sold**, with the demand it is sized for on one quiet line (*Sized for N moves/hour on M material
-flows*) and *Show the math* folded beneath (raw demand, rounded up, raw ÷ sold, overhead multiple).
+flows*) and *Show the math* folded beneath (raw demand, rounded up, utilization of available time — `fleetTotals`
+in `src/calc/fleet.ts`, the same figure as Pricing's utilization gauge — and the overhead multiple).
 Right side: one row per vehicle type — thumbnail, name, a **strip of one block per vehicle**, and the
 type's `fleetSold` (omitted when there is only one type — it would repeat the headline). Solid blocks = `baseFleet`, striped = `chargingDelta`, dashed = `utilizationDelta`; a legend under
 the rows gives the three totals as *Base fleet · Charging · Buffer & Utilization (N%)* (owner wording). Each row adds up to its

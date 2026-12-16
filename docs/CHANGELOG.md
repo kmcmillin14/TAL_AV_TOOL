@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 — Sizing: Total fleet card, one utilization figure
+
+- **Calc** — new pure `fleetTotals(fleet)` in `src/calc/fleet.ts`: fleet-wide raw demand and
+  utilization of *available* time (raw ÷ Σ sold × availability). The Total fleet card's *Show the
+  math* now shows this (was raw ÷ sold, the definition retired in v4) and Pricing's utilization
+  gauge reads it instead of its own copy — the gauge's figure is unchanged.
+- **Cleanup** — the card's three stages (strip, bar, legend) come from one list; it takes the flows
+  and derives moves/hour and the flow count itself.
+
 ## 2026-12-16 — Sizing: Total fleet card shows the fleet as vehicle blocks
 
 - **One block per vehicle**, one strip per vehicle type: solid = Base fleet, striped = Charging,

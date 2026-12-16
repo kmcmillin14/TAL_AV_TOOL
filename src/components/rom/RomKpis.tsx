@@ -3,6 +3,7 @@
 import type { FleetSummary, Flow, FleetSettings } from '@/src/calc/types'
 import type { RomSummary, RomCostInputs } from '@/src/calc/rom'
 import { resilience } from '@/src/calc/romSensitivity'
+import { fleetTotals } from '@/src/calc/fleet'
 import { kpiDetails, type KpiId } from '@/src/lib/kpiDetails'
 import KpiTile from './KpiTile'
 import RomGauge from './RomGauge'
@@ -37,7 +38,6 @@ export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLif
 
   const offset = rom.payback.annualLaborOffset
   const opex = rom.opex.annualOpex
-  const totalRaw = fleet.groups.reduce((s, g) => s + g.groupRaw, 0)
   const totalSold = fleet.groups.reduce((s, g) => s + g.fleetSold, 0)
   const tcoAtLife = rom.pricing.totalMid + opex * serviceLifeYears
   const annualMoves = throughput * settings.dailyOpHr * costs.operatingDaysPerYear
@@ -52,15 +52,11 @@ export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLif
   // raw ÷ sold, which collapses to U × availability — so it silently carried
   // charging downtime that the Charging gauge then showed again, and it
   // contradicted the "Target utilization" driver sitting beside it.
-  let wAvail = 0, wCapacity = 0
-  for (const g of fleet.groups) {
-    const a = g.charging.availability ?? 1
-    wAvail += a * g.fleetSold
-    wCapacity += g.fleetSold * a
-  }
+  let wAvail = 0
+  for (const g of fleet.groups) wAvail += (g.charging.availability ?? 1) * g.fleetSold
   const avgAvailability = totalSold > 0 ? wAvail / totalSold : 0
   const avgCharging = 1 - avgAvailability
-  const avgUtilOfAvailable = wCapacity > 0 ? totalRaw / wCapacity : null
+  const avgUtilOfAvailable = fleetTotals(fleet).utilization
 
   // Tiles rendered inside the two hero boxes (Fleet & flow · Financials). Utilization,
   // availability, charging and redundancy are shown as gauges below, not tiles here.

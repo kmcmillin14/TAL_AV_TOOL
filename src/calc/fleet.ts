@@ -241,6 +241,15 @@ export function staticUtilization(g: Pick<FleetGroup, 'groupRaw' | 'fleetSold' |
   return cap > 0 ? g.groupRaw / cap : 0
 }
 
+/** Fleet-wide raw demand (Σ groupRaw) and utilization of AVAILABLE time — raw ÷ Σ(sold × availability),
+ *  the fleet form of {@link staticUtilization}. Not raw ÷ sold: that also counts charging downtime as
+ *  idle (retired in v4). `utilization` is null with no fleet. */
+export function fleetTotals(fleet: Pick<FleetSummary, 'groups'>): { raw: number; utilization: number | null } {
+  let raw = 0, cap = 0
+  for (const g of fleet.groups) { raw += g.groupRaw; cap += g.fleetSold * (g.charging.availability ?? 1) }
+  return { raw, utilization: cap > 0 ? raw / cap : null }
+}
+
 /** The Fleet Engine for a list of flows: per-flow cycle → per-vehicle groups → fleet. The one chain
  *  Sizing, `useFleetData` and the exporters (`computeFleetModel`) use. Groups are in
  *  first-flow order. */

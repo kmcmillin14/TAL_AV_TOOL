@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { chargingForGroup, defaultChargeMethod, defaultChargeRegime, fleetSummary, type BatterySpec } from '../fleet'
+import { chargingForGroup, defaultChargeMethod, defaultChargeRegime, fleetSummary, fleetTotals, type BatterySpec } from '../fleet'
 import type { GroupSummary, FleetSettings } from '../types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
@@ -162,5 +162,22 @@ describe('defaultChargeRegime', () => {
     expect(defaultChargeRegime(24)).toBe('continuous')
     expect(defaultChargeRegime(16)).toBe('overnight')
     expect(defaultChargeRegime(8)).toBe('overnight')
+  })
+})
+
+describe('fleetTotals', () => {
+  const g = (groupRaw: number, fleetSold: number, availability: number | null) =>
+    ({ groupRaw, fleetSold, charging: { availability } }) as unknown as import('../types').FleetGroup
+
+  it('sums raw demand and divides by available capacity, not by units sold', () => {
+    // 6 raw on 10 sold at 75% availability → 6 / 7.5 = 80% (raw ÷ sold would read 60%).
+    const t = fleetTotals({ groups: [g(4, 6, 0.75), g(2, 4, 0.75)] })
+    expect(t.raw).toBe(6)
+    expect(t.utilization).toBeCloseTo(0.8)
+  })
+
+  it('treats missing battery data as full availability, and an empty fleet as null', () => {
+    expect(fleetTotals({ groups: [g(3, 4, null)] }).utilization).toBeCloseTo(0.75)
+    expect(fleetTotals({ groups: [] })).toEqual({ raw: 0, utilization: null })
   })
 })

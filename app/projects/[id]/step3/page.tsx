@@ -68,9 +68,6 @@ export default function FleetEnginePage() {
   const headerData = headerFromProject(project)
 
   const groupByVehicle = new Map(fleet.groups.map(g => [g.vehicleId, g]))
-  // Hero KPIs — the inputs that drive the fleet: how many flows, total demand.
-  const flowCount = flows.length
-  const totalThruPerHr = flows.reduce((sum, f) => sum + (f.thruPerHr || 0), 0)
 
 
   return (
@@ -130,7 +127,7 @@ export default function FleetEnginePage() {
           />
 
           <div className="form-stack">
-        <FleetTotal fleet={fleet} vehicleById={vehicleById} flowCount={flowCount} movesPerHr={totalThruPerHr} />
+        <FleetTotal fleet={fleet} flows={flows} vehicleById={vehicleById} />
 
             <ScrollSection
               id="engine-raw"
