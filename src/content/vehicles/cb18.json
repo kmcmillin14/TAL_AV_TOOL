@@ -17,7 +17,7 @@
     "safetyNote": "Scanner: Category 3 safety scanning (load-aware field). Count and coverage from the owner, 2026-12-14; cutsheet: Category 3 safety system with dynamic payload safety scanning; the 360° it quotes is the navigation LiDAR, not the safety field (2026-12-14).",
     "cutsheet": "/cutsheets/cb18.pdf",
     "order": 1,
-    "model3d": { "src": "/models/cb18.glb", "freeLiftIn": 62.1 }
+    "model3d": { "src": "/models/cb18.glb" }
   },
   "transferMethods": [
     {
@@ -38,6 +38,7 @@
     "heightFt": 6.91,
     "turningRadiusFt": 4.82,
     "maxLiftHeightFt": 14.67,
+    "freeLiftHeightFt": 5.175,
     "maxLoadLengthIn": 60,
     "maxLoadWidthIn": 81,
     "maxLoadHeightIn": 72,

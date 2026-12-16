@@ -74,7 +74,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
       <div className={`veh-card-inner ${isBack ? 'flipped' : ''}`}>
 
         {/* ───────── FRONT ───────── */}
-        <div className="veh-card-face veh-card-front" aria-hidden={isBack}>
+        <div className="veh-card-face veh-card-front" inert={isBack}>
           <div className="veh-img-area">
             {vehicle.display.heroImage && !imgError ? (
               // eslint-disable-next-line @next/next/no-img-element -- 16:9 card photo sized via CSS object-fit
@@ -91,7 +91,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
               ? <TalLogo className="veh-tal-logo" />
               : <div className="veh-integration int-3p">3rd Party</div>
             }
-            <View3DButton vehicle={vehicle} unitSystem={unitSystem} tabIndex={isBack ? -1 : 0} />
+            <View3DButton vehicle={vehicle} unitSystem={unitSystem} />
           </div>
 
           <div className="veh-body">
@@ -113,7 +113,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
             {barGates.length > 0 && (
               <div
                 className="veh-gatebar"
-                tabIndex={isBack ? -1 : 0}
+                tabIndex={0}
                 aria-label={`${passedCount} of ${barGates.length} requirement checks pass — hover for detail`}
               >
                 <div className="veh-gatebar-top">
@@ -198,7 +198,6 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
                 type="button"
                 className="link-btn"
                 onClick={() => setFace('back')}
-                tabIndex={isBack ? -1 : 0}
               >
                 Full Spec Sheet →
               </button>
@@ -207,7 +206,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
         </div>
 
         {/* ───────── BACK ───────── */}
-        <div className="veh-card-face veh-card-back" aria-hidden={!isBack}>
+        <div className="veh-card-face veh-card-back" inert={!isBack}>
           <div className="veh-back-title">
             <span className="bt-name">{vehicle.name}</span>
             <div className="veh-back-title-actions">
@@ -229,7 +228,6 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
                 className="veh-back-close"
                 aria-label="Back to summary"
                 onClick={() => setFace('front')}
-                tabIndex={isBack ? 0 : -1}
               >
                 ←
               </button>

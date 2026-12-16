@@ -95,6 +95,9 @@ const ftToM = (ft: number) => +units.distance.toMetric(ft).toFixed(1)
 const inToMm = (i: number) => Math.round(units.dimension.toMetric(i))
 const fToC = (f: number) => Math.round(units.temperature.toMetric(f))
 const fpsToMps = (fps: number) => +units.distance.toMetric(fps).toFixed(1)
+/** A vehicle length in feet, as the spec sheet writes it — `9.59 ft` / `2.9 m`; `—` when unknown. */
+export const lengthDisplay = (ft: number | null | undefined, unit: UnitSystem) =>
+  ft == null ? DASH : unit === 'metric' ? `${ftToM(ft)} m` : `${ft} ft`
 /** Compact USD: "$1.25M" / "$50K" / "$500". Shared by the spec sheet and the
  *  PPTX/ROM exporters. */
 export const money = (n: number) =>
@@ -114,8 +117,7 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
   const metric = unit === 'metric'
   const { calc, specs, display, transferMethods, payloadTypes } = v
 
-  const len = (ft: number | null | undefined) =>
-    ft == null ? DASH : metric ? `${ftToM(ft)} m` : `${ft} ft`
+  const len = (ft: number | null | undefined) => lengthDisplay(ft, unit)
   const loadDim = (inch: number | null | undefined) =>
     inch == null ? DASH : metric ? `${inToMm(inch)} mm` : `${inch} in`
   const speed = (fps: number | null | undefined) =>

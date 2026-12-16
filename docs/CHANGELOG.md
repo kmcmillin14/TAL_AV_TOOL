@@ -8,8 +8,12 @@
 - **CB18 model** — converted from TAL engineering's STEP (SolidWorks): screws, nuts, chains and
   hoses removed, mast split into its stages, ~11 MB (`public/models/cb18.glb`). Its size matches the
   cut-sheet within about an inch.
-- **Data** — new optional `display.model3d { src, freeLiftIn }` in the vehicle JSON; only the CB18
-  has one so far. Vehicles without it are unchanged. three.js loads only when the viewer opens.
+- **Data** — new optional `display.model3d { src }` and `calc.freeLiftHeightFt` (a mast spec, feet)
+  in the vehicle JSON; only the CB18 has them so far. Vehicles without them are unchanged. three.js
+  loads only when the viewer opens.
+- **Cleanup** — the viewer draws only while something moves; dimension labels use the spec sheet's
+  wording (`9.59 ft`, not inches); its buttons are the app's standard `.btn`; the card's hidden face is
+  `inert` instead of per-control `tabIndex` juggling.
 
 ## 2026-12-16 — ROM deck: clearer application, fleet, routes and complexity; investment summary in the body
 

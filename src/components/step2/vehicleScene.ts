@@ -5,6 +5,8 @@
  * Model frame (see `Model3d`): feet, Y up, fork face at x = 0, body toward +x. Root nodes `body`,
  * `car` (carriage + forks), `st2`, `st3` (inner mast stages). The carriage rises alone through
  * free-lift; above it `st3` extends by the excess and `st2` by half of it.
+ *
+ * Renders on demand: a frame is drawn only while something moves (lift, camera, turntable).
  */
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -18,9 +20,11 @@ export interface SceneOptions {
   freeLiftFt: number
   /** Dimension labels (already formatted in the user's units). */
   dims: { length?: string; width?: string; height?: string; forks?: string }
-  onLift: (ft: number) => void
+  /** Fork height, reported when it crosses a whole inch. */
+  onLift: (inches: number) => void
   onSpin: (on: boolean) => void
-  onReady: (hasLift: boolean) => void
+  /** `canLift`: the model has a carriage and the vehicle a lift height. */
+  onReady: (canLift: boolean) => void
   onError: (message: string) => void
 }
 
@@ -45,17 +49,20 @@ function cssColour(el: Element, name: string, fallback: string): THREE.Color {
   try { return new THREE.Color(v || fallback) } catch { return new THREE.Color(fallback) }
 }
 
+/** Throws when the browser has no WebGL. */
 export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
-  let renderer: THREE.WebGLRenderer
-  try { renderer = new THREE.WebGLRenderer({ antialias: true }) } catch {
-    o.onError('3D needs WebGL, which this browser does not provide.')
-    return { setLift() {}, runCycle() {}, setPallet() {}, setDims() {}, setSpin() {}, view() {}, dispose() {} }
-  }
+  const renderer = new THREE.WebGLRenderer({ antialias: true })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false                // light and floor are fixed: redraw on lift/pallet only
   host.appendChild(renderer.domElement)
 
+  let dirty = true
+  const redraw = (shadows = false) => { dirty = true; if (shadows) renderer.shadowMap.needsUpdate = true }
+
   const scene = new THREE.Scene()
+  scene.background = cssColour(host, '--bg-base', '#14141a')
+  const accent = cssColour(host, '--accent', '#eb0a1e')
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 400)
   const ctl = new OrbitControls(camera, renderer.domElement)
   ctl.enableDamping = true; ctl.minDistance = 6; ctl.maxDistance = 60; ctl.maxPolarAngle = Math.PI * 0.495
@@ -68,20 +75,14 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 })
   key.shadow.bias = -0.0005; scene.add(key)
   const rim = new THREE.DirectionalLight(0xffffff, 0.9); rim.position.set(12, 8, -10); scene.add(rim)
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.9 }))
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(30, 64).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ roughness: 0.9, color: cssColour(host, '--bg-surface-2', '#24242c') }),
+  )
   floor.receiveShadow = true; scene.add(floor)
   const grid = new THREE.GridHelper(40, 40)
   ;(grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = 0.18
   grid.position.y = 0.005; scene.add(grid)
-
-  // Background and floor follow the app's theme (data-theme on <html>).
-  const theme = () => {
-    scene.background = cssColour(host, '--bg-base', '#14141a')
-    ;(floor.material as THREE.MeshStandardMaterial).color = cssColour(host, '--bg-surface-2', '#24242c')
-  }
-  theme()
-  const themeObs = new MutationObserver(theme)
-  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
 
   // ---- truck ----
   const truck = new THREE.Group(); scene.add(truck)
@@ -95,26 +96,31 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   loadG.position.set(-2.1, 0.17, 0)
 
   const dimG = new THREE.Group(); dimG.visible = false; truck.add(dimG)
-  const dimMat = new THREE.LineBasicMaterial({ color: 0xeb0a1e })
+  const dimLine = new THREE.LineBasicMaterial({ color: accent })
+  const dimEnd = new THREE.MeshBasicMaterial({ color: accent })
+  const dimEndGeo = new THREE.SphereGeometry(0.06, 8, 6)
   const dimLabels: { el: HTMLDivElement; p: THREE.Vector3 }[] = []
   function dim(a: number[], b: number[], text: string, sub: string) {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b)
-    dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([va, vb]), dimMat))
-    for (const p of [va, vb]) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xeb0a1e })); t.position.copy(p); dimG.add(t) }
-    const el = document.createElement('div'); el.className = 'v3d-dim'
-    el.innerHTML = `<b></b> <span></span>`; el.querySelector('b')!.textContent = text; el.querySelector('span')!.textContent = sub
-    el.style.display = 'none'; host.appendChild(el)
+    dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([va, vb]), dimLine))
+    for (const p of [va, vb]) { const t = new THREE.Mesh(dimEndGeo, dimEnd); t.position.copy(p); dimG.add(t) }
+    const el = document.createElement('div'); el.className = 'v3d-dim'; el.hidden = true
+    const b1 = document.createElement('b'); b1.textContent = text
+    const s1 = document.createElement('span'); s1.textContent = sub
+    el.append(b1, ' ', s1); host.appendChild(el)
     dimLabels.push({ el, p: va.clone().add(vb).multiplyScalar(0.5) })
   }
 
-  let lift = 0, goal = 0, cycle: number[] = [], hasLift = false, disposed = false
+  let lift = 0, goal = 0, then: number | null = null, liftIn = -1, disposed = false
   function applyLift(ft: number) {
     lift = ft
     const ext = Math.max(0, ft - o.freeLiftFt)
     if (part.car) part.car.position.y = ft
     if (part.st3) part.st3.position.y = ext
     if (part.st2) part.st2.position.y = ext / 2
-    o.onLift(ft)
+    redraw(true)
+    const inches = Math.round(ft * 12)
+    if (inches !== liftIn) { liftIn = inches; o.onLift(inches) }
   }
 
   new GLTFLoader().load(o.src, gltf => {
@@ -132,10 +138,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (forks && b.min.x < -0.5) dim([b.min.x, 0.05, zw + 0.8], [0, 0.05, zw + 0.8], forks, 'forks')
     if (width) dim([b.max.x + 0.6, 0.05, -zw], [b.max.x + 0.6, 0.05, zw], width, 'overall width')
     if (height) dim([1, 0, -zw - 0.8], [1, b.max.y, -zw - 0.8], height, 'mast lowered')
-    hasLift = !!part.car
     ;(part.car ?? truck).add(loadG)
     applyLift(0)
-    o.onReady(hasLift)
+    o.onReady(!!part.car && o.maxLiftFt > 0)
   }, undefined, () => o.onError('The 3D model could not be loaded.'))
 
   // ---- smooth wheel zoom (OrbitControls steps per notch); pinch still uses OrbitControls ----
@@ -152,49 +157,61 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   host.addEventListener('wheel', onWheel, { capture: true, passive: false })
   ctl.addEventListener('start', stopSpin)
 
+  let w = 0, h = 0
   const resize = () => {
-    const w = host.clientWidth, h = host.clientHeight
+    w = host.clientWidth; h = host.clientHeight
     if (!w || !h) return
     renderer.setSize(w, h, false); camera.aspect = w / h
     // Hold the horizontal field of view on portrait screens so the truck still fits a phone.
     camera.fov = w >= h ? 35 : Math.min(75, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(35) / 2) / camera.aspect)))
-    camera.updateProjectionMatrix()
+    camera.updateProjectionMatrix(); redraw()
   }
   const ro = new ResizeObserver(resize); ro.observe(host); resize()
 
   const tmp = new THREE.Vector3()
+  function placeLabels() {
+    for (const d of dimLabels) {
+      tmp.copy(d.p); truck.localToWorld(tmp); tmp.project(camera)
+      const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1
+      d.el.hidden = !vis
+      if (vis) d.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
+    }
+  }
+
   let last = performance.now(), raf = 0
   const frame = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now
     if (Math.abs(goal - lift) > 1e-3) applyLift(lift + Math.sign(goal - lift) * Math.min(Math.abs(goal - lift), dt * LIFT_FPS))
-    else if (cycle.length) goal = cycle.shift()!
+    else if (then !== null) { goal = then; then = null }
     if (zoomGoal !== null) {
       const d = camera.position.distanceTo(ctl.target), nd = d + (zoomGoal - d) * (1 - Math.pow(0.88, dt * 60))
       camera.position.sub(ctl.target).setLength(nd).add(ctl.target)
       if (Math.abs(zoomGoal - nd) < 0.01) zoomGoal = null
+      dirty = true
     }
     if (camGoal.on) {
       camera.position.lerp(camGoal.p, 0.08); ctl.target.lerp(camGoal.t, 0.08)
       if (camera.position.distanceTo(camGoal.p) < 0.05) camGoal.on = false
+      dirty = true
     }
-    ctl.update(); renderer.render(scene, camera)
-    const w = host.clientWidth, h = host.clientHeight
-    for (const d of dimLabels) {
-      if (!dimG.visible) { d.el.style.display = 'none'; continue }
-      tmp.copy(d.p); truck.localToWorld(tmp); tmp.project(camera)
-      const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1
-      d.el.style.display = vis ? '' : 'none'
-      if (vis) d.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
+    if (ctl.update()) dirty = true
+    if (dirty) {
+      dirty = false
+      renderer.render(scene, camera)
+      if (dimG.visible) placeLabels()
     }
     raf = requestAnimationFrame(frame)
   }
   raf = requestAnimationFrame(frame)
 
   return {
-    setLift(ft) { cycle = []; goal = THREE.MathUtils.clamp(ft, 0, o.maxLiftFt); stopSpin() },
-    runCycle() { cycle = [o.maxLiftFt, 0]; goal = cycle.shift()! },
-    setPallet(on) { loadG.visible = on },
-    setDims(on) { dimG.visible = on },
+    setLift(ft) { then = null; goal = THREE.MathUtils.clamp(ft, 0, o.maxLiftFt); stopSpin() },
+    runCycle() { goal = o.maxLiftFt; then = 0 },
+    setPallet(on) { loadG.visible = on; redraw(true) },
+    setDims(on) {
+      dimG.visible = on; redraw()
+      if (!on) for (const d of dimLabels) d.el.hidden = true
+    },
     setSpin(on) { ctl.autoRotate = on },
     view(name) {
       const [p, t] = VIEWS[name]
@@ -202,7 +219,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     },
     dispose() {
       disposed = true
-      cancelAnimationFrame(raf); ro.disconnect(); themeObs.disconnect(); ctl.dispose()
+      cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose()
       host.removeEventListener('wheel', onWheel, { capture: true })
       scene.traverse(obj => {
         const m = obj as THREE.Mesh

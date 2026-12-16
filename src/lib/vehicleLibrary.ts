@@ -104,11 +104,9 @@ export interface VehicleDisplay {
 
 /** A vehicle's 3D model (GLB under /public/models). Frame: feet, Y up, fork face at x = 0, body
  *  toward +x. Root nodes `body`, `car` (carriage + forks), `st2`, `st3` (inner mast stages); a model
- *  without `car` has no lift controls. */
-export interface Model3d {
+ *  without `car` has no lift controls. Free-lift comes from `calc.freeLiftHeightFt`. */
+interface Model3d {
   src: string
-  /** Carriage travel before the mast stages start to extend (inches). Default 0. */
-  freeLiftIn?: number
 }
 
 /** How a vehicle transfers a load vertically:
@@ -126,6 +124,8 @@ export interface VehicleCalc {
   /** Vertical-transfer class — drives the lift gate (see {@link LiftClass}). */
   liftClass: LiftClass
   maxLiftHeightFt: number | null
+  /** Carriage travel before the mast stages start to extend (feet). Shown in *View in 3D*. */
+  freeLiftHeightFt?: number
   maxLoadLengthIn?: number | null
   maxLoadWidthIn?: number | null
   maxLoadHeightIn?: number | null

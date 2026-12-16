@@ -2741,19 +2741,22 @@ bottom-right corner of the card's photo, and in the phone detail sheet (`Vehicle
 full-screen viewer (`Vehicle3DViewer`) over the step; **Esc** or **×** closes it. A vehicle without
 a model shows no button — nothing else changes.
 
-- **Data** — `display.model3d = { src, freeLiftIn? }`: `src` is a GLB under `public/models/`
+- **Data** — `display.model3d = { src }` is a GLB under `public/models/`
   (CB18: `/models/cb18.glb`, converted from TAL engineering's STEP, hardware stripped, ~11 MB,
   ~4 MB gzipped). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
   named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
+  Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
-  alone up to `freeLiftIn` (free-lift), then `st3` extends by the excess and `st2` by half of it.
+  alone up to `calc.freeLiftHeightFt` (free-lift), then `st3` extends by the excess and `st2` by half of it.
   A model without the stage nodes turns and zooms but has no lift controls.
 - **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), *Pallet* (48 × 40 in on
   the forks), *Dimensions* (overall length, width and mast-lowered height from `calc`, drawn on
-  the model's measured extents), *Turntable*, and five camera views (¾, side, forks, rear, top).
+  the model's measured extents, written as the spec sheet writes them), *Turntable*, and five camera views (¾, side, forks, rear, top).
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows.
 - **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
-  card grid is unchanged in weight. No WebGL → the viewer says so and shows the spec sheet.
+  card grid is unchanged in weight. No WebGL → the viewer says so and shows the spec sheet. The
+  scene draws a frame only while something moves (lift, camera, turntable), so an idle viewer costs
+  no GPU time.
 
 ## Step 2 — Vehicle cutsheet download
 
