@@ -18,6 +18,10 @@
   Investment and payback (was appendix *Investment — line by line*; that appendix entry is gone).
 - **Fix** — an empty table cell no longer defaults to 18 pt, which made rows with blanks taller than
   measured and pushed the caption onto the table.
+- **Review fixes** — *Your fleet* folds a fourth chassis type onward into *N other vehicle types* (the
+  counts add up to the fleet); the route diagram's caption points to the project file when the table
+  can't hold every route; an unpriced *Investment and payback* no longer carries a payback title, and
+  says the vehicles' pricing isn't configured when vehicles are assigned (was "Assign vehicles…").
 - Removed the unused KPI tile code (`metricTile`, the frame's `tiles`). Figures are unchanged.
 
 ## 2026-12-16 — ROM deck: an eight-slide customer story, and the audit fixes

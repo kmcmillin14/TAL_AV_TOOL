@@ -2234,7 +2234,8 @@ the new slides), S19, S21, S24, S27. **S20, S22, S23, S25, S26 and S28 are alway
    header in bold), and a **Verdict** row (*Fits* / *Review* / *Ruled out*). Everything reviewed is
    shown; nothing is hidden. Replaces the appendix gate grid.
 4. **Your fleet** (S21) — left: **one photo per chassis with × N** and the recommended fleet in red
-   (any fleet size fits; was one picture per unit). Right: **What the N vehicles are doing** — one
+   (any fleet size fits; was one picture per unit). Past three chassis types the rest share one
+   *N other vehicle types* entry, so the counts always add up to the fleet. Right: **What the N vehicles are doing** — one
    bar per route (the vehicles its work keeps busy, busiest first; past 6 routes the rest share one
    *N other routes* bar), then **Charging** (when it adds vehicles) and **Headroom** (the margin to the
    target utilization plus rounding up to whole vehicles). The bars add up to the fleet; the caption

@@ -103,6 +103,16 @@ describe('one source for the deck and the 06 ROM Presentation preview', () => {
     expect(f.work.some(r => r.vehicles <= 0)).toBe(false)
   })
 
+  it('fleet: past three chassis the rest fold into one entry, so the counts add up to the fleet', () => {
+    const groups = [4, 3, 2, 3].map((n, i) => ({ vehicleId: `v${i}`, fleetSold: n, groupRaw: n }))
+    const model = { ...computeFleetModel(PROJECT, vehicles) }
+    model.fleet = { ...model.fleet, groups, totalFleetSold: 12 } as FleetModel['fleet']
+    const units = fleetSizingSlide(model, names, vehicles).fleet!.units
+    expect(units.length).toBe(3)
+    expect(units.at(-1)).toMatchObject({ name: '2 other vehicle types', count: 5 })
+    expect(units.reduce((s, u) => s + u.count, 0)).toBe(12)
+  })
+
   it('fleet: many routes fold into one "other routes" bar', () => {
     const flows = Array.from({ length: 9 }, (_, i) => ({ ...PROJECT.flows![0], id: `f${i}`, origin: `S${i}` }))
     const model = computeFleetModel({ ...PROJECT, flows } as StoredProject, vehicles)

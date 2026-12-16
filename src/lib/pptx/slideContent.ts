@@ -323,6 +323,16 @@ export function compatSlide(project: StoredProject, vehicles: Vehicle[]): SlideC
   }
 }
 
+/** The chassis pictured on *Your fleet*: up to MAX_FLEET_PHOTOS, the rest folded into one
+ *  "N other vehicles" entry so the counts always add up to the fleet. */
+function fleetUnits(groups: FleetModel['fleet']['groups'], names: Record<string, string>, img: Map<string, string | undefined>): FleetUnit[] {
+  const units = groups.filter(g => g.fleetSold > 0)
+    .map(g => ({ id: g.vehicleId, name: names[g.vehicleId] ?? g.vehicleId, img: img.get(g.vehicleId), count: g.fleetSold }))
+  if (units.length <= MAX_FLEET_PHOTOS) return units
+  const rest = units.slice(MAX_FLEET_PHOTOS - 1)
+  return [...units.slice(0, MAX_FLEET_PHOTOS - 1), { id: 'other', name: plural(rest.length, 'other vehicle type'), count: rest.reduce((s, u) => s + u.count, 0) }]
+}
+
 /** Your fleet — each chassis × its count, and the fleet split by what it does: the vehicles each
  *  route keeps busy (the busiest MAX_WORK_ROUTES on their own bar), charging, and headroom (the
  *  margin to the target utilization, and rounding up to whole vehicles). The bars add to the fleet. */
@@ -346,8 +356,7 @@ export function fleetSizingSlide(model: FleetModel, names: Record<string, string
   return {
     claim: fleetTitle(model), fallback: FALLBACK_TITLE.fleet,
     fleet: {
-      units: fleet.groups.filter(g => g.fleetSold > 0).slice(0, MAX_FLEET_PHOTOS)
-        .map(g => ({ id: g.vehicleId, name: names[g.vehicleId] ?? g.vehicleId, img: img.get(g.vehicleId), count: g.fleetSold })),
+      units: fleetUnits(fleet.groups, names, img),
       total, work: total > 0 ? work.map(r => ({ ...r, frac: r.vehicles / scale })) : [],
     },
     caption: flows.length === 0
@@ -365,7 +374,8 @@ export function flowMapSlide(model: FleetModel): SlideContent {
     map,
     caption: model.flows.length === 0 ? 'No material flows defined yet (Sizing).'
       : 'Arrow weight shows loads an hour; vehicles include each route\'s share of charging and headroom.'
-        + (map.more > 0 ? ` The ${plural(map.more, 'quieter route')} ${map.more === 1 ? 'is' : 'are'} in the table that follows.` : ''),
+        + (map.more > 0 ? ` The ${plural(map.more, 'quieter route')} ${map.more === 1 ? 'is' : 'are'} ${
+          model.flows.length > MAX_FLOW_ROWS ? 'in the project file' : 'in the table that follows'}.` : ''),
   }
 }
 
@@ -510,6 +520,12 @@ export function complexitySlide(project: StoredProject, model: FleetModel): Slid
   }
 }
 
+/** Why nothing is priced when the gate isn't blocking: no fleet yet, or the fleet's vehicles have
+ *  no pricing configured. */
+const unpricedNote = (model: FleetModel): string => model.fleet.totalFleetSold > 0
+  ? 'Pricing for these vehicles is not configured yet (TAL engineering).'
+  : 'Assign vehicles to material flows (Sizing) to price the fleet.'
+
 /** Investment and payback — the total range, its parts and the payback curve; or, not priced, the
  *  labor offset alone (it doesn't depend on the price). */
 export function investSlide(model: FleetModel): SlideContent {
@@ -525,7 +541,8 @@ export function investSlide(model: FleetModel): SlideContent {
     { label: 'Professional services', amount: mid(total.integrationRange), text: usdRange(total.integrationRange.low, total.integrationRange.high) },
     { label: 'Options', amount: total.optionsTotal, text: usd(total.optionsTotal) },
   ].filter(p => p.amount > 0) : []
-  const claim = investmentTitle(model)
+  // The title reads the same figures as the body: no payback or range claim over an unpriced body.
+  const claim = priced || blocked ? investmentTitle(model) : null
   if (!priced) {
     // Not priced: the two figures the deck can stand behind, nothing drawn from the investment.
     return {
@@ -536,7 +553,7 @@ export function investSlide(model: FleetModel): SlideContent {
       ],
       caption: blocked
         ? `The range is set once the ${gate.blockedLabels.join(' and ').toLowerCase()} answers are confirmed (see What shapes the project). The labor offset doesn't depend on it.`
-        : 'Assign vehicles to material flows (Sizing) to price the fleet.',
+        : unpricedNote(model),
     }
   }
   return {
@@ -560,7 +577,7 @@ export function investmentDetailSlide(model: FleetModel): SlideContent {
     { t: 'Item' }, { t: 'Qty', align: 'ctr' }, { t: 'Unit price', align: 'r' }, { t: 'Amount', align: 'r' },
   ]]
   if (lines.length === 0) {
-    rows.push([{ t: '—' }, { t: '', align: 'ctr' }, { t: '' }, { t: 'Assign vehicles to material flows (Sizing).', align: 'r' }])
+    rows.push([{ t: '—' }, { t: '', align: 'ctr' }, { t: '' }, { t: unpricedNote(model), align: 'r' }])
   } else {
     rows.push([head('Hardware'), { t: '', align: 'ctr' }, { t: '' }, { t: priced(blocked, money(total.hardwareTotal)), align: 'r', bold: true }])
     for (const l of lines) {
