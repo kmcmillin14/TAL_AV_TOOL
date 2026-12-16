@@ -2750,8 +2750,8 @@ over the step; **Esc** or **×** closes it. A vehicle without
 a model shows no button — nothing else changes.
 
 - **Data** — `display.model3d = { src }` is a GLB under `public/models/`
-  (CB18: `/models/cb18.glb`, converted from TAL engineering's STEP, hardware stripped, ~11 MB,
-  ~4 MB gzipped). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
+  (CB18: `/models/cb18.glb`, converted from TAL engineering's STEP, hardware stripped,
+  meshopt-compressed — 4.5 MB, 2.3 MB gzipped; three's inlined `MeshoptDecoder` unpacks it). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
   named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
@@ -2762,7 +2762,8 @@ a model shows no button — nothing else changes.
   the model's measured extents, written as the spec sheet writes them), *Turntable*, and five camera views (¾, side, forks, rear, top).
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows.
 - **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
-  card grid is unchanged in weight. No WebGL → the viewer says so and shows the spec sheet. The
+  card grid is unchanged in weight. While it downloads the viewer shows a percentage; a model that fails
+  to load or place says so (never an endless *Loading*). No WebGL → the viewer says so and shows the spec sheet. The
   scene draws a frame only while something moves (lift, camera, turntable), so an idle viewer costs
   no GPU time.
 

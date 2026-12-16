@@ -73,6 +73,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         onSpin: spin => setOn(s => ({ ...s, setSpin: spin })),
         onReady: lift => { if (live) { setCanLift(lift); setStatus(null) } },
         onError: msg => { if (live) setStatus(msg) },
+        onProgress: f => { if (live) setStatus(`Loading the 3D model… ${Math.round(f * 100)}%`) },
       })
     }).catch(() => { if (live) setStatus('The 3D viewer could not start. It needs a browser with WebGL.') })
     return () => { live = false; api.current?.dispose(); api.current = null }

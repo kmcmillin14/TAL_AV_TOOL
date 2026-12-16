@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — View in 3D: smaller model, visible progress
+
+- **CB18 model 11.5 MB → 4.5 MB** (2.3 MB over the wire): meshopt compression, same geometry.
+- **Loading shows a percentage**, and a model that fails after download says so instead of loading
+  forever (owner report: stuck on *Loading the 3D model…*).
+
 ## 2026-12-16 — Sizing: Total fleet card, one utilization figure
 
 - **Calc** — new pure `fleetTotals(fleet)` in `src/calc/fleet.ts`: fleet-wide raw demand and

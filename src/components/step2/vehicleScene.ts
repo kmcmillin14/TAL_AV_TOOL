@@ -11,6 +11,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 export type ViewName = 'iso' | 'side' | 'front' | 'rear' | 'top'
 
@@ -26,6 +27,8 @@ export interface SceneOptions {
   /** `canLift`: the model has a carriage and the vehicle a lift height. */
   onReady: (canLift: boolean) => void
   onError: (message: string) => void
+  /** Download progress, 0–1 (only when the server sends a length). */
+  onProgress: (fraction: number) => void
 }
 
 export interface SceneApi {
@@ -123,7 +126,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (inches !== liftIn) { liftIn = inches; o.onLift(inches) }
   }
 
-  new GLTFLoader().load(o.src, gltf => {
+  // The model is meshopt-compressed (EXT_meshopt_compression); the decoder is inlined WASM, no fetch.
+  const onModel = (gltf: { scene: THREE.Group }) => {
     if (disposed) return
     for (const node of [...gltf.scene.children]) {
       node.traverse(m => { if ((m as THREE.Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true } })
@@ -141,7 +145,13 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     ;(part.car ?? truck).add(loadG)
     applyLift(0)
     o.onReady(!!part.car && o.maxLiftFt > 0)
-  }, undefined, () => o.onError('The 3D model could not be loaded.'))
+  }
+  const fail = () => o.onError('The 3D model could not be loaded.')
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(o.src,
+    // The loader calls this from a promise, so a throw here would be lost: say so on screen instead.
+    gltf => { try { onModel(gltf) } catch { fail() } },
+    e => { if (e.lengthComputable && e.total > 0) o.onProgress(e.loaded / e.total) },
+    fail)
 
   // ---- smooth wheel zoom (OrbitControls steps per notch); pinch still uses OrbitControls ----
   let zoomGoal: number | null = null
