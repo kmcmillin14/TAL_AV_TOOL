@@ -3343,101 +3343,47 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .rom-kpis-sticky { margin-bottom: 16px; }
 
 .engine-result {
-  display: flex;
-  gap: 28px;
-  align-items: center;
-  flex-wrap: wrap;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 16px 22px;
   margin-bottom: 16px;
 }
-.er-eyebrow {
-  display: block;
-  font-family: var(--tal-font-numeric);
-  font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--text-tertiary);
-  margin-bottom: 7px;
-}
-.er-headline { flex: 0 0 auto; min-width: 180px; }
-.er-num-row { display: flex; align-items: baseline; gap: 8px; }
-.er-num {
-  font-family: var(--tal-font-numeric); font-variant-numeric: tabular-nums;
-  font-size: 32px; font-weight: 800; line-height: 1; color: var(--accent);
-}
-.er-num-unit {
-  font-family: var(--tal-font-numeric); font-size: 12px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--text-tertiary);
-}
-/* Hero KPIs — the demand inputs driving the fleet (flow count, total throughput). */
-.er-kpis {
-  flex: 0 0 auto; display: flex; gap: 28px; align-items: flex-start;
-  border-left: 1px solid var(--border); padding-left: 24px;
-}
-.er-kpi { display: flex; flex-direction: column; gap: 3px; }
-.er-kpi-num {
-  font-family: var(--tal-font-numeric); font-variant-numeric: tabular-nums;
-  font-size: 26px; font-weight: 800; line-height: 1; color: var(--text-primary);
-}
-.er-kpi-lbl {
-  font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
-}
-/* Build-up bar: BASE + CHARGING × BUFFER = TOTAL. Each segment scales/fades in
-   as its stage is reached (iOS spring-ease-out); Total is the accent. */
-.er-pipeline { margin-top: 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.ep-seg {
-  display: flex; flex-direction: column; gap: 1px;
-  padding: 5px 10px; border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-surface-2) 55%, transparent);
-  border: 1px solid var(--border);
-  opacity: 0.38; transform: scale(0.96);
-  transition: opacity 0.32s cubic-bezier(0.32, 0.72, 0, 1),
-              transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
-              border-color 0.32s ease, background 0.32s ease;
-}
-.ep-seg.on { opacity: 1; transform: scale(1); }
-.ep-label {
-  font-family: var(--tal-font-numeric); font-size: 8.5px; font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
-}
-.ep-val { font-family: var(--tal-font-numeric); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--text-primary); }
-.ep-op { font-family: var(--tal-font-numeric); font-size: 13px; color: var(--text-disabled); }
-.ep-total.on { border-color: var(--accent); background: var(--accent-soft); }
-.ep-total .ep-label { color: var(--accent); }
-.ep-total.on .ep-val { color: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .ep-seg { transition: none; } }
-/* The bogey line — raw vs provisioned, effective utilization, overhead multiple. */
-.er-bogey {
-  margin-top: 8px; font-family: var(--tal-font-family); font-size: 11.5px;
-  color: var(--text-tertiary); line-height: 1.5;
-}
-.er-bogey .mono { color: var(--text-secondary); font-weight: 700; }
-.er-bogey-arrow { color: var(--text-tertiary); }
-.er-mix {
-  flex: 1 1 240px;
-  border-left: 1px solid var(--border);
-  padding-left: 24px;
-}
-.er-mix-list { list-style: none; margin: 0; padding: 0; max-width: 380px; }
-.er-mix-row {
-  display: flex; align-items: baseline; justify-content: space-between;
-  padding: 5px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-}
-.er-mix-row:last-child { border-bottom: none; }
-.er-mix-veh { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
-.er-mix-name { font-family: var(--tal-font-family); font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
-.er-mix-fig { display: inline-flex; align-items: baseline; gap: 7px; flex: 0 0 auto; }
-.er-mix-raw {
-  font-family: var(--tal-font-numeric); font-variant-numeric: tabular-nums;
-  font-size: 12px; color: var(--text-tertiary);
-}
-.er-mix-arrow { color: var(--text-tertiary); font-size: 12px; }
-.er-mix-count {
-  font-family: var(--tal-font-numeric); font-variant-numeric: tabular-nums;
-  font-size: 15px; font-weight: 700; color: var(--text-primary); min-width: 20px; text-align: right;
+/* Total fleet card (FleetTotal): headline left; one strip of vehicle blocks per vehicle type right.
+   Solid = to move the loads, striped = charging, dashed = utilization headroom. */
+.ft { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; font-variant-numeric: tabular-nums; }
+.ft-head { min-width: 200px; }
+.ft-label { display: block; font-size: 13px; font-weight: 700; color: var(--text-tertiary); margin-bottom: 4px; }
+.ft-num { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--accent); }
+.ft-num small { font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--text-primary); margin-left: 6px; }
+.ft-input { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); max-width: 240px; }
+.ft-input b { color: var(--text-primary); }
+.ft-math { margin-top: 6px; font-size: 12px; color: var(--text-tertiary); }
+.ft-math summary { cursor: pointer; font-weight: 700; color: var(--text-secondary); }
+.ft-math dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 6px 0 0; max-width: 220px; }
+.ft-math dt { color: var(--text-secondary); }
+.ft-math dd { margin: 0; text-align: right; font-weight: 700; color: var(--text-primary); }
+.ft-rows { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 640px; border-left: 1px solid var(--border); padding-left: 24px; }
+.ft-row { display: grid; grid-template-columns: minmax(110px, 160px) 1fr 36px; align-items: center; gap: 14px; }
+.ft-single .ft-row { grid-template-columns: minmax(110px, 160px) 1fr; }
+.ft-veh { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.ft-veh > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-count { font-size: 20px; font-weight: 700; text-align: right; color: var(--text-primary); }
+.ft-strip { display: flex; flex-wrap: wrap; gap: 3px 7px; }
+.ft-strip > span { display: flex; flex-wrap: wrap; gap: 3px; }
+.ft-u { display: inline-block; width: 12px; height: 20px; border-radius: 3px; background: var(--accent); }
+.ft-u.c { background: repeating-linear-gradient(135deg, var(--text-tertiary) 0 1.5px, transparent 1.5px 5px); box-shadow: inset 0 0 0 1.5px var(--text-tertiary); }
+.ft-u.h { background: transparent; border: 1.5px dashed var(--accent); }
+.ft-bar { display: flex; gap: 2px; height: 20px; }
+.ft-bar .ft-u { width: auto; height: 100%; border-radius: 0; }
+.ft-bar .ft-u:first-child { border-radius: 4px 0 0 4px; }
+.ft-bar .ft-u:last-child { border-radius: 0 4px 4px 0; }
+.ft-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
+.ft-legend .ft-u { width: 8px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.ft-legend b { color: var(--text-primary); }
+@media (max-width: 760px) {
+  .ft { grid-template-columns: 1fr; gap: 16px; }
+  .ft-rows { border-left: 0; padding-left: 0; }
 }
 .er-empty { font-family: var(--tal-font-family); font-size: 13px; color: var(--text-tertiary); font-style: italic; }
 

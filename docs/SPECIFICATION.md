@@ -620,9 +620,15 @@ top. Sections render as full-width blocks with numbered headers, visually matchi
 form sections. Both pieces are the shared `src/components/ScrollSpyNav.tsx` /
 `src/components/ScrollSection.tsx`, also used by the Pricing and Export steps (was the Step 5 Dashboard).
 
-**Hero** (`.engine-result`): the headline is always the **total fleet sold**; the
-`base · +charging · ×buffer = total` build-up bar shows every segment lit (all stages are visible).
-Right side: per-vehicle **raw → rounded base** mix with thumbnails.
+**Hero — Total fleet card** (`FleetTotal`, owner 2026-12-16): the headline is always the **total
+fleet sold**, with the demand it is sized for on one quiet line (*Sized for N moves/hour on M material
+flows*) and *Show the math* folded beneath (raw demand, rounded up, raw ÷ sold, overhead multiple).
+Right side: one row per vehicle type — thumbnail, name, a **strip of one block per vehicle**, and the
+type's `fleetSold` (omitted when there is only one type — it would repeat the headline). Solid blocks = `baseFleet`, striped = `chargingDelta`, dashed = `utilizationDelta`; a legend under
+the rows gives the three totals as *Base fleet · Charging · Buffer & Utilization (N%)* (owner wording). Each row adds up to its
+`fleetSold` and the rows to the headline. Over 40 vehicles in a type, the rows become proportional bars
+with the same three fills. *(Replaced the `base + charging × headroom = total` chips, whose `×` was
+wrong, and the raw → base mix, which did not add up to the headline.)*
 
 **Waterfall (per vehicle group `g`, one per `vehicleId`):**
 `fleetSold = max(⌈groupRaw⌉, ⌈groupRaw ÷ (A × U)⌉)` — ONE constraint, rounded up exactly ONCE (v4, 2026-10-09). Reported as three stages that **add exactly**: `baseFleet + chargingDelta + utilizationDelta = fleetSold`, where `chargingDelta = max(baseFleet, ⌈raw ÷ A⌉) − baseFleet` and `utilizationDelta` is the remainder. Charging is costed FIRST so it stays a pure platform property that does not move when the utilization dial moves. The binding constraint (Charging / Target utilization) is surfaced next to the total. Project **TOTAL** = `Σ fleetSold`.

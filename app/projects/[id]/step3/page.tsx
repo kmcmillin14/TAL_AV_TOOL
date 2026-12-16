@@ -15,7 +15,7 @@ import { type FleetSettings, type Flow } from '@/src/calc/types'
 import { fleetFromFlows } from '@/src/calc/fleet'
 import { defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
 import type { EnginePatch } from '@/src/components/engine/types'
-import { VehicleDot } from '@/src/components/step3/VehicleSelect'
+import FleetTotal from '@/src/components/engine/FleetTotal'
 import ScrollSpyNav from '@/src/components/ScrollSpyNav'
 import ScrollSection from '@/src/components/ScrollSection'
 import FlowsTab from '@/src/components/engine/FlowsTab'
@@ -70,14 +70,8 @@ export default function FleetEnginePage() {
   const groupByVehicle = new Map(fleet.groups.map(g => [g.vehicleId, g]))
   // Hero KPIs — the inputs that drive the fleet: how many flows, total demand.
   const flowCount = flows.length
-  const totalThruPerHr = Math.round(flows.reduce((sum, f) => sum + (f.thruPerHr || 0), 0))
+  const totalThruPerHr = flows.reduce((sum, f) => sum + (f.thruPerHr || 0), 0)
 
-  // The "bogey": ideal raw demand vs the fleet actually provisioned. Effective
-  // utilization (raw ÷ sold) and the overhead multiple make the total headroom
-  // — charging + utilization + rounding — a visible, defensible number.
-  const totalRaw = fleet.groups.reduce((s, g) => s + g.groupRaw, 0)
-  const effUtilPct = fleet.totalFleetSold > 0 ? Math.round((totalRaw / fleet.totalFleetSold) * 100) : 0
-  const overheadX = totalRaw > 0 ? fleet.totalFleetSold / totalRaw : 0
 
   return (
     <div className="app-shell">
@@ -136,77 +130,7 @@ export default function FleetEnginePage() {
           />
 
           <div className="form-stack">
-        <section className="engine-result engine-result-sticky" aria-label="Total fleet">
-          {fleet.groups.length > 0 ? (
-            <>
-              <div className="er-headline">
-                <span className="er-eyebrow">Total fleet</span>
-                <div className="er-num-row">
-                  <span className="er-num mono">{fleet.totalFleetSold}</span>
-                  <span className="er-num-unit">vehicles</span>
-                </div>
-                <div className="er-pipeline" aria-label="Fleet build-up">
-                  <div className="ep-seg on">
-                    <span className="ep-label">Raw</span>
-                    <span className="ep-val mono">{fleet.totalBaseFleet}</span>
-                  </div>
-                  <span className="ep-op" aria-hidden="true">+</span>
-                  <div className="ep-seg on">
-                    <span className="ep-label">Charging</span>
-                    <span className="ep-val mono">{fleet.totalChargingDelta > 0 ? `+${fleet.totalChargingDelta}` : '0'}</span>
-                  </div>
-                  <span className="ep-op" aria-hidden="true">×</span>
-                  <div className="ep-seg on">
-                    <span className="ep-label">Headroom</span>
-                    <span className="ep-val mono">+{fleet.totalUtilizationDelta}</span>
-                  </div>
-                  <span className="ep-op" aria-hidden="true">=</span>
-                  <div className="ep-seg ep-total on">
-                    <span className="ep-label">Total</span>
-                    <span className="ep-val mono">{fleet.totalFleetSold}</span>
-                  </div>
-                </div>
-                <div className="er-bogey" title="Ideal raw demand vs the fleet provisioned — the overhead is charging + utilization headroom + rounding">
-                  <span className="mono">{totalRaw.toFixed(1)}</span> raw
-                  <span className="er-bogey-arrow" aria-hidden="true"> → </span>
-                  <span className="mono">{fleet.totalFleetSold}</span> sold ·
-                  <span className="mono"> {effUtilPct}%</span> utilization ·
-                  <span className="mono"> ×{overheadX.toFixed(2)}</span> overhead
-                </div>
-              </div>
-              <div className="er-kpis">
-                <div className="er-kpi">
-                  <span className="er-kpi-num mono">{flowCount}</span>
-                  <span className="er-kpi-lbl">{flowCount === 1 ? 'Material flow' : 'Material flows'}</span>
-                </div>
-                <div className="er-kpi">
-                  <span className="er-kpi-num mono">{totalThruPerHr}</span>
-                  <span className="er-kpi-lbl">moves / hour</span>
-                </div>
-              </div>
-              <div className="er-mix">
-                <span className="er-eyebrow">Fleet breakdown</span>
-                <ul className="er-mix-list">
-                  {fleet.groups.map(g => (
-                    <li key={g.vehicleId} className="er-mix-row">
-                      <span className="er-mix-veh">
-                        <VehicleDot vehicle={vehicleById.get(g.vehicleId)} size="sm" />
-                        <span className="er-mix-name">{vehicleById.get(g.vehicleId)?.name ?? g.vehicleId}</span>
-                      </span>
-                      <span className="er-mix-fig">
-                        <span className="er-mix-raw mono">{g.groupRaw.toFixed(2)}</span>
-                        <span className="er-mix-arrow" aria-hidden="true">→</span>
-                        <span className="er-mix-count mono">{g.baseFleet}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </>
-          ) : (
-            <div className="er-empty">Assign a vehicle to a material flow to size the fleet.</div>
-          )}
-        </section>
+        <FleetTotal fleet={fleet} vehicleById={vehicleById} flowCount={flowCount} movesPerHr={totalThruPerHr} />
 
             <ScrollSection
               id="engine-raw"

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 — Sizing: Total fleet card shows the fleet as vehicle blocks
+
+- **One block per vehicle**, one strip per vehicle type: solid = Base fleet, striped = Charging,
+  dashed = Buffer & Utilization. Each row ends with the type's sold count, so the rows add
+  up to the headline (the old breakdown showed the pre-charging count and did not).
+- **Fixed** — the build-up read `raw + charging × headroom`; the stages add.
+- **Quieter inputs** — moves/hour and material flows are one line under the headline; raw demand,
+  raw ÷ sold and the overhead multiple fold under *Show the math*. No calculation changed.
+
 ## 2026-12-16 — View in 3D on the vehicle cards (CB18)
 
 - **View in 3D** — a chip on the vehicle card's photo, bottom-right (and a button in the phone detail sheet), opens a full-screen 3D viewer: turn,
