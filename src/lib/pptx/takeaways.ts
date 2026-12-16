@@ -5,7 +5,7 @@
 // FALLBACK_TITLE — a customer deck never shows a blank or a formula.
 import type { FleetModel } from '@/src/lib/fleetModel'
 import type { StoredProject } from '@/src/lib/storage'
-import { usdRange } from './layout'
+import { usdRange, plural } from './layout'
 
 export const FALLBACK_TITLE = {
   requirements: 'Your application',
@@ -19,7 +19,6 @@ export const FALLBACK_TITLE = {
   investDetail: 'Investment summary',
 } as const
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** "Standard Pallet" → "pallets" · "IBC" → "IBCs" · "Other" → its description or null. */
 function unitNoun(project: StoredProject): string | null {

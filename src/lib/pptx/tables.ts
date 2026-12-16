@@ -8,9 +8,9 @@ import {
   type TextRun,
   textBox, rect, pill, addImage, containRect, pngSize, nextShapeId, appendShapesToSlide, TAL_RED,
 } from './ooxml'
-import { frame, setTitle, BODY, GAP, GRAY, type Frame } from './layout'
+import { frame, setTitle, wrapLines, BODY, GAP, GRAY, PT, type Frame } from './layout'
 import {
-  STATUS_COLOR, tierBands, scorePos,
+  STATUS_COLOR, tierBands, scorePos, cxText,
   type SlideContent, type Fact, type InfoGroup, type VehicleCard, type FleetBlock, type WorkRow, type CxPanel,
   type InvestBlock, type PillTone,
 } from './slideContent'
@@ -25,18 +25,16 @@ export interface SlideMedia {
 const INK = '2B2B2B'
 const HAIR = 'D4D4D8'
 const TRACK = 'E4E4E7'
-const PT = 12700
 
 /** Estimated text height (EMU) for `chars` characters at `sz` (hundredths of a pt) in width `w`. */
 function textH(text: string, sz: number, w: number, lineGap = 1.25): number {
-  const lines = Math.max(1, Math.ceil((text.length * (sz / 100) * PT * 0.55) / Math.max(1, w - 182880)))
+  const lines = wrapLines(text, sz / 100, w)
   return Math.round(lines * (sz / 100) * PT * lineGap + 91440)
 }
 
 /** Draw one slide. `title` overrides the claim (the exporter numbers appendix titles A1, A2…). */
 export function renderSlide(zip: PizZip, slide: number, c: SlideContent, media: SlideMedia = {}, title?: string): void {
-  if (title) setTitle(zip, slide, title, title)
-  else setTitle(zip, slide, c.claim, c.fallback)
+  setTitle(zip, slide, title ?? c.claim, c.fallback)
   const f = frame(zip, slide)
   if (c.facts) drawFacts(zip, slide, f, c.facts)
   if (c.groups?.length) drawGroups(zip, slide, f, c.groups)
@@ -164,12 +162,11 @@ function drawCardDetails(zip: PizZip, slide: number, card: VehicleCard, x: numbe
     y += lh
     // Track = the larger of the two plus a margin; black = what the vehicle does, red mark = the need.
     const trackW = w - 182880, tx = x + 91440, th = 76200
-    const scale = Math.max(bar.have, bar.need ?? 0) * 1.12 || 1
     add(zip, slide, rect({ id: id(zip, slide), x: tx, y, cx: trackW, cy: th, color: TRACK }))
-    add(zip, slide, rect({ id: id(zip, slide), x: tx, y, cx: Math.round((bar.have / scale) * trackW), cy: th, color: INK }))
-    if (bar.need != null) {
+    add(zip, slide, rect({ id: id(zip, slide), x: tx, y, cx: Math.round(bar.haveFrac * trackW), cy: th, color: INK }))
+    if (bar.needFrac != null) {
       add(zip, slide, rect({
-        id: id(zip, slide), x: tx + Math.round((bar.need / scale) * trackW) - 19050, y: y - 60000, cx: 38100, cy: th + 120000, color: TAL_RED,
+        id: id(zip, slide), x: tx + Math.round(bar.needFrac * trackW) - 19050, y: y - 60000, cx: 38100, cy: th + 120000, color: TAL_RED,
       }))
     }
     y += th + 160000
@@ -203,7 +200,7 @@ const FLEET_LEFT_W = 3300000
 
 function drawFleet(zip: PizZip, slide: number, f: Frame, fleet: FleetBlock, photos: Record<string, Uint8Array | null>): void {
   // Left: the vehicles, one picture per chassis with its count, then the total.
-  const units = fleet.units.slice(0, 3)
+  const { units } = fleet
   const slotH = units.length === 1 ? 1900000 : units.length === 2 ? 1250000 : 900000
   const picW = Math.round(FLEET_LEFT_W * 0.55)
   let y = f.y
@@ -241,7 +238,6 @@ function drawFleet(zip: PizZip, slide: number, f: Frame, fleet: FleetBlock, phot
     const labelW = 2900000, valW = 700000
     const trackX = x + labelW, trackW = w - labelW - valW
     const rowH = Math.min(380000, Math.round(3000000 / fleet.work.length))
-    const scale = Math.max(...fleet.work.map(r => r.vehicles), 1)
     for (const r of fleet.work) {
       add(zip, slide, textBox({
         id: id(zip, slide), x, y: ry, cx: labelW, cy: rowH,
@@ -250,7 +246,7 @@ function drawFleet(zip: PizZip, slide: number, f: Frame, fleet: FleetBlock, phot
       const barH = Math.round(rowH * 0.5)
       add(zip, slide, rect({
         id: id(zip, slide), x: trackX, y: ry + Math.round((rowH - barH) / 2),
-        cx: Math.max(25400, Math.round((r.vehicles / scale) * trackW)), cy: barH, color: WORK_COLOR[r.kind],
+        cx: Math.max(25400, Math.round(r.frac * trackW)), cy: barH, color: WORK_COLOR[r.kind],
       }))
       add(zip, slide, textBox({
         id: id(zip, slide), x: trackX + trackW, y: ry, cx: valW, cy: rowH, align: 'r',
@@ -279,7 +275,7 @@ function drawTierScale(zip: PizZip, slide: number, p: CxPanel, x: number, y: num
   const sx = tx + Math.round(scorePos(p) * bw * 3)
   add(zip, slide, textBox({
     id: id(zip, slide), x: Math.max(x, Math.min(sx - 700000, x + w - 1400000)), y, cx: 1400000, cy: 280000, align: 'ctr',
-    paras: [[{ t: `${p.score} point${p.score === 1 ? '' : 's'}`, sz: 1100, bold: true, color: INK }]],
+    paras: [[{ t: cxText(p).score, sz: 1100, bold: true, color: INK }]],
   }))
   bands.forEach((b, i) => {
     const on = b.tier === p.tier
@@ -299,6 +295,7 @@ function drawComplexity(zip: PizZip, slide: number, f: Frame, panels: CxPanel[])
   let used = 0
   panels.forEach((p, i) => {
     const x = BODY.x + i * (w + GAP * 2)
+    const t = cxText(p)
     let y = f.y
     add(zip, slide, textBox({
       id: id(zip, slide), x, y, cx: w, cy: 460000,
@@ -306,43 +303,34 @@ function drawComplexity(zip: PizZip, slide: number, f: Frame, panels: CxPanel[])
     }))
     y += 480000
     y += drawTierScale(zip, slide, p, x, y, w)
-    if (p.tier !== p.scored) {
-      add(zip, slide, textBox({
-        id: id(zip, slide), x, y, cx: w, cy: 260000,
-        paras: [[{ t: `Set to Tier ${p.tier} by TAL engineering — the answers score Tier ${p.scored}.`, sz: 1000, color: GRAY }]],
-      }))
+    if (t.note) {
+      add(zip, slide, textBox({ id: id(zip, slide), x, y, cx: w, cy: 260000, paras: [[{ t: t.note, sz: 1000, color: GRAY }]] }))
       y += 280000
     }
 
     // What adds, one row each with its points; then what's to confirm and what adds nothing.
-    const adds = p.rows.filter(r => r.outcome === 'adds')
-    const confirm = p.rows.filter(r => r.outcome === 'confirm')
-    const none = p.rows.filter(r => r.outcome === 'none')
     const paras: TextRun[][] = []
     let h = 91440
     const push = (runs: TextRun[], sz: number, text: string) => {
       paras.push(runs)
-      h += line(sz) * Math.ceil((text.length * (sz / 100) * PT * 0.55) / (w - 182880) || 1)
+      h += line(sz) * wrapLines(text, sz / 100, w)
     }
-    push([{ t: adds.length ? 'What adds complexity' : 'Nothing adds complexity', sz: 1200, bold: true, color: TAL_RED }], 1200, 'x')
-    for (const r of adds) {
-      const detail = r.answer && r.answer !== 'Yes' && r.answer !== 'No' ? ` — ${r.answer}` : ''
+    push([{ t: t.heading, sz: 1200, bold: true, color: TAL_RED }], 1200, 'x')
+    for (const r of t.adds) {
       push([
-        { t: `+${r.points}   `, sz: 1100, bold: true, color: TAL_RED },
-        { t: r.label, sz: 1100, color: INK }, { t: detail, sz: 1100, color: GRAY },
-      ], 1100, `+${r.points}   ${r.label}${detail}`)
+        { t: `${r.points}   `, sz: 1100, bold: true, color: TAL_RED },
+        { t: r.label, sz: 1100, color: INK }, { t: r.detail, sz: 1100, color: GRAY },
+      ], 1100, `${r.points}   ${r.label}${r.detail}`)
     }
-    if (confirm.length) {
-      const t = confirm.map(r => r.label + (r.points ? ` (+${r.points} counted)` : '')).join(', ')
+    if (t.confirm) {
       paras.push([]); h += line(600)
-      push([{ t: `To confirm · ${confirm.length}`, sz: 1100, bold: true, color: STATUS_COLOR.YELLOW }], 1100, 'x')
-      push([{ t, sz: 1000, color: INK }], 1000, t)
+      push([{ t: t.confirm.head, sz: 1100, bold: true, color: STATUS_COLOR.YELLOW }], 1100, 'x')
+      push([{ t: t.confirm.list, sz: 1000, color: INK }], 1000, t.confirm.list)
     }
-    if (none.length) {
-      const t = none.map(r => r.label).join(', ')
+    if (t.none) {
       paras.push([]); h += line(600)
-      push([{ t: `Answered, adds nothing · ${none.length}`, sz: 1000, bold: true, color: GRAY }], 1000, 'x')
-      push([{ t, sz: 900, color: GRAY }], 900, t)
+      push([{ t: t.none.head, sz: 1000, bold: true, color: GRAY }], 1000, 'x')
+      push([{ t: t.none.list, sz: 900, color: GRAY }], 900, t.none.list)
     }
     add(zip, slide, textBox({ id: id(zip, slide), x, y, cx: w, cy: Math.round(h), paras, shrink: false }))
     used = Math.max(used, y + h - f.y)

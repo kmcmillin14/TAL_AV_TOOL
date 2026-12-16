@@ -33,18 +33,26 @@ export const usd = (n: number): string =>
 export const usdRange = (min: number, max: number) =>
   min === max ? usd(min) : `${usd(min)} – ${usd(max)}`
 export const pct = (x: number) => `${Math.round(x * 100)}%`
+/** "1 route" / "3 routes". */
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+export const PT = 12700          // EMU per point
+export const MARGIN_X = 182880   // a text box's left + right inset
+
+/** Lines `text` wraps to at `pt` points in a box `w` EMU wide (insets included). Deliberately
+ *  generous — an average glyph ≈ 0.55 em — the one wrap estimate every drawn box and table uses. */
+export function wrapLines(text: string, pt: number, w: number): number {
+  return Math.max(1, Math.ceil((text.length * pt * PT * 0.55) / Math.max(1, w - MARGIN_X)))
+}
 
 /** A table's drawn height: each row as tall as its most-wrapped cell. PowerPoint grows a row to fit
  *  its text, so a fixed `rows × rowH` under-counts and a caption placed by it lands on the table. The
  *  estimate is deliberately generous (average glyph ≈ 0.55 em). */
 export function tableHeight(colW: number[], rows: TableCell[][], rowH = ROW_H): number {
-  const PT = 12700, MARGIN_X = 182880, MARGIN_Y = 91440
+  const MARGIN_Y = 91440
   return rows.reduce((sum, row, i) => {
     const sz = (i === 0 ? 11 : 10) * PT
-    const lines = Math.max(1, ...row.map((c, j) => {
-      const inner = Math.max(1, (colW[j] ?? colW[colW.length - 1]) - MARGIN_X)
-      return Math.ceil((c.t.length * sz * 0.55) / inner)
-    }))
+    const lines = Math.max(1, ...row.map((c, j) => wrapLines(c.t, sz / PT, colW[j] ?? colW[colW.length - 1])))
     return sum + Math.max(rowH, Math.round(lines * sz * 1.2 + MARGIN_Y))
   }, 0)
 }

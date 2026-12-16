@@ -26,7 +26,7 @@ import { RomFinanceDetail } from './RomView'
 import {
   requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
   complexitySlide, investSlide, investmentDetailSlide, appendixSlides, appendixTitle, slideTitle,
-  tierBands, scorePos, type SlideContent, type CxPanel,
+  tierBands, scorePos, cxText, type SlideContent, type CxPanel,
 } from '@/src/lib/pptx/slideContent'
 
 interface Item {
@@ -210,7 +210,12 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   }
 
   const coverTokens = useMemo(() => buildCoverTokens(project), [project])
-  const slide = (it: Item, at = 0) => <Slide item={it} at={at} model={model} content={content} appendix={appendixContent} names={names} no={appendixNo.get(it.key)} />
+  // The two drawn pictures, rendered once here — not per slide copy (the stage and the print set).
+  const drawn = {
+    chart: usePngUrl(useMemo(() => (content.investment.invest?.chart ? renderPaybackChartPng(model.rom) : null), [content.investment, model.rom])),
+    map: usePngUrl(useMemo(() => (content.flowMap.map ? renderFlowMapPng(content.flowMap.map) : null), [content.flowMap])),
+  }
+  const slide = (it: Item, at = 0) => <Slide item={it} at={at} pics={drawn} content={content} appendix={appendixContent} names={names} no={appendixNo.get(it.key)} />
 
   return (
     <div className="pres" ref={root}>
@@ -354,13 +359,13 @@ function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle
 /** One slide, drawn in the deck's anatomy on a 16:9 sheet — or, for a template slide used as is,
  *  the picture rendered from the template. `at` picks which of a section's pictures; `no` is an
  *  included appendix slide's A-number. */
-function Slide({ item, at, model, content, appendix, names, no }: {
-  item: Item; at: number; model: FleetModel; content: Contents; appendix: Map<string, SlideContent>
+function Slide({ item, at, pics, content, appendix, names, no }: {
+  item: Item; at: number; pics: Pics; content: Contents; appendix: Map<string, SlideContent>
   names: Record<string, string>; no?: number
 }) {
-  if (item.key in content) return <DataSlide c={content[item.key as DataKey]} model={model} />
+  if (item.key in content) return <DataSlide c={content[item.key as DataKey]} pics={pics} />
   const app = appendix.get(item.key)
-  if (app) return <DataSlide c={app} model={model} title={no ? appendixTitle(no, app) : undefined} />
+  if (app) return <DataSlide c={app} title={no ? appendixTitle(no, app) : undefined} />
   const n = item.native?.[at]
   if (n != null) {
     return (
@@ -388,10 +393,12 @@ function usePngUrl(png: Uint8Array | null): string | null {
   return url
 }
 
-function DataSlide({ c, model, title }: { c: SlideContent; model: FleetModel; title?: string }) {
-  const wantChart = !!c.invest?.chart
-  const chartUrl = usePngUrl(useMemo(() => (wantChart ? renderPaybackChartPng(model.rom) : null), [wantChart, model.rom]))
-  const mapUrl = usePngUrl(useMemo(() => (c.map ? renderFlowMapPng(c.map) : null), [c.map]))
+/** Object URLs of the payback chart and the route rows, when drawn. */
+interface Pics { chart: string | null; map: string | null }
+
+function DataSlide({ c, pics, title }: { c: SlideContent; pics?: Pics; title?: string }) {
+  const chartUrl = c.invest?.chart ? pics?.chart : null
+  const mapUrl = c.map ? pics?.map : null
 
   return (
     <div className="pres-sheet">
@@ -421,18 +428,15 @@ function DataSlide({ c, model, title }: { c: SlideContent; model: FleetModel; ti
               <div className="pres-card-body">
                 <b>{card.name}</b>
                 <span className="pres-card-cat">{card.category}. {card.served}.</span>
-                {card.bars.map(bar => {
-                  const scale = Math.max(bar.have, bar.need ?? 0) * 1.12 || 1
-                  return (
-                    <div key={bar.label} className="pres-fitbar">
-                      <span><strong>{bar.label}</strong> {bar.text}</span>
-                      <i className="pres-fitbar-track">
-                        <i className="pres-fitbar-have" style={{ width: `${(bar.have / scale) * 100}%` }} />
-                        {bar.need != null && <i className="pres-fitbar-need" style={{ left: `${(bar.need / scale) * 100}%` }} />}
-                      </i>
-                    </div>
-                  )
-                })}
+                {card.bars.map(bar => (
+                  <div key={bar.label} className="pres-fitbar">
+                    <span><strong>{bar.label}</strong> {bar.text}</span>
+                    <i className="pres-fitbar-track">
+                      <i className="pres-fitbar-have" style={{ width: `${bar.haveFrac * 100}%` }} />
+                      {bar.needFrac != null && <i className="pres-fitbar-need" style={{ left: `${bar.needFrac * 100}%` }} />}
+                    </i>
+                  </div>
+                ))}
                 <dl>{card.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
                 <div className="pres-pills">{card.pills.map(p => <span key={p.t} className={`pres-pill is-${p.tone}`}>{p.t}</span>)}</div>
               </div>
@@ -443,7 +447,7 @@ function DataSlide({ c, model, title }: { c: SlideContent; model: FleetModel; ti
       {c.fleet && c.fleet.units.length > 0 && (
         <div className="pres-fleet">
           <div className="pres-fleet-units">
-            {c.fleet.units.slice(0, 3).map(u => (
+            {c.fleet.units.map(u => (
               <span key={u.id} className="pres-unit-group">
                 {/* eslint-disable-next-line @next/next/no-img-element -- the library photo */}
                 {u.img && <img className="pres-unit" src={u.img} alt="" />}
@@ -455,16 +459,13 @@ function DataSlide({ c, model, title }: { c: SlideContent; model: FleetModel; ti
           {c.fleet.work.length > 0 && (
             <div className="pres-work">
               <h4>What the {c.fleet.total} vehicles are doing</h4>
-              {(() => {
-                const scale = Math.max(...c.fleet.work.map(r => r.vehicles), 1)
-                return c.fleet.work.map(r => (
-                  <div key={r.label} className={`pres-work-row is-${r.kind}`}>
-                    <span>{r.label}</span>
-                    <i><i style={{ width: `${(r.vehicles / scale) * 100}%` }} /></i>
-                    <b>{r.vehicles.toFixed(1)}</b>
-                  </div>
-                ))
-              })()}
+              {c.fleet.work.map(r => (
+                <div key={r.label} className={`pres-work-row is-${r.kind}`}>
+                  <span>{r.label}</span>
+                  <i><i style={{ width: `${r.frac * 100}%` }} /></i>
+                  <b>{r.vehicles.toFixed(1)}</b>
+                </div>
+              ))}
               <p className="pres-work-total">Together <b>{c.fleet.total} vehicles</b></p>
             </div>
           )}
@@ -500,38 +501,23 @@ function DataSlide({ c, model, title }: { c: SlideContent; model: FleetModel; ti
 /** One complexity section: its tier, the point scale with the score marked, and every question —
  *  what adds (with its points), what's still to confirm, what adds nothing. */
 function CxView({ p }: { p: CxPanel }) {
-  const adds = p.rows.filter(r => r.outcome === 'adds')
-  const confirm = p.rows.filter(r => r.outcome === 'confirm')
-  const none = p.rows.filter(r => r.outcome === 'none')
+  const t = cxText(p)
   return (
     <div>
       <p className="pres-cx-head"><span>{p.title}</span> <b>Tier {p.tier} complexity</b></p>
       <div className="pres-cx-scale">
-        <span className="pres-cx-score" style={{ left: `${scorePos(p) * 100}%` }}>
-          {p.score} point{p.score === 1 ? '' : 's'}
-        </span>
+        <span className="pres-cx-score" style={{ left: `${scorePos(p) * 100}%` }}>{t.score}</span>
         {tierBands(p).map(b => (
-          <span key={b.tier} className={b.tier === p.tier ? 'is-on' : undefined}>
-            <i />{b.label}
-          </span>
+          <span key={b.tier} className={b.tier === p.tier ? 'is-on' : undefined}><i />{b.label}</span>
         ))}
       </div>
-      {p.tier !== p.scored && <p className="pres-cx-note">Set to Tier {p.tier} by TAL engineering — the answers score Tier {p.scored}.</p>}
-      <h5 className="is-adds">{adds.length ? 'What adds complexity' : 'Nothing adds complexity'}</h5>
+      {t.note && <p className="pres-cx-note">{t.note}</p>}
+      <h5 className="is-adds">{t.heading}</h5>
       <ul className="pres-cx-adds">
-        {adds.map(r => (
-          <li key={r.id}><b>+{r.points}</b>{r.label}{r.answer && r.answer !== 'Yes' && r.answer !== 'No' && <small> — {r.answer}</small>}</li>
-        ))}
+        {t.adds.map(r => <li key={r.id}><b>{r.points}</b>{r.label}{r.detail && <small>{r.detail}</small>}</li>)}
       </ul>
-      {confirm.length > 0 && (
-        <p className="pres-cx-group is-confirm">
-          <strong>To confirm · {confirm.length}</strong>
-          {confirm.map(r => r.label + (r.points ? ` (+${r.points} counted)` : '')).join(', ')}
-        </p>
-      )}
-      {none.length > 0 && (
-        <p className="pres-cx-group is-none"><strong>Answered, adds nothing · {none.length}</strong>{none.map(r => r.label).join(', ')}</p>
-      )}
+      {t.confirm && <p className="pres-cx-group is-confirm"><strong>{t.confirm.head}</strong>{t.confirm.list}</p>}
+      {t.none && <p className="pres-cx-group is-none"><strong>{t.none.head}</strong>{t.none.list}</p>}
     </div>
   )
 }

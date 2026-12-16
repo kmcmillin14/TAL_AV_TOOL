@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  PPTX_SECTIONS, ROM_SLIDE, RETIRED_SLIDES, CLONE_BEFORE, slidesToRemove, appendixOn, type PptxSelection,
+  PPTX_SECTIONS, ROM_SLIDE, RETIRED_SLIDES, cloneBefore, slidesToRemove, appendixOn, type PptxSelection,
 } from '../sections'
 
 const allOn = (): PptxSelection => ({
@@ -23,7 +23,9 @@ describe('sections (customer-deck body)', () => {
     expect(keys.filter(k => body.includes(k))).toEqual(body)
     const clones = PPTX_SECTIONS.filter(s => s.clone).map(s => s.key)
     expect(clones).toEqual(['compat', 'flowMap', 'complexity', 'investDetail'])
-    for (const k of clones) expect(CLONE_BEFORE[k as keyof typeof CLONE_BEFORE].at(-1)).toBe(35)
+    for (const k of clones) expect(cloneBefore(k).at(-1)).toBe(35)
+    expect(cloneBefore('compat')).toEqual([21, 24, 27, 29, 30, 31, 32, 33, 34, 35])
+    expect(cloneBefore('investDetail')).toEqual([29, 30, 31, 32, 33, 34, 35])
     const owned = PPTX_SECTIONS.flatMap(s => s.slides)
     for (const n of RETIRED_SLIDES) expect(owned).not.toContain(n)
     expect(ROM_SLIDE).toEqual({ requirements: 18, vehicles: 19, fleetSizing: 21, materialFlow: 24, investment: 27, divider: 35 })

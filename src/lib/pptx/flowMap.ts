@@ -18,24 +18,28 @@ const stop = (s: string | undefined) => s?.trim() || '—'
 /** "Receiving → Storage" — a route as the customer names it. */
 export const routeName = (f: Flow): string => `${stop(f.origin)} → ${stop(f.destination)}`
 
-/** Each flow's share of the fleet (raw + its share of charging) ÷ target utilization, by flow id. */
-export function flowVehicles(model: FleetModel): Map<string, number | null> {
+/** One route's share of the fleet: its work (raw), its share of its chassis' charging (null when
+ *  there's no work or no chassis group), and both ÷ target utilization. */
+export interface FlowShare { raw: number | null; chg: number | null; total: number | null }
+
+/** Each flow's share of the fleet, by flow id — one formula for the route rows and the route table. */
+export function flowShares(model: FleetModel): Map<string, FlowShare> {
   const { flows, fleet, settings, derivedByFlowId } = model
   const groupByVeh = new Map(fleet.groups.map(g => [g.vehicleId, g]))
   return new Map(flows.map(flow => {
     const raw = derivedByFlowId.get(flow.id)?.rawVehicles ?? null
     const grp = flow.vehicleId ? groupByVeh.get(flow.vehicleId) : undefined
-    const chg = raw != null && grp && grp.groupRaw > 0 ? grp.chargingDelta * (raw / grp.groupRaw) : 0
-    return [flow.id, raw != null ? (raw + chg) / settings.targetUtilization : null]
+    const chg = raw != null && grp && grp.groupRaw > 0 ? grp.chargingDelta * (raw / grp.groupRaw) : null
+    return [flow.id, { raw, chg, total: raw != null ? (raw + (chg ?? 0)) / settings.targetUtilization : null }]
   }))
 }
 
 /** The rows to draw. `vehicles` is each route's share of the fleet, by flow id. */
-export function flowMapLayout(flows: FleetModel['flows'], vehicles: Map<string, number | null>): FlowMapLayout {
+export function flowMapLayout(flows: FleetModel['flows'], vehicles: Map<string, FlowShare>): FlowMapLayout {
   const busiest = new Set([...flows].sort((a, b) => (b.thruPerHr || 0) - (a.thruPerHr || 0)).slice(0, MAX_MAP_ROUTES))
   const rows = flows.filter(f => busiest.has(f)).map(f => {
     const thru = Math.round(f.thruPerHr || 0)
-    const v = vehicles.get(f.id)
+    const v = vehicles.get(f.id)?.total
     return {
       from: stop(f.origin), to: stop(f.destination), thru,
       label: `${thru} loads/hr · ${Math.round(f.distanceFt).toLocaleString()} ft`,

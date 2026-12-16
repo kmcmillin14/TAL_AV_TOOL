@@ -37,13 +37,12 @@ export const PPTX_SECTIONS: readonly PptxSection[] = [
   { key: 'contact',      label: 'Thank You / Contact',      slides: [34] },
 ]
 
-/** Where a cloned body slide goes: before the first of these template slides
- *  still in the deck (S35, the appendix divider, is never removed). */
-export const CLONE_BEFORE: Readonly<Record<'compat' | 'flowMap' | 'complexity' | 'investDetail', number[]>> = {
-  compat: [21, 24, 27, 29, 33, 34, 35],
-  flowMap: [24, 27, 29, 33, 34, 35],
-  complexity: [27, 29, 33, 34, 35],
-  investDetail: [29, 33, 34, 35],
+/** Where a cloned body slide goes: before the first of these template slides still in the deck —
+ *  every template slide of the sections after it, then S35 (the appendix divider, never removed).
+ *  Derived from the section order, so a reordered or added section can't misplace a clone. */
+export function cloneBefore(key: string): number[] {
+  const i = PPTX_SECTIONS.findIndex(s => s.key === key)
+  return [...PPTX_SECTIONS.slice(i + 1).flatMap(s => s.slides), 35]
 }
 
 /** app vehicleId → its overview slide number. Cleanfix (S17) has no app vehicle

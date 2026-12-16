@@ -7,7 +7,7 @@ const flow = (id: string, origin: string, destination: string, thruPerHr: number
 
 describe('flowMapLayout (route rows, pure)', () => {
   it('one row per route in flow order: from, to, loads an hour, distance, vehicles', () => {
-    const l = flowMapLayout([flow('a', 'Dock', 'Rack', 20), flow('b', 'Rack', ' ', 15)], new Map([['a', 1.24]]))
+    const l = flowMapLayout([flow('a', 'Dock', 'Rack', 20), flow('b', 'Rack', ' ', 15)], new Map([["a", { raw: 1, chg: null, total: 1.24 }]]))
     expect(l.rows.map(r => [r.from, r.to])).toEqual([['Dock', 'Rack'], ['Rack', '—']])
     expect(l.rows[0]).toMatchObject({ thru: 20, label: '20 loads/hr · 1,250 ft', vehicles: '1.2 vehicles' })
     expect(l.rows[1].vehicles).toBe('')

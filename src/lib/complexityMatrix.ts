@@ -193,7 +193,8 @@ export type CxOutcome = 'adds' | 'none' | 'confirm'
 export interface CxReviewRow { id: string; label: string; answer: string; outcome: CxOutcome; points: number }
 
 /** Every question of a section with its answer and outcome — the deck's *What shapes the project*
- *  slide. Unanswered comes first (a counted default still needs confirming), then triggered. */
+ *  slide, in the question list's order (the slide sorts them). Unanswered = confirm, even when a default
+ *  already counts. */
 export function reviewQuestions(axis: GateAxis, project: P, totalFleetSize: number): CxReviewRow[] {
   const answers = complexityAnswersFromProject(project)
   const triggers = buildTriggers(QUESTIONS[axis], answers, totalFleetSize)

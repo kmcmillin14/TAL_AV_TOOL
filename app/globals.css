@@ -4838,7 +4838,7 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-family: var(--tal-font-family); container-type: inline-size;
 }
 .pres-title { margin: 0 0 1.6cqw; font-size: max(22px, 2.6cqw); font-weight: 700; color: var(--s-ink); }
-/* Your application — six facts, figure over label. */
+/* Large figures over a label (the unpriced investment slide). */
 .pres-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4cqw 3cqw; margin-bottom: 1.8cqw; }
 .pres-facts.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pres-fact { padding-top: 0.9cqw; border-top: 1px solid var(--s-line); }
@@ -4866,8 +4866,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-pill.is-pass { color: #2E7D32; border-color: #2E7D32; background: #EAF4EB; }
 .pres-pill.is-review { color: #C77700; border-color: #C77700; background: #FDF3E3; }
 .pres-pill.is-fail { color: #C62828; border-color: #C62828; background: #FBEAEA; }
-/* Your fleet — one picture per vehicle. */
-/* How loads move. */
 .pres-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3cqw; margin: 0 0 1.6cqw; }
 .pres-groups dl { margin: 0; }
 .pres-groups h4 { margin: 0 0 0.8cqw; padding-bottom: 0.6cqw; border-bottom: 2px solid var(--s-ink); font-size: max(13px, 1.6cqw); color: var(--s-ink); }

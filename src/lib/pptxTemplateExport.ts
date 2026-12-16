@@ -19,7 +19,7 @@ import {
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
 import { renderFlowMapPng } from '@/src/lib/pptx/flowMap'
 import {
-  PPTX_SECTIONS, VEHICLE_SLIDE, ROM_SLIDE, CLONE_BEFORE, slidesToRemove, appendixOn, type PptxSelection,
+  PPTX_SECTIONS, VEHICLE_SLIDE, ROM_SLIDE, cloneBefore, slidesToRemove, appendixOn, type PptxSelection,
 } from '@/src/lib/pptx/sections'
 
 const TEMPLATE_URL = '/templates/tal-rom-template.pptx'
@@ -68,11 +68,10 @@ async function fetchPng(url: string | undefined): Promise<Uint8Array | null> {
 
 /** Build and download the branded ROM deck for the given section/vehicle/appendix selection. */
 export async function exportBrandedRomPptx(project: StoredProject, selection: PptxSelection): Promise<void> {
-  const res = await fetch(TEMPLATE_URL)
+  const [res, vehicles] = await Promise.all([fetch(TEMPLATE_URL), fetchVehiclesCached()])
   if (!res.ok) throw new Error(`Could not load PPTX template (${res.status})`)
   const zip = new PizZip(await res.arrayBuffer())
 
-  const vehicles = await fetchVehiclesCached()
   const model = computeFleetModel(project, vehicles)
   const names = Object.fromEntries(vehicles.map(v => [v.id, v.name]))
   const vehicleById = new Map(vehicles.map(v => [v.id, v]))
@@ -80,8 +79,13 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
   // ── Shells, cloned from S18 BEFORE anything is filled: the four body slides the template has
   // no slide for, then one per included appendix slide (appended after the end slide, in order).
   const on = (key: string) => !!selection.sections[key]
-  const clone = (key: keyof typeof CLONE_BEFORE) => (on(key) ? cloneSlide(zip, ROM_SLIDE.requirements) : null)
-  const compatN = clone('compat'), mapN = clone('flowMap'), cxN = clone('complexity'), detailN = clone('investDetail')
+  // Section key → its cloned slide number, for every included `clone` section.
+  const clones = new Map<string, number>()
+  for (const s of PPTX_SECTIONS) {
+    const n = s.clone && on(s.key) ? cloneSlide(zip, ROM_SLIDE.requirements) : null
+    if (n != null) clones.set(s.key, n)
+  }
+  const [compatN, mapN, cxN, detailN] = ['compat', 'flowMap', 'complexity', 'investDetail'].map(k => clones.get(k))
   const appendix = appendixSlides(project, model, vehicles, names)
     .filter(a => appendixOn(selection, a.key))
     .map(a => ({ ...a, slide: cloneSlide(zip, ROM_SLIDE.requirements) }))
@@ -94,9 +98,7 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
   if (cardIds.length === 0) removed.add(ROM_SLIDE.vehicles)
   if (appendix.length === 0) removed.add(ROM_SLIDE.divider)
   removeSlides(zip, [...removed])
-  for (const [n, key] of [[compatN, 'compat'], [mapN, 'flowMap'], [cxN, 'complexity'], [detailN, 'investDetail']] as const) {
-    if (n != null) moveSlideBefore(zip, n, CLONE_BEFORE[key])
-  }
+  for (const [key, n] of clones) moveSlideBefore(zip, n, cloneBefore(key))
   replaceInSlides(zip, buildCoverTokens(project))
 
   // ── Vehicle photos for the fit cards and the fleet pictures (any that fail: text instead).
@@ -109,19 +111,19 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
   // ── The story, in deck order. renderSlide no-ops on a removed slide; the guards skip the work.
   if (kept(ROM_SLIDE.requirements)) renderSlide(zip, ROM_SLIDE.requirements, requirementsSlide(project, model))
   if (kept(ROM_SLIDE.vehicles)) renderSlide(zip, ROM_SLIDE.vehicles, vehiclesSlide(project, vehicles), { photos })
-  if (compatN != null) renderSlide(zip, compatN, compatSlide(project, vehicles))
+  if (compatN) renderSlide(zip, compatN, compatSlide(project, vehicles))
   if (kept(ROM_SLIDE.fleetSizing)) renderSlide(zip, ROM_SLIDE.fleetSizing, fleetSizingSlide(model, names, vehicles), { photos })
-  if (mapN != null) {
+  if (mapN) {
     const c = flowMapSlide(model)
     renderSlide(zip, mapN, c, { map: c.map ? renderFlowMapPng(c.map) : null })
   }
   if (kept(ROM_SLIDE.materialFlow)) renderSlide(zip, ROM_SLIDE.materialFlow, materialFlowSlide(model, names))
-  if (cxN != null) renderSlide(zip, cxN, complexitySlide(project, model))
+  if (cxN) renderSlide(zip, cxN, complexitySlide(project, model))
   if (kept(ROM_SLIDE.investment)) {
     const c = investSlide(model)
     renderSlide(zip, ROM_SLIDE.investment, c, { chart: c.invest?.chart ? renderPaybackChartPng(model.rom) : null })
   }
-  if (detailN != null) renderSlide(zip, detailN, investmentDetailSlide(model))
+  if (detailN) renderSlide(zip, detailN, investmentDetailSlide(model))
 
   // ── The appendix: numbered A1, A2… in deck order, after a titled divider.
   if (kept(ROM_SLIDE.divider)) {
