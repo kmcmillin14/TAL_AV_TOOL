@@ -277,7 +277,8 @@ overrides.
 
 **Layout.** The form is organized into 10 sections (15 until the 2026-12-15 fold) across three tiers ("Getting started",
 "Your application", "Project details") with a sticky **section scroller** (the same component
-pattern as Step 1: progress meter + click-to-scroll + active-section highlight). Labels use
+pattern as Step 1: progress meter + click-to-scroll + active-section highlight). Its meter is a bar
+and *N of 10 sections started* — no percentage (owner, 2026-12-17). Labels use
 plain customer language; sections reveal follow-up fields conditionally (RFQ→number/date,
 budget→range, CAD→notes, forklift/lift-table→transfer height, network→IT contact,
 WMS→vendor), rendered as nested `SubQuestions` under their parent with a `FollowUpMarker`

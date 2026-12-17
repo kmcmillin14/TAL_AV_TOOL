@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Questionnaire progress: bar only
+
+- The questionnaire's section list drops the large percentage; it shows *N of 10 sections started*
+  and the bar. The intake keeps its fit-check count.
+
 ## 2026-12-17 — Complexity points: owner's second pass from the sheet
 
 - **Points now match the sheet's Recalibrated column** (revision 43): storage locations 3/3/5/6/8,

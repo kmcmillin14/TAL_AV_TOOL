@@ -71,9 +71,8 @@ export default function QuestionnaireNav({ sections, values }: Props) {
   return (
     <nav className="section-nav" aria-label="Section navigation">
       <div className="section-nav-progress">
-        <div className="section-nav-progress-pct">{pct}%</div>
-        <div className="section-nav-progress-stat">{filled} of {total} sections</div>
-        <div className="section-nav-progress-bar">
+        <div className="section-nav-progress-stat">{filled} of {total} sections started</div>
+        <div className="section-nav-progress-bar" aria-hidden="true">
           <div className="section-nav-progress-fill" style={{ width: `${pct}%` }} />
         </div>
       </div>
