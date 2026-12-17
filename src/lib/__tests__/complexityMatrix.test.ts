@@ -95,7 +95,7 @@ describe('Complexity questions', () => {
   })
 
   it('stacking flat replaces the Yes points (4 in all, not 3 + 3)', () => {
-    const p = { ...blank, hasAgvExperience: true, palletStacking: 'yes', palletStackingType: 'flat' }
+    const p = { ...blank, hasAgvExperience: true, palletStacking: 'yes' as const, palletStackingType: 'flat' as const }
     expect(score('integration', p)).toBe(4)
   })
 
