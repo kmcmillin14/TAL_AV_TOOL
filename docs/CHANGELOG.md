@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 — Questionnaire example covers every pricing question
+
+- **New question:** *Pick-up and drop-off points* in *Volume & schedule* (Overall averages). It gates
+  the professional-services price, and before this it could only come from listing each move.
+- **Example answers** now fill it (18), add other AGV traffic with its follow-up (separate areas), and
+  store the install window as one pick. New test `exampleCoverage.test.ts`: the example leaves no
+  pricing input unknown, no price withheld, and every complexity question and follow-up answered.
+
 ## 2026-12-17 — Complexity scoring recalibrated
 
 - **Points recalibrated** in `complexity-questions.json` (1 point ≈ 2 engineer-days), from the owner's

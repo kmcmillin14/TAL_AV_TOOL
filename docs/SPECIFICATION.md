@@ -2623,6 +2623,10 @@ already picked reads as Yes unless it was answered No.
 `src/lib/questionnaire/exampleAnswers.ts`), asking first when the form already has answers. The example
 must validate against the schema and need no derived answers (tested). It answers every question and every follow-up, so
 *Example → Export PDF* gives a complete sample questionnaire PDF to test the import on Project Setup.
+It also covers pricing (tested, 2026-12-17): every complexity question the price scores is answered,
+with every follow-up of a Yes (other AGV fleets included), so no pricing input is unknown and no price
+is withheld. **Pick-up and drop-off points** is asked in *Volume & schedule* under *Overall averages*;
+listing *Each move* counts them from the moves instead.
 
 ### Field markers (both forms, 2026-12-15)
 
