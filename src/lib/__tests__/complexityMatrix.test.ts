@@ -13,13 +13,13 @@ const score = (axis: 'integration' | 'software', p: Partial<StoredProject>, flee
   scoreTier(buildTriggers(QUESTIONS[axis], complexityAnswersFromProject(p), fleet), SCORING[axis]).score
 
 describe('Complexity questions', () => {
-  it('keeps the points the price scored before follow-ups existed (sizes: the bands that kept their bounds)', () => {
+  it('holds the recalibrated Yes points and size bands (1 point ≈ 2 engineer-days, 2026-12-17)', () => {
     expect(SCORING.software.points).toMatchObject({ wmsIntegration: 5, storageTracking: 3, barcodeScanning: 2, otherAgvTraffic: 6, automationInterface: 3 })
     expect(SCORING.integration.points).toMatchObject({
       trafficPedestrian: 1, trafficForklift: 2, ramps: 1, customLoad: 2, noAgvExperience: 2,
-      fleetBand6to10: 1, fleetBand11to20: 3,
-      sqftBand100kTo250k: 1, sqftBand250kTo500k: 2,
-      pickDropBand10to25: 1, pickDropBand25to50: 3,
+      fleetBand6to10: 1, fleetBand11to20: 2, fleetBand41plus: 5,
+      sqftBand100kTo250k: 1, sqftBand250kTo500k: 2, sqftBand1mPlus: 4,
+      pickDropBand10to25: 1, pickDropBand25to50: 2, pickDropBand100plus: 5,
     })
   })
 
@@ -46,7 +46,7 @@ describe('Complexity questions', () => {
     const on = { ...blank, ...setOn(plc, blank, true) }
     const p = { ...on, ...setPicks(eq.answer, on, eq.options, 'any', ['Elevators', 'Conveyors']) }
     expect(p.interlocks).toEqual(['PLC Systems', 'Elevators', 'Conveyors'])
-    expect(score('software', p)).toBe(3 + 1 + 1)
+    expect(score('software', p)).toBe(3 + 3 + 1) // elevators 3, conveyors 1
   })
 
   it('pick/drop style shows the Step 1 pick and set-down as fixed picks, and stores the rest', () => {
@@ -78,13 +78,25 @@ describe('Complexity questions', () => {
       expect(bands[0].min).toBe(0)
       expect(bands.map(b => b.points)).toEqual([...bands.map(b => b.points)].sort((x, y) => x - y))
     }
-    expect(score('integration', { ...blank, facilitySizeSqFt: 1_200_000 })).toBe(6 + 2) // + new to AGVs, counted as Yes
+    expect(score('integration', { ...blank, facilitySizeSqFt: 1_200_000 })).toBe(4 + 2) // + new to AGVs, counted as Yes
   })
 
   it('install windows are their own question, apart from brownfield', () => {
     const p = { ...blank, hasAgvExperience: true, pricingAnswers: { installWindow: ['weekends'] } }
     expect(score('integration', p)).toBe(2)
-    expect(score('integration', { ...p, pricingAnswers: { ...p.pricingAnswers, brownfield: true, productionDuringInstall: 'running' } })).toBe(2 + 2 + 2)
+    expect(score('integration', { ...p, pricingAnswers: { ...p.pricingAnswers, brownfield: true, productionDuringInstall: 'running' } })).toBe(2 + 2 + 3)
+  })
+
+  it('install window is pick one: the windows overlap, so only the heaviest scores', () => {
+    const p = { ...blank, hasAgvExperience: true, pricingAnswers: { installWindow: ['weekends', 'holidays'] } }
+    expect(score('integration', p)).toBe(3)
+    const w = q('installWindow')
+    expect(setPicks(w.answer!, blank, w.options!, 'one', ['holidays'])).toEqual({ pricingAnswers: { installWindow: 'holidays' } })
+  })
+
+  it('stacking flat replaces the Yes points (4 in all, not 3 + 3)', () => {
+    const p = { ...blank, hasAgvExperience: true, palletStacking: 'yes', palletStackingType: 'flat' }
+    expect(score('integration', p)).toBe(4)
   })
 
   it('questions are asked in the positive: No Wi-Fi, no CAD layout, no AGV experience score', () => {

@@ -2102,7 +2102,18 @@ destacking pallets (how the stack sits; pallets per stack), Load checks at pick-
 stopped or running during install), Restricted install window (weekends only, holiday shutdowns only), Wi-Fi available, CAD layout available, Experience with AGVs / AMRs, Facility size, Pick/drop locations, Fleet size,
 Custom load. **Every question is asked in the positive** (owner, 2026-12-10): *Wi-Fi available?*,
 *CAD layout available?*, *Experience with AGVs / AMRs?* — where No is the answer that adds work, the
-list marks it `scoresWhen: "no"`. Point values and the tier cut-offs are placeholders under owner review.
+list marks it `scoresWhen: "no"`. *Restricted install window* is **pick one** (`"pick": "one"`):
+the windows overlap, so only the heaviest scores.
+
+**Recalibration (owner, 2026-12-17).** Points are set by an implementation engineer's effort, **1
+point ≈ 2 engineer-days**; the per-option values and the reason for each change live in the owner's
+*Pricing complexity questions* sheet (*Recalibrated* column). Site size is scored in smaller steps on
+each of facility, locations and fleet, since the three overlap. Stacking *Flat* replaces the Yes points
+(4 in all). Tier cut-offs — Professional services: Tier 2 from 8, Tier 3 from 22; Software: Tier 2 from
+5, Tier 3 from 12. Each axis also has a **review line** (Professional services 40, Software 20): a score
+at or above it keeps its Tier 3 price but carries an *Engineering review* chip beside the tier, like an
+option flagged for review. *Shared traffic control or hand-offs* (other AGV fleets) is flagged for
+review as well as scored. Values remain under engineering review.
 
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a
 project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered

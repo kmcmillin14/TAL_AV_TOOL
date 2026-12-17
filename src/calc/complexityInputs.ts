@@ -50,6 +50,9 @@ export interface CxQuestion {
   /** yesno = Yes/No with follow-ups · any = choose any options · number = a typed count, banded ·
    *  fleet = the sized fleet, banded · load = decided by Step 1's load types, shown here. */
   kind: 'yesno' | 'any' | 'number' | 'fleet' | 'load'
+  /** A choose-any question with `pick: 'one'` takes a single option (e.g. install window: the
+   *  windows overlap, so they don't add). Only the heaviest pick scores. */
+  pick?: 'one' | 'any'
   answer?: CxBinding
   points?: number
   flag?: CxFlag
@@ -108,7 +111,9 @@ export function buildTriggers(questions: CxQuestion[], answers: ComplexityAnswer
       continue
     }
     if (q.kind === 'any') {
-      for (const o of picked(q.options ?? [], a.picks[''])) if (o.points != null) t[optionKey(q, null, o)] = true
+      const scoring = picked(q.options ?? [], a.picks['']).filter(o => o.points != null)
+      const kept = q.pick === 'one' ? scoring.sort((x, y) => y.points! - x.points!).slice(0, 1) : scoring
+      for (const o of kept) t[optionKey(q, null, o)] = true
       continue
     }
     if (!a.on) continue
@@ -129,7 +134,7 @@ export function maxScore(questions: CxQuestion[]): number {
   let total = 0
   for (const q of questions) {
     if (q.bands) { total += Math.max(0, ...q.bands.map(b => b.points)); continue }
-    if (q.kind === 'any') { total += pts(q.options ?? []).reduce((s, n) => s + n, 0); continue }
+    if (q.kind === 'any') { const p = pts(q.options ?? []); total += q.pick === 'one' ? Math.max(0, ...p) : p.reduce((s, n) => s + n, 0); continue }
     let base = q.points ?? 0
     for (const fu of q.followUps ?? []) {
       if (fu.scores === 'replace') base = Math.max(base, ...pts(fu.options))

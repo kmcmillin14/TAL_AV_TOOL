@@ -192,12 +192,12 @@ function ComplexityQuestions({ axis, result, project, onPatch, showSource, loadT
           <div className={`cx-row${scores(q) ? ' is-on' : ''}`}>
             <span className="cx-name">{q.label}</span>
             <span className="cx-answer" />
-            <span className="cx-note">{n ? `${n} chosen${src ? ` · ${src}` : ''}` : 'choose any'}</span>
+            <span className="cx-note">{n ? `${n} chosen${src ? ` · ${src}` : ''}` : q.pick === 'one' ? 'choose one' : 'choose any'}</span>
             <Pts n={scoredFor(q)} on={scores(q)} />
           </div>
           <div className="cx-follow">
             <div className="cx-fu">
-              <Options binding={q.answer ?? {}} options={q.options ?? []} pick="any" project={project} onPatch={onPatch} label={q.label} />
+              <Options binding={q.answer ?? {}} options={q.options ?? []} pick={q.pick ?? 'any'} project={project} onPatch={onPatch} label={q.label} />
             </div>
           </div>
         </li>

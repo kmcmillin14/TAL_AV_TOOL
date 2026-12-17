@@ -21,7 +21,7 @@ const assumptions: PricingAssumptions = {
 }
 
 function tierResult(tier: 1 | 2 | 3): TierResult {
-  return { score: 0, tier, reasons: [], notTriggered: [] }
+  return { score: 0, tier, reasons: [], notTriggered: [], needsReview: false }
 }
 
 // Mirrors src/content/vehicles/cb18.json (priceRange 165000-210000, mid 187500).

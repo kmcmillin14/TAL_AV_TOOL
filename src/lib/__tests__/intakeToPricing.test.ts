@@ -149,11 +149,12 @@ describe('imported sample questionnaire → fit verdicts → complexity tier', (
 const MICHELIN_VERDICTS: Record<string, string> = {
   cb18: 'RED', ml2: 'RED', ebase7: 'RED', m10: 'RED', '8tb50a': 'RED', '8hbc40a': 'RED',
 }
-const MICHELIN_TIERS = { software: [13, 3], integration: [16, 3] }
+// Recalibrated 2026-12-17: professional services 17 lands in Tier 2 (Tier 3 now starts at 22).
+const MICHELIN_TIERS = { software: [13, 3], integration: [17, 2] }
 
 // Floor-to-floor pallet with ramps, a flat stack and every review answer: the pallet movers fit with a
 // review (ramps, stacking → YELLOW); the tote, pin and cart carriers don't carry a pallet (RED).
 const EVERY_VERDICTS: Record<string, string> = {
   cb18: 'YELLOW', ebase7: 'YELLOW', '8hbc40a': 'YELLOW', ml2: 'RED', m10: 'RED', '8tb50a': 'RED',
 }
-const EVERY_TIERS = { software: [25, 3], integration: [34, 3] }
+const EVERY_TIERS = { software: [28, 3], integration: [35, 3] }

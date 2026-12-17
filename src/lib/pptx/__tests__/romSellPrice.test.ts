@@ -77,7 +77,7 @@ describe('buildRomSellPriceLines', () => {
       vehicleById
     )
     expect(lines).toHaveLength(2)
-    // noAgvExperience (+2, gap default) + fleetBand11to20 (+3) = 5 → tier2 threshold.
-    for (const l of lines) expect(l.integrationResult.tier).toBe(2)
+    // noAgvExperience (+2, gap default) + fleetBand11to20 (+2) = 4; one line's own 8 would be fleetBand6to10 (+1) = 3.
+    for (const l of lines) expect(l.integrationResult.score).toBe(4)
   })
 })

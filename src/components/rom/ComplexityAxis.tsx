@@ -50,6 +50,7 @@ export function AxisTier({ axis, result, multiplier, project, note }: {
       <TierMeter tier={result.tier} />
       <span><b>{tierName(result.tier)}</b> complexity</span>
       {note && <span className="cx-chip">{note}</span>}
+      {result.needsReview && <span className="cx-chip is-warn">{FLAG_NAME.review}: score {result.score} at or above the review line</span>}
       {flags.map(f => (
         <span key={f.label} className={`cx-chip ${f.flag === 'unavailable' ? 'is-bad' : 'is-warn'}`}>{FLAG_NAME[f.flag]}: {f.label}</span>
       ))}

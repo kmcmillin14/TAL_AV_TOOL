@@ -6,7 +6,8 @@
 
 export interface TierPointTable {
   points: Record<string, number>
-  thresholds: { tier2: number; tier3: number }
+  /** `review`: at or above it the score is flagged for engineering review (not priced differently). */
+  thresholds: { tier2: number; tier3: number; review?: number }
 }
 
 export interface TierResult {
@@ -14,6 +15,8 @@ export interface TierResult {
   tier: 1 | 2 | 3
   reasons: Array<{ label: string; points: number }>
   notTriggered: string[]
+  /** The score reached the review line — TAL engineering reviews before a price is given. */
+  needsReview: boolean
 }
 
 /**
@@ -42,5 +45,7 @@ export function scoreTier(
   const tier: 1 | 2 | 3 =
     score >= table.thresholds.tier3 ? 3 : score >= table.thresholds.tier2 ? 2 : 1
 
-  return { score, tier, reasons, notTriggered }
+  const needsReview = table.thresholds.review != null && score >= table.thresholds.review
+
+  return { score, tier, reasons, notTriggered, needsReview }
 }

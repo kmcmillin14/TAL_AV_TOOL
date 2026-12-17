@@ -9,8 +9,9 @@ const tierPointTableSchema = z.object({
    *  carries only the cut-offs. Optional so a test can pass a bare table. */
   points: z.record(z.string(), z.number()).default({}),
   thresholds: z
-    .object({ tier2: z.number(), tier3: z.number() })
-    .refine(t => t.tier2 < t.tier3, { message: 'thresholds.tier2 must be < thresholds.tier3' }),
+    .object({ tier2: z.number(), tier3: z.number(), review: z.number().optional() })
+    .refine(t => t.tier2 < t.tier3, { message: 'thresholds.tier2 must be < thresholds.tier3' })
+    .refine(t => t.review == null || t.review > t.tier3, { message: 'thresholds.review must be > thresholds.tier3' }),
 })
 
 function strictlyIncreasingTierMap(label: string) {
@@ -102,6 +103,7 @@ const cxFollowUp = z.object({
 const cxQuestion = z.object({
   id: z.string().min(1), label: z.string().min(1),
   kind: z.enum(['yesno', 'any', 'number', 'fleet', 'load']),
+  pick: z.enum(['one', 'any']).optional(),
   answer: cxBinding.optional(), points: z.number().min(0).optional(), flag: cxFlag.optional(),
   scoresWhen: z.enum(['yes', 'no']).optional(), unansweredCounts: z.boolean().optional(), unit: z.string().optional(),
   bands: z.array(z.object({ min: z.number(), key: z.string().min(1), label: z.string().min(1), points: z.number().min(0) })).optional(),

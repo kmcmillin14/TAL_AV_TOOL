@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "_note": "THE list of complexity questions on Pricing: every question, its follow-ups, their options and points. Mirrors the owner's 'Pricing complexity questions' sheet (2026-12-10). Edit here to change a point value or add an option; tier cut-offs live in global-assumptions.json. A question's id is its point key — keep existing ids stable (saved overrides and tests read them). 'scores': replace = the option's points stand in for the Yes points; add = they add on top. An option with no points leaves the score as it is. 'flag': review = engineering review, unavailable = not currently available; both are flagged on the quote, never priced as custom work. Every question is asked in the positive; scoresWhen 'no' marks the ones where No adds points. Answer bindings name the project field the answer lives in; 'store' keeps it in project.pricingAnswers. A readonly follow-up shows a Step 1 answer without asking it again.",
+  "_note": "THE list of complexity questions on Pricing: every question, its follow-ups, their options and points. Mirrors the owner's 'Pricing complexity questions' sheet (2026-12-10). Recalibrated 2026-12-17 (1 point ≈ 2 engineer-days; see the sheet's Recalibrated column). Edit here to change a point value or add an option; tier cut-offs and the review line live in global-assumptions.json. A choose-any question with pick: one takes a single option. A question's id is its point key — keep existing ids stable (saved overrides and tests read them). 'scores': replace = the option's points stand in for the Yes points; add = they add on top. An option with no points leaves the score as it is. 'flag': review = engineering review, unavailable = not currently available; both are flagged on the quote, never priced as custom work. Every question is asked in the positive; scoresWhen 'no' marks the ones where No adds points. Answer bindings name the project field the answer lives in; 'store' keeps it in project.pricingAnswers. A readonly follow-up shows a Step 1 answer without asking it again.",
 
   "software": [
     {
@@ -21,7 +21,7 @@
           "id": "testCopy", "label": "Test copy of the WMS available?", "pick": "one", "scores": "add",
           "answer": { "store": "wmsTestCopy" },
           "options": [
-            { "value": "no", "label": "No", "points": 2 },
+            { "value": "no", "label": "No", "points": 3 },
             { "value": "yes", "label": "Yes", "points": 0 }
           ]
         }
@@ -35,11 +35,11 @@
           "id": "locations", "label": "Locations tracked", "pick": "one", "scores": "replace",
           "answer": { "store": "storageLocations" },
           "options": [
-            { "value": "1-20", "label": "1–20", "points": 1 },
+            { "value": "1-20", "label": "1–20", "points": 2 },
             { "value": "20-100", "label": "20–100", "points": 2 },
             { "value": "100-500", "label": "100–500", "points": 3 },
-            { "value": "500-2000", "label": "500–2,000", "points": 4 },
-            { "value": "2000+", "label": "Over 2,000", "points": 6 }
+            { "value": "500-2000", "label": "500–2,000", "points": 3 },
+            { "value": "2000+", "label": "Over 2,000", "points": 4 }
           ]
         }
       ]
@@ -68,9 +68,9 @@
           "id": "sharing", "label": "How the fleets share the site", "pick": "one", "scores": "replace",
           "answer": { "store": "agvSharing" },
           "options": [
-            { "value": "separate", "label": "Separate areas", "points": 3 },
+            { "value": "separate", "label": "Separate areas", "points": 2 },
             { "value": "shared_aisles", "label": "Shared aisles", "points": 6 },
-            { "value": "shared_control", "label": "Shared traffic control or hand-offs", "points": 8 }
+            { "value": "shared_control", "label": "Shared traffic control or hand-offs", "points": 8, "flag": "review" }
           ]
         }
       ]
@@ -84,7 +84,7 @@
           "answer": { "list": "interlocks" },
           "options": [
             { "value": "High-Speed Doors", "label": "High-speed doors", "points": 1 },
-            { "value": "Elevators", "label": "Elevators", "points": 1 },
+            { "value": "Elevators", "label": "Elevators", "points": 3 },
             { "value": "Conveyors", "label": "Conveyors", "points": 1 },
             { "value": "Fire Alarms", "label": "Fire alarms", "points": 1 },
             { "value": "Other", "label": "Other", "flag": "review" }
@@ -103,10 +103,10 @@
         { "value": "Pallet stand", "label": "Pallet stand", "points": 0 },
         { "value": "Floor lane / deep storage", "label": "Floor lane / deep storage", "flag": "review" },
         { "value": "Lift table", "label": "Lift table", "points": 1 },
-        { "value": "Selective racking", "label": "Selective racking", "points": 1 },
+        { "value": "Selective racking", "label": "Selective racking", "points": 2 },
         { "value": "Conveyor", "label": "Conveyor", "points": 2 },
         { "value": "Gravity flow rack", "label": "Gravity flow rack", "points": 2 },
-        { "value": "Machine", "label": "Machine", "points": 2 },
+        { "value": "Machine", "label": "Machine", "points": 3 },
         { "value": "Drive-in rack", "label": "Drive-in rack", "flag": "unavailable" },
         { "value": "Trailer", "label": "Trailer", "flag": "unavailable" },
         { "value": "Custom", "label": "Other", "flag": "review" }
@@ -117,10 +117,10 @@
       "answer": { "enumYes": "palletStacking" }, "points": 3,
       "followUps": [
         {
-          "id": "stackType", "label": "How the stack sits", "pick": "one", "scores": "add",
+          "id": "stackType", "label": "How the stack sits", "pick": "one", "scores": "replace",
           "answer": { "enum": "palletStackingType" },
           "options": [
-            { "value": "flat", "label": "Flat", "points": 3 },
+            { "value": "flat", "label": "Flat", "points": 4 },
             { "value": "pin_post", "label": "Pin/post", "flag": "unavailable" },
             { "value": "cup_cap", "label": "Cup/cap", "flag": "unavailable" },
             { "value": "other", "label": "Other", "flag": "review" }
@@ -153,7 +153,7 @@
           "answer": { "store": "pedestrianLevel" },
           "options": [
             { "value": "occasional", "label": "Occasional", "points": 1 },
-            { "value": "constant", "label": "Constant or shared aisles", "points": 2 }
+            { "value": "constant", "label": "Constant or shared aisles", "points": 3 }
           ]
         }
       ]
@@ -166,8 +166,8 @@
           "id": "meet", "label": "Where they meet", "pick": "one", "scores": "replace",
           "answer": { "store": "forkliftMeet" },
           "options": [
-            { "value": "crossings", "label": "Crossings only", "points": 1 },
-            { "value": "shared_aisles", "label": "Shared aisles", "points": 2 }
+            { "value": "crossings", "label": "Crossings only", "points": 2 },
+            { "value": "shared_aisles", "label": "Shared aisles", "points": 3 }
           ]
         }
       ]
@@ -195,13 +195,13 @@
           "answer": { "store": "productionDuringInstall" },
           "options": [
             { "value": "stopped", "label": "Production stopped", "points": 0 },
-            { "value": "running", "label": "Production running", "points": 2 }
+            { "value": "running", "label": "Production running", "points": 3 }
           ]
         }
       ]
     },
     {
-      "id": "installWindow", "label": "Restricted install window", "kind": "any",
+      "id": "installWindow", "label": "Restricted install window", "kind": "any", "pick": "one",
       "answer": { "store": "installWindow" },
       "options": [
         { "value": "weekends", "label": "Weekends only", "points": 2 },
@@ -214,7 +214,7 @@
     },
     {
       "id": "cadLayout", "label": "CAD layout available", "kind": "yesno",
-      "answer": { "bool": "cadAvailable" }, "scoresWhen": "no", "points": 1
+      "answer": { "bool": "cadAvailable" }, "scoresWhen": "no", "points": 2
     },
     {
       "id": "noAgvExperience", "label": "Experience with AGVs / AMRs", "kind": "yesno",
@@ -228,8 +228,8 @@
         { "min": 50000, "key": "sqftBand50kTo100k", "label": "50K–100K sq ft", "points": 0 },
         { "min": 100000, "key": "sqftBand100kTo250k", "label": "100K–250K sq ft", "points": 1 },
         { "min": 250000, "key": "sqftBand250kTo500k", "label": "250K–500K sq ft", "points": 2 },
-        { "min": 500000, "key": "sqftBand500kTo1m", "label": "500K–1M sq ft", "points": 4 },
-        { "min": 1000000, "key": "sqftBand1mPlus", "label": "1M+ sq ft", "points": 6 }
+        { "min": 500000, "key": "sqftBand500kTo1m", "label": "500K–1M sq ft", "points": 3 },
+        { "min": 1000000, "key": "sqftBand1mPlus", "label": "1M+ sq ft", "points": 4 }
       ]
     },
     {
@@ -238,9 +238,9 @@
       "bands": [
         { "min": 0, "key": "pickDropBandUnder10", "label": "Under 10", "points": 0 },
         { "min": 10, "key": "pickDropBand10to25", "label": "10–24", "points": 1 },
-        { "min": 25, "key": "pickDropBand25to50", "label": "25–49", "points": 3 },
-        { "min": 50, "key": "pickDropBand50to100", "label": "50–99", "points": 5 },
-        { "min": 100, "key": "pickDropBand100plus", "label": "100+", "points": 7 }
+        { "min": 25, "key": "pickDropBand25to50", "label": "25–49", "points": 2 },
+        { "min": 50, "key": "pickDropBand50to100", "label": "50–99", "points": 3 },
+        { "min": 100, "key": "pickDropBand100plus", "label": "100+", "points": 5 }
       ]
     },
     {
@@ -248,9 +248,9 @@
       "bands": [
         { "min": 0, "key": "fleetBandUnder6", "label": "1–5 vehicles", "points": 0 },
         { "min": 6, "key": "fleetBand6to10", "label": "6–10 vehicles", "points": 1 },
-        { "min": 11, "key": "fleetBand11to20", "label": "11–20 vehicles", "points": 3 },
-        { "min": 21, "key": "fleetBand21to40", "label": "21–40 vehicles", "points": 5 },
-        { "min": 41, "key": "fleetBand41plus", "label": "41+ vehicles", "points": 7 }
+        { "min": 11, "key": "fleetBand11to20", "label": "11–20 vehicles", "points": 2 },
+        { "min": 21, "key": "fleetBand21to40", "label": "21–40 vehicles", "points": 3 },
+        { "min": 41, "key": "fleetBand41plus", "label": "41+ vehicles", "points": 5 }
       ]
     },
     {

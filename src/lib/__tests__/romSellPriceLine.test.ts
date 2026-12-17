@@ -23,7 +23,7 @@ function group(vehicleId: string, fleetSold = 2): FleetGroup {
   }
 }
 
-const scored = (tier: 1 | 2 | 3): TierResult => ({ score: 0, tier, reasons: [], notTriggered: [] })
+const scored = (tier: 1 | 2 | 3): TierResult => ({ score: 0, tier, reasons: [], notTriggered: [], needsReview: false })
 const baseline: FleetComplexityBaseline = { integration: scored(2), software: scored(1) }
 
 describe('resolveFleetTiers — one tier per axis for the whole fleet', () => {

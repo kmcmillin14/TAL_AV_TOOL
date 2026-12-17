@@ -7,13 +7,13 @@
   "softwareMultipliers": { "1": 1.0, "2": 1.6, "3": 2.5 },
 
   "integrationScoring": {
-    "_note": "Tier cut-offs only. The questions and their points live in complexity-questions.json. Door/elevator counting deliberately omitted (owner: 'no doors').",
-    "thresholds": { "tier2": 5, "tier3": 11 }
+    "_note": "Tier cut-offs, plus the review line: at or above it the score is flagged for engineering review (recalibrated 2026-12-17). The questions and their points live in complexity-questions.json. Door/elevator counting deliberately omitted (owner: 'no doors').",
+    "thresholds": { "tier2": 8, "tier3": 22, "review": 40 }
   },
 
   "softwareScoring": {
-    "_note": "Tier cut-offs only. The questions and their points live in complexity-questions.json. Multi-site scoring deliberately omitted (owner: 'no site count').",
-    "thresholds": { "tier2": 4, "tier3": 9 }
+    "_note": "Tier cut-offs, plus the review line: at or above it the score is flagged for engineering review (recalibrated 2026-12-17). The questions and their points live in complexity-questions.json. Multi-site scoring deliberately omitted (owner: 'no site count').",
+    "thresholds": { "tier2": 5, "tier3": 12, "review": 20 }
   },
 
   "_romBandNote": "Symmetric ±20% (owner decision, 2026-11-03; was -10%/+25%). The base band is now even on both sides — only the unknown-input widening below is still one-sided.",

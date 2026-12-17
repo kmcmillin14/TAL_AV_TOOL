@@ -31,4 +31,11 @@ describe('scoreTier', () => {
     expect(r.score).toBe(6)
     expect(r.tier).toBe(3)
   })
+
+  it('flags engineering review at or above the review line, without changing the tier', () => {
+    const t: TierPointTable = { points: { a: 10, b: 10 }, thresholds: { tier2: 5, tier3: 12, review: 20 } }
+    expect(scoreTier({ a: true }, t)).toMatchObject({ tier: 2, needsReview: false })
+    expect(scoreTier({ a: true, b: true }, t)).toMatchObject({ tier: 3, needsReview: true })
+    expect(scoreTier({ a: true, b: true }, { ...t, thresholds: { tier2: 5, tier3: 12 } }).needsReview).toBe(false)
+  })
 })

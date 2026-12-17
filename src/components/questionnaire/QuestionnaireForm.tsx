@@ -1065,7 +1065,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 <QRow follow label="During installation"><StoredPick k="productionDuringInstall" control={control} /></QRow>
               )}
               <QRow label="Installation limited to certain times?" hint="Leave blank if the install can run any time">
-                <Chips name="pricingAnswers.installWindow" options={storedOptions('installWindow')} />
+                <StoredPick k="installWindow" control={control} />
               </QRow>
             </QRows>
           </Section>

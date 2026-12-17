@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-17 — Complexity scoring recalibrated
+
+- **Points recalibrated** in `complexity-questions.json` (1 point ≈ 2 engineer-days), from the owner's
+  *Pricing complexity questions* sheet: WMS without a test copy 3, few storage locations 2 and many
+  3–4, separate AGV areas 2, elevators 3, selective racking 2, machine 3, constant pedestrians 3,
+  forklift crossings 2 / shared aisles 3, production running 3, no CAD 2; facility, location and
+  fleet bands flattened (top bands 4 / 5 / 5) so site size is not counted three times.
+- **Stacking Flat replaces** the Yes points (4 in all, was 3 + 3). **Install window is pick one**
+  (`pick: "one"` on a choose-any question; only the heaviest pick scores; the questionnaire asks it
+  as a single choice).
+- **Thresholds** — Professional services Tier 2 8 / Tier 3 22 (was 5 / 11); Software 5 / 12 (was
+  4 / 9). New **review line** (`thresholds.review`: 40 / 20): `scoreTier` returns `needsReview`, shown
+  as an *Engineering review* chip beside the tier; the price is unchanged. Shared traffic control is
+  flagged for review.
+- **Output moves:** most real projects drop a tier on Professional services (the Michelin sample goes
+  17 → Tier 2, was 16 → Tier 3), so quoted integration prices fall for them.
+
 ## 2026-12-16 — View in 3D: smaller model, visible progress
 
 - **CB18 model 11.5 MB → 4.5 MB** (2.3 MB over the wire): meshopt compression, same geometry.
