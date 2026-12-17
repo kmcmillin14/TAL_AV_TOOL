@@ -14,7 +14,7 @@
             { "value": "file", "label": "File exchange", "points": 3 },
             { "value": "rest_api", "label": "REST API", "points": 5 },
             { "value": "middleware", "label": "Middleware", "points": 6 },
-            { "value": "other", "label": "Other", "flag": "review" }
+            { "value": "other", "label": "Other", "points": 8, "flag": "review" }
           ]
         },
         {
@@ -35,11 +35,11 @@
           "id": "locations", "label": "Locations tracked", "pick": "one", "scores": "replace",
           "answer": { "store": "storageLocations" },
           "options": [
-            { "value": "1-20", "label": "1–20", "points": 2 },
-            { "value": "20-100", "label": "20–100", "points": 2 },
-            { "value": "100-500", "label": "100–500", "points": 3 },
-            { "value": "500-2000", "label": "500–2,000", "points": 3 },
-            { "value": "2000+", "label": "Over 2,000", "points": 4 }
+            { "value": "1-20", "label": "1–20", "points": 3 },
+            { "value": "20-100", "label": "20–100", "points": 3 },
+            { "value": "100-500", "label": "100–500", "points": 5 },
+            { "value": "500-2000", "label": "500–2,000", "points": 6 },
+            { "value": "2000+", "label": "Over 2,000", "points": 8 }
           ]
         }
       ]
@@ -52,8 +52,8 @@
           "id": "scanType", "label": "Scan type", "pick": "one", "scores": "replace",
           "answer": { "enum": "taggingScanMethod" },
           "options": [
-            { "value": "barcode", "label": "Barcode", "points": 2 },
-            { "value": "qr", "label": "QR", "points": 2 },
+            { "value": "barcode", "label": "Barcode", "points": 4 },
+            { "value": "qr", "label": "QR", "points": 4 },
             { "value": "rfid", "label": "RFID", "points": 4 },
             { "value": "other", "label": "Other", "flag": "review" }
           ]
@@ -105,8 +105,8 @@
         { "value": "Lift table", "label": "Lift table", "points": 1 },
         { "value": "Selective racking", "label": "Selective racking", "points": 2 },
         { "value": "Conveyor", "label": "Conveyor", "points": 2 },
-        { "value": "Gravity flow rack", "label": "Gravity flow rack", "points": 2 },
-        { "value": "Machine", "label": "Machine", "points": 3 },
+        { "value": "Gravity flow rack", "label": "Gravity flow rack", "points": 4 },
+        { "value": "Machine", "label": "Machine", "points": 4 },
         { "value": "Drive-in rack", "label": "Drive-in rack", "flag": "unavailable" },
         { "value": "Trailer", "label": "Trailer", "flag": "unavailable" },
         { "value": "Custom", "label": "Other", "flag": "review" }
@@ -114,13 +114,13 @@
     },
     {
       "id": "palletStacking", "label": "Stacking or destacking pallets", "kind": "yesno",
-      "answer": { "enumYes": "palletStacking" }, "points": 3,
+      "answer": { "enumYes": "palletStacking" }, "points": 8,
       "followUps": [
         {
           "id": "stackType", "label": "How the stack sits", "pick": "one", "scores": "replace",
           "answer": { "enum": "palletStackingType" },
           "options": [
-            { "value": "flat", "label": "Flat", "points": 4 },
+            { "value": "flat", "label": "Flat", "points": 8 },
             { "value": "pin_post", "label": "Pin/post", "flag": "unavailable" },
             { "value": "cup_cap", "label": "Cup/cap", "flag": "unavailable" },
             { "value": "other", "label": "Other", "flag": "review" }
@@ -130,7 +130,7 @@
           "id": "stackCount", "label": "Pallets per stack", "pick": "one", "scores": "add", "readonly": true,
           "answer": { "atLeast": "palletStackCount" },
           "options": [
-            { "value": "4", "label": "4 or more", "points": 1 }
+            { "value": "4", "label": "4 or more", "points": 4, "flag": "review" }
           ]
         }
       ]
@@ -141,7 +141,7 @@
       "options": [
         { "value": "pocket", "label": "Pallet pocket detection", "points": 2 },
         { "value": "wrap", "label": "Stretch wrap / loose film check", "points": 2 },
-        { "value": "overhang", "label": "Load overhang check", "points": 1 }
+        { "value": "overhang", "label": "Load overhang check", "flag": "unavailable" }
       ]
     },
     {
@@ -174,21 +174,21 @@
     },
     {
       "id": "ramps", "label": "Ramps on the route", "kind": "yesno",
-      "answer": { "bool": "rampRequired" }, "points": 1,
+      "answer": { "bool": "rampRequired" }, "points": 3,
       "followUps": [
         {
           "id": "grade", "label": "Steepest ramp", "pick": "one", "scores": "replace", "readonly": true,
           "answer": { "atLeast": "maxRampGrade" },
           "options": [
-            { "value": "0", "label": "Under 5%", "points": 1 },
-            { "value": "5", "label": "5% or more", "points": 2, "flag": "review" }
+            { "value": "0", "label": "Under 5%", "points": 3 },
+            { "value": "5", "label": "5% or more", "points": 3, "flag": "review" }
           ]
         }
       ]
     },
     {
       "id": "brownfield", "label": "Brownfield site", "kind": "yesno",
-      "answer": { "store": "brownfield" }, "points": 2,
+      "answer": { "store": "brownfield" }, "points": 4,
       "followUps": [
         {
           "id": "production", "label": "During install", "pick": "one", "scores": "add",
@@ -239,7 +239,7 @@
         { "min": 0, "key": "pickDropBandUnder10", "label": "Under 10", "points": 0 },
         { "min": 10, "key": "pickDropBand10to25", "label": "10–24", "points": 1 },
         { "min": 25, "key": "pickDropBand25to50", "label": "25–49", "points": 2 },
-        { "min": 50, "key": "pickDropBand50to100", "label": "50–99", "points": 3 },
+        { "min": 50, "key": "pickDropBand50to100", "label": "50–99", "points": 4 },
         { "min": 100, "key": "pickDropBand100plus", "label": "100+", "points": 5 }
       ]
     },
@@ -248,9 +248,9 @@
       "bands": [
         { "min": 0, "key": "fleetBandUnder6", "label": "1–5 vehicles", "points": 0 },
         { "min": 6, "key": "fleetBand6to10", "label": "6–10 vehicles", "points": 1 },
-        { "min": 11, "key": "fleetBand11to20", "label": "11–20 vehicles", "points": 2 },
-        { "min": 21, "key": "fleetBand21to40", "label": "21–40 vehicles", "points": 3 },
-        { "min": 41, "key": "fleetBand41plus", "label": "41+ vehicles", "points": 5 }
+        { "min": 11, "key": "fleetBand11to20", "label": "11–20 vehicles", "points": 4 },
+        { "min": 21, "key": "fleetBand21to40", "label": "21–40 vehicles", "points": 5 },
+        { "min": 41, "key": "fleetBand41plus", "label": "41+ vehicles", "points": 7 }
       ]
     },
     {

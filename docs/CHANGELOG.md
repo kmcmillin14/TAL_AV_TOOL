@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-17 — Complexity points: owner's second pass from the sheet
+
+- **Points now match the sheet's Recalibrated column** (revision 43): storage locations 3/3/5/6/8,
+  barcode and QR 4, gravity flow rack and machine 4, stacking Yes and Flat 8 (Flat still replaces),
+  4+ pallets per stack 4 + review, ramps 3 (5%+ also review), brownfield 4, pick/drop 50–99 4, fleet
+  11–20 4 / 21–40 5 / 41+ 7, WMS *Other* 8 + review.
+- **Load overhang check is not currently available** (flagged on the quote, no points).
+- **Output moves:** scores rise; tier thresholds unchanged. Michelin sample: professional services
+  19 (Tier 2), software 18 (Tier 3, was 13).
+
 ## 2026-12-17 — Questionnaire example covers every pricing question
 
 - **New question:** *Pick-up and drop-off points* in *Volume & schedule* (Overall averages). It gates

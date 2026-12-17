@@ -2109,7 +2109,9 @@ the windows overlap, so only the heaviest scores.
 point ≈ 2 engineer-days**; the per-option values and the reason for each change live in the owner's
 *Pricing complexity questions* sheet (*Recalibrated* column). Site size is scored in smaller steps on
 each of facility, locations and fleet, since the three overlap. Stacking *Flat* replaces the Yes points
-(4 in all). Tier cut-offs — Professional services: Tier 2 from 8, Tier 3 from 22; Software: Tier 2 from
+(8 in all). An option the sheet marks *Engineering review* can also carry points (WMS *Other* 8, 4+
+pallets per stack 4, ramps 5% or more 3): it is scored and flagged. *Load overhang check* is not
+currently available. Tier cut-offs — Professional services: Tier 2 from 8, Tier 3 from 22; Software: Tier 2 from
 5, Tier 3 from 12. Each axis also has a **review line** (Professional services 40, Software 20): a score
 at or above it keeps its Tier 3 price but carries an *Engineering review* chip beside the tier, like an
 option flagged for review. *Shared traffic control or hand-offs* (other AGV fleets) is flagged for
