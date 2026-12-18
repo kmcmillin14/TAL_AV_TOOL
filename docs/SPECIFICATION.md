@@ -2500,13 +2500,13 @@ same way (`<PickDropHeights rows />`; the intake keeps its three-column grid). O
 stay tables: the load list, the material flows and the vehicle picker. Short pick-one lists are
 buttons (floor condition, temperature, project stage, operating days, distance type).
 
-**Your loads.** A list of rows, each led by its **type as a pill** (Pallet, Tote, Cart, Roll, Rack,
+**Your loads.** A list of rows, each led by its **type as the row's label** — plain semibold text, not a pill (owner, 2026-12-18) (Pallet, Tote, Cart, Roll, Rack,
 Other — numbered *Pallet 1*, *Pallet 2* when there are several of one type) plus Length · Width ·
-Height · Weight and a remove button. *Add a load: + Pallet · + Tote · …* adds a row of that type,
+Height · Weight and a remove button (an ✕ with no box until hover or focus). *Add a load: + Pallet · + Tote · …* adds a row of that type,
 so two pallet sizes are two Pallet rows; to change a row's type, remove it and add the other.
 A Pallet row's **size** (GMA · Euro · CHEP · Custom) is its own **Pallet size** column between Load and
-Length, a full-width dropdown styled like the other fields (blank on non-pallet rows; on a phone it is a
-full-width line under the pill); choosing a standard size fills Length · Width · Height. Custom adds a description line under the row. A Pallet row has its own **pallet size**
+Length, a full-width dropdown styled like the other fields (a quiet dash on non-pallet rows; on a phone it is a
+full-width line under the label, hidden on non-pallet rows); choosing a standard size fills Length · Width · Height. Custom adds a description line under the row. A Pallet row has its own **pallet size**
 (GMA / Euro / CHEP fill its size via the shared `palletLoadPatch`, now in src/lib/mirrorFirstLoad.ts,
 so both forms use the same sizes; Custom asks a description); an Other row asks *Describe it*.
 `unitLoadTypes` is derived from the rows' types. A draft saved before rows had types is seeded

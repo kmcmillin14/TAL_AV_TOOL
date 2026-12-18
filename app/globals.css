@@ -914,11 +914,12 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .q-load-lbl { display: none; }
 .q-load-type { flex-direction: row; align-items: center; }
 .q-load-size select { width: 100%; }
-.q-load-pill {
-  display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 999px; white-space: nowrap;
-  font-size: 13px; font-weight: 600; color: var(--text-primary);
-  background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-}
+.q-load-name { font-size: 14px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+/* A size only a pallet has: a quiet dash keeps the column reading as a column. */
+.q-load-na { padding-left: 12px; color: var(--text-tertiary); }
+/* Remove is the row's least-used action: no box until hover or focus. */
+.tbtn-icon.q-load-remove { border-color: transparent; }
+.tbtn-icon.q-load-remove:hover:not(:disabled), .tbtn-icon.q-load-remove:focus-visible { border-color: var(--border-strong); }
 .q-load-extra { grid-column: 1 / -2; display: flex; flex-wrap: wrap; gap: 12px; }
 .q-load-extra select { width: 220px; }
 .q-load-extra input { flex: 1; min-width: 200px; }
@@ -934,10 +935,10 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .chip-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 760px) {
   .q-load-head { display: none; }
-  .q-load-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; padding: 12px 0; }
+  .q-load-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; padding: 12px; }
   .q-load-type { grid-column: 1 / 3; }
   .q-load-size { grid-column: 1 / -1; }
-  .q-load-size:empty { display: none; }
+  .q-load-size:empty, .q-load-size:has(> .q-load-na) { display: none; }
   /* Length · Width, then Height · Weight; the second of each pair takes the remove column too. */
   .q-load-row > :nth-child(3), .q-load-row > :nth-child(5) { grid-column: 1; }
   .q-load-row > :nth-child(4), .q-load-row > :nth-child(6) { grid-column: 2 / 4; }

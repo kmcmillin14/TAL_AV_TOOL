@@ -781,10 +781,10 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   const name = loadRowName(loadRows, i)
                   return (
                     <div className="q-load-row" key={f.id}>
-                      {/* The type is set by the + button that added the row — a pill, numbered when there
+                      {/* The type is set by the + button that added the row — the row's label, numbered when there
                           is more than one of it (Pallet 1, Pallet 2). A pallet's standard size is its own
                           column; choosing one fills in length, width and height. */}
-                      <div className="fld q-load-type"><span className="q-load-pill">{name}</span></div>
+                      <div className="fld q-load-type"><span className="q-load-name">{name}</span></div>
                       <div className="fld q-load-size">
                         {l?.unitType === 'Standard Pallet' && (
                           <>
@@ -795,6 +795,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                             </select>
                           </>
                         )}
+                        {l?.unitType !== 'Standard Pallet' && <span className="q-load-na" aria-hidden="true">—</span>}
                       </div>
                       <div className="fld"><span className="q-load-lbl">Length</span><UnitInput ariaLabel={`${name} length`} name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
                       <div className="fld"><span className="q-load-lbl">Width</span><UnitInput ariaLabel={`${name} width`} name={`loads.${i}.widthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} /></div>

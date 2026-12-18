@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Questionnaire load table: quieter rows
+
+- The load type is the row's label (semibold text) instead of a red-tinted pill, so red stays for
+  what is selected. A non-pallet row shows a dash under *Pallet size*; the remove ✕ has no box until
+  hover or focus. On a phone the rows get side padding.
+
 ## 2026-12-17 — Questionnaire progress: bar only
 
 - The questionnaire's section list drops the large percentage; it shows *N of 10 sections started*
