@@ -181,7 +181,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (width) dim([b.max.x + pad * 0.75, 0.05, -zw], [b.max.x + pad * 0.75, 0.05, zw], 'width', width, 'overall width')
     const hx = mast ? 1 : (b.min.x + b.max.x) / 2
     if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], 'height', height, mast ? 'mast lowered' : 'overall height')
-    if (o.load === 'tote') loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
+    // A tote, or any load on a vehicle without a mast, rides centred on the top deck.
+    if (o.load === 'tote' || !mast) loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
     ;(part.car ?? truck).add(loadG)
     applyLift(0)
     o.onReady(!!part.car && o.maxLiftFt > 0)

@@ -13,6 +13,8 @@
   (Esc folds it first). Every toolbar icon names itself in a label on hover or keyboard focus.
 - **Units:** the Imperial / Metric switch now relabels the 3D dimension labels live (the fork height and
   spec pane already followed it); the scene isn't rebuilt.
+- **E7 model** (`public/models/e7.glb`) from Oppent's STEP 1049559, in the STEP's own colours. A vehicle
+  without a mast (the E7) now carries its pallet on the top deck instead of out front on forks.
 - **Load** follows the vehicle: a pallet on the forks for pallet vehicles, an open tote on the deck for tote
   vehicles. Internal: `setPallet` → `setLoad`. No quoted numbers or gates change.
 

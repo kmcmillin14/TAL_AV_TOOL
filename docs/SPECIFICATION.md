@@ -2802,7 +2802,10 @@ a model shows no button — nothing else changes.
   colours (28) and logos — one `body` node; large colour groups decimated, small ones (labels, logos,
   buttons, lights) kept at full detail — 2.6 MB, ~1.4 MB gzipped. Colours are matched to TAL's marketing
   render where the STEP differs: charcoal top deck, the render's blue, white lettering and logos, a
-  near-black control panel and HMI bezel, and a pale screen over the display opening). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
+  near-black control panel and HMI bezel, and a pale screen over the display opening; E7:
+  `/models/e7.glb`, from Oppent STEP 1049559 in its own face colours, one `body` node — the thin white
+  side panels keep full detail (they break up when decimated), the rest is decimated — 2.8 MB, 1.4 MB
+  gzipped). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
   named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
@@ -2811,7 +2814,7 @@ a model shows no button — nothing else changes.
 - **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), and one icon toolbar along
   the bottom (each icon shows its name in a label on hover or keyboard focus): *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
-  vehicle), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
+  vehicle; a vehicle without a mast carries its pallet centred on the top deck), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
   on a mast vehicle — drawn on the model's measured extents, in the header's Imperial / Metric units and
   relabelled live when they change, as are the fork-height readout and the spec pane), *Turntable*, then the camera views
   (¾, side, front, rear, top). Dimensions and turntable start **on**; the load starts **off**. Camera distance, zoom limits

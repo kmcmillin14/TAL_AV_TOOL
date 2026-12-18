@@ -14,7 +14,8 @@
     "safetyFieldDeg": 360,
     "safetyNote": "Scanner: 2 × SICK microScan3 Pro. Count and coverage from the owner, 2026-12-14; cutsheet: Nr. 2 Sick MicroScan3 Pro laser scanners, safety field shape 360°, PL d (2026-12-14).",
     "cutsheet": "/cutsheets/ebase7.pdf",
-    "order": 3
+    "order": 3,
+    "model3d": { "src": "/models/e7.glb" }
   },
   "transferMethods": [
     {
