@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — 3D compare: stop button; switching fix
+
+- **Stop comparing:** a ✕ next to the *Compare with* picker returns to the single vehicle (as *None* does).
+- **Fix:** switching the compared vehicle replaces it. The first release (before the dimension-lines
+  update) left the old one in the scene, so vehicles stacked on top of each other.
+
 ## 2026-12-18 — 3D compare: dimension lines on both vehicles; pan
 
 - **Compare:** the second vehicle now has the same dimension lines as the first (length, forks, width,

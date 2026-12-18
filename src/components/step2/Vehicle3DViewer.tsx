@@ -107,6 +107,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       dims: dimText(v, unitSystem),
     })
   }
+  const pickCompare = (id: string) => { setCmpId(id); showCompare(id) }
   // Relabel the size tags when the units change.
   useEffect(() => { if (cmpId) showCompare(cmpId) }, [unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
@@ -212,10 +213,16 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         {others.length > 0 && !status && (
           <div className="v3d-compare">
             <label htmlFor="v3d-cmp">Compare with</label>
-            <select id="v3d-cmp" value={cmpId} onChange={e => { setCmpId(e.target.value); showCompare(e.target.value) }}>
+            <select id="v3d-cmp" value={cmpId} onChange={e => pickCompare(e.target.value)}>
               <option value="">None</option>
               {others.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
+            {cmpId && (
+              <button type="button" className="cmp-close" aria-label="Stop comparing" title="Stop comparing"
+                onClick={() => pickCompare('')}>
+                <Icon name="x" size={14} />
+              </button>
+            )}
           </div>
         )}
       </div>

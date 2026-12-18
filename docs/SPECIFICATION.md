@@ -2840,7 +2840,8 @@ a model shows no button — nothing else changes.
   user's units. The second vehicle gets the same dimension lines as the first (length, forks, width,
   height, by the same rules), shown and hidden with *Show dimensions*; the gap leaves room for them (at
   least five dimension offsets). The first vehicle keeps its lift and fork-length controls; the second sits
-  at rest. *None* removes it. Display only.
+  at rest. *None*, or the ✕ beside the picker (*Stop comparing*), removes it. Switching vehicles replaces the
+  second one; a model still loading when another is chosen is dropped. Display only.
 - **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or
   one-finger drag pan instead (right-drag then turns). A camera view button re-centres the view.
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises

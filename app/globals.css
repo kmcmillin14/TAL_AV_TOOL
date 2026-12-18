@@ -1670,7 +1670,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   border-radius: 6px; padding: 3px 8px; font-feature-settings: var(--tal-numeric-features);
 }
 .v3d-tag::first-line { font-size: 13px; font-weight: 700; }
-.v3d-compare { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.v3d-compare { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
 .v3d-compare label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .v3d-compare select {
   min-width: 0; width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
