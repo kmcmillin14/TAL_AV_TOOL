@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-18 — CB18 colours and branding match the renderings
+
+- **CB18 3D model** recoloured to TAL's renderings: deep-blue covers and fork blades; black mast,
+  carriage and chassis; charcoal top cover with the grey band around the top and rear; yellow e-stop
+  boxes and sensor-arm blocks.
+- **Branding added as decals:** "CAUTION: 48 VOLTS", the Bastian Solutions logo and "NO RIDING" on
+  both sides; "CAUTION: AUTOMATIC VEHICLE" and the ANT driven badge on the rear; "CB18" on the
+  mast-top plates. The model grows from 4.5 MB to 4.9 MB. Display only — no sizing changes.
+
 ## 2026-12-18 — 8HBC40A load-wheel arms; 8TB50A mustard parts
 
 - **8HBC40A:** as the forks rise, the load-wheel arms now ride up on their pivots and swing down so the

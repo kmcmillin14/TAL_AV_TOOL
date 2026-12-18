@@ -2797,7 +2797,12 @@ a model shows no button — nothing else changes.
 
 - **Data** — `display.model3d = { src }` is a GLB under `public/models/`
   (CB18: `/models/cb18.glb`, converted from TAL engineering's STEP, hardware stripped,
-  meshopt-compressed — 4.5 MB, 2.3 MB gzipped; three's inlined `MeshoptDecoder` unpacks it; ML2:
+  meshopt-compressed — 4.9 MB; three's inlined `MeshoptDecoder` unpacks it. Coloured and lettered to
+  match TAL's renderings: deep-blue covers and fork blades, black mast, carriage and chassis, a charcoal
+  top cover with a grey band, yellow e-stop boxes and sensor-arm blocks; white decals for "CAUTION:
+  48 VOLTS", the Bastian Solutions logo and "NO RIDING" on both sides, "CAUTION: AUTOMATIC VEHICLE" and
+  the ANT driven badge on the rear, and "CB18" on the mast-top plates (logos reused from the ML2 STEP);
+  ML2:
   `/models/ml2.glb`, from STEP 1304077 exported with face/edge properties, so it carries its own face
   colours (28) and logos — one `body` node; large colour groups decimated, small ones (labels, logos,
   buttons, lights) kept at full detail — 2.6 MB, ~1.4 MB gzipped. Colours are matched to TAL's marketing
