@@ -10,7 +10,7 @@ import Icon from '@/src/design-system/components/Icon'
 import PickDropHeights from '@/src/components/PickDropHeights'
 import LoadTable from '@/src/components/LoadTable'
 import UnitInput from '@/src/components/UnitInput'
-import { RACKING_LOCATIONS } from '@/src/lib/pickDrop'
+import { RACKING_LOCATIONS, pickDropLocations } from '@/src/lib/pickDrop'
 import VehiclePicker from './VehiclePicker'
 import AddressFields from '@/src/components/AddressFields'
 import QuestionnaireNav, { type QSection } from './QuestionnaireNav'
@@ -105,7 +105,7 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'extraTransfers', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
   { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'pickDropLocationCount', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
@@ -340,10 +340,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const loadTypes = new Set(loadRows.map(l => l.unitType))
   const hasPallet = loadTypes.has('Standard Pallet')
   const stackLabel = loadTypes.size === 1 && hasPallet ? 'pallets' : 'loads'
-  const usesRacking = RACKING_LOCATIONS.has(values.pickContext ?? '') || RACKING_LOCATIONS.has(values.dropContext ?? '')
+  const { picks, drops } = pickDropLocations(values)
+  const usesRacking = [...picks, ...drops].some(l => RACKING_LOCATIONS.has(l))
   const submissionType = values.submissionType
   const isVNA = (values.specialtyApplications ?? []).includes('VNA')
-  const trailerStop = values.pickContext === 'Trailer' || values.dropContext === 'Trailer'
+  const trailerStop = picks.includes('Trailer') || drops.includes('Trailer')
   const trailerOn = values.trailerWork === true || trailerStop
   const budgetDetailOpen = values.budgetStatus != null || (values.budgetMin != null && !BUDGET_BANDS.some(b => b.min === values.budgetMin && b.max === values.budgetMax))
   const tempEnv = values.temperatureEnvironment
@@ -353,7 +354,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
   // Answers asked once and filled in elsewhere (derivedAnswers): specialty applications, outdoor
   // exposure, AGV experience, the dealer relationship, the pick/drop point count, the load types.
-  const derivedKey = JSON.stringify([values.pickContext, values.dropContext, values.outdoorRequired, values.temperatureEnvironment,
+  const derivedKey = JSON.stringify([values.pickContext, values.dropContext, values.extraTransfers, values.outdoorRequired, values.temperatureEnvironment,
     values.specialtyApplications, values.dustMoisture, values.hasExistingAutomation, values.hasAgvExperience, values.submissionType,
     values.dealershipName, values.toyotaRaymondPartnership, values.toyotaRaymondDealer, values.flows, values.loads, values.unitLoadTypes, values.pickDropLocationCount,
     values.vehiclesOfInterest, values.vehicleInMind, values.specificVehicleInterest, values.trailerWork,
@@ -712,7 +713,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               </>}
               <QRow label="Does product height vary?" hint="From one load to the next"><YesNo name="productHeightVaries" /></QRow>
               <QRow label="Any other stop types along the routes?" hint="Your pick-off and drop-off are already ticked">
-                <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} fixed={[values.pickContext, values.dropContext]} />
+                <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} fixed={[...picks, ...drops]} />
               </QRow>
               {/* The 'wrap' load check on Pricing (derivedAnswers); the other load checks are configured there. */}
               <QRow label="Stretch wrap over pockets?" hint="Film across the fork pockets"><YesNo name="stretchWrapOverPockets" /></QRow>
@@ -734,7 +735,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               {trailerOn && (
                 <QRow follow label="Trailer work" hint="Choose any">
                   <Chips name="specialtyApplications" options={TRAILER_WORK}
-                    fixed={[values.dropContext === 'Trailer' ? 'Trailer loading' : null, values.pickContext === 'Trailer' ? 'Trailer unloading' : null]} />
+                    fixed={[drops.includes('Trailer') ? 'Trailer loading' : null, picks.includes('Trailer') ? 'Trailer unloading' : null]} />
                 </QRow>
               )}
               <QRow label="How should the vehicles charge?"><Seg name="chargingStrategyPreference" options={CHARGING_STRATEGIES} /></QRow>

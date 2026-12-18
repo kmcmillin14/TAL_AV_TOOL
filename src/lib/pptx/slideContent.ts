@@ -27,6 +27,7 @@ import { cycleDerivation, chargingDerivation, bufferDerivation, type Derivation 
 import { TAL_RED, type TableCell } from './ooxml'
 import { usd, usdRange, pct, plural, priced, NOT_PRICED } from './layout'
 import { VEHICLE_SLIDE, type AppendixKey } from './sections'
+import { transferSets } from '../pickDrop'
 import { flowMapLayout, flowShares, routeName, type FlowMapLayout } from './flowMap'
 import {
   requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, investmentTitle, complexityTitle, FALLBACK_TITLE,
@@ -133,7 +134,7 @@ const inch = (n: number | null | undefined) => (n ? `${n}` : '?')
 
 /** Highest pick or drop the site asks for (ft), or null. */
 function highestLift(project: StoredProject): number | null {
-  const h = Math.max(project.pickHeightFt ?? 0, project.dropHeightFt ?? 0, project.maxLiftHeightFt ?? 0)
+  const h = Math.max(project.maxLiftHeightFt ?? 0, ...transferSets(project).flatMap(t => [t.pickHeightFt ?? 0, t.dropHeightFt ?? 0]))
   return h > 0 ? h : null
 }
 

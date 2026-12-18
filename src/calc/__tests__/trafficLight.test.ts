@@ -440,9 +440,9 @@ describe('qualifyVehicle — multi-load rollup (matrix-only)', () => {
     expect(result.perLoad![0]).toMatchObject({ loadId: 'l1', passed: true, failedGates: [] })
   })
 
-  it('YELLOW when some loads pass and some fail — failing gates named per load', () => {
+  it('GREEN when some loads pass and some fail — a mixed fleet splits loads; the failing load is named', () => {
     const result = qualifyVehicle(fixtureVehicle(), { ...completeApp, loads: [palletLoad, toteLoad] })
-    expect(result.status).toBe('YELLOW')
+    expect(result.status).toBe('GREEN')
     const tote = result.perLoad!.find(l => l.loadId === 'l2')!
     expect(tote.passed).toBe(false)
     expect(tote.failedGates).toContain('payload_type')
@@ -591,5 +591,55 @@ describe('transfer gate — Step 1 "Transfer type"', () => {
     expect(tm(r).passed).toBe(true)
     expect(lift(r).passed).toBe(true)
     expect(lift(r).skipped).toBe(false)
+  })
+})
+
+describe('qualifyVehicle — load size and labels per load', () => {
+  it('a load the vehicle does not carry adds no review, even when oversize', () => {
+    const tote = { loadId: 'l2', unitType: 'Tote', lengthIn: 80, widthIn: 60, heightIn: 70, weightLbs: 50 }
+    const pallet = { loadId: 'l1', unitType: 'Standard Pallet', lengthIn: 48, widthIn: 40, heightIn: 50, weightLbs: 1000 }
+    expect(qualifyVehicle(fixtureVehicle(), { ...completeApp, loads: [pallet, tote] }).status).toBe('GREEN')
+  })
+
+  it('an oversize load fits with review; the label names it', () => {
+    const big = { loadId: 'l2', unitType: 'Standard Pallet', label: 'Pallet 2 · Euro', lengthIn: 60, widthIn: 40, heightIn: 50, weightLbs: 1000 }
+    const ok = { loadId: 'l1', unitType: 'Standard Pallet', label: 'Pallet 1 · GMA', lengthIn: 48, widthIn: 40, heightIn: 50, weightLbs: 1000 }
+    const result = qualifyVehicle(fixtureVehicle(), { ...completeApp, loads: [ok, big] })
+    expect(result.status).toBe('YELLOW')
+    expect(result.perLoad!.map(l => [l.label, l.passed, l.review])).toEqual([['Pallet 1 · GMA', true, false], ['Pallet 2 · Euro', true, true]])
+    expect(result.softPreferences.some(g => g.name === 'Load Size — Pallet 2 · Euro' && !g.passed)).toBe(true)
+  })
+})
+
+describe('qualifyVehicle — several pick-up / drop-off sets', () => {
+  const liftVehicle = (o: Partial<Vehicle> = {}) => fixtureVehicle({ transferMethods: [{ method: 'Lift', loadTimeSec: 5, unloadTimeSec: 5 }], ...o })
+  const app = (sets: ApplicationRequirements['transfers']) => ({ ...completeApp, liftTypeNeeded: null, transferType: 'forklift' as const, pickHeightFt: 0, dropHeightFt: 6, transfers: sets })
+  const rack = { transferId: 'main', label: 'Floor → Selective racking', transferType: 'forklift' as const, pickHeightFt: 0, dropHeightFt: 6 }
+  const conveyor = { transferId: 't2', label: 'Conveyor → Floor', transferType: 'conveyor' as const, pickHeightFt: 3, dropHeightFt: 0 }
+
+  it('one set (or none) keeps the single-set result and no perTransfer detail', () => {
+    expect(qualifyVehicle(liftVehicle(), app([])).perTransfer).toBeUndefined()
+    expect(qualifyVehicle(liftVehicle(), app([rack])).perTransfer).toBeUndefined()
+  })
+
+  it('GREEN when the vehicle can do some sets but not all — the failing set is named', () => {
+    const result = qualifyVehicle(liftVehicle(), app([rack, conveyor]))
+    expect(result.status).toBe('GREEN')
+    expect(result.perTransfer!.map(t => [t.label, t.passed])).toEqual([['Floor → Selective racking', true], ['Conveyor → Floor', false]])
+    expect(result.perTransfer![1].failedGates).toContain('transfer_method')
+    expect(result.hardGates.some(g => g.name === 'Transfer Method — Conveyor → Floor')).toBe(true)
+  })
+
+  it('RED when no set can be done', () => {
+    const short = liftVehicle({ calc: { ...fixtureVehicle().calc, maxLiftHeightFt: 2 } })
+    const high = { ...rack, transferId: 't3', label: 'Floor → Rack 10', dropHeightFt: 10 }
+    expect(qualifyVehicle(short, app([{ ...rack, dropHeightFt: 6 }, high])).status).toBe('RED')
+  })
+
+  it('set 2 does not inherit set 1\'s legacy lift fields', () => {
+    const legacy = { ...completeApp, transferType: null, liftTypeNeeded: 'to_height' as const, maxLiftHeightFt: 30,
+      transfers: [{ ...rack, transferType: null }, { ...conveyor, transferType: 'pallet_truck' as const }] }
+    const result = qualifyVehicle(liftVehicle(), legacy)
+    expect(result.perTransfer![1].passed).toBe(true)
   })
 })

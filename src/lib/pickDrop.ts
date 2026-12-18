@@ -1,6 +1,26 @@
 // Pick-off / drop-off — one list and one labelling rule for the intake and the
 // customer questionnaire, so both forms ask the same question the same way.
 import type { TransferType } from '@/src/calc/types'
+import type { PartialProjectFormData } from '@/src/lib/validations/schemas'
+
+type TransferFields = Pick<PartialProjectFormData, 'transferType' | 'pickContext' | 'pickContextCustom' | 'pickHeightFt' | 'dropContext' | 'dropContextCustom' | 'dropHeightFt'>
+export type TransferSet = TransferFields & { id: string }
+
+/** Every pick-up / drop-off set: the project's own fields (set 1), then `extraTransfers`. */
+export function transferSets(p: TransferFields & { extraTransfers?: TransferSet[] }): TransferSet[] {
+  const first: TransferSet = {
+    id: 'main', transferType: p.transferType, pickContext: p.pickContext, pickContextCustom: p.pickContextCustom,
+    pickHeightFt: p.pickHeightFt, dropContext: p.dropContext, dropContextCustom: p.dropContextCustom, dropHeightFt: p.dropHeightFt,
+  }
+  return [first, ...(p.extraTransfers ?? [])]
+}
+
+/** The pick-off and drop-off locations across every set. */
+export function pickDropLocations(p: Parameters<typeof transferSets>[0]): { picks: string[]; drops: string[] } {
+  const sets = transferSets(p)
+  const has = (v?: string): v is string => !!v
+  return { picks: sets.map(s => s.pickContext).filter(has), drops: sets.map(s => s.dropContext).filter(has) }
+}
 
 /** Where the vehicle picks a load off, or drops it off. */
 export const PICK_DROP_LOCATIONS = [

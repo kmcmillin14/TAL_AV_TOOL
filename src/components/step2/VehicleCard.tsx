@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import TrafficLight from '@/src/design-system/components/TrafficLight'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
 import { View3DButton } from './Vehicle3DViewer'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import type { QualificationResult } from '@/src/calc/types'
+import type { GateResult, QualificationResult } from '@/src/calc/types'
+import { LOAD_COUPLED_GATES, TRANSFER_COUPLED_GATES } from '@/src/calc/trafficLight'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { TalLogo } from '@/src/components/TalLogo'
 import {
@@ -46,18 +47,44 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
   // ── Triage derivations (front face) ──────────────────────────────────────
   // The bar always shows EVERY hard gate (answered or not) so the full set of
   // hard requirements is visible; soft gates appear only once they're in play.
-  // Unanswered hard gates render as a neutral "incomplete" segment.
-  const barGates = !showFit ? [] : [
-    ...result.hardGates,
-    ...result.softPreferences.filter(g => !g.skipped),
-  ]
-  const passedCount = barGates.filter(g => !g.skipped && g.passed).length
-  // Per-gate status class for the bar + hover tooltip.
-  const gateStatus = (g: typeof barGates[number]) =>
+  // With 2+ loads (or pick-up/drop-off sets) each one is a single check — its
+  // coupled gates fold into it — listed under its own heading in the hover.
+  // A load or move this vehicle doesn't take is grey ('off'), not a fault, while it takes another one
+  // (a mixed fleet splits them); it is red only when the vehicle takes none.
+  type Check = { key: string; name: string; st: 'pass' | 'fail' | 'soft' | 'skip' | 'off'; reason: string; group?: string; offLabel?: string }
+  const gateStatus = (g: GateResult): Check['st'] =>
     g.skipped ? 'skip' : g.passed ? 'pass' : g.severity === 'hard' ? 'fail' : 'soft'
+  const byLoad = (result.perLoad?.length ?? 0) > 1 ? result.perLoad! : null
+  const byTransfer = result.perTransfer ?? null
+  const loadsTaken = byLoad?.filter(l => l.passed).length ?? 0
+  const movesTaken = byTransfer?.filter(t => t.passed).length ?? 0
+  const folded = (g: GateResult) =>
+    (byLoad && LOAD_COUPLED_GATES.has(g.gateId)) || (byTransfer && TRANSFER_COUPLED_GATES.has(g.gateId))
+  const checks: Check[] = !showFit ? [] : [
+    ...[...result.hardGates, ...result.softPreferences.filter(g => !g.skipped)]
+      .filter(g => !folded(g))
+      .map(g => ({ key: g.gateId + g.name, name: g.name, st: gateStatus(g), reason: g.reason })),
+    ...(byLoad ?? []).map(l => ({
+      key: 'load-' + l.loadId, name: l.label, group: 'Loads', reason: l.reason, offLabel: 'Not carried',
+      st: (!l.passed ? (loadsTaken ? 'off' : 'fail') : l.skipped ? 'skip' : l.review ? 'soft' : 'pass') as Check['st'],
+    })),
+    ...(byTransfer ?? []).map(t => ({
+      key: 'transfer-' + t.transferId, name: t.label, group: 'Pick-ups and drop-offs', reason: t.reason, offLabel: 'Not done',
+      st: (!t.passed ? (movesTaken ? 'off' : 'fail') : t.skipped ? 'skip' : 'pass') as Check['st'],
+    })),
+  ]
+  // The count is over what applies to this vehicle: a load it doesn't take isn't a check it failed.
+  const counted = checks.filter(c => c.st !== 'off')
+  const passedCount = counted.filter(c => c.st === 'pass').length
   const gateStatusLabel: Record<string, string> = {
     pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set',
   }
+  // Under the verdict: how much of the site this vehicle covers, when it isn't all of it.
+  const share = (n: number, of: number, noun: string) => `${n} of ${of} ${noun}${of === 1 ? '' : 's'}`
+  const coverage = !showFit || status === 'RED' ? null : [
+    byLoad && loadsTaken < byLoad.length ? share(loadsTaken, byLoad.length, 'load') : null,
+    byTransfer && movesTaken < byTransfer.length ? share(movesTaken, byTransfer.length, 'move') : null,
+  ].filter(Boolean).join(' · ') || null
   // Evaluation is still "in process" when a hard requirement hasn't been answered
   // yet (a skipped hard gate) — unless something already fails hard (RED is final).
   const evalInProcess = showFit && status !== 'RED' && result.hardGates.some(g => g.skipped)
@@ -100,65 +127,55 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
                 <div className="name">{vehicle.name}</div>
                 <div className="mfr">{vehicle.display.manufacturer}</div>
               </div>
-              {!showFit ? null : evalInProcess ? (
-                <span className="veh-eval-wip" title="Not all requirements are answered yet — finish Step 1 for a final verdict">
-                  <Icon name="warn" size={13} />
-                  Eval in process
-                </span>
-              ) : (
-                <TrafficLight status={status} />
+              {showFit && (
+                <div className="veh-verdict">
+                  {evalInProcess ? (
+                    <span className="veh-eval-wip" title="Not all requirements are answered yet — finish Step 1 for a final verdict">
+                      <Icon name="warn" size={13} />
+                      Eval in process
+                    </span>
+                  ) : (
+                    <TrafficLight status={status} />
+                  )}
+                  {coverage && <span className="veh-coverage">{coverage}</span>}
+                </div>
               )}
             </div>
 
-            {barGates.length > 0 && (
+            {checks.length > 0 && (
               <div
                 className="veh-gatebar"
                 tabIndex={0}
-                aria-label={`${passedCount} of ${barGates.length} requirement checks pass — hover for detail`}
+                aria-label={`${passedCount} of ${counted.length} requirement checks pass — hover for detail`}
               >
                 <div className="veh-gatebar-top">
                   <span className="veh-gatebar-cap">Requirement checks</span>
-                  <span className="veh-gatebar-count mono">{passedCount}/{barGates.length}</span>
+                  <span className="veh-gatebar-count mono">{passedCount}/{counted.length}</span>
                 </div>
                 <div className="veh-gatebar-segs">
-                  {barGates.map(g => (
-                    <span
-                      key={g.gateId + g.name}
-                      className={`vg-seg ${gateStatus(g)}`}
-                    />
-                  ))}
+                  {checks.map(c => <span key={c.key} className={`vg-seg ${c.st}`} />)}
                 </div>
 
                 {/* Hover/focus tooltip — every hard gate (answered or not) plus
-                    any soft gate in play; unanswered hard gates read "Not set". */}
+                    any soft gate in play; unanswered hard gates read "Not set".
+                    Several loads / pick-up-drop-offs: one row each, under a heading. */}
                 <div className="veh-gatebar-tip" role="tooltip">
-                  {barGates.map(g => {
-                    const st = gateStatus(g)
-                    return (
-                      <div key={g.gateId + g.name} className="vgt-row">
-                        <span className={`vgt-dot ${st}`} aria-hidden />
+                  {checks.map((c, i) => (
+                    <Fragment key={c.key}>
+                      {c.group && c.group !== checks[i - 1]?.group && <div className="vgt-group">{c.group}</div>}
+                      <div className={`vgt-row${c.st === 'off' ? ' is-off' : ''}`}>
+                        <span className={`vgt-dot ${c.st}`} aria-hidden />
                         <div className="vgt-text">
-                          <span className="vgt-name">{g.name}</span>
-                          {(st === 'fail' || st === 'soft') && (
-                            <span className="vgt-reason">{g.reason}</span>
+                          <span className="vgt-name">{c.name}</span>
+                          {(c.st === 'fail' || c.st === 'soft' || c.st === 'off') && c.reason && (
+                            <span className="vgt-reason">{c.reason}</span>
                           )}
                         </div>
-                        <span className={`vgt-badge ${st}`}>{gateStatusLabel[st]}</span>
+                        <span className={`vgt-badge ${c.st}`}>{c.st === 'off' ? c.offLabel : gateStatusLabel[c.st]}</span>
                       </div>
-                    )
-                  })}
+                    </Fragment>
+                  ))}
                 </div>
-              </div>
-            )}
-
-            {showFit && result.perLoad && result.perLoad.length > 1 && (
-              <div className="veh-load-chips" aria-label="Per-load compatibility">
-                {result.perLoad.map(l => (
-                  <span key={l.loadId} className={`veh-load-chip ${l.passed ? 'pass' : 'fail'}`}>
-                    <span className="dot" aria-hidden />
-                    {l.unitType || 'Load'}
-                  </span>
-                ))}
               </div>
             )}
 

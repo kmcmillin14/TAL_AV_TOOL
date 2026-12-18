@@ -6,6 +6,8 @@ import { qualifyVehicle } from '../calc/trafficLight'
 import { appRequirementsFromProject } from './appRequirements'
 import type { Vehicle } from './vehicleLibrary'
 import type { QualificationResult } from '../calc/types'
+import { transferSets } from './pickDrop'
+import { transferLabel } from './fitLabels'
 
 export interface ProjectExportPayload {
   schemaVersion: number
@@ -369,8 +371,12 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     sec('Section 2 — How is it transferred?')
     row('Transfer method', project.transferMethod)
     row('Delivery pattern', project.deliveryPattern)
-    row('Pick height', project.pickHeightFt != null ? `${project.pickHeightFt} ft` : null)
-    row('Drop height', project.dropHeightFt != null ? `${project.dropHeightFt} ft` : null)
+    transferSets(project).forEach((t, i) => {
+      const n = i === 0 ? '' : ` (${i + 1})`
+      if (i > 0) row(`Pick-up and drop-off${n}`, transferLabel(t, i))
+      row(`Pick height${n}`, t.pickHeightFt != null ? `${t.pickHeightFt} ft` : null)
+      row(`Drop height${n}`, t.dropHeightFt != null ? `${t.dropHeightFt} ft` : null)
+    })
 
     sec('Section 3 — Where does it operate?')
     row('Min aisle width', project.minAisleWidthFt ? `${project.minAisleWidthFt} ft` : null)

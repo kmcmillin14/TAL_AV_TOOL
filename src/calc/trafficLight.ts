@@ -2,8 +2,8 @@
 // PURE FUNCTION — no React, no database, no side effects.
 // Gate definitions live in ./gates as a declarative registry; this file walks
 // them and applies the GREEN/YELLOW/RED rollup — including the multi-load
-// rollup: the 2 load-coupled gates run once per declared load, everything else
-// runs once.
+// rollup: the load-coupled gates run once per declared load, the transfer-coupled
+// gates once per pick-up / drop-off set, everything else once.
 
 import type {
   QualificationResult,
@@ -11,6 +11,8 @@ import type {
   GateResult,
   LoadSpec,
   LoadVerdict,
+  TransferSpec,
+  TransferVerdict,
 } from './types'
 import type { Vehicle } from '../lib/vehicleLibrary'
 import { GATES, deliveryPatternRequiresLift } from './gates'
@@ -20,13 +22,17 @@ export { deliveryPatternRequiresLift }
 
 /** The gates whose inputs belong to a LOAD (not the application/site). With
  *  multiple loads these run once per load; all other gates run once. */
-const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type'])
+export const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type', 'load_size'])
+/** The gates whose inputs belong to a pick-up / drop-off set. With 2+ sets
+ *  these run once per set. */
+export const TRANSFER_COUPLED_GATES = new Set(['transfer_method', 'lift_height'])
 
 /** Project one load onto the requirements shape so the existing gate specs run
  *  unchanged. Per-load weight falls back to the project-wide max weight. */
 function loadProjection(app: ApplicationRequirements, load: LoadSpec): ApplicationRequirements {
   return {
     ...app,
+    loads: [],
     maxLoadWeightLbs: load.weightLbs ?? app.maxLoadWeightLbs,
     typicalUnitType: load.unitType,
     loadLengthIn: load.lengthIn,
@@ -35,18 +41,60 @@ function loadProjection(app: ApplicationRequirements, load: LoadSpec): Applicati
   }
 }
 
+/** Project one pick-up / drop-off set. Set 1 IS the project's fields (legacy
+ *  fallbacks included); later sets carry only the new fields, so the legacy
+ *  ones are cleared rather than leaking in from set 1. */
+function transferProjection(app: ApplicationRequirements, t: TransferSpec, i: number): ApplicationRequirements {
+  if (i === 0) return app
+  return {
+    ...app,
+    transferType: t.transferType ?? null,
+    pickHeightFt: t.pickHeightFt,
+    dropHeightFt: t.dropHeightFt,
+    transferMethod: '', liftTypeNeeded: null, transferHeightFt: null, maxLiftHeightFt: null,
+  }
+}
+
+/** Run a group of coupled gates against one part (a load or a transfer set). */
+function runPart(vehicle: Vehicle, app: ApplicationRequirements, ids: Set<string>, suffix: string | null) {
+  const hard: GateResult[] = []
+  const soft: GateResult[] = []
+  for (const spec of GATES) {
+    if (!ids.has(spec.id)) continue
+    const r = spec.run(vehicle, app)
+    // With several parts, suffix the row so Step 2's breakdown reads per part
+    // ("Payload Type — Tote"); a single part keeps clean names.
+    const named = suffix ? { ...r, name: `${r.name} — ${suffix}` } : r
+    if (r.severity === 'soft') soft.push(named)
+    else hard.push(named)
+  }
+  const failed = hard.filter(g => !g.skipped && !g.passed)
+  const reviews = soft.filter(g => !g.skipped && !g.passed)
+  return {
+    hard, soft,
+    passed: failed.length === 0,
+    skipped: hard.length > 0 && hard.every(g => g.skipped),
+    review: failed.length === 0 && reviews.length > 0,
+    failedGates: failed.map(g => g.gateId),
+    reason: (failed.length ? failed : reviews).map(g => g.reason).join(' · '),
+  }
+}
+
 export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): QualificationResult {
   const loads = app.loads ?? []
   const useLoads = loads.length > 0
+  const transfers = app.transfers ?? []
+  const useTransfers = transfers.length > 1
 
   const hardGates: GateResult[] = []
   const softPreferences: GateResult[] = []
 
-  // Load-independent gates (transfer, lift, environment, certs…) — and, on the
-  // legacy no-loads path, the load-coupled gates against the singular fields,
+  // Load-independent gates (environment, certs…) — and, on the legacy no-loads
+  // / single-transfer path, the coupled gates against the singular fields,
   // preserving pre-loads behavior bit-for-bit.
   for (const spec of GATES) {
     if (useLoads && LOAD_COUPLED_GATES.has(spec.id)) continue
+    if (useTransfers && TRANSFER_COUPLED_GATES.has(spec.id)) continue
     const result = spec.run(vehicle, app)
     // Group by the RESULT's severity, not the spec's — a gate may decide its
     // severity from the answer (e.g. Temperature: Refrigerated = soft/YELLOW,
@@ -56,40 +104,47 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
   }
   const independentHardFail = hardGates.some(g => !g.skipped && !g.passed)
 
+  // A part the vehicle can't take is not a fault while it takes at least one
+  // other part of the same kind — a mixed fleet splits the loads and moves (an
+  // ML2 on totes, a CB18 on heavy pallets). So a failed part's soft reviews
+  // (e.g. load size) don't count against the vehicle either.
+  const ignoredSoft = new Set<GateResult>()
+
+  // Per-transfer evaluation of the transfer-coupled gates.
+  let perTransfer: TransferVerdict[] | undefined
+  if (useTransfers) {
+    perTransfer = transfers.map((t, i) => {
+      const r = runPart(vehicle, transferProjection(app, t, i), TRANSFER_COUPLED_GATES, t.label)
+      hardGates.push(...r.hard)
+      softPreferences.push(...r.soft)
+      if (!r.passed) r.soft.forEach(g => ignoredSoft.add(g))
+      return { transferId: t.transferId, label: t.label, passed: r.passed, skipped: r.skipped, failedGates: r.failedGates, reason: r.reason }
+    })
+  }
+
   // Per-load evaluation of the load-coupled gates.
   let perLoad: LoadVerdict[] | undefined
   if (useLoads) {
-    perLoad = []
-    for (const load of loads) {
-      const projected = loadProjection(app, load)
-      const failedGates: string[] = []
-      for (const spec of GATES) {
-        if (!LOAD_COUPLED_GATES.has(spec.id)) continue
-        const r = spec.run(vehicle, projected)
-        // With several loads, suffix the row so Step 2's breakdown reads
-        // per-load ("Payload Type — Tote"); a single load keeps clean names.
-        hardGates.push(loads.length > 1 && load.unitType ? { ...r, name: `${r.name} — ${load.unitType}` } : r)
-        if (!r.skipped && !r.passed) failedGates.push(spec.id)
-      }
-      perLoad.push({
-        loadId: load.loadId,
-        unitType: load.unitType,
-        passed: failedGates.length === 0,
-        failedGates,
-      })
-    }
+    perLoad = loads.map(load => {
+      const label = load.label || load.unitType || 'Load'
+      const r = runPart(vehicle, loadProjection(app, load), LOAD_COUPLED_GATES, loads.length > 1 ? label : null)
+      hardGates.push(...r.hard)
+      softPreferences.push(...r.soft)
+      if (!r.passed) r.soft.forEach(g => ignoredSoft.add(g))
+      return { loadId: load.loadId, unitType: load.unitType, label, passed: r.passed, skipped: r.skipped, review: r.review, failedGates: r.failedGates, reason: r.reason }
+    })
   }
 
-  // Rollup. Load-independent hard fail → RED, always. Otherwise multi-load:
-  // every load passes → soft check; some pass → YELLOW (conservative GREEN —
-  // the engineer sees which loads fit); none pass → RED.
-  // The perLoad key is omitted (not set undefined) on the legacy path so the
-  // result shape — and the characterization snapshot — is unchanged.
-  const detail = perLoad ? { perLoad } : {}
+  // Rollup. Load-independent hard fail → RED, always. Loads and pick-up /
+  // drop-off sets alike: no part passes → RED; otherwise the vehicle is judged
+  // on the parts it takes (the card says how many) — GREEN unless something it
+  // does take asks for review.
+  // The perLoad / perTransfer keys are omitted (not set undefined) on the legacy
+  // path so the result shape — and the characterization snapshot — is unchanged.
+  const detail = { ...(perLoad ? { perLoad } : {}), ...(perTransfer ? { perTransfer } : {}) }
   if (independentHardFail) return { status: 'RED', hardGates, softPreferences, ...detail }
-  if (perLoad) {
-    if (!perLoad.some(l => l.passed)) return { status: 'RED', hardGates, softPreferences, ...detail }
-    if (!perLoad.every(l => l.passed)) return { status: 'YELLOW', hardGates, softPreferences, ...detail }
+  for (const parts of [perLoad, perTransfer]) {
+    if (parts && !parts.some(l => l.passed)) return { status: 'RED', hardGates, softPreferences, ...detail }
   }
 
   // No hard gate fails. If any hard gate is still unanswered, qualification
@@ -97,7 +152,7 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
   const hardIncomplete = hardGates.some(g => g.skipped)
   if (hardIncomplete) return { status: 'INCOMPLETE', hardGates, softPreferences, ...detail }
 
-  const softFail = softPreferences.some(g => !g.skipped && !g.passed)
+  const softFail = softPreferences.some(g => !g.skipped && !g.passed && !ignoredSoft.has(g))
   if (softFail) return { status: 'YELLOW', hardGates, softPreferences, ...detail }
 
   return { status: 'GREEN', hardGates, softPreferences, ...detail }

@@ -4,7 +4,11 @@
 // customer questionnaire so both ask it identically. Each side is a location
 // dropdown, then its height: a floor location is 0 ft (no box), a conveyor asks
 // top of roller (TOR). Heights store in feet whatever the display unit.
-import { Controller, useWatch, type Control, type FieldValues, type Path } from 'react-hook-form'
+// A site that moves loads more than one way adds more sets (up to 4): set 1 is
+// the project's own fields, sets 2–4 are `extraTransfers[]` with the same names.
+import { Controller, useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
+import Icon from '@/src/design-system/components/Icon'
+import { newLoadId } from '@/src/lib/questionnaire/derivedAnswers'
 import { TRANSFER_TYPE_OPTIONS } from '@/src/lib/constants/enums'
 import { PICK_DROP_LOCATIONS, isFloorLocation, pickDropHeightLabel } from '@/src/lib/pickDrop'
 import type { TransferType } from '@/src/calc/types'
@@ -15,6 +19,8 @@ const TRANSFER_HINT = 'How the vehicle takes and places the load'
 const HEIGHT_HINT = 'The highest one, not the average'
 const FLOOR_HINT = 'On the floor — 0 ft'
 
+// The set's transfer type, then each side's three fields (names relative to the set's prefix).
+const TRANSFER = { name: 'transferType' } as const
 // Each side binds three fields: where (location), its free-text when Custom, and the height.
 const SIDES = [
   { side: 'pick', label: 'Pick-off from', location: { name: 'pickContext' }, custom: { name: 'pickContextCustom' }, height: { name: 'pickHeightFt' } },
@@ -28,12 +34,41 @@ type Props<T extends FieldValues> = {
   rows?: boolean
 }
 
-export default function PickDropHeights<T extends FieldValues>({ control, isMetric, rows }: Props<T>) {
-  const transferType = (useWatch({ control, name: 'transferType' as Path<T> }) ?? null) as TransferType | null
-  const path = (n: string) => n as Path<T>
+const MAX_SETS = 4
+
+export default function PickDropHeights<T extends FieldValues>(props: Props<T>) {
+  const { control, rows } = props
+  const { fields, append, remove } = useFieldArray({ control, name: 'extraTransfers' as ArrayPath<T> })
+  return (<>
+    <PickDropSet {...props} prefix="" />
+    {fields.map((f, i) => (
+      <div key={f.id} className={`pd-set${rows ? ' is-rows' : ''}`}>
+        <div className="pd-set-head">
+          <span>Pick-up and drop-off {i + 2}</span>
+          <button type="button" className="tbtn-icon load-remove" aria-label={`Remove pick-up and drop-off ${i + 2}`} onClick={() => remove(i)}>
+            <Icon name="x" size={13} />
+          </button>
+        </div>
+        <PickDropSet {...props} prefix={`extraTransfers.${i}.`} />
+      </div>
+    ))}
+    {fields.length + 1 < MAX_SETS && (
+      <div className={`pd-add${rows ? ' is-rows' : ''}`}>
+        <button type="button" className="chip-add" onClick={() => append({ id: newLoadId() } as never)}>
+          + Add another pick-up and drop-off
+        </button>
+      </div>
+    )}
+  </>)
+}
+
+/** One set's questions; `prefix` is '' for the project's own fields or `extraTransfers.N.`. */
+function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix }: Props<T> & { prefix: string }) {
+  const path = (n: string) => `${prefix}${n}` as Path<T>
+  const transferType = (useWatch({ control, name: path(TRANSFER.name) }) ?? null) as TransferType | null
 
   const transferSelect = (
-    <Controller control={control} name={path('transferType')} render={({ field }) => (
+    <Controller control={control} name={path(TRANSFER.name)} render={({ field }) => (
       <select value={field.value ?? ''} ref={field.ref} onBlur={field.onBlur}
         onChange={e => field.onChange(e.target.value === '' ? null : e.target.value)}>
         <option value="">Select…</option>

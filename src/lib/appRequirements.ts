@@ -1,6 +1,8 @@
 import type { StoredProject } from './storage'
-import type { ApplicationRequirements, LoadSpec } from '../calc/types'
+import type { ApplicationRequirements, LoadSpec, TransferSpec } from '../calc/types'
 import { effectivePalletEntryType } from './palletEntry'
+import { loadLabel, transferLabel } from './fitLabels'
+import { transferSets } from './pickDrop'
 
 /** Declared loads mapped to the calc engine's LoadSpec shape. Empty when the
  *  project predates the loads model — the legacy singular fields then flow
@@ -8,9 +10,10 @@ import { effectivePalletEntryType } from './palletEntry'
  *  keeping single-load behavior identical (no write migration needed). */
 export function effectiveLoads(p: StoredProject): LoadSpec[] {
   if (!p.loads?.length) return []
-  return p.loads.map(l => ({
+  return p.loads.map((l, i, rows) => ({
     loadId: l.id,
     unitType: l.unitType ?? '',
+    label: loadLabel(rows, i),
     lengthIn: l.lengthIn,
     widthIn: l.widthIn,
     heightIn: l.heightIn,
@@ -18,10 +21,22 @@ export function effectiveLoads(p: StoredProject): LoadSpec[] {
   }))
 }
 
+/** Pick-up / drop-off sets mapped for the calc engine — only when there are 2+;
+ *  one set is the project's own fields, evaluated as always. */
+export function effectiveTransfers(p: StoredProject): TransferSpec[] {
+  const sets = transferSets(p)
+  if (sets.length < 2) return []
+  return sets.map((t, i) => ({
+    transferId: t.id, label: transferLabel(t, i),
+    transferType: t.transferType ?? null, pickHeightFt: t.pickHeightFt, dropHeightFt: t.dropHeightFt,
+  }))
+}
+
 /** Map a stored project into the calc engine's ApplicationRequirements shape. */
 export function appRequirementsFromProject(p: StoredProject): ApplicationRequirements {
   return {
     loads: effectiveLoads(p),
+    transfers: effectiveTransfers(p),
     maxLoadWeightLbs: p.maxLoadWeightLbs ?? 0,
     typicalUnitType: p.typicalUnitType ?? '',
     transferType: p.transferType ?? null,

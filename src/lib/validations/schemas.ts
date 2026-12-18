@@ -58,6 +58,20 @@ export const loadSchema = z.object({
   otherDescription: z.string().optional(),
 })
 
+/** A second, third or fourth pick-up / drop-off set — the same questions as the
+ *  project's own transferType / pickContext / pickHeightFt / … (set 1), which stay
+ *  where they were. Step 2 runs the transfer and lift gates once per set. */
+export const transferSetSchema = z.object({
+  id: z.string(),
+  transferType: z.enum(['forklift', 'lift_table', 'pallet_truck', 'conveyor', 'tow_cart', 'custom']).optional().nullable(),
+  pickContext: z.string().optional(),
+  pickContextCustom: z.string().optional(),
+  pickHeightFt: z.number().min(0).optional().nullable(),
+  dropContext: z.string().optional(),
+  dropContextCustom: z.string().optional(),
+  dropHeightFt: z.number().min(0).optional().nullable(),
+})
+
 const tierOverrideSchema = z.object({
   tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
 })
@@ -140,6 +154,8 @@ export const projectSchema = z.object({
   // Transfer heights above floor (ft). Drive the lift / transfer gate.
   pickHeightFt: z.number().min(0).optional().nullable(),
   dropHeightFt: z.number().min(0).optional().nullable(),
+  /** Pick-up / drop-off sets 2–4 (set 1 is the fields above). */
+  extraTransfers: z.array(transferSetSchema).max(3).optional(),
 
   // Section 3
   minAisleWidthFt: z.number().min(0).optional(),

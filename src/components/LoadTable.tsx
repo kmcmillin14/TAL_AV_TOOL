@@ -11,22 +11,13 @@ import Icon from '@/src/design-system/components/Icon'
 import UnitInput from './UnitInput'
 import { UNIT_LOAD_TYPE_OPTIONS, PALLET_SUBTYPES } from '@/src/lib/constants/enums'
 import { palletLoadPatch } from '@/src/lib/mirrorFirstLoad'
+import { loadRowName, typeLabel } from '@/src/lib/fitLabels'
 import { newLoadId } from '@/src/lib/questionnaire/derivedAnswers'
 import { lbsToKg, kgToLbs, inToCm, cmToIn } from '@/src/lib/questionnaire/useQUnit'
 
 type LoadRow = {
   id?: string; unitType?: string; palletSubtype?: string; customDescription?: string; otherDescription?: string
   lengthIn?: number | null; widthIn?: number | null; heightIn?: number | null; weightLbs?: number | null
-}
-
-const typeLabel = (t: string) => (t === 'Standard Pallet' ? 'Pallet' : t)
-
-/** A row's label: its type, numbered among rows of the same type when there are several. */
-function rowName(rows: ReadonlyArray<LoadRow>, i: number): string {
-  const t = rows[i]?.unitType ?? ''
-  const name = t ? typeLabel(t) : 'Load'
-  if (rows.filter(r => (r.unitType ?? '') === t).length < 2) return name
-  return `${name} ${rows.slice(0, i + 1).filter(r => (r.unitType ?? '') === t).length}`
 }
 
 const DIMS = [
@@ -70,7 +61,7 @@ export default function LoadTable<T extends FieldValues>({ control, isMetric, ma
         {fields.length === 0 && <div className="load-empty">No loads yet — add the first one below.</div>}
         {fields.map((f, i) => {
           const l = rows[i]
-          const name = rowName(rows, i)
+          const name = loadRowName(rows, i)
           const isPallet = l?.unitType === 'Standard Pallet'
           return (
             <div className="load-row" key={f.id}>

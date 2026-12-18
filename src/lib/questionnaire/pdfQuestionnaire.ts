@@ -5,7 +5,7 @@ import { buildQuestionnaireEnvelope } from './questionnaireExport'
 import { winAnsiSafe } from '@/src/lib/utils/winAnsi'
 import { effectivePalletEntryType, PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import { PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS, TRANSFER_TYPE_OPTIONS } from '@/src/lib/constants/enums'
-import { pickDropHeightLabel } from '@/src/lib/pickDrop'
+import { pickDropHeightLabel, transferSets } from '@/src/lib/pickDrop'
 import { storedLabels, TRAFFIC_FOLLOWUPS } from './complexityOptions'
 import { lbsToKg, inToCm, ftToM, sqftToM2, fToC, type QUnitSystem } from './useQUnit'
 
@@ -246,13 +246,17 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
 
   // ── §04  How it's moved ─────────────────────────────────────────────────────
   sec("How it's moved")
-  const pickLabel = p.pickContext === 'Custom' && p.pickContextCustom ? `Custom — ${p.pickContextCustom}` : fmt(p.pickContext)
-  const dropLabel = p.dropContext === 'Custom' && p.dropContextCustom ? `Custom — ${p.dropContextCustom}` : fmt(p.dropContext)
-  row('Transfer type', TRANSFER_TYPE_OPTIONS.find(o => o.value === p.transferType)?.label ?? fmt(p.transferType))
-  row('Pick-off from', pickLabel)
-  row(pickDropHeightLabel('pick', p.pickContext, p.transferType), fmtFt(p.pickHeightFt))
-  row('Drop-off at', dropLabel)
-  row(pickDropHeightLabel('drop', p.dropContext, p.transferType), fmtFt(p.dropHeightFt))
+  // Every pick-up / drop-off set; the second onward under its own numbered sub-label.
+  transferSets(p).forEach((t, i) => {
+    const n = i === 0 ? '' : ` (${i + 1})`
+    const pickLabel = t.pickContext === 'Custom' && t.pickContextCustom ? `Custom — ${t.pickContextCustom}` : fmt(t.pickContext)
+    const dropLabel = t.dropContext === 'Custom' && t.dropContextCustom ? `Custom — ${t.dropContextCustom}` : fmt(t.dropContext)
+    row(`Transfer type${n}`, TRANSFER_TYPE_OPTIONS.find(o => o.value === t.transferType)?.label ?? fmt(t.transferType))
+    row(`Pick-off from${n}`, pickLabel)
+    row(pickDropHeightLabel('pick', t.pickContext, t.transferType) + n, fmtFt(t.pickHeightFt))
+    row(`Drop-off at${n}`, dropLabel)
+    row(pickDropHeightLabel('drop', t.dropContext, t.transferType) + n, fmtFt(t.dropHeightFt))
+  })
   // Older questionnaires asked these separately — printed only when they carry an answer.
   if (p.transferHeightFt != null) row('Transfer height', fmtFt(p.transferHeightFt))
   if (p.liftTypeNeeded) row('Lift type needed', fmt(p.liftTypeNeeded))

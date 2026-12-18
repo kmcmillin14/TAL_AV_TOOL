@@ -690,18 +690,6 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .step1-flow-add { margin-top: 12px; }
 
 /* Step 2 per-load compatibility chips (multi-load projects) */
-.veh-load-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.veh-load-chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 600;
-  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
-  color: var(--text-secondary);
-}
-.veh-load-chip .dot { width: 6px; height: 6px; border-radius: 50%; }
-.veh-load-chip.pass .dot { background: var(--good); }
-.veh-load-chip.fail .dot { background: var(--bad); }
-.veh-load-chip.fail { color: var(--text-tertiary); }
-
 /* Segmented gate bar — one segment per gate (discrete facts, not a dial).
    Hover/focus reveals the full pass/fail breakdown tooltip. */
 .veh-gatebar {
@@ -719,6 +707,8 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vg-seg.fail { background: var(--bad); }
 .vg-seg.soft { background: var(--warn); }
 .vg-seg.skip { opacity: 0.35; }
+/* A load or move this vehicle doesn't take (mixed fleet): neutral, not a fault. */
+.vg-seg.off { background: var(--border-strong); opacity: 0.6; }
 .veh-gatebar:hover .vg-seg, .veh-gatebar:focus-visible .vg-seg { transform: scaleY(1.6); }
 .veh-gatebar-count { font-size: 10px; font-weight: 700; color: var(--text-tertiary); }
 
@@ -733,6 +723,11 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .veh-gatebar:hover .veh-gatebar-tip,
 .veh-gatebar:focus-visible .veh-gatebar-tip { display: flex; }
 .vgt-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; }
+/* Heading over the per-load / per-pick-up rows (several loads or pick-up/drop-offs). */
+.vgt-group {
+  margin-top: 6px; padding: 6px 6px 2px; border-top: 1px solid var(--border);
+  font-size: 11px; font-weight: 600; color: var(--text-tertiary);
+}
 .vgt-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--bg-surface-3); }
 .vgt-dot.pass { background: var(--good); }
 .vgt-dot.fail { background: var(--bad); }
@@ -749,6 +744,12 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vgt-badge.pass { color: var(--good); }
 .vgt-badge.fail { color: var(--bad); }
 .vgt-badge.soft { color: var(--warn); }
+.vgt-badge.off { color: var(--text-tertiary); }
+.vgt-dot.off { background: var(--border-strong); }
+.vgt-row.is-off .vgt-name { color: var(--text-tertiary); font-weight: 400; }
+/* Verdict with, under it, how much of the site the vehicle covers ("1 of 3 loads"). */
+.veh-verdict { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+.veh-coverage { font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; }
 
 @media (max-width: 900px) {
   .step1-flow-row { grid-template-columns: 1fr 1fr; }
@@ -951,6 +952,14 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .fld-group > .q-rows > .q-row:last-child { border-bottom: 0; }
 .load-extra { flex-direction: row; align-items: center; }
 .pd-loc { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+/* Pick-up and drop-off sets 2–4 (both forms): a numbered heading with a quiet remove, then the same
+   questions. In the questionnaire the heading is a row of its own in the question list. */
+.pd-set { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.pd-set-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.pd-set.is-rows { margin-top: 0; padding-top: 0; border-top: 0; }
+.pd-set.is-rows .pd-set-head { margin: 0; padding: 16px 0 6px; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.pd-add { margin-top: 14px; }
+.pd-add.is-rows { margin: 0; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
 .pd-loc select { flex: 0 1 320px; max-width: 320px; }
 .pd-loc > input { flex: 1; min-width: 200px; max-width: 320px; }
 .pd-height { flex: 0 0 140px; }

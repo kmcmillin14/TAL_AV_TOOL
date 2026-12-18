@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-18 — Vehicle fit per load and per pick-up/drop-off, in the requirement-check hover
+
+- **Several pick-ups and drop-offs.** Both forms add *+ Add another pick-up and drop-off* under the
+  transfer questions (up to 4 sets). Sets 2–4 are stored in a new optional `extraTransfers[]`; the first
+  set stays in the existing fields, so saved projects and exports load unchanged.
+- **Gates:** transfer method and lift run once per set. **Mixed fleets (rule change):** a vehicle that
+  takes at least one load (and one move) is judged on what it takes — an ML2 that carries only the totes
+  is Compatible, not Review Required as before; it is Not Compatible only when it takes no load or no
+  move. A load it doesn't carry adds no review either. **Verdicts move:** cards that were amber only
+  because of an untaken load turn green; a project with 2+ moves can now turn a vehicle red that can do
+  none of them. Load size now runs per load (still soft).
+- **Vehicle cards:** the per-load pills are gone and the spec rows are unchanged. With 2+ loads each
+  load is one check in the requirement bar, listed in its hover under *Loads* by the form's label
+  (*Pallet 1 · GMA*) with Pass / Review / Fail and the reason; 2+ pick-up/drop-off sets get the same
+  under *Pick-ups and drop-offs*. A load or move the vehicle doesn't take is grey (*Not carried* /
+  *Not done*) and left out of the count; under the verdict a line says *2 of 4 loads · 1 of 2 moves*.
+  Two pallet sizes no longer read *Standard Pallet* twice.
+- Every set's locations feed the Pricing *Pick/drop style* picks, the questionnaire's racking and
+  trailer answers, both PDFs and the deck's lift height.
+
 ## 2026-12-18 — Intake and questionnaire share one load table
 
 - New `src/components/LoadTable.tsx` (and `UnitInput.tsx`, moved out of the questionnaire): one row

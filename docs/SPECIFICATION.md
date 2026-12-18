@@ -565,10 +565,12 @@ A project may declare up to 4 **loads** (`loads: LoadSpec[]`), each with its own
 `unitType`, optional L×W×H, and optional `weightLbs` (falls back to the project
 `maxLoadWeightLbs`). Loads exist **only to evaluate the Step 2 matrix** (and print in
 the PDF) — flows never reference a load and Step 3 is untouched: vehicle assignment
-remains entirely the applications engineer's choice. The 5 load-coupled hard gates
-(payload type, 3 load dims, weight) run once per load; rollup: passes **all** loads →
-GREEN (soft gates may yellow), passes **some** → YELLOW with the compatible loads named,
-passes **none** → RED. With a single load, results are identical to the pre-loads model.
+remains entirely the applications engineer's choice. The load-coupled gates
+(payload type and weight, hard; load size, soft) run once per load; rollup (owner, 2026-12-18 — a mixed fleet
+splits the loads, e.g. an ML2 on totes and a CB18 on heavy pallets): passes **none** → RED; passes
+**at least one** → judged on the loads it takes (GREEN unless something it takes asks for review), and
+the card says how many under the verdict (*1 of 3 loads*). A load it doesn't take shows grey (*Not
+carried*), not red, and its soft reviews (load size) don't count. (Before 2026-12-18, *some* → YELLOW.) With a single load, results are identical to the pre-loads model.
 Legacy singular fields (`typicalUnitType`, `loadLengthIn/Width/Height`, pallet fields)
 stay in the schema; `loads[0]` mirrors into them on save, and projects without `loads`
 synthesize one load from them on read (`effectiveLoads`).
@@ -2476,7 +2478,18 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
    shows `passed / total shown`. **Hover or focus** reveals a tooltip listing each segment
    with a status dot, name, Pass/Fail/Review/**Not set** badge, and the reason for any
    fail/review — the at-a-glance replacement for the old always-visible verdict line.
-5. **Per-load chips** (YELLOW multi-load only): a chip per load showing compatible/not.
+5. **Fit per load and per pick-up/drop-off — in the requirement-check hover (owner, 2026-12-18).**
+   No chips, no extra table, and the spec rows still show the vehicle's own payloads and transfer
+   methods. With two or more loads, each load is **one check** in the bar (its weight, payload-type and
+   load-size gates fold into it) and the hover lists them under **Loads** by their form labels
+   (*Pallet 1 · GMA*, *Pallet 2 · Euro*, *Tote*): Pass, Review (fits, size to review), **Not carried**
+   (grey — another vehicle's job; the count *N/M* leaves it out) or, only when the vehicle takes no load,
+   Fail — each with the reason. With two or more pick-up/drop-off sets the same happens under **Pick-ups and drop-offs**
+   (*Floor → Selective racking*, *Conveyor → Floor*; transfer-method and lift gates fold in), grey ones
+   reading **Not done**. Under the verdict a line says how much the vehicle covers when it isn't all —
+   *2 of 4 loads · 1 of 2 moves*. No fleet-wide coverage line in the header (owner, 2026-12-18). One load or
+   one set keeps the per-gate rows as before. The per-gate rows (named *Payload Type — Tote*) stay in the
+   result for the comparison view and exports.
 6. **Spec rows** (7 rows):
    - *Capacity* — `maxWeightLbs` in the active unit (no headroom ratio annotation).
    - *Lift* — reflects the vehicle's `liftClass`: a **forklift** shows its reach
@@ -2726,6 +2739,18 @@ the **lift** gate uses the mapped need — Forklift → lift-to-height (its `max
 cover the higher of the **pick-off and drop-off heights**; a project saved before 2026-12-15
 with neither height falls back to its old single transfer height); Lift table → matched
 height; the rest → no lift constraint (passes).
+
+**More than one pick-up and drop-off (owner, 2026-12-18).** A site often moves loads more than one way
+(floor → racking at 6 ft *and* conveyor → floor). Under the block, *+ Add another pick-up and drop-off*
+adds the same three questions again (transfer type, pick-off, drop-off, with heights) as **Pick-up and
+drop-off 2**, 3, 4, each with *Remove*. The first set stays in the project's own fields
+(`transferType`, `pickContext`, `pickHeightFt`, …); sets 2–4 live in `extraTransfers[]` (same field
+names, max 3) — no mirroring, and older projects load unchanged. Step 2 checks the **transfer-method
+and lift gates once per set** (`ApplicationRequirements.transfers`, set 1 evaluated exactly as before)
+and rolls up like loads: none passes → *Not Compatible*; otherwise the vehicle is judged on the sets it
+can do, a set it can't shows grey (*Not done*) and the card says *1 of 2 moves* under the verdict. Every set's locations count everywhere the first set's do: the Pricing *Pick/drop
+style* picks, the racking and trailer answers the questionnaire derives, the questionnaire PDF, the
+project PDF and the deck's lift height.
 
 **Pick-off / drop-off (2026-12-15).** The intake and the customer questionnaire render the
 same block (`src/components/PickDropHeights.tsx`): **Transfer type**, **Pick-off from**,

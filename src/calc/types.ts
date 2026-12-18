@@ -32,12 +32,14 @@ export interface GateResult {
   reason: string                  // ALWAYS populated (pass, fail, or skip)
 }
 
-/** One load the application moves — evaluated independently against the 5
- *  load-coupled gates (payload type, L/W/H, weight). Matrix-evaluation only:
+/** One load the application moves — evaluated independently against the
+ *  load-coupled gates (payload type, weight, load size). Matrix-evaluation only:
  *  flows never reference a load. */
 export interface LoadSpec {
   loadId: string
   unitType: string
+  /** How the forms name the load ("Pallet 1 · GMA"); falls back to unitType. */
+  label?: string
   lengthIn?: number | null
   widthIn?: number | null
   heightIn?: number | null
@@ -49,9 +51,36 @@ export interface LoadSpec {
 export interface LoadVerdict {
   loadId: string
   unitType: string
+  label: string
   passed: boolean
+  /** Passes the hard gates but a soft one (load size) asks for review. */
+  review: boolean
+  /** Nothing to check yet — every hard gate for this load is unanswered. */
+  skipped: boolean
   /** gateIds of the load-coupled hard gates this load failed. */
   failedGates: string[]
+  /** The failing (or review) gates' reasons, joined — empty when it fits. */
+  reason: string
+}
+
+/** One pick-up / drop-off set — evaluated against the transfer-coupled gates
+ *  (transfer method, lift). The first set is the project's own fields. */
+export interface TransferSpec {
+  transferId: string
+  label: string
+  transferType?: TransferType | null
+  pickHeightFt?: number | null
+  dropHeightFt?: number | null
+}
+
+/** Per-set verdict for the multi-transfer rollup (display detail for Step 2). */
+export interface TransferVerdict {
+  transferId: string
+  label: string
+  passed: boolean
+  skipped: boolean
+  failedGates: string[]
+  reason: string
 }
 
 export interface QualificationResult {
@@ -60,6 +89,8 @@ export interface QualificationResult {
   softPreferences: GateResult[]
   /** Present when evaluated against ≥1 declared load; one entry per load. */
   perLoad?: LoadVerdict[]
+  /** Present when the project has 2+ pick-up / drop-off sets; one entry per set. */
+  perTransfer?: TransferVerdict[]
 }
 
 export interface ApplicationRequirements {
@@ -108,6 +139,9 @@ export interface ApplicationRequirements {
   /** Declared loads. Empty/absent → one load is synthesized from the legacy
    *  singular fields above, preserving single-load behavior bit-for-bit. */
   loads?: LoadSpec[]
+  /** Pick-up / drop-off sets when there are 2+; [0] is the fields above (evaluated
+   *  unchanged, legacy fallbacks included). Absent → the fields above, once. */
+  transfers?: TransferSpec[]
 }
 
 // ---- Step 3: Material Flows ----

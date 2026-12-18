@@ -1,4 +1,5 @@
 import type { PartialProjectFormData } from '@/src/lib/validations/schemas'
+import { pickDropLocations } from '@/src/lib/pickDrop'
 
 type V = PartialProjectFormData
 type Load = NonNullable<V['loads']>[number]
@@ -18,7 +19,8 @@ export function derivedAnswers(v: V): Partial<V> {
   // Trailer work: a Trailer pick-off / drop-off (or a direction already ticked) means Yes; a No clears
   // the directions. The pick-off / drop-off wins over a No.
   const TRAILER = ['Trailer loading', 'Trailer unloading']
-  const trailerStop = v.pickContext === 'Trailer' || v.dropContext === 'Trailer'
+  const { picks, drops } = pickDropLocations(v)
+  const trailerStop = picks.includes('Trailer') || drops.includes('Trailer')
   const trailerTicked = (v.specialtyApplications ?? []).some(s => TRAILER.includes(s))
   if (trailerStop || (trailerTicked && v.trailerWork == null)) set('trailerWork', true)
   const noTrailers = v.trailerWork === false && !trailerStop
@@ -44,8 +46,8 @@ export function derivedAnswers(v: V): Partial<V> {
   const sources: Array<[string, boolean | undefined]> = [
     // A trailer pick-off / drop-off adds trailer work; other locations leave it alone — the
     // trailer question also covers trailers on routes other than the main one.
-    ['Trailer loading', v.dropContext === 'Trailer' || (noTrailers ? false : undefined)],
-    ['Trailer unloading', v.pickContext === 'Trailer' || (noTrailers ? false : undefined)],
+    ['Trailer loading', drops.includes('Trailer') || (noTrailers ? false : undefined)],
+    ['Trailer unloading', picks.includes('Trailer') || (noTrailers ? false : undefined)],
     ['Outdoor', v.outdoorRequired ?? undefined],
     ['Freezer', v.temperatureEnvironment ? v.temperatureEnvironment === 'freezer' : undefined],
   ]

@@ -83,9 +83,13 @@ export function setAnswer(q: CxQuestion, p: P, yes: boolean): Patch {
 /** The patch that makes a question score (`on`) or not. */
 export const setOn = (q: CxQuestion, p: P, on: boolean): Patch => setAnswer(q, p, scoresOnNo(q) ? !on : on)
 
-/** Picks the project's own Step 1 fields hold for a choose-any binding — shown ticked and fixed here. */
+/** Picks the project's own Step 1 fields hold for a choose-any binding — shown ticked and fixed here.
+ *  The union fields are pick-up / drop-off fields, so they are read from every set (extraTransfers too). */
 export function fixedPicks(b: CxBinding, p: P): string[] {
-  return 'union' in b ? (b.union as string[]).map(f => field(p, f)).filter((v): v is string => typeof v === 'string' && v !== '') : []
+  if (!('union' in b)) return []
+  const sets = [p, ...(p.extraTransfers ?? [])]
+  const picks = sets.flatMap(src => (b.union as string[]).map(f => field(src as P, f)))
+  return [...new Set(picks.filter((v): v is string => typeof v === 'string' && v !== ''))]
 }
 
 /** The options picked for a follow-up (or a choose-any question). */
