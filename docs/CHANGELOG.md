@@ -10,6 +10,8 @@
   toolbar with tooltips. The scene scales camera, zoom and markers to the vehicle's size.
 - **Spec pane collapsed by default**, opened from a *Specs* button at the right end of the toolbar
   (Esc folds it first). Every toolbar icon names itself in a label on hover or keyboard focus.
+- **Units:** the Imperial / Metric switch now relabels the 3D dimension labels live (the fork height and
+  spec pane already followed it); the scene isn't rebuilt.
 - **Load** follows the vehicle: a pallet on the forks for pallet vehicles, an open tote on the deck for tote
   vehicles. Internal: `setPallet` → `setLoad`. No quoted numbers or gates change.
 

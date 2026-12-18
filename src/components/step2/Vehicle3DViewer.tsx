@@ -8,7 +8,7 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { units } from '@/src/lib/utils/units'
 import { lengthDisplay, showIn } from '@/src/lib/vehicleDisplay'
-import type { LoadKind, SceneApi, ViewName } from './vehicleScene'
+import type { DimText, LoadKind, SceneApi, ViewName } from './vehicleScene'
 
 /** *View in 3D* button + its viewer. Renders nothing for a vehicle without `display.model3d`. */
 export function View3DButton({ vehicle, unitSystem, className = 'v3d-chip' }: {
@@ -68,6 +68,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const c = vehicle.calc
   const maxLiftFt = c.maxLiftHeightFt ?? 0
   const freeLiftFt = c.freeLiftHeightFt ?? 0
+  // Dimension labels follow the Imperial / Metric switch without rebuilding the scene.
+  const dims = useMemo<DimText>(() => {
+    const len = (ft: number | null | undefined) => (ft ? lengthDisplay(ft, unitSystem) : undefined)
+    return { length: len(c.lengthFt), width: len(c.widthFt), height: len(c.heightFt), forks: len(c.sim?.forkLengthFt) }
+  }, [c, unitSystem])
+  const dimsRef = useRef(dims)
+  useEffect(() => { dimsRef.current = dims; api.current?.setDimText(dims) }, [dims])
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
 
   // Sits under the sticky app header + step bar (.hero-bar), which stay in view. Focus moves to ✕ and
@@ -99,12 +106,11 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
 
   useEffect(() => {
     let live = true
-    const len = (ft: number | null | undefined) => (ft ? lengthDisplay(ft, unitSystem) : undefined)
     import('./vehicleScene').then(({ createScene }) => {
       if (!live || !stageRef.current) return
       api.current = createScene(stageRef.current, {
         src: vehicle.display.model3d!.src, load, maxLiftFt, freeLiftFt,
-        dims: { length: len(c.lengthFt), width: len(c.widthFt), height: len(c.heightFt), forks: len(c.sim?.forkLengthFt) },
+        dims: dimsRef.current,
         onLift: setLiftIn,
         onSpin: spin => setOn(s => ({ ...s, setSpin: spin })),
         onReady: lift => { if (live) { setCanLift(lift); setStatus(null); api.current?.setDims(true) } },
@@ -113,7 +119,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       })
     }).catch(() => { if (live) setStatus('The 3D viewer could not start. It needs a browser with WebGL.') })
     return () => { live = false; api.current?.dispose(); api.current = null }
-    // The scene is built once per open; unit changes only relabel the spec panel.
+    // The scene is built once per open; a unit change relabels it through setDimText.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

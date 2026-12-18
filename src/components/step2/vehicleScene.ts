@@ -26,7 +26,7 @@ export interface SceneOptions {
   maxLiftFt: number
   freeLiftFt: number
   /** Dimension labels (already formatted in the user's units). */
-  dims: { length?: string; width?: string; height?: string; forks?: string }
+  dims: DimText
   /** Fork height, reported when it crosses a whole inch. */
   onLift: (inches: number) => void
   onSpin: (on: boolean) => void
@@ -37,11 +37,15 @@ export interface SceneOptions {
   onProgress: (fraction: number) => void
 }
 
+export type DimText = { length?: string; width?: string; height?: string; forks?: string }
+
 export interface SceneApi {
   setLift: (ft: number) => void
   runCycle: () => void
   setLoad: (on: boolean) => void
   setDims: (on: boolean) => void
+  /** Relabel the dimensions (imperial ↔ metric) without rebuilding the scene. */
+  setDimText: (dims: DimText) => void
   setSpin: (on: boolean) => void
   view: (name: ViewName) => void
   dispose: () => void
@@ -127,9 +131,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const dimLine = new THREE.LineBasicMaterial({ color: accent })
   const dimEnd = new THREE.MeshBasicMaterial({ color: accent })
   const dimEndGeo = new THREE.SphereGeometry(0.06, 8, 6)
-  const dimLabels: { el: HTMLDivElement; p: THREE.Vector3 }[] = []
+  const dimLabels: { el: HTMLDivElement; p: THREE.Vector3; key: keyof DimText; value: HTMLElement }[] = []
   let endScale = 1                                     // end dots scale with the model (set on load)
-  function dim(a: number[], b: number[], text: string, sub: string) {
+  function dim(a: number[], b: number[], key: keyof DimText, text: string, sub: string) {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b)
     dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([va, vb]), dimLine))
     for (const p of [va, vb]) { const t = new THREE.Mesh(dimEndGeo, dimEnd); t.position.copy(p); t.scale.setScalar(endScale); dimG.add(t) }
@@ -137,7 +141,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const b1 = document.createElement('b'); b1.textContent = text
     const s1 = document.createElement('span'); s1.textContent = sub
     el.append(b1, ' ', s1); host.appendChild(el)
-    dimLabels.push({ el, p: va.clone().add(vb).multiplyScalar(0.5) })
+    dimLabels.push({ el, p: va.clone().add(vb).multiplyScalar(0.5), key, value: b1 })
   }
 
   let lift = 0, goal = 0, then: number | null = null, liftIn = -1, disposed = false
@@ -172,11 +176,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const mast = !!part.car
     const { length, forks, width, height } = o.dims
     const x0 = mast ? 0 : b.min.x                  // a mast truck's length runs to the fork face
-    if (length) dim([x0, 0.05, zw + pad], [b.max.x, 0.05, zw + pad], length, mast ? 'to fork face' : 'overall length')
-    if (forks && mast && b.min.x < -0.5) dim([b.min.x, 0.05, zw + pad], [0, 0.05, zw + pad], forks, 'forks')
-    if (width) dim([b.max.x + pad * 0.75, 0.05, -zw], [b.max.x + pad * 0.75, 0.05, zw], width, 'overall width')
+    if (length) dim([x0, 0.05, zw + pad], [b.max.x, 0.05, zw + pad], 'length', length, mast ? 'to fork face' : 'overall length')
+    if (forks && mast && b.min.x < -0.5) dim([b.min.x, 0.05, zw + pad], [0, 0.05, zw + pad], 'forks', forks, 'forks')
+    if (width) dim([b.max.x + pad * 0.75, 0.05, -zw], [b.max.x + pad * 0.75, 0.05, zw], 'width', width, 'overall width')
     const hx = mast ? 1 : (b.min.x + b.max.x) / 2
-    if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], height, mast ? 'mast lowered' : 'overall height')
+    if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], 'height', height, mast ? 'mast lowered' : 'overall height')
     if (o.load === 'tote') loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
     ;(part.car ?? truck).add(loadG)
     applyLift(0)
@@ -257,6 +261,10 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     setDims(on) {
       dimG.visible = on; redraw()
       if (!on) for (const d of dimLabels) d.el.hidden = true
+    },
+    setDimText(dims) {
+      o.dims = dims                                    // in case the model is still loading
+      for (const d of dimLabels) { const t = dims[d.key]; if (t) d.value.textContent = t }
     },
     setSpin(on) { ctl.autoRotate = on },
     view(name) {

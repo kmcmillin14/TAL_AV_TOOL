@@ -2811,7 +2811,8 @@ a model shows no button — nothing else changes.
   the bottom (each icon shows its name in a label on hover or keyboard focus): *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
   vehicle), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
-  on a mast vehicle — drawn on the model's measured extents), *Turntable*, then the camera views
+  on a mast vehicle — drawn on the model's measured extents, in the header's Imperial / Metric units and
+  relabelled live when they change, as are the fork-height readout and the spec pane), *Turntable*, then the camera views
   (¾, side, front, rear, top). Load, dimensions and turntable start **on**. Camera distance, zoom limits
   and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows. It starts
