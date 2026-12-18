@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — E7 lift speed from Oppent's data sheet
+
+- **E7 `liftSpeedFps` 0.5 → 0.0328 ft/s** (10 mm/s rise, Oppent data sheet Rev.BS; the sheet's lowering
+  speed is 8 mm/s). **Numbers move:** an E7 flow with a lift height now adds height ÷ 0.0328 s of lift
+  time — e.g. a 0.33 ft (100 mm) lift goes from 0.7 s to 10 s per cycle — so E7 cycle times, fleet counts
+  and quoted figures for lifting flows can rise. Flows with no lift height are unchanged.
+
 ## 2026-12-18 — ML2 in 3D; viewer under the header with an icon toolbar
 
 - **ML2 model** (`public/models/ml2.glb`) converted from TAL's STEP 1304077, re-exported with face

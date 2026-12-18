@@ -57,7 +57,7 @@
     "maxLoadHeightIn": 59,
     "speedLoadedFps": 4.59,
     "speedUnloadedFps": 4.59,
-    "liftSpeedFps": 0.5,
+    "liftSpeedFps": 0.0328,
     "liftStrokeFt": 0.328,
     "ratedAh": 120,
     "voltageV": 48,
@@ -104,7 +104,7 @@
       "spriteAsset": null,
       "spriteRefPx": null,
       "provisional": true,
-      "dataNote": "pickDropOrientation both (owner, 2026-12-14). From Oppent's digital-twin UVT export (2026-12-11): reverse 0.3 m/s, accel/decel 0.5 m/s2, travelDirection bi (owner 2026-12-14, per the cutsheet's 'Differential, bidirectional'; the export had single, and its 0.3 m/s reverse is still the reverseSpeedFps value -- confirm with Oppent). Docking side not confirmed -- the export's station-entry rules match the template in every other file. Open with Oppent: export top speed 1.5 m/s vs cutsheet 1.4 m/s (app keeps 1.4); footprint 1460 x 830 mm vs cutsheet 1400 x 820; lift speeds given in mm/s, not the schema's m/s. Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
+      "dataNote": "pickDropOrientation both (owner, 2026-12-14). From Oppent's digital-twin UVT export (2026-12-11): reverse 0.3 m/s, accel/decel 0.5 m/s2, travelDirection bi (owner 2026-12-14, per the cutsheet's 'Differential, bidirectional'; the export had single, and its 0.3 m/s reverse is still the reverseSpeedFps value -- confirm with Oppent). Docking side not confirmed -- the export's station-entry rules match the template in every other file. Open with Oppent: export top speed 1.5 m/s vs cutsheet 1.4 m/s (app keeps 1.4); footprint 1460 x 830 mm vs cutsheet 1400 x 820; lift speed 10 mm/s up / 8 mm/s down per Oppent data sheet Rev.BS -- liftSpeedFps uses the 10 mm/s rise (0.0328 ft/s; was 0.5, owner 2026-12-18). Other values not yet sourced (null): the simulation uses its stated fallbacks and flags them."
     }
   },
   "specs": {
