@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-18 — 8HBC40A in 3D with fork-length options; 8TB50A battery and label fixes
+
+- **8HBC40A model** (`public/models/8hbc40a.glb`) from STEP 1300407. The STEP has few colours, so it is
+  coloured by assembly and region to match the brochure: orange cowl, platform, backrest frame and forks;
+  grey battery; black bumpers and scanners. The battery is the **8TB50A's battery block**, placed in the
+  compartment (this STEP has only its walls). Fasteners are dropped: 130k triangles, 1.5 MB.
+- **Forks lift:** the platform, backrest, battery and forks rise together by the 6 in fork lift
+  (`maxLiftHeightFt` 0.5); the load wheels stay on the floor.
+- **Fork length choice** in the viewer: 48 / 72 / 84 / 96 in (`display.model3d.forkLengthsIn`; drawn at
+  84 in). It stretches the forks and moves the tips and load wheels, and the forks and overall-length
+  labels follow. **Display only**: no sizing number, gate or spec-sheet value changes.
+- **8TB50A fixes:** the battery box is grey (the last change made it dark brown along with the bumper
+  pads), and a flat white CAD label on top of the TOYOTA pillar is now the pillar's dark grey. White and
+  yellow markings on every model now draw with a depth offset, so they no longer flicker against the
+  panel under them.
+
 ## 2026-12-18 — E7 lift speed from Oppent's data sheet
 
 - **E7 `liftSpeedFps` 0.5 → 0.0328 ft/s** (10 mm/s rise, Oppent data sheet Rev.BS; the sheet's lowering

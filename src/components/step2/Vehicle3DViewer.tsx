@@ -70,11 +70,20 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const maxLiftFt = c.maxLiftHeightFt ?? c.liftStrokeFt ?? 0
   const liftLabel = c.liftClass === 'lift_table' ? 'Deck height' : 'Fork height'
   const freeLiftFt = c.freeLiftHeightFt ?? 0
-  // Dimension labels follow the Imperial / Metric switch without rebuilding the scene.
+  // Standard fork lengths (a pallet truck): the model is drawn at one and stretched to the others.
+  const m3 = vehicle.display.model3d!
+  const forkBase = m3.forkLengthIn
+  const forkLengths = forkBase ? m3.forkLengthsIn ?? [] : []
+  const [forkIn, setForkIn] = useState(forkBase)
+  // Dimension labels follow the Imperial / Metric switch (and the fork length) without rebuilding the scene.
   const dims = useMemo<DimText>(() => {
     const len = (ft: number | null | undefined) => (ft ? lengthDisplay(ft, unitSystem) : undefined)
-    return { length: len(c.lengthFt), width: len(c.widthFt), height: len(c.heightFt), forks: len(c.sim?.forkLengthFt) }
-  }, [c, unitSystem])
+    const dFt = forkIn && forkBase ? (forkIn - forkBase) / 12 : 0
+    return {
+      length: len(c.lengthFt && c.lengthFt + dFt), width: len(c.widthFt), height: len(c.heightFt),
+      forks: len(forkIn ? forkIn / 12 : c.sim?.forkLengthFt),
+    }
+  }, [c, unitSystem, forkIn, forkBase])
   const dimsRef = useRef(dims)
   useEffect(() => { dimsRef.current = dims; api.current?.setDimText(dims) }, [dims])
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
@@ -111,7 +120,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     import('./vehicleScene').then(({ createScene }) => {
       if (!live || !stageRef.current) return
       api.current = createScene(stageRef.current, {
-        src: vehicle.display.model3d!.src, load, maxLiftFt, freeLiftFt,
+        src: m3.src, forkLengthIn: forkBase, load, maxLiftFt, freeLiftFt,
         dims: dimsRef.current,
         onLift: setLiftIn,
         onSpin: spin => setOn(s => ({ ...s, setSpin: spin })),
@@ -161,6 +170,19 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
               onChange={e => { setAim(+e.target.value); api.current?.setLift(+e.target.value / 12) }}
             />
             {freeLiftFt > 0 && <p>{stage}</p>}
+          </div>
+        )}
+        {forkLengths.length > 1 && (
+          <div className="v3d-forks" role="group" aria-label="Fork length">
+            <span>Fork length ({units.dimension.label(unitSystem)})</span>
+            <div className="seg-toggle">
+              {forkLengths.map(n => (
+                <button key={n} type="button" className={`seg-btn${n === forkIn ? ' on' : ''}`} aria-pressed={n === forkIn}
+                  onClick={() => { setForkIn(n); api.current?.setForkLength(n) }}>
+                  {showIn(n, unitSystem)}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>

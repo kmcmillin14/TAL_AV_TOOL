@@ -6,7 +6,9 @@
  * with a mast has root nodes `body`, `car` (carriage + forks), `st2`, `st3` (inner mast stages), with
  * the fork face at x = 0 and the body toward +x: the carriage rises alone through free-lift; above it
  * `st3` extends by the excess and `st2` by half of it. A vehicle without a mast (e.g. the ML2) is one
- * `body` node. The camera, zoom range and dimension lines scale to the model's size.
+ * `body` node. A pallet truck has `body`, `car` (platform + fork heel), `fmid` (the forks' straight run),
+ * `ftip` (fork tips) and `lw` (load wheels): other fork lengths stretch `fmid` and slide `ftip` and `lw`.
+ * The camera, zoom range and dimension lines scale to the model's size.
  *
  * Renders on demand: a frame is drawn only while something moves (lift, camera, turntable).
  */
@@ -25,6 +27,8 @@ export interface SceneOptions {
   load: LoadKind
   maxLiftFt: number
   freeLiftFt: number
+  /** The fork length the model is drawn with (in), for `setForkLength`. */
+  forkLengthIn?: number
   /** Dimension labels (already formatted in the user's units). */
   dims: DimText
   /** Fork height, reported when it crosses a whole inch. */
@@ -46,6 +50,8 @@ export interface SceneApi {
   setDims: (on: boolean) => void
   /** Relabel the dimensions (imperial ↔ metric) without rebuilding the scene. */
   setDimText: (dims: DimText) => void
+  /** Show the forks at another length (in): a model with `fmid`/`ftip` only. */
+  setForkLength: (inches: number) => void
   setSpin: (on: boolean) => void
   view: (name: ViewName) => void
   dispose: () => void
@@ -133,11 +139,12 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const dimEndGeo = new THREE.SphereGeometry(0.06, 8, 6)
   const dimLabels: { el: HTMLDivElement; p: THREE.Vector3; key: keyof DimText; value: HTMLElement }[] = []
   let endScale = 1                                     // end dots scale with the model (set on load)
+  let showDims = false
   function dim(a: number[], b: number[], key: keyof DimText, text: string, sub: string) {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b)
     dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([va, vb]), dimLine))
     for (const p of [va, vb]) { const t = new THREE.Mesh(dimEndGeo, dimEnd); t.position.copy(p); t.scale.setScalar(endScale); dimG.add(t) }
-    const el = document.createElement('div'); el.className = 'v3d-dim'; el.hidden = true
+    const el = document.createElement('div'); el.className = 'v3d-dim'; el.hidden = !showDims
     const b1 = document.createElement('b'); b1.textContent = text
     const s1 = document.createElement('span'); s1.textContent = sub
     el.append(b1, ' ', s1); host.appendChild(el)
@@ -151,8 +158,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   function applyLift(ft: number) {
     lift = ft
     const ext = Math.max(0, ft - o.freeLiftFt)
-    if (part.car) part.car.position.y = ft
-    if (part.deck) part.deck.position.y = ft
+    for (const n of ['car', 'fmid', 'ftip', 'deck']) if (part[n]) part[n].position.y = ft
     if (part.bellows && bellowsH > 0) part.bellows.scale.y = (bellowsH + ft) / bellowsH
     if (part.st3) part.st3.position.y = ext
     if (part.st2) part.st2.position.y = ext / 2
@@ -161,11 +167,37 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (inches !== liftIn) { liftIn = inches; o.onLift(inches) }
   }
 
+  // Dimension lines on the truck's extents (truck frame), redrawn when the forks change length.
+  let box0: THREE.Box3 | null = null, pad = 0.3
+  function drawDims(b: THREE.Box3) {
+    for (const d of dimLabels) d.el.remove()
+    dimLabels.length = 0
+    for (const c of [...dimG.children]) { dimG.remove(c); if ((c as THREE.Line).isLine) (c as THREE.Line).geometry.dispose() }
+    const zw = Math.max(Math.abs(b.min.z), Math.abs(b.max.z))
+    const mast = !!part.car, stages = !!part.st2
+    const { length, forks, width, height } = o.dims
+    const x0 = stages ? 0 : b.min.x                // a mast truck's length runs to the fork face
+    if (length) dim([x0, 0.05, zw + pad], [b.max.x, 0.05, zw + pad], 'length', length, stages ? 'to fork face' : 'overall length')
+    const fz = zw + pad * (stages ? 1 : 2.2)       // a pallet truck's fork line sits outside its length line
+    if (forks && mast && b.min.x < -0.5) dim([b.min.x, 0.05, fz], [0, 0.05, fz], 'forks', forks, 'forks')
+    if (width) dim([b.max.x + pad * 0.75, 0.05, -zw], [b.max.x + pad * 0.75, 0.05, zw], 'width', width, 'overall width')
+    const hx = stages ? 1 : (b.min.x + b.max.x) / 2
+    if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], 'height', height, stages ? 'mast lowered' : 'overall height')
+    redraw()
+  }
+  let fmidLen = 0                                      // the forks' straight run at the model's length (ft)
+
   // The model is meshopt-compressed (EXT_meshopt_compression); the decoder is inlined WASM, no fetch.
   const onModel = (gltf: { scene: THREE.Group }) => {
     if (disposed) return
     for (const node of [...gltf.scene.children]) {
-      node.traverse(m => { if ((m as THREE.Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true } })
+      node.traverse(m => {
+        if (!(m as THREE.Mesh).isMesh) return
+        m.castShadow = true; m.receiveShadow = true
+        // Markings (lettering, stripes) lie on the panel they label: draw them a hair in front.
+        const mat = (m as THREE.Mesh).material as THREE.Material
+        if (mat.name === 'decal') Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
+      })
       part[node.name] = node; truck.add(node)
     }
     // Centre the truck (forks + body) on the turntable; draw dimensions on its measured extents.
@@ -175,17 +207,12 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     aimY = b.max.y * 0.42; reach = size * 1.75
     ctl.minDistance = size * 0.45; ctl.maxDistance = size * 4.5
     ctl.target.set(0, aimY, 0); camera.position.copy(viewPos('iso'))
-    const zw = Math.max(Math.abs(b.min.z), Math.abs(b.max.z))
-    const pad = Math.max(0.3, size * 0.06)
+    pad = Math.max(0.3, size * 0.06)
     endScale = Math.min(1, size / 12)
+    box0 = b.clone()                                   // measured before centring: the truck's frame
+    if (part.fmid) fmidLen = new THREE.Box3().setFromObject(part.fmid).getSize(new THREE.Vector3()).x
+    drawDims(box0)
     const mast = !!part.car
-    const { length, forks, width, height } = o.dims
-    const x0 = mast ? 0 : b.min.x                  // a mast truck's length runs to the fork face
-    if (length) dim([x0, 0.05, zw + pad], [b.max.x, 0.05, zw + pad], 'length', length, mast ? 'to fork face' : 'overall length')
-    if (forks && mast && b.min.x < -0.5) dim([b.min.x, 0.05, zw + pad], [0, 0.05, zw + pad], 'forks', forks, 'forks')
-    if (width) dim([b.max.x + pad * 0.75, 0.05, -zw], [b.max.x + pad * 0.75, 0.05, zw], 'width', width, 'overall width')
-    const hx = mast ? 1 : (b.min.x + b.max.x) / 2
-    if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], 'height', height, mast ? 'mast lowered' : 'overall height')
     // A tote, or any load on a vehicle without a mast, rides centred on the top deck.
     if (o.load === 'tote' || !mast) loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
     if (part.bellows) bellowsH = new THREE.Box3().setFromObject(part.bellows).getSize(new THREE.Vector3()).y
@@ -266,12 +293,21 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     runCycle() { goal = o.maxLiftFt; then = 0 },
     setLoad(on) { loadG.visible = on; redraw(true) },
     setDims(on) {
-      dimG.visible = on; redraw()
+      showDims = on; dimG.visible = on; redraw()
       if (!on) for (const d of dimLabels) d.el.hidden = true
     },
     setDimText(dims) {
       o.dims = dims                                    // in case the model is still loading
       for (const d of dimLabels) { const t = dims[d.key]; if (t) d.value.textContent = t }
+    },
+    setForkLength(inches) {
+      if (!box0 || !part.fmid || !o.forkLengthIn || fmidLen <= 0) return
+      // Forks run toward -x: the straight run stretches (or shortens) and the tips and load wheels follow.
+      const d = Math.max((inches - o.forkLengthIn) / 12, 0.05 - fmidLen)
+      part.fmid.scale.x = (fmidLen + d) / fmidLen
+      for (const n of ['ftip', 'lw']) if (part[n]) part[n].position.x = -d
+      const b = box0.clone(); b.min.x -= d
+      drawDims(b); redraw(true)
     },
     setSpin(on) { ctl.autoRotate = on },
     view(name) {

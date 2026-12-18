@@ -107,9 +107,16 @@ export interface VehicleDisplay {
  *  stages) with the fork face at x = 0 and the body toward +x; free-lift comes from
  *  `calc.freeLiftHeightFt`. A lift-table vehicle has `body`, `deck` (rises by `calc.liftStrokeFt`) and
  *  optionally `bellows` (origin at its bottom; stretches to fill the gap). A model with neither `car`
- *  nor `deck` (e.g. the ML2: one `body` node) has no lift controls. */
+ *  nor `deck` (e.g. the ML2: one `body` node) has no lift controls. A pallet truck has `body`, `car`
+ *  (platform + fork heel, lifts), `fmid` (the forks' straight run, origin at its body end), `ftip` (fork
+ *  tips) and `lw` (load wheels, stay on the floor); with `forkLengthsIn` the viewer offers those fork
+ *  lengths by stretching `fmid` and sliding `ftip` and `lw` (display only — no gate reads it). */
 interface Model3d {
   src: string
+  /** The fork length the model is drawn with (in). */
+  forkLengthIn?: number
+  /** Standard fork lengths to offer in the viewer (in). */
+  forkLengthsIn?: number[]
 }
 
 /** How a vehicle transfers a load vertically:

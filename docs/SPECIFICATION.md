@@ -2806,9 +2806,25 @@ a model shows no button — nothing else changes.
   `/models/e7.glb`, from Oppent STEP 1049559 in its own face colours, one `body` node — the thin white
   side panels keep full detail (they break up when decimated), the rest is decimated — 2.8 MB, 1.4 MB
   gzipped; 8TB50A: `/models/8tb50a.glb`, from STEP 1263018, coloured to match photos of the truck (orange body and seat panel, black bumpers, grey battery box), one `body` node, 62k
-  triangles at full detail, drawn double-sided (some label faces are wound inward) — 0.7 MB). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
+  triangles at full detail, drawn double-sided (some label faces are wound inward) — 0.7 MB; 8HBC40A:
+  `/models/8hbc40a.glb`, from STEP 1300407, which carries few colours, so parts are coloured by
+  assembly and region to match the brochure (orange cowl, platform, backrest frame and forks; grey
+  battery; black bumpers and scanners). Its battery is the 8TB50A's battery block, placed in the
+  compartment (STEP 1300407 has only the compartment walls). Fasteners are dropped — 130k
+  triangles, 1.5 MB. White and yellow markings are materials named `decal`; the scene draws them with a
+  depth offset so they don't flicker against the panel they sit on). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
   named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
+- **Fork length (pallet truck)** — a model with `fmid`/`ftip` nodes and `display.model3d.forkLengthIn`
+  (the length it is drawn at) plus `forkLengthsIn` (TAL's standard options) gets a *Fork length* choice
+  under the lift slider (8HBC40A: drawn at 84 in; offers 48, 72, 84, 96 in). Root nodes: `body` (power
+  unit), `car` (platform, backrest, battery, fork heel — lifts), `fmid` (the forks' straight run, origin
+  at its body end — lifts, stretched in x), `ftip` (tips — lifts, slides) and `lw` (load wheels — stay on
+  the floor, slide with the tips). Choosing a length stretches `fmid` and moves `ftip`/`lw` by the
+  difference; the *forks* and *overall length* labels follow (overall = `calc.lengthFt` + the
+  difference). **Display only:** sizing, gates and the spec sheet still use the vehicle's stored
+  dimensions (8HBC40A: 84 in forks, 11.56 ft overall). A pallet truck's dimension lines show overall length
+  (not *to fork face*) and *overall height* (not *mast lowered*).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
   alone up to `calc.freeLiftHeightFt` (free-lift), then `st3` extends by the excess and `st2` by half of it.
   A lift table (E7) instead raises its `deck` node by `calc.liftStrokeFt` (E7: 100 mm, Oppent data sheet
