@@ -2837,8 +2837,12 @@ a model shows no button — nothing else changes.
   first vehicle's width), fronts lined up (two mast trucks by their fork faces, otherwise by their front ends).
   The pair is centred on the turntable and the camera refits to it, keeping its viewing direction. A tag over
   each vehicle gives its name and overall size, *L × W × H*, from `calc.lengthFt`/`widthFt`/`heightFt` in the
-  user's units. The first vehicle keeps its lift, fork-length and dimension controls; the second has none.
-  *None* removes it. Display only.
+  user's units. The second vehicle gets the same dimension lines as the first (length, forks, width,
+  height, by the same rules), shown and hidden with *Show dimensions*; the gap leaves room for them (at
+  least five dimension offsets). The first vehicle keeps its lift and fork-length controls; the second sits
+  at rest. *None* removes it. Display only.
+- **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or
+  one-finger drag pan instead (right-drag then turns). A camera view button re-centres the view.
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
   alone up to `calc.freeLiftHeightFt` (free-lift), then `st3` extends by the excess and `st2` by half of it.
   A lift table (E7) instead raises its `deck` node by `calc.liftStrokeFt` (E7: 100 mm, Oppent data sheet

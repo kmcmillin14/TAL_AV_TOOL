@@ -33,7 +33,18 @@ const VIEWS: [ViewName, string, string][] = [
   ['iso', '¾', 'Three-quarter view'], ['side', 'Side', 'Side view'], ['front', 'Front', 'Front view'],
   ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
 ]
-type Toggle = 'setLoad' | 'setDims' | 'setSpin'
+type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
+
+/** Dimension labels in the user's units; a pallet truck's forks at `forkIn` (default: as drawn). */
+function dimText(v: Vehicle, unit: UnitSystem, forkIn = v.display.model3d?.forkLengthIn): DimText {
+  const c = v.calc, base = v.display.model3d?.forkLengthIn
+  const len = (ft: number | null | undefined) => (ft ? lengthDisplay(ft, unit) : undefined)
+  const dFt = forkIn && base ? (forkIn - base) / 12 : 0
+  return {
+    length: len(c.lengthFt && c.lengthFt + dFt), width: len(c.widthFt), height: len(c.heightFt),
+    forks: len(forkIn ? forkIn / 12 : c.sim?.forkLengthFt),
+  }
+}
 
 /** What rides on the vehicle in the viewer: a pallet for a pallet truck, a tote for a tote carrier. */
 function loadKind(v: Vehicle): LoadKind {
@@ -61,7 +72,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [aim, setAim] = useState<number | null>(null)
   if (aim !== null && aim === liftIn) setAim(null)
   const load = loadKind(vehicle)
-  const [on, setOn] = useState<Record<Toggle, boolean>>({ setLoad: false, setDims: true, setSpin: true })
+  const [on, setOn] = useState<Record<Toggle, boolean>>({ setLoad: false, setDims: true, setSpin: true, setPan: false })
   /** Other vehicles with a 3D model, to park beside this one (*Compare with*); fetched on open. */
   const [others, setOthers] = useState<Vehicle[]>([])
   const [cmpId, setCmpId] = useState('')
@@ -86,20 +97,14 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const forkLengths = forkBase ? m3.forkLengthsIn ?? [] : []
   const [forkIn, setForkIn] = useState(forkBase)
   // Dimension labels follow the Imperial / Metric switch (and the fork length) without rebuilding the scene.
-  const dims = useMemo<DimText>(() => {
-    const len = (ft: number | null | undefined) => (ft ? lengthDisplay(ft, unitSystem) : undefined)
-    const dFt = forkIn && forkBase ? (forkIn - forkBase) / 12 : 0
-    return {
-      length: len(c.lengthFt && c.lengthFt + dFt), width: len(c.widthFt), height: len(c.heightFt),
-      forks: len(forkIn ? forkIn / 12 : c.sim?.forkLengthFt),
-    }
-  }, [c, unitSystem, forkIn, forkBase])
+  const dims = useMemo(() => dimText(vehicle, unitSystem, forkIn), [vehicle, unitSystem, forkIn])
   const dimsRef = useRef(dims)
   useEffect(() => { dimsRef.current = dims; api.current?.setDimText(dims) }, [dims])
   const showCompare = (id: string) => {
     const v = others.find(o => o.id === id)
     api.current?.setCompare(v?.display.model3d?.src ?? null, v && {
       main: `${vehicle.name}\n${sizeDisplay(c, unitSystem)}`, other: `${v.name}\n${sizeDisplay(v.calc, unitSystem)}`,
+      dims: dimText(v, unitSystem),
     })
   }
   // Relabel the size tags when the units change.
@@ -162,6 +167,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     ...(load ? [['setLoad', 'box', `Show the ${loadName}`] as [Toggle, IconName, string]] : []),
     ['setDims', 'ruler', 'Show dimensions'],
     ['setSpin', 'rotate', 'Turntable'],
+    ['setPan', 'move', 'Pan (drag to move the view)'],
   ]
   const stage = liftIn <= freeLiftFt * 12
     ? `Free-lift: the carriage rises alone up to ${inLabel(freeLiftFt * 12)}.`
@@ -174,7 +180,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
 
       <div className="v3d-panel v3d-controls">
         <div className="v3d-head">
-          <h2>{vehicle.name}<small>Drag to turn · scroll or pinch to zoom</small></h2>
+          <h2>{vehicle.name}<small>Drag to turn · right-drag to pan · scroll or pinch to zoom</small></h2>
           <button ref={closeRef} type="button" className="cmp-close" aria-label="Close 3D view" title="Close (Esc)" onClick={onClose}>
             <Icon name="x" size={16} />
           </button>

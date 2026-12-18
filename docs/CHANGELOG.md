@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — 3D compare: dimension lines on both vehicles; pan
+
+- **Compare:** the second vehicle now has the same dimension lines as the first (length, forks, width,
+  height), following *Show dimensions* and the units.
+- **Pan:** a *Pan* toggle in the 3D toolbar makes a drag move the view instead of turning it; right-drag
+  pans at any time (now said in the hint under the vehicle name).
+
 ## 2026-12-18 — 3D viewer: compare two vehicles side by side
 
 - **View in 3D** has a *Compare with* picker. Choose another vehicle (e.g. ML2 next to CB18) and it is

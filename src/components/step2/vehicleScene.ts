@@ -47,6 +47,8 @@ export interface SceneOptions {
 }
 
 export type DimText = { length?: string; width?: string; height?: string; forks?: string }
+/** The compared pair's name tags (name and size) and the second vehicle's dimension labels. */
+export type CompareInfo = { main: string; other: string; dims: DimText }
 
 export interface SceneApi {
   setLift: (ft: number) => void
@@ -57,9 +59,11 @@ export interface SceneApi {
   setDimText: (dims: DimText) => void
   /** Show the forks at another length (in): a model with `fmid`/`ftip` only. */
   setForkLength: (inches: number) => void
-  /** Park another vehicle's model beside this one (null removes it). Tags name each vehicle. */
-  setCompare: (src: string | null, tags?: { main: string; other: string }) => void
+  /** Park another vehicle's model beside this one (null removes it), with name tags and its own dimensions. */
+  setCompare: (src: string | null, info?: CompareInfo) => void
   setSpin: (on: boolean) => void
+  /** Pan mode: a one-finger / left-button drag pans instead of turning (right-drag always pans). */
+  setPan: (on: boolean) => void
   view: (name: ViewName) => void
   dispose: () => void
 }
@@ -141,22 +145,26 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   }
   loadG.traverse(m => { m.castShadow = true; m.receiveShadow = true })
 
-  const dimG = new THREE.Group(); dimG.visible = false; truck.add(dimG)
+  // Dimension lines: one set per vehicle (the truck, and the compared vehicle), each in its own model frame.
+  type DimLabel = { el: HTMLDivElement; p: THREE.Vector3; key: keyof DimText; value: HTMLElement }
+  type DimSet = { g: THREE.Group; root: THREE.Object3D; labels: DimLabel[]; text: DimText; mast: boolean; stages: boolean }
+  const mainDims: DimSet = { g: new THREE.Group(), root: truck, labels: [], text: o.dims, mast: false, stages: false }
+  mainDims.g.visible = false; truck.add(mainDims.g)
+  const dimSets = [mainDims]
   const dimLine = new THREE.LineBasicMaterial({ color: accent })
   const dimEnd = new THREE.MeshBasicMaterial({ color: accent })
   const dimEndGeo = new THREE.SphereGeometry(0.06, 8, 6)
-  const dimLabels: { el: HTMLDivElement; p: THREE.Vector3; key: keyof DimText; value: HTMLElement }[] = []
   let endScale = 1                                     // end dots scale with the model (set on load)
   let showDims = false
-  function dim(a: number[], b: number[], key: keyof DimText, text: string, sub: string) {
+  function dim(set: DimSet, a: number[], b: number[], key: keyof DimText, text: string, sub: string) {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b)
-    dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([va, vb]), dimLine))
-    for (const p of [va, vb]) { const t = new THREE.Mesh(dimEndGeo, dimEnd); t.position.copy(p); t.scale.setScalar(endScale); dimG.add(t) }
+    set.g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([va, vb]), dimLine))
+    for (const p of [va, vb]) { const t = new THREE.Mesh(dimEndGeo, dimEnd); t.position.copy(p); t.scale.setScalar(endScale); set.g.add(t) }
     const el = document.createElement('div'); el.className = 'v3d-dim'; el.hidden = !showDims
     const b1 = document.createElement('b'); b1.textContent = text
     const s1 = document.createElement('span'); s1.textContent = sub
     el.append(b1, ' ', s1); host.appendChild(el)
-    dimLabels.push({ el, p: va.clone().add(vb).multiplyScalar(0.5), key, value: b1 })
+    set.labels.push({ el, p: va.clone().add(vb).multiplyScalar(0.5), key, value: b1 })
   }
 
   // A short lift-table stroke still takes ~2 s to rise, so the motion can be seen.
@@ -181,24 +189,28 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (inches !== liftIn) { liftIn = inches; o.onLift(inches) }
   }
 
-  // Dimension lines on the truck's extents (truck frame), redrawn when the forks change length.
+  // Dimension lines on a vehicle's extents (its model frame), redrawn when the forks change length.
   let box0: THREE.Box3 | null = null, pad = 0.3
-  function drawDims(b: THREE.Box3) {
-    for (const d of dimLabels) d.el.remove()
-    dimLabels.length = 0
-    for (const c of [...dimG.children]) { dimG.remove(c); if ((c as THREE.Line).isLine) (c as THREE.Line).geometry.dispose() }
+  function clearDims(set: DimSet) {
+    for (const d of set.labels) d.el.remove()
+    set.labels.length = 0
+    for (const c of [...set.g.children]) { set.g.remove(c); if ((c as THREE.Line).isLine) (c as THREE.Line).geometry.dispose() }
+  }
+  function drawDims(set: DimSet, b: THREE.Box3) {
+    clearDims(set)
     const zw = Math.max(Math.abs(b.min.z), Math.abs(b.max.z))
-    const mast = !!part.car, stages = !!part.st2
-    const { length, forks, width, height } = o.dims
+    const { mast, stages } = set
+    const { length, forks, width, height } = set.text
     const x0 = stages ? 0 : b.min.x                // a mast truck's length runs to the fork face
-    if (length) dim([x0, 0.05, zw + pad], [b.max.x, 0.05, zw + pad], 'length', length, stages ? 'to fork face' : 'overall length')
+    if (length) dim(set, [x0, 0.05, zw + pad], [b.max.x, 0.05, zw + pad], 'length', length, stages ? 'to fork face' : 'overall length')
     const fz = zw + pad * (stages ? 1 : 2.2)       // a pallet truck's fork line sits outside its length line
-    if (forks && mast && b.min.x < -0.5) dim([b.min.x, 0.05, fz], [0, 0.05, fz], 'forks', forks, 'forks')
-    if (width) dim([b.max.x + pad * 0.75, 0.05, -zw], [b.max.x + pad * 0.75, 0.05, zw], 'width', width, 'overall width')
+    if (forks && mast && b.min.x < -0.5) dim(set, [b.min.x, 0.05, fz], [0, 0.05, fz], 'forks', forks, 'forks')
+    if (width) dim(set, [b.max.x + pad * 0.75, 0.05, -zw], [b.max.x + pad * 0.75, 0.05, zw], 'width', width, 'overall width')
     const hx = stages ? 1 : (b.min.x + b.max.x) / 2
-    if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], 'height', height, stages ? 'mast lowered' : 'overall height')
+    if (height) dim(set, [hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], 'height', height, stages ? 'mast lowered' : 'overall height')
     redraw()
   }
+  const relabel = (set: DimSet) => { for (const d of set.labels) { const t = set.text[d.key]; if (t) d.value.textContent = t } }
   /** Frame the camera on a box (world frame); returns its diagonal. */
   function fit(b: THREE.Box3) {
     const size = b.getSize(new THREE.Vector3()).length()
@@ -238,7 +250,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     for (const n of ['ftip', 'lw']) if (part[n]) slideX0[n] = part[n].position.x
     const axle = part.lw?.getObjectByName('lw_axle')
     if (part.lw && axle) { lwArm = axle.position.clone(); lwY0 = part.lw.position.y }
-    drawDims(box0)
+    mainDims.mast = !!part.car; mainDims.stages = !!part.st2
+    drawDims(mainDims, box0)
     const mast = !!part.car
     // A tote, or any load on a vehicle without a mast, rides centred on the top deck.
     if (o.load === 'tote' || !mast) loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
@@ -255,7 +268,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     fail)
 
   // ---- compare: a second model at rest, side by side with the first (toward -z) ----
-  let cmp: THREE.Group | null = null, cmpToken = 0, cmpSrc: string | null = null
+  let cmp: THREE.Group | null = null, cmpToken = 0, cmpSrc: string | null = null, cmpDims: DimSet | null = null
   const tags: { el: HTMLDivElement; p: THREE.Vector3; obj: THREE.Object3D }[] = []
   const release = (root: THREE.Object3D) => root.traverse(obj => {
     const m = obj as THREE.Mesh
@@ -266,11 +279,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     cmpToken++
     for (const t of tags) t.el.remove()
     tags.length = 0
-    if (cmp) {
-      rig.remove(cmp)
-      release(cmp)
-      cmp = null
-    }
+    if (cmpDims) { clearDims(cmpDims); dimSets.splice(dimSets.indexOf(cmpDims), 1); cmpDims = null }
+    if (cmp) { truck.remove(cmp); release(cmp); cmp = null }
     rig.position.set(0, 0, 0)
   }
   function tag(obj: THREE.Object3D, b: THREE.Box3, text: string) {
@@ -284,10 +294,12 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     camGoal.p.copy(dir.setLength(THREE.MathUtils.clamp(reach, ctl.minDistance, ctl.maxDistance))).add(camGoal.t)
     camGoal.on = true; zoomGoal = null; redraw(true)
   }
-  function setCompare(src: string | null, names?: { main: string; other: string }) {
+  function setCompare(src: string | null, info?: CompareInfo) {
     // Same vehicle again (e.g. the units changed): just relabel.
-    if (src && src === cmpSrc && cmp && names && tags.length === 2) {
-      tags[0].el.textContent = names.main; tags[1].el.textContent = names.other; return
+    if (src && src === cmpSrc && cmp && info && tags.length === 2) {
+      tags[0].el.textContent = info.main; tags[1].el.textContent = info.other
+      if (cmpDims) { cmpDims.text = info.dims; relabel(cmpDims) }
+      return
     }
     clearCompare(); cmpSrc = src
     if (!box0) return
@@ -307,14 +319,21 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       // anything else by its front end. Then park it beside the first across a gap.
       const masts = !!part.st2 && !!g.getObjectByName('st2')
       g.position.x = masts ? 0 : main.min.x - cb.min.x
-      const gap = Math.max(1, (main.max.z - main.min.z) * 0.3)
+      // Room between them for the first's height line and the second's length (and fork) lines.
+      const gap = Math.max(1, (main.max.z - main.min.z) * 0.3, pad * 5)
       g.position.z = main.min.z - gap - cb.max.z
       cmp = g; truck.add(g)
       // Centre the pair (truck frame) on the turntable.
       const other = cb.clone().translate(g.position), both = main.clone().union(other)
       rig.position.set(-(both.min.x + both.max.x) / 2 - truck.position.x, 0, -(both.min.z + both.max.z) / 2)
       fit(both.translate(new THREE.Vector3(rig.position.x + truck.position.x, 0, rig.position.z))); refit()
-      if (names) { tag(truck, main, names.main); tag(truck, other, names.other) }
+      if (info) {
+        tag(truck, main, info.main); tag(truck, other, info.other)
+        const set: DimSet = { g: new THREE.Group(), root: g, labels: [], text: info.dims,
+          mast: !!g.getObjectByName('car'), stages: !!g.getObjectByName('st2') }
+        set.g.visible = showDims; g.add(set.g); dimSets.push(set); cmpDims = set
+        drawDims(set, cb)
+      }
     }, undefined, () => o.onError('The comparison model could not be loaded.'))
   }
 
@@ -345,8 +364,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
 
   const tmp = new THREE.Vector3()
   function placeLabels() {
-    if (dimG.visible) for (const d of dimLabels) {
-      tmp.copy(d.p); truck.localToWorld(tmp); tmp.project(camera)
+    if (showDims) for (const set of dimSets) for (const d of set.labels) {
+      tmp.copy(d.p); set.root.localToWorld(tmp); tmp.project(camera)
       const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1
       d.el.hidden = !vis
       if (vis) d.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
@@ -378,7 +397,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (dirty) {
       dirty = false
       renderer.render(scene, camera)
-      if (dimG.visible || tags.length) placeLabels()
+      if (showDims || tags.length) placeLabels()
     }
     raf = requestAnimationFrame(frame)
   }
@@ -389,12 +408,12 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     runCycle() { goal = o.maxLiftFt; then = 0 },
     setLoad(on) { loadG.visible = on; redraw(true) },
     setDims(on) {
-      showDims = on; dimG.visible = on; redraw()
-      if (!on) for (const d of dimLabels) d.el.hidden = true
+      showDims = on; redraw()
+      for (const set of dimSets) { set.g.visible = on; if (!on) for (const d of set.labels) d.el.hidden = true }
     },
     setDimText(dims) {
-      o.dims = dims                                    // in case the model is still loading
-      for (const d of dimLabels) { const t = dims[d.key]; if (t) d.value.textContent = t }
+      mainDims.text = dims                             // in case the model is still loading
+      relabel(mainDims)
     },
     setForkLength(inches) {
       if (!box0 || !part.fmid || !o.forkLengthIn || fmidLen <= 0) return
@@ -403,10 +422,16 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       part.fmid.scale.x = (fmidLen + d) / fmidLen
       for (const n of ['ftip', 'lw']) if (part[n]) part[n].position.x = slideX0[n] - d
       const b = box0.clone(); b.min.x -= d
-      drawDims(b); redraw(true)
+      drawDims(mainDims, b); redraw(true)
     },
     setCompare,
     setSpin(on) { ctl.autoRotate = on },
+    setPan(on) {
+      ctl.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
+      ctl.mouseButtons.RIGHT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN
+      ctl.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE
+      if (on) stopSpin()
+    },
     view(name) {
       camGoal.p.copy(viewPos(name)); camGoal.t.set(0, name === 'top' ? 0 : aimY, 0); camGoal.on = true; zoomGoal = null; stopSpin()
     },
@@ -415,7 +440,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose()
       host.removeEventListener('wheel', onWheel, { capture: true })
       release(scene)
-      for (const d of dimLabels) d.el.remove()
+      for (const set of dimSets) for (const d of set.labels) d.el.remove()
       for (const t of tags) t.el.remove()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
