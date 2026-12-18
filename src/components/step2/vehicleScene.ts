@@ -103,7 +103,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   // ---- truck ----
   const truck = new THREE.Group(); scene.add(truck)
   const part: Record<string, THREE.Object3D> = {}
-  const loadG = new THREE.Group()
+  const loadG = new THREE.Group(); loadG.visible = false   // off until the user shows it (setLoad)
   if (o.load === 'pallet') {
     const pallet = new THREE.Mesh(new THREE.BoxGeometry(4, 0.45, 40 / 12), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 }))
     pallet.position.y = 0.225

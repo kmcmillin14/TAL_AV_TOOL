@@ -2813,7 +2813,7 @@ a model shows no button — nothing else changes.
   vehicle), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
   on a mast vehicle — drawn on the model's measured extents, in the header's Imperial / Metric units and
   relabelled live when they change, as are the fork-height readout and the spec pane), *Turntable*, then the camera views
-  (¾, side, front, rear, top). Load, dimensions and turntable start **on**. Camera distance, zoom limits
+  (¾, side, front, rear, top). Dimensions and turntable start **on**; the load starts **off**. Camera distance, zoom limits
   and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows. It starts
   **collapsed**; *Specs* (a word, like the view buttons) at the right end of the toolbar opens it, and again (or Esc) folds it.

@@ -61,7 +61,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [aim, setAim] = useState<number | null>(null)
   if (aim !== null && aim === liftIn) setAim(null)
   const load = loadKind(vehicle)
-  const [on, setOn] = useState<Record<Toggle, boolean>>({ setLoad: true, setDims: true, setSpin: true })
+  const [on, setOn] = useState<Record<Toggle, boolean>>({ setLoad: false, setDims: true, setSpin: true })
   /** The spec pane starts folded away so the model has the whole view. */
   const [specOpen, setSpecOpen] = useState(false)
 

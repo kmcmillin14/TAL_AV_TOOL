@@ -6,7 +6,7 @@
   with its labels and logos (CAUTION: AUTOMATIC VEHICLE, Bastian Solutions, ANT driven) drawn in graphite
   at full detail — in the STEP they are 0.1 mm decal shells with no colour of their own.
 - **Viewer** now sits below the header and step ribbon (both stay visible) with **×** to close, instead of
-  covering the page. **Dimensions, load and turntable start on.** The text buttons became one icon
+  covering the page. **Dimensions and turntable start on; the load starts off.** The text buttons became one icon
   toolbar with tooltips. The scene scales camera, zoom and markers to the vehicle's size.
 - **Spec pane collapsed by default**, opened from a *Specs* button at the right end of the toolbar
   (Esc folds it first). Every toolbar icon names itself in a label on hover or keyboard focus.
