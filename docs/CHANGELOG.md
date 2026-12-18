@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-18 — Intake and questionnaire share one load table
+
+- New `src/components/LoadTable.tsx` (and `UnitInput.tsx`, moved out of the questionnaire): one row
+  per load — type as the row label, pallet size, length, width, height, weight — with *+ Pallet ·
+  + Tote · …* to add. The intake's tall per-load cards are gone; it renders the same table.
+- **Intake:** pallet entry and stacking are asked once under the table (they sat inside Load 1).
+  A pallet size fills its dimensions in place (no form reload). A new project starts with no rows
+  instead of one untyped row. Stored data is unchanged: same `loads[]`, still imperial, still mirrored
+  into the singular load fields. Metric shows cm (was mm on the intake).
+- CSS: `.q-load-*` → `.load-*` (shared); the old `.step1-load-*` rules are removed.
+
 ## 2026-12-18 — Questionnaire load table: quieter rows
 
 - The load type is the row's label (semibold text) instead of a red-tinted pill, so red stays for

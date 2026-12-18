@@ -8,6 +8,8 @@ import { FollowUpMarker } from '@/src/components/SubQuestions'
 import { QRow, QRows } from '@/src/components/QuestionList'
 import Icon from '@/src/design-system/components/Icon'
 import PickDropHeights from '@/src/components/PickDropHeights'
+import LoadTable from '@/src/components/LoadTable'
+import UnitInput from '@/src/components/UnitInput'
 import { RACKING_LOCATIONS } from '@/src/lib/pickDrop'
 import VehiclePicker from './VehiclePicker'
 import AddressFields from '@/src/components/AddressFields'
@@ -16,8 +18,8 @@ import {
   partialProjectSchema, projectSchema, type PartialProjectFormData,
 } from '@/src/lib/validations/schemas'
 import {
-  UNIT_LOAD_TYPE_OPTIONS, CERTIFICATIONS,
-  PROJECT_DRIVERS, PALLET_SUBTYPES,
+  CERTIFICATIONS,
+  PROJECT_DRIVERS,
   SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
   REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS, PLC_PROTOCOLS,
   PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, VEHICLE_TYPES,
@@ -25,10 +27,10 @@ import {
 import { EXAMPLE_ANSWERS } from '@/src/lib/questionnaire/exampleAnswers'
 import { downloadQuestionnairePdf, exportQuestionnairePdf } from '@/src/lib/questionnaire/pdfQuestionnaire'
 import { questionnaireJsonBlob } from '@/src/lib/questionnaire/questionnaireExport'
-import { mirrorFirstLoad, palletLoadPatch } from '@/src/lib/mirrorFirstLoad'
-import { derivedAnswers, newLoadId, seedLoads } from '@/src/lib/questionnaire/derivedAnswers'
+import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
+import { derivedAnswers, seedLoads } from '@/src/lib/questionnaire/derivedAnswers'
 import { storedOptions, TRAFFIC_FOLLOWUPS, type StoredOption } from '@/src/lib/questionnaire/complexityOptions'
-import { useQUnit, lbsToKg, kgToLbs, inToCm, cmToIn, ftToM, mToFt, sqftToM2, m2ToSqft, fToC, cToF } from '@/src/lib/questionnaire/useQUnit'
+import { useQUnit, ftToM, mToFt, sqftToM2, m2ToSqft, fToC, cToF } from '@/src/lib/questionnaire/useQUnit'
 
 const DRAFT_KEY = 'tal:questionnaire-draft'
 
@@ -66,15 +68,6 @@ const TEMPERATURES = [{ value: 'ambient', label: 'Ambient' }, { value: 'refriger
 const DISTANCE_TYPES = [{ value: 'one_way', label: 'One-way' }, { value: 'round_trip', label: 'Round-trip' }]
 const PROJECT_STAGES = [{ value: 'exploring', label: 'Exploring' }, { value: 'budgeting', label: 'Budgeting' }, { value: 'approved', label: 'Approved' }, { value: 'committed', label: 'Committed' }]
 const BUDGET_STATUSES = [{ value: 'budgetary', label: 'Budgetary' }, { value: 'firm', label: 'Firm' }, { value: 'allocated', label: 'Allocated' }]
-const loadTypeLabel = (t: string) => (t === 'Standard Pallet' ? 'Pallet' : t)
-/** A load row's pill: its type, numbered among rows of the same type when there are several. */
-function loadRowName(rows: ReadonlyArray<{ unitType?: string }>, i: number): string {
-  const t = rows[i]?.unitType ?? ''
-  const same = rows.filter(r => (r.unitType ?? '') === t)
-  const name = t ? loadTypeLabel(t) : 'Load'
-  return same.length > 1 ? `${name} ${rows.slice(0, i + 1).filter(r => (r.unitType ?? '') === t).length}` : name
-}
-
 // Empty defaults — array fields seeded so chips/picker controllers start defined.
 const EMPTY_VALUES: PartialProjectFormData = {
   projectDrivers: [], specialtyApplications: [], certifications: [], interlocks: [], vehiclesOfInterest: [], vehicleTypesOfInterest: [],
@@ -264,84 +257,6 @@ function ThousandsInput({
   )
 }
 
-// Unit-aware number input. Displays in the user's chosen unit system; stores in
-// imperial. toDisplay converts storage→display; toStorage converts display→storage.
-// iDec/mDec: fixed decimal places for imperial/metric display (avoids floating-point drift on round-trips).
-// commas: show thousands separators (uses text input so browser formatting is controlled).
-function UnitInput({
-  name, control, imperialUnit, metricUnit, toDisplay, toStorage,
-  placeholder, step = '0.1', isMetric, iDec, mDec, commas, ariaLabel,
-}: {
-  name: Path<PartialProjectFormData>
-  control: Control<PartialProjectFormData>
-  imperialUnit: string
-  metricUnit: string
-  toDisplay: (v: number) => number
-  toStorage: (v: number) => number
-  placeholder?: string
-  step?: string
-  isMetric: boolean
-  iDec?: number
-  mDec?: number
-  commas?: boolean
-  ariaLabel?: string
-}) {
-  const stepDec = step.includes('.') ? step.split('.')[1].length : 0
-  const imperialDec = iDec ?? stepDec
-  const metricDec   = mDec ?? Math.max(stepDec + 1, 1)
-
-  return (
-    <Controller name={name} control={control} render={({ field }) => {
-      const stored = field.value as number | undefined | null
-      const numVal = stored != null
-        ? (isMetric ? +toDisplay(stored).toFixed(metricDec) : +stored.toFixed(imperialDec))
-        : null
-
-      const onChange = (raw: string) => {
-        const stripped = raw.replace(/,/g, '')
-        const n = stripped === '' ? undefined : Number(stripped)
-        field.onChange(n == null || isNaN(n) ? undefined : (isMetric ? toStorage(n) : n))
-      }
-
-      if (commas) {
-        const displayStr = numVal != null
-          ? numVal.toLocaleString('en-US', { maximumFractionDigits: isMetric ? metricDec : imperialDec })
-          : ''
-        return (
-          <div className="input-with-unit">
-            <input
-              type="text" inputMode="numeric" className="mono"
-              placeholder={placeholder} aria-label={ariaLabel}
-              value={displayStr}
-              ref={field.ref}
-              onChange={(e) => onChange(e.target.value)}
-              onBlur={field.onBlur}
-            />
-            <div className="unit">{isMetric ? metricUnit : imperialUnit}</div>
-          </div>
-        )
-      }
-
-      return (
-        <div className="input-with-unit">
-          <input
-            type="number" step={step} inputMode="decimal" className="mono"
-            placeholder={placeholder} aria-label={ariaLabel}
-            value={numVal ?? ''}
-            ref={field.ref}
-            onChange={(e) => {
-              const raw = e.target.value === '' ? undefined : Number(e.target.value)
-              field.onChange(raw == null || isNaN(raw) ? undefined : (isMetric ? toStorage(raw) : raw))
-            }}
-            onBlur={field.onBlur}
-          />
-          <div className="unit">{isMetric ? metricUnit : imperialUnit}</div>
-        </div>
-      )
-    }} />
-  )
-}
-
 // Friendly labels for the rare validation block (range-constrained fields).
 const FIELD_LABELS: Record<string, string> = {
   shiftsPerDay: 'Shifts / day (1–3)',
@@ -435,14 +350,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const showTempRange = tempEnv === 'refrigerated' || tempEnv === 'freezer'
   const hasExistingAutomation = values.hasExistingAutomation === true
   const trafficFollowUps = TRAFFIC_FOLLOWUPS.filter(t => (values.sharedTrafficTypes ?? []).includes(t.type))
-
-  // Load rows: each carries its own type, so two pallet sizes are two rows (spec: *Your loads*).
-  const { fields: loadFields, append: appendLoad, remove: removeLoad } = useFieldArray({ control, name: 'loads' })
-  const setPalletSize = (i: number, sub: string) => {
-    setValue(`loads.${i}.palletSubtype`, sub || undefined, { shouldDirty: true })
-    const row = palletLoadPatch(getValues('loads') ?? [], i, sub)?.[i]
-    if (row) for (const k of ['lengthIn', 'widthIn', 'heightIn'] as const) setValue(`loads.${i}.${k}`, row[k], { shouldDirty: true })
-  }
 
   // Answers asked once and filled in elsewhere (derivedAnswers): specialty applications, outdoor
   // exposure, AGV experience, the dealer relationship, the pick/drop point count, the load types.
@@ -766,61 +673,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
           {/* ── Your application ── */}
           <Section id="q-sec-loads" title="What you're moving">
-            {/* One row per load, each with its own type — two pallet sizes are two rows. Stored as
-                the intake's `loads`; the types list (unitLoadTypes) is derived from the rows. */}
-            <div className="q-loads">
-              <div className="fld-group-head">
-                <span className="fld-group-title">Your loads</span>
-                <span className="fld-group-hint">Outside size with the goods on it · weight of the heaviest</span>
-              </div>
-              <div className="q-load-table" role="group" aria-label="Your loads">
-                <div className="q-load-head" aria-hidden="true"><span>Load</span><span>Pallet size</span><span>Length</span><span>Width</span><span>Height</span><span>Weight</span><span /></div>
-                {loadFields.length === 0 && <div className="q-load-empty">No loads yet — add the first one below.</div>}
-                {loadFields.map((f, i) => {
-                  const l = loadRows[i]
-                  const name = loadRowName(loadRows, i)
-                  return (
-                    <div className="q-load-row" key={f.id}>
-                      {/* The type is set by the + button that added the row — the row's label, numbered when there
-                          is more than one of it (Pallet 1, Pallet 2). A pallet's standard size is its own
-                          column; choosing one fills in length, width and height. */}
-                      <div className="fld q-load-type"><span className="q-load-name">{name}</span></div>
-                      <div className="fld q-load-size">
-                        {l?.unitType === 'Standard Pallet' && (
-                          <>
-                            <span className="q-load-lbl">Pallet size</span>
-                            <select aria-label={`${name} pallet size`} value={l.palletSubtype ?? ''} onChange={(e) => setPalletSize(i, e.target.value)}>
-                              <option value="">Choose…</option>
-                              {PALLET_SUBTYPES.map(t => <option key={t} value={t}>{t.split(' ')[0]}</option>)}
-                            </select>
-                          </>
-                        )}
-                        {l?.unitType !== 'Standard Pallet' && <span className="q-load-na" aria-hidden="true">—</span>}
-                      </div>
-                      <div className="fld"><span className="q-load-lbl">Length</span><UnitInput ariaLabel={`${name} length`} name={`loads.${i}.lengthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '122' : '48'} iDec={1} mDec={1} /></div>
-                      <div className="fld"><span className="q-load-lbl">Width</span><UnitInput ariaLabel={`${name} width`} name={`loads.${i}.widthIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '102' : '40'} iDec={1} mDec={1} /></div>
-                      <div className="fld"><span className="q-load-lbl">Height</span><UnitInput ariaLabel={`${name} height`} name={`loads.${i}.heightIn`} control={control} isMetric={isMetric} imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={isMetric ? '152' : '60'} iDec={1} mDec={1} /></div>
-                      <div className="fld"><span className="q-load-lbl">Weight</span><UnitInput ariaLabel={`${name} weight`} name={`loads.${i}.weightLbs`} control={control} isMetric={isMetric} imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} /></div>
-                      <button type="button" className="tbtn-icon q-load-remove" aria-label={`Remove ${name}`} title="Remove this load" onClick={() => removeLoad(i)}>
-                        <Icon name="x" size={13} />
-                      </button>
-                      {l?.unitType === 'Standard Pallet' && l.palletSubtype === 'Custom' && (
-                        <div className="fld q-load-extra"><input aria-label="Describe the pallet" placeholder="Describe the pallet" {...register(`loads.${i}.customDescription`)} /></div>
-                      )}
-                      {l?.unitType === 'Other' && (
-                        <div className="fld q-load-extra"><input aria-label="Describe the load" placeholder="Describe it, e.g. steel coil on a skid" {...register(`loads.${i}.otherDescription`)} /></div>
-                      )}
-                    </div>
-                  )
-                })}
-                <div className="q-load-add">
-                  <span>{loadFields.length ? 'Add another' : 'Add a load'}</span>
-                  {UNIT_LOAD_TYPE_OPTIONS.map(t => (
-                    <button key={t} type="button" className="chip-add" onClick={() => appendLoad({ id: newLoadId(), unitType: t })}>+ {loadTypeLabel(t)}</button>
-                  ))}
-                </div>
-              </div>
-            </div>
+            {/* Stored as the intake's `loads`; the types list (unitLoadTypes) is derived from the rows. */}
+            <LoadTable control={control} isMetric={isMetric} />
             {hasPallet && (
               <QRows>
                 <QRow label="Pallet entry" hint="Stringer: forks from the ends only. Block: from all four sides.">

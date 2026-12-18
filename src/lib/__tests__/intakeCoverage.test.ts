@@ -14,9 +14,9 @@ import { FORM_SECTIONS } from '../constants/sections'
 
 const read = (rel: string) => readFileSync(resolve(__dirname, rel), 'utf8')
 // The questionnaire's form, plus its follow-up table (complexityOptions.ts).
-// Both forms render the shared transfer / pick-off / drop-off block, so it counts for each.
-const PICK_DROP = read('../../components/PickDropHeights.tsx')
-const withShared = (src: string) => src.includes('<PickDropHeights') ? src + PICK_DROP : src
+// Both forms render the shared transfer / pick-off / drop-off block and the shared load table, so each counts for both.
+const SHARED = { '<PickDropHeights': read('../../components/PickDropHeights.tsx'), '<LoadTable': read('../../components/LoadTable.tsx') }
+const withShared = (src: string) => src + Object.entries(SHARED).filter(([tag]) => src.includes(tag)).map(([, s]) => s).join('')
 const QUESTIONNAIRE = withShared(read('../../components/questionnaire/QuestionnaireForm.tsx') + read('../questionnaire/complexityOptions.ts'))
 const INTAKE = withShared(read('../../components/step1/ApplicationForm.tsx'))
 const SCHEMA = read('../validations/schemas.ts')
@@ -79,11 +79,9 @@ describe('the customer questionnaire asks every qualification and complexity fie
   })
   it('complexity', () => {
     // The load types are the load rows' types (2026-12-15: each + button adds a typed row).
-    const covered = (f: string) => asks(QUESTIONNAIRE, f) || (f === 'unitLoadTypes' && /appendLoad\(\{[^}]*unitType/.test(QUESTIONNAIRE))
+    const covered = (f: string) => asks(QUESTIONNAIRE, f) || (f === 'unitLoadTypes' && /append\(\{[^}]*unitType/.test(QUESTIONNAIRE))
       // Load checks: the questionnaire asks the stretch-wrap one; pocket / overhang checks are set on Pricing.
       || (f === 'pricingAnswers.loadChecks' && asks(QUESTIONNAIRE, 'stretchWrapOverPockets'))
-      // Pick/drop point count: counted from the material flows the questionnaire asks (derivedAnswers); else set on Pricing.
-      || (f === 'pickDropLocationCount' && asks(QUESTIONNAIRE, 'flows'))
     expect(ALL_COMPLEXITY_FIELDS.filter(f => !covered(f))).toEqual([])
   })
 })

@@ -11,15 +11,16 @@ import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
-import { TYPICAL_UNIT_TYPES, CERTIFICATIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { CERTIFICATIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
-import { mirrorFirstLoad, palletLoadPatch } from '@/src/lib/mirrorFirstLoad'
+import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
 import { newFlowId } from '@/src/lib/ids'
 import QuestionList from '@/src/components/QuestionList'
 import PickDropHeights from '@/src/components/PickDropHeights'
+import LoadTable from '@/src/components/LoadTable'
 import AddressFields from '@/src/components/AddressFields'
 import { bindingFields, QUESTIONS } from '@/src/lib/complexityMatrix'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
@@ -30,7 +31,6 @@ import type { StoredProject } from '@/src/lib/storage'
 
 
 
-const PALLET_SUBTYPES = ['GMA (48×40)', 'Euro (47.2×31.5)', 'CHEP (45.9×45.9)', 'Custom']
 const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough']
 const DUST_MOISTURE_OPTS = ['None', 'Dusty environment', 'Wash-down required', 'High humidity', 'Outdoor exposure']
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -52,13 +52,14 @@ const newLoadId = () => 'l_' + Math.random().toString(36).slice(2, 10)
 
 type LoadRow = NonNullable<ProjectFormData['loads']>[number]
 
-const emptyLoadRow = (): LoadRow => ({ id: newLoadId(), unitType: '' })
-
 /** Loads list for the form: declared loads, else one row synthesized from the
- *  legacy singular fields (projects predating the loads model), else one blank
- *  row — section 01 always shows at least one load block. */
+ *  legacy singular fields (projects predating the loads model), else none — the
+ *  load table's + buttons add the first row with its type. */
 function initialLoadRows(initialData?: Partial<ProjectFormData>): LoadRow[] {
   if (initialData?.loads?.length) return initialData.loads
+  const d = initialData
+  const legacy = [d?.typicalUnitType, d?.loadLengthIn, d?.loadWidthIn, d?.loadHeightIn, d?.maxLoadWeightLbs, d?.palletBottomBoard]
+  if (legacy.every(v => v == null || v === '' || v === 0)) return []
   return [{
     id: newLoadId(),
     unitType: initialData?.typicalUnitType ?? '',
@@ -223,21 +224,12 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     saveAndReload()
   }
 
-  const { fields: loadFields, append: appendLoad, remove: removeLoad } =
-    useFieldArray({ control, name: 'loads' })
-  const loadsValues = watch('loads')
-  // palletEntryType and palletStacking are project-level, so exactly one load
-  // row asks. It must be the first row OF THE APPLICABLE TYPE, not row 0 — a
-  // project declaring [Tote, Standard Pallet] previously could never answer
-  // either question, so both gates silently skipped on a project that does
-  // move pallets (code review, 2026-10-02). -1 when no row qualifies.
-  const firstPalletIdx = (loadsValues ?? []).findIndex(l => l?.unitType === 'Standard Pallet')
-  const firstStackableIdx = (loadsValues ?? []).findIndex(l => STACKABLE_UNIT_TYPES.has(l?.unitType ?? ''))
-
-  const addLoadRow = () => {
-    appendLoad(emptyLoadRow())
-    onBlurSave()
-  }
+  const loadFields = watch('loads') ?? []
+  // palletEntryType and palletStacking are project-level: asked once under the load table when any row
+  // is of the applicable type (a [Tote, Standard Pallet] project still asks both — code review, 2026-10-02).
+  const hasPalletLoad = loadFields.some(l => l?.unitType === 'Standard Pallet')
+  const hasStackableLoad = loadFields.some(l => STACKABLE_UNIT_TYPES.has(l?.unitType ?? ''))
+  const stackNoun = loadFields.every(l => !l?.unitType || l.unitType === 'Standard Pallet') ? 'pallets' : 'loads'
 
   // Section badges + the readiness meter read the legacy singular load fields
   // (maxLoadWeightLbs, typicalUnitType, loadLengthIn/WidthIn/HeightIn). The form
@@ -273,20 +265,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const secProps = (id: string) => {
     const m = FORM_SECTIONS.find(s => s.id === id)!
     return { sectionNum: m.num, title: m.label, id: m.id, status: sectionStatus(m, formValues), defaultOpen: !m.startCollapsed, notMatched: m.notMatched }
-  }
-
-  // Pallet subtype auto-fill — the dimensions are imperial (inches). The registered
-  // inputs parse their value as the CURRENT unit, so injecting via `setValue` would
-  // re-parse the raw inches as mm (48 → 48/25.4). Instead we persist the current form,
-  // write the exact imperial dims straight to storage (storage is imperial-first), and
-  // remount — the inputs then re-render through their unit-aware `defaultValue`.
-  const handlePalletSubtype = (i: number, subtype: string) => {
-    onBlurSave()   // persist the subtype pick (+ any pending edits) first
-    if (!projectId) return
-    const patched = palletLoadPatch(getProject(projectId)?.loads ?? [], i, subtype)
-    if (!patched) return   // "Custom" (no standard dims) or missing row
-    updateProject(projectId, { loads: patched })
-    reloadForm()
   }
 
   // Save synchronously on blur. The previous 2-second debounce raced router
@@ -383,18 +361,12 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   }
 
   // Display helpers
-  const dispW = (lbs?: number | null) =>
-    formatImperialForDisplay(lbs ?? null, 'lbs', unitSystem)
   const dispFt = (ft?: number | null) =>
     formatImperialForDisplay(ft ?? null, 'ft', unitSystem)
-  const dispIn = (inches?: number | null) =>
-    formatImperialForDisplay(inches ?? null, 'in', unitSystem)
   const dispF = (f?: number | null) =>
     formatImperialForDisplay(f ?? null, 'F', unitSystem)
 
-  const wLabel = unitSystem === 'metric' ? 'kg' : 'lbs'
   const dLabel = unitSystem === 'metric' ? 'm' : 'ft'
-  const iLabel = unitSystem === 'metric' ? 'mm' : 'in'
   const tLabel = unitSystem === 'metric' ? '°C' : '°F'
 
   const toggleCertification = (value: string) => {
@@ -439,229 +411,91 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
         {/* ===== Section 01: What are you moving? — one block per load ===== */}
         <FormSection {...secProps('section-01')}>
-          {loadFields.map((lf, i) => {
-            const unitType = loadsValues?.[i]?.unitType ?? ''
-            const isPalletRow = unitType === 'Standard Pallet'
-            return (
-              <div className={`step1-load${i > 0 ? ' step1-load-extra' : ''}`} key={lf.id}>
-                {loadFields.length > 1 && (
-                  <div className="step1-load-head">
-                    <span className="step1-load-num mono">Load {i + 1}</span>
-                    <button
-                      type="button"
-                      className="tbtn-icon"
-                      aria-label={`Delete load ${i + 1}`}
-                      title="Delete load"
-                      onClick={() => { removeLoad(i); onBlurSave() }}
-                    >
-                      <Icon name="x" size={13} />
-                    </button>
-                  </div>
-                )}
-                <div className="fld-grid-4">
-                  <div className="fld">
-                    <label>Max Load Weight {i === 0 && <Mark roles={['compat']} />}</label>
-                    <div className="input-with-unit">
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0.1"
-                        placeholder="2000"
-                        className="mono"
-                        defaultValue={dispW(lf.weightLbs)}
-                        {...register(`loads.${i}.weightLbs`, {
-                          setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'lbs', unitSystem),
-                          onBlur: onBlurSave,
-                        })}
-                      />
-                      <div className="unit">{wLabel}</div>
-                    </div>
-                  </div>
+          {/* Shared with the questionnaire — one row per load (src/components/LoadTable.tsx). */}
+          <LoadTable control={control} isMetric={unitSystem === 'metric'} mark={<Mark roles={['compat']} />} />
+          {(hasPalletLoad || hasStackableLoad) && (
+            <div className="fld-grid-4" style={{ marginTop: 16 }}>
+              {/* Pallet entry drives the Pallet Entry soft gate
+                  (src/calc/gates.ts) — project-level, asked once under the table. */}
+              {hasPalletLoad && (
+                <div className="fld">
+                  <label>Pallet Entry <Mark roles={['compat']} /></label>
+                  <select
+                    {...register('palletEntryType', {
+                      setValueAs: v => (v === '' ? undefined : v),
+                      onBlur: onBlurSave,
+                    })}
+                    defaultValue={initialData?.palletEntryType || ''}
+                  >
+                    <option value="">Not sure</option>
+                    <option value="stringer">{PALLET_ENTRY_LABELS.stringer}</option>
+                    <option value="block">{PALLET_ENTRY_LABELS.block}</option>
+                  </select>
+                  <div className="help">Matched against each vehicle in Step 2.</div>
+                </div>
+              )}
 
-                  <div className="fld">
-                    <label>Unit / Load Type {i === 0 && <Mark roles={['compat']} />}</label>
-                    <select
-                      {...register(`loads.${i}.unitType`, { onBlur: onBlurSave })}
-                      defaultValue={lf.unitType || ''}
-                    >
-                      <option value="" disabled>Select type…</option>
-                      {TYPICAL_UNIT_TYPES.map(t => <option key={t}>{t}</option>)}
-                    </select>
-                  </div>
-
-                  {isPalletRow && (
-                    <div className="fld">
-                      <label>Pallet Subtype</label>
-                      <select
-                        defaultValue={lf.palletSubtype || ''}
-                        onChange={e => {
-                          setValue(`loads.${i}.palletSubtype`, e.target.value, { shouldDirty: true })
-                          handlePalletSubtype(i, e.target.value)
-                        }}
-                      >
-                        <option value="" disabled>Select subtype…</option>
-                        {PALLET_SUBTYPES.map(t => <option key={t}>{t}</option>)}
-                      </select>
-                      <div className="help">Selects standard dimensions</div>
-                    </div>
-                  )}
-
-                  {/* Pallet entry drives the Pallet Entry soft gate
-                      (src/calc/gates.ts) — project-level, so only the first
-                      load block asks. Had no field in Step 1 until 2026-09-11. */}
-                  {i === firstPalletIdx && (
-                    <div className="fld">
-                      <label>Pallet Entry <Mark roles={['compat']} /></label>
-                      <select
-                        {...register('palletEntryType', {
-                          setValueAs: v => (v === '' ? undefined : v),
-                          onBlur: onBlurSave,
-                        })}
-                        defaultValue={initialData?.palletEntryType || ''}
-                      >
-                        <option value="">Not sure</option>
-                        <option value="stringer">{PALLET_ENTRY_LABELS.stringer}</option>
-                        <option value="block">{PALLET_ENTRY_LABELS.block}</option>
-                      </select>
-                      <div className="help">Matched against each vehicle in Step 2.</div>
-                    </div>
-                  )}
-
-                  {isPalletRow && loadsValues?.[i]?.palletSubtype === 'Custom' && (
-                    <div className="fld">
-                      <label>Custom Pallet Description</label>
-                      <input
-                        type="text"
-                        placeholder="48×40 double-faced block"
-                        {...register(`loads.${i}.customDescription`, { onBlur: onBlurSave })}
-                      />
-                    </div>
-                  )}
-
-                  {/* Stacking is project-level like pallet entry, so only the
-                      first load block asks. Pin-and-post / cup-and-cap interlock
-                      the stack and RED-flag every vehicle; flat / other are a
-                      site-walk review (src/calc/gates.ts). */}
-                  {i === firstStackableIdx && (
-                    <div className="fld">
-                      <label>AGV required to stack or destack {isPalletRow ? 'pallets' : 'loads'}? <Mark roles={['compat']} /> <FollowUpMarker /></label>
-                      <Controller
-                        name="palletStacking"
-                        control={control}
-                        render={({ field }) => (
-                          <div className="seg-toggle">
-                            {PALLET_STACKING_ANSWERS.map(o => (
-                              <button
-                                key={o.value} type="button"
-                                className={`seg-btn${field.value === o.value ? ' on' : ''}`}
-                                onClick={() => {
-                                  const next = field.value === o.value ? undefined : o.value
-                                  field.onChange(next)
-                                  if (next !== 'yes') {
-                                    setValue('palletStackingType', undefined, { shouldDirty: true })
-                                    setValue('palletStackCount', undefined, { shouldDirty: true })
-                                  }
-                                  onBlurSave()
-                                }}
-                              >{o.label}</button>
-                            ))}
-                          </div>
-                        )}
-                      />
-                      {palletStacking === 'yes' && (
-                        <SubQuestions>
-                          <div className="fld">
-                            <label>Stacking type</label>
-                            <select
-                              {...register('palletStackingType', { setValueAs: v => (v === '' ? undefined : v), onBlur: onBlurSave })}
-                              defaultValue={initialData?.palletStackingType || ''}
-                            >
-                              <option value="">Select…</option>
-                              {PALLET_STACKING_TYPES.map(t => (
-                                <option key={t.value} value={t.value}>{t.label}</option>
-                              ))}
-                            </select>
-                            <div className="help">Pin and post or cup and cap interlock the stack — no vehicle can handle it.</div>
-                          </div>
-                          <div className="fld">
-                            <label>How many stacked?</label>
-                            <input
-                              type="number" min="2" max="20" step="1" inputMode="numeric" className="mono"
-                              placeholder="2"
-                              defaultValue={initialData?.palletStackCount ?? ''}
-                              {...register('palletStackCount', { valueAsNumber: true, onBlur: onBlurSave })}
-                            />
-                            <div className="help">Pallets per stack.</div>
-                          </div>
-                        </SubQuestions>
-                      )}
-                    </div>
-                  )}
-
-                  {unitType === 'Other' && (
-                    <div className="fld">
-                      <label>Describe Load Type</label>
-                      <input
-                        type="text"
-                        placeholder="Describe your load…"
-                        {...register(`loads.${i}.otherDescription`, { onBlur: onBlurSave })}
-                      />
-                    </div>
+              {/* Stacking is project-level like pallet entry, asked once under the
+                  table. Pin-and-post / cup-and-cap interlock
+                  the stack and RED-flag every vehicle; flat / other are a
+                  site-walk review (src/calc/gates.ts). */}
+              {hasStackableLoad && (
+                <div className="fld">
+                  <label>AGV required to stack or destack {stackNoun}? <Mark roles={['compat']} /> <FollowUpMarker /></label>
+                  <Controller
+                    name="palletStacking"
+                    control={control}
+                    render={({ field }) => (
+                      <div className="seg-toggle">
+                        {PALLET_STACKING_ANSWERS.map(o => (
+                          <button
+                            key={o.value} type="button"
+                            className={`seg-btn${field.value === o.value ? ' on' : ''}`}
+                            onClick={() => {
+                              const next = field.value === o.value ? undefined : o.value
+                              field.onChange(next)
+                              if (next !== 'yes') {
+                                setValue('palletStackingType', undefined, { shouldDirty: true })
+                                setValue('palletStackCount', undefined, { shouldDirty: true })
+                              }
+                              onBlurSave()
+                            }}
+                          >{o.label}</button>
+                        ))}
+                      </div>
+                    )}
+                  />
+                  {palletStacking === 'yes' && (
+                    <SubQuestions>
+                      <div className="fld">
+                        <label>Stacking type</label>
+                        <select
+                          {...register('palletStackingType', { setValueAs: v => (v === '' ? undefined : v), onBlur: onBlurSave })}
+                          defaultValue={initialData?.palletStackingType || ''}
+                        >
+                          <option value="">Select…</option>
+                          {PALLET_STACKING_TYPES.map(t => (
+                            <option key={t.value} value={t.value}>{t.label}</option>
+                          ))}
+                        </select>
+                        <div className="help">Pin and post or cup and cap interlock the stack — no vehicle can handle it.</div>
+                      </div>
+                      <div className="fld">
+                        <label>How many stacked?</label>
+                        <input
+                          type="number" min="2" max="20" step="1" inputMode="numeric" className="mono"
+                          placeholder="2"
+                          defaultValue={initialData?.palletStackCount ?? ''}
+                          {...register('palletStackCount', { valueAsNumber: true, onBlur: onBlurSave })}
+                        />
+                        <div className="help">Pallets per stack.</div>
+                      </div>
+                    </SubQuestions>
                   )}
                 </div>
+              )}
 
-                <div className="fld-row-3" style={{ marginTop: 14 }}>
-                  <div className="fld">
-                    <label>Load Length ({iLabel}) {i === 0 && <Mark roles={['compat']} />}</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder="48"
-                      className="mono"
-                      defaultValue={dispIn(lf.lengthIn)}
-                      {...register(`loads.${i}.lengthIn`, {
-                        setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'in', unitSystem),
-                        onBlur: onBlurSave,
-                      })}
-                    />
-                    <div className="help">Optional — auto-fills from pallet type</div>
-                  </div>
-                  <div className="fld">
-                    <label>Load Width ({iLabel}) {i === 0 && <Mark roles={['compat']} />}</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder="40"
-                      className="mono"
-                      defaultValue={dispIn(lf.widthIn)}
-                      {...register(`loads.${i}.widthIn`, {
-                        setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'in', unitSystem),
-                        onBlur: onBlurSave,
-                      })}
-                    />
-                  </div>
-                  <div className="fld">
-                    <label>Load Height ({iLabel}) {i === 0 && <Mark roles={['compat']} />}</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder="60"
-                      className="mono"
-                      defaultValue={dispIn(lf.heightIn)}
-                      {...register(`loads.${i}.heightIn`, {
-                        setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'in', unitSystem),
-                        onBlur: onBlurSave,
-                      })}
-                    />
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-          {loadFields.length < 4 && (
-            <button type="button" className="btn ghost step1-load-add" onClick={addLoadRow}>
-              + Add another load type
-            </button>
+            </div>
           )}
           {loadFields.length > 1 && (
             <div className="help" style={{ marginTop: 8 }}>

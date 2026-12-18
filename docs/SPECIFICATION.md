@@ -422,8 +422,11 @@ Thirteen flat sections became **three labeled tiers** (2026-06-10) so an applica
 engineer can see which answers move the Step 2 traffic lights:
 
 1. **VEHICLE QUALIFICATION** — every field the gate engine reads:
-   01 *What are you moving?* (weight, unit type, load L×W×H, pallet subtype/custom,
-   **pallet entry**), 02 *How is it transferred?* (one **Transfer type**, then
+   01 *What are you moving?* — the **load table shared with the questionnaire**
+   (`src/components/LoadTable.tsx`, 2026-12-18; see *Your loads*): one row per load with its type,
+   pallet size, L×W×H and weight; then **pallet entry** and **stacking**, asked once under the table
+   when any row is a pallet / stackable (they used to sit inside the first load's card). A new project
+   starts with no rows; a legacy project's singular load fields seed the first, 02 *How is it transferred?* (one **Transfer type**, then
    **Pick-off from** and **Drop-off at** — each a location dropdown with its height; see
    *Pick-off / drop-off* below),
    03 *General Site Info* (temp min/max, outdoor, freezer, ramp grade + ramp distance,
@@ -2500,7 +2503,7 @@ same way (`<PickDropHeights rows />`; the intake keeps its three-column grid). O
 stay tables: the load list, the material flows and the vehicle picker. Short pick-one lists are
 buttons (floor condition, temperature, project stage, operating days, distance type).
 
-**Your loads.** A list of rows, each led by its **type as the row's label** — plain semibold text, not a pill (owner, 2026-12-18) (Pallet, Tote, Cart, Roll, Rack,
+**Your loads.** (Both forms — the intake renders the same `LoadTable`.) A list of rows, each led by its **type as the row's label** — plain semibold text, not a pill (owner, 2026-12-18) (Pallet, Tote, Cart, Roll, Rack,
 Other — numbered *Pallet 1*, *Pallet 2* when there are several of one type) plus Length · Width ·
 Height · Weight and a remove button (an ✕ with no box until hover or focus). *Add a load: + Pallet · + Tote · …* adds a row of that type,
 so two pallet sizes are two Pallet rows; to change a row's type, remove it and add the other.
