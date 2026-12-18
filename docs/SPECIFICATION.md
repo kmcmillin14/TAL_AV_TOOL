@@ -2798,9 +2798,10 @@ a model shows no button — nothing else changes.
 - **Data** — `display.model3d = { src }` is a GLB under `public/models/`
   (CB18: `/models/cb18.glb`, converted from TAL engineering's STEP, hardware stripped,
   meshopt-compressed — 4.5 MB, 2.3 MB gzipped; three's inlined `MeshoptDecoder` unpacks it; ML2:
-  `/models/ml2.glb`, from STEP 1304077, one `body` node, decimated to 160k triangles — 2.2 MB, 1.2 MB
-  gzipped, in the STEP's own colour; that export carries one colour and no decals, so logos show only
-  where they are modelled as geometry). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
+  `/models/ml2.glb`, from STEP 1304077, one `body` node, body decimated to 160k triangles — 2.8 MB, 1.5 MB
+  gzipped, in the STEP's own colour. The labels and logos (CAUTION: AUTOMATIC VEHICLE, Bastian
+  Solutions, ANT driven, e-stop ring) are 0.1 mm decal shells in the STEP with no colour of their own;
+  they are kept at full detail, 1 mm proud, in graphite, until engineering supplies their real colours). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
   named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
