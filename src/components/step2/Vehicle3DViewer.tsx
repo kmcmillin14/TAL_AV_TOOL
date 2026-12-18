@@ -52,6 +52,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const closeRef = useRef<HTMLButtonElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const api = useRef<SceneApi | null>(null)
+  const specOpenRef = useRef(false)
   /** Loading or error text; null once the model is up. */
   const [status, setStatus] = useState<string | null>('Loading the 3D model…')
   const [canLift, setCanLift] = useState(false)
@@ -61,6 +62,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   if (aim !== null && aim === liftIn) setAim(null)
   const load = loadKind(vehicle)
   const [on, setOn] = useState<Record<Toggle, boolean>>({ setLoad: true, setDims: true, setSpin: true })
+  /** The spec pane starts folded away so the model has the whole view. */
+  const [specOpen, setSpecOpen] = useState(false)
 
   const c = vehicle.calc
   const maxLiftFt = c.maxLiftHeightFt ?? 0
@@ -78,7 +81,12 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     place()
     const ro = bar ? new ResizeObserver(place) : null
     if (bar) ro!.observe(bar)
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    // Esc folds the spec pane first, then closes the viewer.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (specOpenRef.current) setSpecOpen(false)
+      else onClose()
+    }
     document.addEventListener('keydown', onKey)
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -108,6 +116,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     // The scene is built once per open; unit changes only relabel the spec panel.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => { specOpenRef.current = specOpen }, [specOpen])
 
   // The fork-height readout re-renders this view while the mast moves; the spec panel doesn't change.
   const spec = useMemo(() => <VehicleSpecSheet vehicle={vehicle} unitSystem={unitSystem} />, [vehicle, unitSystem])
@@ -147,31 +157,40 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         )}
       </div>
 
-      {/* Icon toolbar: actions and toggles, then the camera views. Each button names itself on hover. */}
+      {/* Icon toolbar: actions and toggles, the camera views, then the spec pane. Each button names
+          itself on hover or keyboard focus (data-tip, globals.css). */}
       <div className="v3d-panel v3d-toolbar" role="toolbar" aria-label="3D view tools">
         {canLift && (
-          <button type="button" className="v3d-tool" aria-label="Run a lift cycle" title="Run a lift cycle"
+          <button type="button" className="v3d-tool" aria-label="Run a lift cycle" data-tip="Run a lift cycle"
             onClick={() => { setAim(null); api.current?.runCycle() }}>
             <Icon name="play" size={17} />
           </button>
         )}
         {toggles.map(([k, icon, label]) => (
           <button key={k} type="button" className={`v3d-tool${on[k] ? ' is-on' : ''}`} aria-pressed={on[k]}
-            aria-label={label} title={label} onClick={() => toggle(k)}>
+            aria-label={label} data-tip={label} onClick={() => toggle(k)}>
             <Icon name={icon} size={17} />
           </button>
         ))}
         <span className="v3d-sep" aria-hidden />
         {VIEWS.map(([v, short, label]) => (
-          <button key={v} type="button" className="v3d-tool v3d-view" aria-label={label} title={label} onClick={() => api.current?.view(v)}>
+          <button key={v} type="button" className="v3d-tool v3d-view" aria-label={label} data-tip={label} onClick={() => api.current?.view(v)}>
             {v === 'iso' ? <Icon name="cube" size={17} /> : short}
           </button>
         ))}
+        <span className="v3d-sep" aria-hidden />
+        <button type="button" className={`v3d-tool${specOpen ? ' is-on' : ''}`} aria-pressed={specOpen} aria-controls="v3d-spec"
+          aria-label={specOpen ? 'Hide specs' : 'Show specs'} data-tip={specOpen ? 'Hide specs' : 'Show specs'}
+          onClick={() => setSpecOpen(o => !o)}>
+          <Icon name="specs" size={17} />
+        </button>
       </div>
 
-      <div className="v3d-panel v3d-spec">
-        {spec}
-      </div>
+      {specOpen && (
+        <div id="v3d-spec" className="v3d-panel v3d-spec">
+          {spec}
+        </div>
+      )}
     </div>,
     document.body,
   )

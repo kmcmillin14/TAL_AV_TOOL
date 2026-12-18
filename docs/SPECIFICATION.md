@@ -2808,13 +2808,15 @@ a model shows no button — nothing else changes.
   alone up to `calc.freeLiftHeightFt` (free-lift), then `st3` extends by the excess and `st2` by half of it.
   A model without the stage nodes turns and zooms but has no lift controls.
 - **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), and one icon toolbar along
-  the bottom (each icon has a tooltip): *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
+  the bottom (each icon shows its name in a label on hover or keyboard focus): *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
   vehicle), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
   on a mast vehicle — drawn on the model's measured extents), *Turntable*, then the camera views
   (¾, side, front, rear, top). Load, dimensions and turntable start **on**. Camera distance, zoom limits
   and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
-- **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows.
+- **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows. It starts
+  **collapsed**; *Show specs* at the right end of the toolbar opens it, and again (or Esc) folds it.
+  Esc with the pane open folds the pane; a second Esc closes the viewer.
 - **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
   card grid is unchanged in weight. While it downloads the viewer shows a percentage; a model that fails
   to load or place says so (never an endless *Loading*). No WebGL → the viewer says so and shows the spec sheet. The
