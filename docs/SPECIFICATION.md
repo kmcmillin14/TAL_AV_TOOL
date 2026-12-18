@@ -2800,7 +2800,9 @@ a model shows no button — nothing else changes.
   meshopt-compressed — 4.5 MB, 2.3 MB gzipped; three's inlined `MeshoptDecoder` unpacks it; ML2:
   `/models/ml2.glb`, from STEP 1304077 exported with face/edge properties, so it carries its own face
   colours (28) and logos — one `body` node; large colour groups decimated, small ones (labels, logos,
-  buttons, lights) kept at full detail — 2.6 MB, ~1.4 MB gzipped). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
+  buttons, lights) kept at full detail — 2.6 MB, ~1.4 MB gzipped. Colours are matched to TAL's marketing
+  render where the STEP differs: charcoal top deck, the render's blue, white lettering and logos, a
+  near-black control panel and HMI bezel, and a pale screen over the display opening). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
   named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises

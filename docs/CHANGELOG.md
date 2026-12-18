@@ -4,7 +4,8 @@
 
 - **ML2 model** (`public/models/ml2.glb`) converted from TAL's STEP 1304077, re-exported with face
   colours: blue body, ML2 and CAUTION lettering, Bastian / ANT logos, red e-stop, lights — all from the
-  STEP, none set by the app. Labels, logos and buttons keep full detail.
+  STEP, then matched to TAL's marketing render where they differ (charcoal deck, render blue, white
+  lettering and logos, black panel and HMI bezel, pale screen). Labels, logos and buttons keep full detail.
 - **Viewer** now sits below the header and step ribbon (both stay visible) with **×** to close, instead of
   covering the page. **Dimensions and turntable start on; the load starts off.** The text buttons became one icon
   toolbar with tooltips. The scene scales camera, zoom and markers to the vehicle's size.
