@@ -102,9 +102,10 @@ export interface VehicleDisplay {
   model3d?: Model3d
 }
 
-/** A vehicle's 3D model (GLB under /public/models). Frame: feet, Y up, fork face at x = 0, body
- *  toward +x. Root nodes `body`, `car` (carriage + forks), `st2`, `st3` (inner mast stages); a model
- *  without `car` has no lift controls. Free-lift comes from `calc.freeLiftHeightFt`. */
+/** A vehicle's 3D model (GLB under /public/models). Frame: feet, Y up, floor at y = 0, x along the
+ *  vehicle. A mast truck has root nodes `body`, `car` (carriage + forks), `st2`, `st3` (inner mast
+ *  stages) with the fork face at x = 0 and the body toward +x; free-lift comes from
+ *  `calc.freeLiftHeightFt`. A model without `car` (e.g. the ML2: one `body` node) has no lift controls. */
 interface Model3d {
   src: string
 }

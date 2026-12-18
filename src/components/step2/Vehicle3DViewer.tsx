@@ -1,42 +1,55 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Icon from '@/src/design-system/components/Icon'
+import Icon, { type IconName } from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { units } from '@/src/lib/utils/units'
 import { lengthDisplay, showIn } from '@/src/lib/vehicleDisplay'
-import type { SceneApi, ViewName } from './vehicleScene'
+import type { LoadKind, SceneApi, ViewName } from './vehicleScene'
 
 /** *View in 3D* button + its viewer. Renders nothing for a vehicle without `display.model3d`. */
 export function View3DButton({ vehicle, unitSystem, className = 'v3d-chip' }: {
   vehicle: Vehicle; unitSystem: UnitSystem; className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
   if (!vehicle.display.model3d) return null
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
         <Icon name="cube" size={13} /> View in 3D
       </button>
-      {open && <Vehicle3DViewer vehicle={vehicle} unitSystem={unitSystem} onClose={() => setOpen(false)} />}
+      {open && <Vehicle3DViewer vehicle={vehicle} unitSystem={unitSystem} onClose={close} />}
     </>
   )
 }
 
 // Labels only — the camera positions live in vehicleScene (kept out of this module so the card
 // grid never loads three.js).
-const VIEWS: [ViewName, string][] = [['iso', '¾'], ['side', 'Side'], ['front', 'Forks'], ['rear', 'Rear'], ['top', 'Top']]
-type Toggle = 'setPallet' | 'setDims' | 'setSpin'
+const VIEWS: [ViewName, string, string][] = [
+  ['iso', '¾', 'Three-quarter view'], ['side', 'Side', 'Side view'], ['front', 'Front', 'Front view'],
+  ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
+]
+type Toggle = 'setLoad' | 'setDims' | 'setSpin'
+
+/** What rides on the vehicle in the viewer: a pallet for a pallet truck, a tote for a tote carrier. */
+function loadKind(v: Vehicle): LoadKind {
+  if (v.payloadTypes.includes('Standard Pallet')) return 'pallet'
+  if (v.payloadTypes.includes('Tote')) return 'tote'
+  return null
+}
 
 /**
- * Full-screen *View in 3D* for a vehicle with `display.model3d` (spec: Step 2 — View in 3D).
+ * *View in 3D* for a vehicle with `display.model3d` (spec: Step 2 — View in 3D). It fills the window
+ * below the app header and step bar, which stay visible and usable; ✕ or Esc closes it.
  * The three.js scene (`vehicleScene`) is imported on open, so the card grid never loads it.
  */
 function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; unitSystem: UnitSystem; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const api = useRef<SceneApi | null>(null)
   /** Loading or error text; null once the model is up. */
@@ -46,20 +59,35 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   /** Where the user put the slider; the thumb stays there until the mast catches up. */
   const [aim, setAim] = useState<number | null>(null)
   if (aim !== null && aim === liftIn) setAim(null)
-  const [on, setOn] = useState<Record<Toggle, boolean>>({ setPallet: true, setDims: false, setSpin: true })
+  const load = loadKind(vehicle)
+  const [on, setOn] = useState<Record<Toggle, boolean>>({ setLoad: true, setDims: true, setSpin: true })
 
   const c = vehicle.calc
   const maxLiftFt = c.maxLiftHeightFt ?? 0
   const freeLiftFt = c.freeLiftHeightFt ?? 0
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
 
-  // A native modal <dialog>: the page behind is inert, focus moves in (to Close) and Esc cancels.
-  // Focus goes back to the *View in 3D* button on close.
+  // Sits under the sticky app header + step bar (.hero-bar), which stay in view. Focus moves to ✕ and
+  // returns to *View in 3D* on close; Esc closes; the page behind doesn't scroll while it is open.
   useEffect(() => {
-    const d = dialogRef.current, opener = document.activeElement as HTMLElement | null
-    d?.showModal()
-    return () => { d?.close(); opener?.focus() }
-  }, [])
+    const root = rootRef.current, opener = document.activeElement as HTMLElement | null
+    const bar = document.querySelector('.hero-bar')
+    // The page is drawn at --root-zoom (globals.css); a measured position is in screen pixels, so divide.
+    const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--root-zoom')) || 1
+    const place = () => root?.style.setProperty('--v3d-top', `${Math.max(0, bar?.getBoundingClientRect().bottom ?? 0) / zoom}px`)
+    place()
+    const ro = bar ? new ResizeObserver(place) : null
+    if (bar) ro!.observe(bar)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeRef.current?.focus()
+    return () => {
+      ro?.disconnect(); document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = overflow; opener?.focus()
+    }
+  }, [onClose])
 
   useEffect(() => {
     let live = true
@@ -67,11 +95,11 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     import('./vehicleScene').then(({ createScene }) => {
       if (!live || !stageRef.current) return
       api.current = createScene(stageRef.current, {
-        src: vehicle.display.model3d!.src, maxLiftFt, freeLiftFt,
+        src: vehicle.display.model3d!.src, load, maxLiftFt, freeLiftFt,
         dims: { length: len(c.lengthFt), width: len(c.widthFt), height: len(c.heightFt), forks: len(c.sim?.forkLengthFt) },
         onLift: setLiftIn,
         onSpin: spin => setOn(s => ({ ...s, setSpin: spin })),
-        onReady: lift => { if (live) { setCanLift(lift); setStatus(null) } },
+        onReady: lift => { if (live) { setCanLift(lift); setStatus(null); api.current?.setDims(true) } },
         onError: msg => { if (live) setStatus(msg) },
         onProgress: f => { if (live) setStatus(`Loading the 3D model… ${Math.round(f * 100)}%`) },
       })
@@ -84,23 +112,25 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   // The fork-height readout re-renders this view while the mast moves; the spec panel doesn't change.
   const spec = useMemo(() => <VehicleSpecSheet vehicle={vehicle} unitSystem={unitSystem} />, [vehicle, unitSystem])
   const toggle = (k: Toggle) => { const v = !on[k]; setOn(s => ({ ...s, [k]: v })); api.current?.[k](v) }
-  const toggles: [Toggle, string][] = [['setPallet', 'Pallet'], ['setDims', 'Dimensions'], ['setSpin', 'Turntable']]
+  const loadName = load === 'tote' ? 'tote' : 'pallet'
+  const toggles: [Toggle, IconName, string][] = [
+    ...(load ? [['setLoad', 'box', `Show the ${loadName}`] as [Toggle, IconName, string]] : []),
+    ['setDims', 'ruler', 'Show dimensions'],
+    ['setSpin', 'rotate', 'Turntable'],
+  ]
   const stage = liftIn <= freeLiftFt * 12
     ? `Free-lift: the carriage rises alone up to ${inLabel(freeLiftFt * 12)}.`
     : `Mast extending: inner stages up ${inLabel(liftIn - freeLiftFt * 12)}.`
 
   return createPortal(
-    <dialog
-      ref={dialogRef} className="v3d-overlay" aria-label={`${vehicle.name} in 3D`}
-      onCancel={e => { e.preventDefault(); onClose() }}
-    >
+    <div ref={rootRef} className="v3d-overlay" role="dialog" aria-label={`${vehicle.name} in 3D`}>
       <div className="v3d-stage" ref={stageRef} />
       {status && <div className="v3d-status">{status}</div>}
 
       <div className="v3d-panel v3d-controls">
         <div className="v3d-head">
           <h2>{vehicle.name}<small>Drag to turn · scroll or pinch to zoom</small></h2>
-          <button type="button" className="cmp-close" aria-label="Close 3D view" onClick={onClose}>
+          <button ref={closeRef} type="button" className="cmp-close" aria-label="Close 3D view" title="Close (Esc)" onClick={onClose}>
             <Icon name="x" size={16} />
           </button>
         </div>
@@ -115,25 +145,34 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             {freeLiftFt > 0 && <p>{stage}</p>}
           </div>
         )}
-        <div className="v3d-row">
-          {canLift && <button type="button" className="btn primary sm" onClick={() => { setAim(null); api.current?.runCycle() }}>Run a lift cycle</button>}
-          {toggles.map(([k, label]) => (
-            <button key={k} type="button" className={`btn ghost sm${on[k] ? ' is-on' : ''}`} aria-pressed={on[k]} onClick={() => toggle(k)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="v3d-row" aria-label="Camera views">
-          {VIEWS.map(([v, label]) => (
-            <button key={v} type="button" className="btn ghost sm" onClick={() => api.current?.view(v)}>{label}</button>
-          ))}
-        </div>
+      </div>
+
+      {/* Icon toolbar: actions and toggles, then the camera views. Each button names itself on hover. */}
+      <div className="v3d-panel v3d-toolbar" role="toolbar" aria-label="3D view tools">
+        {canLift && (
+          <button type="button" className="v3d-tool" aria-label="Run a lift cycle" title="Run a lift cycle"
+            onClick={() => { setAim(null); api.current?.runCycle() }}>
+            <Icon name="play" size={17} />
+          </button>
+        )}
+        {toggles.map(([k, icon, label]) => (
+          <button key={k} type="button" className={`v3d-tool${on[k] ? ' is-on' : ''}`} aria-pressed={on[k]}
+            aria-label={label} title={label} onClick={() => toggle(k)}>
+            <Icon name={icon} size={17} />
+          </button>
+        ))}
+        <span className="v3d-sep" aria-hidden />
+        {VIEWS.map(([v, short, label]) => (
+          <button key={v} type="button" className="v3d-tool v3d-view" aria-label={label} title={label} onClick={() => api.current?.view(v)}>
+            {v === 'iso' ? <Icon name="cube" size={17} /> : short}
+          </button>
+        ))}
       </div>
 
       <div className="v3d-panel v3d-spec">
         {spec}
       </div>
-    </dialog>,
+    </div>,
     document.body,
   )
 }

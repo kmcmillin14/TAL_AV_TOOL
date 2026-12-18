@@ -36,7 +36,14 @@ const paths = {
   clock:    <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   formula:  <path d="M16 5H8l5 7-5 7h8"/>,
   mail:     <><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
+  // 3D viewer toolbar
+  play:     <path d="M7 4l13 8-13 8z"/>,
+  box:      <><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/></>,
+  ruler:    <><path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/></>,
+  rotate:   <><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></>,
 } as const
+
+export type IconName = keyof typeof paths
 
 export default function Icon({ name, size = 14, className }: IconProps) {
   return (

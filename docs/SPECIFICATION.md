@@ -2791,21 +2791,28 @@ lift gate if a height transfer is required. The reason reads "Tows carts that ca
 
 A vehicle whose JSON declares `display.model3d` shows a **View in 3D** button: a chip in the
 bottom-right corner of the card's photo, and in the phone detail sheet (`VehicleSheet`). It opens a
-full-screen viewer (`Vehicle3DViewer`, a modal `<dialog>`: focus moves in and returns to the button)
-over the step; **Esc** or **×** closes it. A vehicle without
+viewer (`Vehicle3DViewer`) that fills the page **below the header and step ribbon** — both stay
+visible; focus moves to its **×** and returns to the button; **Esc** or **×** closes it. A vehicle without
 a model shows no button — nothing else changes.
 
 - **Data** — `display.model3d = { src }` is a GLB under `public/models/`
   (CB18: `/models/cb18.glb`, converted from TAL engineering's STEP, hardware stripped,
-  meshopt-compressed — 4.5 MB, 2.3 MB gzipped; three's inlined `MeshoptDecoder` unpacks it). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
+  meshopt-compressed — 4.5 MB, 2.3 MB gzipped; three's inlined `MeshoptDecoder` unpacks it; ML2:
+  `/models/ml2.glb`, from STEP 1304077, one `body` node, decimated to 160k triangles — 2.2 MB, 1.2 MB
+  gzipped, in the STEP's own colour; that export carries one colour and no decals, so logos show only
+  where they are modelled as geometry). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
   named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
   alone up to `calc.freeLiftHeightFt` (free-lift), then `st3` extends by the excess and `st2` by half of it.
   A model without the stage nodes turns and zooms but has no lift controls.
-- **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), *Pallet* (48 × 40 in on
-  the forks), *Dimensions* (overall length, width and mast-lowered height from `calc`, drawn on
-  the model's measured extents, written as the spec sheet writes them), *Turntable*, and five camera views (¾, side, forks, rear, top).
+- **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), and one icon toolbar along
+  the bottom (each icon has a tooltip): *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
+  pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
+  vehicle), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
+  on a mast vehicle — drawn on the model's measured extents), *Turntable*, then the camera views
+  (¾, side, front, rear, top). Load, dimensions and turntable start **on**. Camera distance, zoom limits
+  and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows.
 - **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
   card grid is unchanged in weight. While it downloads the viewer shows a percentage; a model that fails

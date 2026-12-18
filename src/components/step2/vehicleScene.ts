@@ -2,9 +2,11 @@
  * Imperative three.js scene behind *View in 3D* (`Vehicle3DViewer`). Loaded with a dynamic import
  * so three.js and the model download only when the viewer opens.
  *
- * Model frame (see `Model3d`): feet, Y up, fork face at x = 0, body toward +x. Root nodes `body`,
- * `car` (carriage + forks), `st2`, `st3` (inner mast stages). The carriage rises alone through
- * free-lift; above it `st3` extends by the excess and `st2` by half of it.
+ * Model frame (see `Model3d`): feet, Y up, floor at y = 0, x along the vehicle, z across. A truck
+ * with a mast has root nodes `body`, `car` (carriage + forks), `st2`, `st3` (inner mast stages), with
+ * the fork face at x = 0 and the body toward +x: the carriage rises alone through free-lift; above it
+ * `st3` extends by the excess and `st2` by half of it. A vehicle without a mast (e.g. the ML2) is one
+ * `body` node. The camera, zoom range and dimension lines scale to the model's size.
  *
  * Renders on demand: a frame is drawn only while something moves (lift, camera, turntable).
  */
@@ -15,8 +17,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 export type ViewName = 'iso' | 'side' | 'front' | 'rear' | 'top'
 
+/** What rides on the vehicle: a pallet with a carton on the forks, or a tote on the top deck. */
+export type LoadKind = 'pallet' | 'tote' | null
+
 export interface SceneOptions {
   src: string
+  load: LoadKind
   maxLiftFt: number
   freeLiftFt: number
   /** Dimension labels (already formatted in the user's units). */
@@ -34,7 +40,7 @@ export interface SceneOptions {
 export interface SceneApi {
   setLift: (ft: number) => void
   runCycle: () => void
-  setPallet: (on: boolean) => void
+  setLoad: (on: boolean) => void
   setDims: (on: boolean) => void
   setSpin: (on: boolean) => void
   view: (name: ViewName) => void
@@ -42,9 +48,9 @@ export interface SceneApi {
 }
 
 const LIFT_FPS = 1.6                                   // animated lift speed (ft/s, display only)
-const VIEWS: Record<ViewName, [number[], number[]]> = {
-  iso: [[-14, 9, 14], [0, 3, 0]], side: [[0, 4, 20], [0, 3, 0]], front: [[-20, 5, 0.01], [0, 3, 0]],
-  rear: [[20, 6, 0.01], [0, 3, 0]], top: [[0, 26, 0.01], [0, 0, 0]],
+// Camera views as directions from the vehicle's centre; the distance comes from the model's size.
+const VIEWS: Record<ViewName, number[]> = {
+  iso: [-14, 9, 14], side: [0, 4, 20], front: [-20, 5, 0.01], rear: [20, 6, 0.01], top: [0, 26, 0.01],
 }
 
 function cssColour(el: Element, name: string, fallback: string): THREE.Color {
@@ -70,7 +76,10 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const ctl = new OrbitControls(camera, renderer.domElement)
   ctl.enableDamping = true; ctl.minDistance = 6; ctl.maxDistance = 60; ctl.maxPolarAngle = Math.PI * 0.495
   ctl.target.set(0, 3, 0); ctl.autoRotate = true; ctl.autoRotateSpeed = 0.8
-  camera.position.set(...(VIEWS.iso[0] as [number, number, number]))
+  camera.position.set(-14, 9, 14)
+  // Framing, set from the model once it loads: the target height and the camera distance.
+  let aimY = 3, reach = 22
+  const viewPos = (n: ViewName) => new THREE.Vector3(...VIEWS[n]).setLength(reach).add(new THREE.Vector3(0, n === 'top' ? 0 : aimY, 0))
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa0a8, 1.6))
   const key = new THREE.DirectionalLight(0xffffff, 2.2)
@@ -91,22 +100,39 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const truck = new THREE.Group(); scene.add(truck)
   const part: Record<string, THREE.Object3D> = {}
   const loadG = new THREE.Group()
-  const pallet = new THREE.Mesh(new THREE.BoxGeometry(4, 0.45, 40 / 12), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 }))
-  pallet.position.y = 0.225
-  const box = new THREE.Mesh(new THREE.BoxGeometry(3.85, 3.5, 3.15), new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 0.85 }))
-  box.position.y = 0.45 + 1.75
-  for (const m of [pallet, box]) { m.castShadow = true; m.receiveShadow = true; loadG.add(m) }
-  loadG.position.set(-2.1, 0.17, 0)
+  if (o.load === 'pallet') {
+    const pallet = new THREE.Mesh(new THREE.BoxGeometry(4, 0.45, 40 / 12), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 }))
+    pallet.position.y = 0.225
+    const box = new THREE.Mesh(new THREE.BoxGeometry(3.85, 3.5, 3.15), new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 0.85 }))
+    box.position.y = 0.45 + 1.75
+    loadG.add(pallet, box)
+    loadG.position.set(-2.1, 0.17, 0)
+  } else if (o.load === 'tote') {
+    // An open 24 × 16 × 12 in tote (floor and four walls, so the deck reads through it), placed on the
+    // top deck once the model's height is known.
+    const mat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.75 })
+    const L = 2, W = 16 / 12, H = 1, t = 0.04
+    for (const [sx, sy, sz, px, py, pz] of [
+      [L, t, W, 0, t / 2, 0], [L, H, t, 0, H / 2, (W - t) / 2], [L, H, t, 0, H / 2, -(W - t) / 2],
+      [t, H, W, (L - t) / 2, H / 2, 0], [t, H, W, -(L - t) / 2, H / 2, 0],
+    ]) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat)
+      wall.position.set(px, py, pz)
+      loadG.add(wall)
+    }
+  }
+  loadG.traverse(m => { m.castShadow = true; m.receiveShadow = true })
 
   const dimG = new THREE.Group(); dimG.visible = false; truck.add(dimG)
   const dimLine = new THREE.LineBasicMaterial({ color: accent })
   const dimEnd = new THREE.MeshBasicMaterial({ color: accent })
   const dimEndGeo = new THREE.SphereGeometry(0.06, 8, 6)
   const dimLabels: { el: HTMLDivElement; p: THREE.Vector3 }[] = []
+  let endScale = 1                                     // end dots scale with the model (set on load)
   function dim(a: number[], b: number[], text: string, sub: string) {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b)
     dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([va, vb]), dimLine))
-    for (const p of [va, vb]) { const t = new THREE.Mesh(dimEndGeo, dimEnd); t.position.copy(p); dimG.add(t) }
+    for (const p of [va, vb]) { const t = new THREE.Mesh(dimEndGeo, dimEnd); t.position.copy(p); t.scale.setScalar(endScale); dimG.add(t) }
     const el = document.createElement('div'); el.className = 'v3d-dim'; el.hidden = true
     const b1 = document.createElement('b'); b1.textContent = text
     const s1 = document.createElement('span'); s1.textContent = sub
@@ -136,12 +162,22 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     // Centre the truck (forks + body) on the turntable; draw dimensions on its measured extents.
     const b = new THREE.Box3().setFromObject(truck)
     truck.position.x = -(b.max.x + b.min.x) / 2
+    const size = b.getSize(new THREE.Vector3()).length()
+    aimY = b.max.y * 0.42; reach = size * 1.75
+    ctl.minDistance = size * 0.45; ctl.maxDistance = size * 4.5
+    ctl.target.set(0, aimY, 0); camera.position.copy(viewPos('iso'))
     const zw = Math.max(Math.abs(b.min.z), Math.abs(b.max.z))
+    const pad = Math.max(0.3, size * 0.06)
+    endScale = Math.min(1, size / 12)
+    const mast = !!part.car
     const { length, forks, width, height } = o.dims
-    if (length) dim([0, 0.05, zw + 0.8], [b.max.x, 0.05, zw + 0.8], length, 'to fork face')
-    if (forks && b.min.x < -0.5) dim([b.min.x, 0.05, zw + 0.8], [0, 0.05, zw + 0.8], forks, 'forks')
-    if (width) dim([b.max.x + 0.6, 0.05, -zw], [b.max.x + 0.6, 0.05, zw], width, 'overall width')
-    if (height) dim([1, 0, -zw - 0.8], [1, b.max.y, -zw - 0.8], height, 'mast lowered')
+    const x0 = mast ? 0 : b.min.x                  // a mast truck's length runs to the fork face
+    if (length) dim([x0, 0.05, zw + pad], [b.max.x, 0.05, zw + pad], length, mast ? 'to fork face' : 'overall length')
+    if (forks && mast && b.min.x < -0.5) dim([b.min.x, 0.05, zw + pad], [0, 0.05, zw + pad], forks, 'forks')
+    if (width) dim([b.max.x + pad * 0.75, 0.05, -zw], [b.max.x + pad * 0.75, 0.05, zw], width, 'overall width')
+    const hx = mast ? 1 : (b.min.x + b.max.x) / 2
+    if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], height, mast ? 'mast lowered' : 'overall height')
+    if (o.load === 'tote') loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
     ;(part.car ?? truck).add(loadG)
     applyLift(0)
     o.onReady(!!part.car && o.maxLiftFt > 0)
@@ -217,15 +253,14 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   return {
     setLift(ft) { then = null; goal = THREE.MathUtils.clamp(ft, 0, o.maxLiftFt); stopSpin() },
     runCycle() { goal = o.maxLiftFt; then = 0 },
-    setPallet(on) { loadG.visible = on; redraw(true) },
+    setLoad(on) { loadG.visible = on; redraw(true) },
     setDims(on) {
       dimG.visible = on; redraw()
       if (!on) for (const d of dimLabels) d.el.hidden = true
     },
     setSpin(on) { ctl.autoRotate = on },
     view(name) {
-      const [p, t] = VIEWS[name]
-      camGoal.p.set(p[0], p[1], p[2]); camGoal.t.set(t[0], t[1], t[2]); camGoal.on = true; zoomGoal = null; stopSpin()
+      camGoal.p.copy(viewPos(name)); camGoal.t.set(0, name === 'top' ? 0 : aimY, 0); camGoal.on = true; zoomGoal = null; stopSpin()
     },
     dispose() {
       disposed = true

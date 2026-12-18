@@ -1602,7 +1602,8 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   padding-top: 10px; border-top: 1px solid var(--border);
 }
 
-/* Step 2 — View in 3D (Vehicle3DViewer). Full-screen canvas; controls top-left, spec sheet right
+/* Step 2 — View in 3D (Vehicle3DViewer). Fills the window under the app header and step bar (which stay
+   usable: z-index below .hero-bar's 50); name + ✕ top-left, icon toolbar bottom-centre, spec sheet right
    (a bottom sheet on a phone). */
 .v3d-chip {
   position: absolute; right: 10px; bottom: 10px; z-index: 2;
@@ -1611,8 +1612,8 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 999px; cursor: pointer;
 }
 .v3d-chip:hover { border-color: var(--accent); }
-.v3d-overlay { /* a modal <dialog>: top layer, so no z-index */
-  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+.v3d-overlay {
+  position: fixed; top: var(--v3d-top, 0px); left: 0; right: 0; bottom: 0; z-index: 40;
   background: var(--bg-base); color: var(--text-primary);
 }
 .v3d-stage { position: absolute; inset: 0; overflow: hidden; }
@@ -1631,8 +1632,19 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .v3d-lift output { font-family: var(--tal-font-numeric); font-feature-settings: var(--tal-numeric-features); font-weight: 700; text-align: right; }
 .v3d-lift input { grid-column: 1 / 3; width: 100%; accent-color: var(--accent); }
 .v3d-lift p { grid-column: 1 / 3; margin: 0; font-size: 11px; color: var(--text-tertiary); }
-.v3d-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.v3d-row .btn.is-on { border-color: var(--accent); color: var(--accent); }
+.v3d-toolbar {
+  left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px;
+}
+.v3d-tool {
+  min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center;
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  background: none; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+}
+.v3d-tool:hover { background: var(--bg-hover); color: var(--text-primary); }
+.v3d-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.v3d-tool.is-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.v3d-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--border); }
 .v3d-spec { top: 16px; right: 16px; width: 320px; max-height: calc(100% - 32px); overflow-y: auto; padding: 4px 14px 12px; }
 .v3d-dim {
   position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; white-space: nowrap;
@@ -1640,7 +1652,9 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 }
 .v3d-dim span { color: var(--text-tertiary); }
 @media (max-width: 760px) {
-  .v3d-spec { top: auto; bottom: 16px; left: 16px; width: auto; max-height: 36%; }
+  .v3d-spec { top: auto; bottom: 68px; left: 16px; width: auto; max-height: 32%; }
+  .v3d-toolbar { bottom: 12px; max-width: calc(100vw - 24px); overflow-x: auto; }
+  .v3d-view { padding: 0 6px; }
 }
 
 /* Step 2 loading/error states */

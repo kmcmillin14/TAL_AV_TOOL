@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-18 — ML2 in 3D; viewer under the header with an icon toolbar
+
+- **ML2 model** (`public/models/ml2.glb`) converted from TAL's STEP 1304077, shown in the STEP's own
+  colour. That export holds a single colour and no decals, so logos appear only as modelled geometry.
+- **Viewer** now sits below the header and step ribbon (both stay visible) with **×** to close, instead of
+  covering the page. **Dimensions, load and turntable start on.** The text buttons became one icon
+  toolbar with tooltips. The scene scales camera, zoom and markers to the vehicle's size.
+- **Load** follows the vehicle: a pallet on the forks for pallet vehicles, an open tote on the deck for tote
+  vehicles. Internal: `setPallet` → `setLoad`. No quoted numbers or gates change.
+
 ## 2026-12-18 — Vehicle fit per load and per pick-up/drop-off, in the requirement-check hover
 
 - **Several pick-ups and drop-offs.** Both forms add *+ Add another pick-up and drop-off* under the
