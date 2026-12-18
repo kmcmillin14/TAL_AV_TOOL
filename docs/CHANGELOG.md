@@ -2,9 +2,9 @@
 
 ## 2026-12-18 — ML2 in 3D; viewer under the header with an icon toolbar
 
-- **ML2 model** (`public/models/ml2.glb`) converted from TAL's STEP 1304077, in the STEP's own colour,
-  with its labels and logos (CAUTION: AUTOMATIC VEHICLE, Bastian Solutions, ANT driven) drawn in graphite
-  at full detail — in the STEP they are 0.1 mm decal shells with no colour of their own.
+- **ML2 model** (`public/models/ml2.glb`) converted from TAL's STEP 1304077, re-exported with face
+  colours: blue body, ML2 and CAUTION lettering, Bastian / ANT logos, red e-stop, lights — all from the
+  STEP, none set by the app. Labels, logos and buttons keep full detail.
 - **Viewer** now sits below the header and step ribbon (both stay visible) with **×** to close, instead of
   covering the page. **Dimensions and turntable start on; the load starts off.** The text buttons became one icon
   toolbar with tooltips. The scene scales camera, zoom and markers to the vehicle's size.
