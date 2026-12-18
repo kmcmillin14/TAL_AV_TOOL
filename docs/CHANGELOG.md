@@ -8,6 +8,8 @@
 - **Branding added as decals:** "CAUTION: 48 VOLTS", the Bastian Solutions logo and "NO RIDING" on
   both sides; "CAUTION: AUTOMATIC VEHICLE" and the ANT driven badge on the rear; "CB18" on the
   mast-top plates. The model grows from 4.5 MB to 4.9 MB. Display only — no sizing changes.
+- **Follow-up:** the rear "CAUTION: AUTOMATIC VEHICLE" lettering and ANT badge are now centred on the
+  rear face (they sat about 5 in off to one side).
 
 ## 2026-12-18 — 8HBC40A load-wheel arms; 8TB50A mustard parts
 
