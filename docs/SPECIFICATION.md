@@ -2831,6 +2831,14 @@ a model shows no button — nothing else changes.
   difference). **Display only:** sizing, gates and the spec sheet still use the vehicle's stored
   dimensions (8HBC40A: 84 in forks, 11.56 ft overall). A pallet truck's dimension lines show overall length
   (not *to fork face*) and *overall height* (not *mast lowered*).
+- **Compare with** — a picker under the lift and fork controls lists every other vehicle with a 3D model
+  (from `/api/vehicles`; shown once the model has loaded). Choosing one parks that vehicle at rest side by side
+  with the first, at true scale: across the width with a gap between them (the larger of 1 ft or 30% of the
+  first vehicle's width), fronts lined up (two mast trucks by their fork faces, otherwise by their front ends).
+  The pair is centred on the turntable and the camera refits to it, keeping its viewing direction. A tag over
+  each vehicle gives its name and overall size, *L × W × H*, from `calc.lengthFt`/`widthFt`/`heightFt` in the
+  user's units. The first vehicle keeps its lift, fork-length and dimension controls; the second has none.
+  *None* removes it. Display only.
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
   alone up to `calc.freeLiftHeightFt` (free-lift), then `st3` extends by the excess and `st2` by half of it.
   A lift table (E7) instead raises its `deck` node by `calc.liftStrokeFt` (E7: 100 mm, Oppent data sheet

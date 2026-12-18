@@ -11,6 +11,9 @@
  * `lw_axle` at the wheel axle): other fork lengths stretch `fmid` and slide `ftip` and `lw`; as the forks
  * rise the arms ride up with them and swing down so the wheels stay on the floor.
  * The camera, zoom range and dimension lines scale to the model's size.
+ * *Compare* (`setCompare`) loads a second vehicle at rest and parks it side by side with the first (across
+ * the width, a gap between, fork faces lined up), at true scale, with a name tag over each; the camera refits
+ * to the pair.
  *
  * Renders on demand: a frame is drawn only while something moves (lift, camera, turntable).
  */
@@ -54,6 +57,8 @@ export interface SceneApi {
   setDimText: (dims: DimText) => void
   /** Show the forks at another length (in): a model with `fmid`/`ftip` only. */
   setForkLength: (inches: number) => void
+  /** Park another vehicle's model beside this one (null removes it). Tags name each vehicle. */
+  setCompare: (src: string | null, tags?: { main: string; other: string }) => void
   setSpin: (on: boolean) => void
   view: (name: ViewName) => void
   dispose: () => void
@@ -108,8 +113,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   ;(grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = 0.18
   grid.position.y = 0.005; scene.add(grid)
 
-  // ---- truck ----
-  const truck = new THREE.Group(); scene.add(truck)
+  // ---- truck (and, when comparing, a second vehicle) on one turntable rig ----
+  const rig = new THREE.Group(); scene.add(rig)
+  const truck = new THREE.Group(); rig.add(truck)
   const part: Record<string, THREE.Object3D> = {}
   const loadG = new THREE.Group(); loadG.visible = false   // off until the user shows it (setLoad)
   if (o.load === 'pallet') {
@@ -193,29 +199,37 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], 'height', height, stages ? 'mast lowered' : 'overall height')
     redraw()
   }
+  /** Frame the camera on a box (world frame); returns its diagonal. */
+  function fit(b: THREE.Box3) {
+    const size = b.getSize(new THREE.Vector3()).length()
+    aimY = b.max.y * 0.42; reach = size * 1.75
+    ctl.minDistance = size * 0.45; ctl.maxDistance = size * 4.5
+    return size
+  }
   let fmidLen = 0                                      // the forks' straight run at the model's length (ft)
   let lwArm: THREE.Vector3 | null = null, lwY0 = 0     // load-wheel arm: pivot -> axle, and the pivot's height
   const slideX0: Record<string, number> = {}           // ftip / lw positions before a fork-length change
 
+  /** Shadows on every mesh; markings (lettering, stripes) lie on the panel they label: draw them a hair in front. */
+  function prep(node: THREE.Object3D) {
+    node.traverse(m => {
+      if (!(m as THREE.Mesh).isMesh) return
+      m.castShadow = true; m.receiveShadow = true
+      const mat = (m as THREE.Mesh).material as THREE.Material
+      if (mat.name === 'decal') Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
+    })
+  }
   // The model is meshopt-compressed (EXT_meshopt_compression); the decoder is inlined WASM, no fetch.
   const onModel = (gltf: { scene: THREE.Group }) => {
     if (disposed) return
     for (const node of [...gltf.scene.children]) {
-      node.traverse(m => {
-        if (!(m as THREE.Mesh).isMesh) return
-        m.castShadow = true; m.receiveShadow = true
-        // Markings (lettering, stripes) lie on the panel they label: draw them a hair in front.
-        const mat = (m as THREE.Mesh).material as THREE.Material
-        if (mat.name === 'decal') Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
-      })
+      prep(node)
       part[node.name] = node; truck.add(node)
     }
     // Centre the truck (forks + body) on the turntable; draw dimensions on its measured extents.
     const b = new THREE.Box3().setFromObject(truck)
     truck.position.x = -(b.max.x + b.min.x) / 2
-    const size = b.getSize(new THREE.Vector3()).length()
-    aimY = b.max.y * 0.42; reach = size * 1.75
-    ctl.minDistance = size * 0.45; ctl.maxDistance = size * 4.5
+    const size = fit(b)
     ctl.target.set(0, aimY, 0); camera.position.copy(viewPos('iso'))
     pad = Math.max(0.3, size * 0.06)
     endScale = Math.min(1, size / 12)
@@ -239,6 +253,70 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     gltf => { try { onModel(gltf) } catch { fail() } },
     e => { if (e.lengthComputable && e.total > 0) o.onProgress(e.loaded / e.total) },
     fail)
+
+  // ---- compare: a second model at rest, side by side with the first (toward -z) ----
+  let cmp: THREE.Group | null = null, cmpToken = 0, cmpSrc: string | null = null
+  const tags: { el: HTMLDivElement; p: THREE.Vector3; obj: THREE.Object3D }[] = []
+  const release = (root: THREE.Object3D) => root.traverse(obj => {
+    const m = obj as THREE.Mesh
+    m.geometry?.dispose()
+    for (const mat of ([] as THREE.Material[]).concat(m.material ?? [])) mat.dispose()
+  })
+  function clearCompare() {
+    cmpToken++
+    for (const t of tags) t.el.remove()
+    tags.length = 0
+    if (cmp) {
+      rig.remove(cmp)
+      release(cmp)
+      cmp = null
+    }
+    rig.position.set(0, 0, 0)
+  }
+  function tag(obj: THREE.Object3D, b: THREE.Box3, text: string) {
+    const el = document.createElement('div'); el.className = 'v3d-tag'; el.textContent = text; host.appendChild(el)
+    tags.push({ el, obj, p: new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + pad * 0.6, (b.min.z + b.max.z) / 2) })
+  }
+  /** Ease the camera to the current framing, keeping the direction it looks from. */
+  function refit() {
+    const dir = camera.position.clone().sub(ctl.target)
+    camGoal.t.set(0, aimY, 0)
+    camGoal.p.copy(dir.setLength(THREE.MathUtils.clamp(reach, ctl.minDistance, ctl.maxDistance))).add(camGoal.t)
+    camGoal.on = true; zoomGoal = null; redraw(true)
+  }
+  function setCompare(src: string | null, names?: { main: string; other: string }) {
+    // Same vehicle again (e.g. the units changed): just relabel.
+    if (src && src === cmpSrc && cmp && names && tags.length === 2) {
+      tags[0].el.textContent = names.main; tags[1].el.textContent = names.other; return
+    }
+    clearCompare(); cmpSrc = src
+    if (!box0) return
+    const main = box0
+    if (!src) {
+      const b = main.clone().translate(truck.position); fit(b); refit(); return
+    }
+    const token = cmpToken
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(src, gltf => {
+      if (disposed || token !== cmpToken) return
+      const g = new THREE.Group()
+      for (const node of [...gltf.scene.children]) {
+        prep(node); g.add(node)
+      }
+      const cb = new THREE.Box3().setFromObject(g)
+      // Truck frame. Line the fronts up: two mast trucks by their fork faces (x = 0 in both models),
+      // anything else by its front end. Then park it beside the first across a gap.
+      const masts = !!part.st2 && !!g.getObjectByName('st2')
+      g.position.x = masts ? 0 : main.min.x - cb.min.x
+      const gap = Math.max(1, (main.max.z - main.min.z) * 0.3)
+      g.position.z = main.min.z - gap - cb.max.z
+      cmp = g; truck.add(g)
+      // Centre the pair (truck frame) on the turntable.
+      const other = cb.clone().translate(g.position), both = main.clone().union(other)
+      rig.position.set(-(both.min.x + both.max.x) / 2 - truck.position.x, 0, -(both.min.z + both.max.z) / 2)
+      fit(both.translate(new THREE.Vector3(rig.position.x + truck.position.x, 0, rig.position.z))); refit()
+      if (names) { tag(truck, main, names.main); tag(truck, other, names.other) }
+    }, undefined, () => o.onError('The comparison model could not be loaded.'))
+  }
 
   // ---- smooth wheel zoom (OrbitControls steps per notch); pinch still uses OrbitControls ----
   let zoomGoal: number | null = null
@@ -267,11 +345,16 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
 
   const tmp = new THREE.Vector3()
   function placeLabels() {
-    for (const d of dimLabels) {
+    if (dimG.visible) for (const d of dimLabels) {
       tmp.copy(d.p); truck.localToWorld(tmp); tmp.project(camera)
       const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1
       d.el.hidden = !vis
       if (vis) d.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
+    }
+    for (const t of tags) {
+      tmp.copy(t.p); t.obj.localToWorld(tmp); tmp.project(camera)
+      t.el.hidden = !(tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1)
+      if (!t.el.hidden) t.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-100%)`
     }
   }
 
@@ -295,7 +378,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (dirty) {
       dirty = false
       renderer.render(scene, camera)
-      if (dimG.visible) placeLabels()
+      if (dimG.visible || tags.length) placeLabels()
     }
     raf = requestAnimationFrame(frame)
   }
@@ -322,6 +405,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       const b = box0.clone(); b.min.x -= d
       drawDims(b); redraw(true)
     },
+    setCompare,
     setSpin(on) { ctl.autoRotate = on },
     view(name) {
       camGoal.p.copy(viewPos(name)); camGoal.t.set(0, name === 'top' ? 0 : aimY, 0); camGoal.on = true; zoomGoal = null; stopSpin()
@@ -330,12 +414,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       disposed = true
       cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose()
       host.removeEventListener('wheel', onWheel, { capture: true })
-      scene.traverse(obj => {
-        const m = obj as THREE.Mesh
-        m.geometry?.dispose()
-        for (const mat of ([] as THREE.Material[]).concat(m.material ?? [])) mat.dispose()
-      })
+      release(scene)
       for (const d of dimLabels) d.el.remove()
+      for (const t of tags) t.el.remove()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
   }

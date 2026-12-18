@@ -1664,6 +1664,18 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   font-size: 11px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px;
 }
 .v3d-dim span { color: var(--text-tertiary); }
+.v3d-tag {
+  position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; white-space: pre-line; text-align: center;
+  font-size: 12px; line-height: 1.35; background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 8px; font-feature-settings: var(--tal-numeric-features);
+}
+.v3d-tag::first-line { font-size: 13px; font-weight: 700; }
+.v3d-compare { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.v3d-compare label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.v3d-compare select {
+  min-width: 0; width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg-surface); cursor: pointer;
+}
 @media (max-width: 760px) {
   .v3d-spec { top: auto; bottom: 68px; left: 16px; width: auto; max-height: 32%; }
   .v3d-toolbar { bottom: 12px; max-width: calc(100vw - 24px); overflow-x: auto; }

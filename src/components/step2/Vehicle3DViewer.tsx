@@ -7,7 +7,7 @@ import VehicleSpecSheet from './VehicleSpecSheet'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { units } from '@/src/lib/utils/units'
-import { lengthDisplay, showIn } from '@/src/lib/vehicleDisplay'
+import { lengthDisplay, showIn, sizeDisplay } from '@/src/lib/vehicleDisplay'
 import type { DimText, LoadKind, SceneApi, ViewName } from './vehicleScene'
 
 /** *View in 3D* button + its viewer. Renders nothing for a vehicle without `display.model3d`. */
@@ -62,6 +62,16 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   if (aim !== null && aim === liftIn) setAim(null)
   const load = loadKind(vehicle)
   const [on, setOn] = useState<Record<Toggle, boolean>>({ setLoad: false, setDims: true, setSpin: true })
+  /** Other vehicles with a 3D model, to park beside this one (*Compare with*); fetched on open. */
+  const [others, setOthers] = useState<Vehicle[]>([])
+  const [cmpId, setCmpId] = useState('')
+  useEffect(() => {
+    let live = true
+    fetch('/api/vehicles').then(r => (r.ok ? r.json() : [])).then((list: Vehicle[]) => {
+      if (live && Array.isArray(list)) setOthers(list.filter(v => v.id !== vehicle.id && v.display.model3d))
+    }).catch(() => {})
+    return () => { live = false }
+  }, [vehicle.id])
   /** The spec pane starts folded away so the model has the whole view. */
   const [specOpen, setSpecOpen] = useState(false)
 
@@ -86,6 +96,14 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   }, [c, unitSystem, forkIn, forkBase])
   const dimsRef = useRef(dims)
   useEffect(() => { dimsRef.current = dims; api.current?.setDimText(dims) }, [dims])
+  const showCompare = (id: string) => {
+    const v = others.find(o => o.id === id)
+    api.current?.setCompare(v?.display.model3d?.src ?? null, v && {
+      main: `${vehicle.name}\n${sizeDisplay(c, unitSystem)}`, other: `${v.name}\n${sizeDisplay(v.calc, unitSystem)}`,
+    })
+  }
+  // Relabel the size tags when the units change.
+  useEffect(() => { if (cmpId) showCompare(cmpId) }, [unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
 
   // Sits under the sticky app header + step bar (.hero-bar), which stay in view. Focus moves to ✕ and
@@ -183,6 +201,15 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
                 </button>
               ))}
             </div>
+          </div>
+        )}
+        {others.length > 0 && !status && (
+          <div className="v3d-compare">
+            <label htmlFor="v3d-cmp">Compare with</label>
+            <select id="v3d-cmp" value={cmpId} onChange={e => { setCmpId(e.target.value); showCompare(e.target.value) }}>
+              <option value="">None</option>
+              {others.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
           </div>
         )}
       </div>

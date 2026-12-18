@@ -98,6 +98,11 @@ const fpsToMps = (fps: number) => +units.distance.toMetric(fps).toFixed(1)
 /** A vehicle length in feet, as the spec sheet writes it — `9.59 ft` / `2.9 m`; `—` when unknown. */
 export const lengthDisplay = (ft: number | null | undefined, unit: UnitSystem) =>
   ft == null ? DASH : unit === 'metric' ? `${ftToM(ft)} m` : `${ft} ft`
+/** Overall size in one unit: "L 7.9 × W 3.6 × H 7.2 ft" (— for a missing figure). */
+export const sizeDisplay = (c: { lengthFt?: number | null; widthFt?: number | null; heightFt?: number | null }, unit: UnitSystem) => {
+  const n = (ft: number | null | undefined) => (ft == null ? DASH : unit === 'metric' ? ftToM(ft) : ft)
+  return `L ${n(c.lengthFt)} × W ${n(c.widthFt)} × H ${n(c.heightFt)} ${unit === 'metric' ? 'm' : 'ft'}`
+}
 /** Compact USD: "$1.25M" / "$50K" / "$500". Shared by the spec sheet and the
  *  PPTX/ROM exporters. */
 export const money = (n: number) =>

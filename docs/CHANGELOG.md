@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — 3D viewer: compare two vehicles side by side
+
+- **View in 3D** has a *Compare with* picker. Choose another vehicle (e.g. ML2 next to CB18) and it is
+  parked side by side with the first, at true scale, fronts lined up, with a tag over each giving its name
+  and overall size (L × W × H, in the chosen units). *None* removes it. Display only.
+
 ## 2026-12-18 — CB18 colours and branding match the renderings
 
 - **CB18 3D model** recoloured to TAL's renderings: deep-blue covers and fork blades; black mast,
