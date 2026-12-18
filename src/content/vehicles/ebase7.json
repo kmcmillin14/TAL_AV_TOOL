@@ -58,6 +58,7 @@
     "speedLoadedFps": 4.59,
     "speedUnloadedFps": 4.59,
     "liftSpeedFps": 0.5,
+    "liftStrokeFt": 0.328,
     "ratedAh": 120,
     "voltageV": 48,
     "runTimeHr": 4.92,

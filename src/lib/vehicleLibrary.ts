@@ -105,7 +105,9 @@ export interface VehicleDisplay {
 /** A vehicle's 3D model (GLB under /public/models). Frame: feet, Y up, floor at y = 0, x along the
  *  vehicle. A mast truck has root nodes `body`, `car` (carriage + forks), `st2`, `st3` (inner mast
  *  stages) with the fork face at x = 0 and the body toward +x; free-lift comes from
- *  `calc.freeLiftHeightFt`. A model without `car` (e.g. the ML2: one `body` node) has no lift controls. */
+ *  `calc.freeLiftHeightFt`. A lift-table vehicle has `body`, `deck` (rises by `calc.liftStrokeFt`) and
+ *  optionally `bellows` (origin at its bottom; stretches to fill the gap). A model with neither `car`
+ *  nor `deck` (e.g. the ML2: one `body` node) has no lift controls. */
 interface Model3d {
   src: string
 }
@@ -127,6 +129,9 @@ export interface VehicleCalc {
   maxLiftHeightFt: number | null
   /** Carriage travel before the mast stages start to extend (feet). Shown in *View in 3D*. */
   freeLiftHeightFt?: number
+  /** A lift table's deck travel (feet) — shown in *View in 3D* only; no gate reads it (a lift table
+   *  transfers at a matched height). E7: 100 mm max per Oppent's data sheet Rev.BS. */
+  liftStrokeFt?: number
   maxLoadLengthIn?: number | null
   maxLoadWidthIn?: number | null
   maxLoadHeightIn?: number | null

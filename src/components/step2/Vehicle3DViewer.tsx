@@ -66,7 +66,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [specOpen, setSpecOpen] = useState(false)
 
   const c = vehicle.calc
-  const maxLiftFt = c.maxLiftHeightFt ?? 0
+  // A forklift lifts to its max height; a lift table raises its deck by its stroke.
+  const maxLiftFt = c.maxLiftHeightFt ?? c.liftStrokeFt ?? 0
+  const liftLabel = c.liftClass === 'lift_table' ? 'Deck height' : 'Fork height'
   const freeLiftFt = c.freeLiftHeightFt ?? 0
   // Dimension labels follow the Imperial / Metric switch without rebuilding the scene.
   const dims = useMemo<DimText>(() => {
@@ -152,7 +154,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         </div>
         {canLift && (
           <div className="v3d-lift">
-            <label htmlFor="v3d-h">Fork height</label>
+            <label htmlFor="v3d-h">{liftLabel}</label>
             <output>{inLabel(liftIn)}</output>
             <input
               id="v3d-h" type="range" min={0} max={Math.round(maxLiftFt * 12)} step={1} value={aim ?? liftIn}

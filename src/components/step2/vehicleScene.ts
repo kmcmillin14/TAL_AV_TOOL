@@ -144,11 +144,16 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     dimLabels.push({ el, p: va.clone().add(vb).multiplyScalar(0.5), key, value: b1 })
   }
 
+  // A short lift-table stroke still takes ~2 s to rise, so the motion can be seen.
+  const liftFps = Math.min(LIFT_FPS, Math.max(0.15, o.maxLiftFt / 2))
+  let bellowsH = 0                                     // the bellows' resting height (set on load)
   let lift = 0, goal = 0, then: number | null = null, liftIn = -1, disposed = false
   function applyLift(ft: number) {
     lift = ft
     const ext = Math.max(0, ft - o.freeLiftFt)
     if (part.car) part.car.position.y = ft
+    if (part.deck) part.deck.position.y = ft
+    if (part.bellows && bellowsH > 0) part.bellows.scale.y = (bellowsH + ft) / bellowsH
     if (part.st3) part.st3.position.y = ext
     if (part.st2) part.st2.position.y = ext / 2
     redraw(true)
@@ -183,9 +188,10 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (height) dim([hx, 0, -zw - pad], [hx, b.max.y, -zw - pad], 'height', height, mast ? 'mast lowered' : 'overall height')
     // A tote, or any load on a vehicle without a mast, rides centred on the top deck.
     if (o.load === 'tote' || !mast) loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
-    ;(part.car ?? truck).add(loadG)
+    if (part.bellows) bellowsH = new THREE.Box3().setFromObject(part.bellows).getSize(new THREE.Vector3()).y
+    ;(part.car ?? part.deck ?? truck).add(loadG)
     applyLift(0)
-    o.onReady(!!part.car && o.maxLiftFt > 0)
+    o.onReady(!!(part.car || part.deck) && o.maxLiftFt > 0)
   }
   const fail = () => o.onError('The 3D model could not be loaded.')
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(o.src,
@@ -232,7 +238,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   let last = performance.now(), raf = 0
   const frame = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now
-    if (Math.abs(goal - lift) > 1e-3) applyLift(lift + Math.sign(goal - lift) * Math.min(Math.abs(goal - lift), dt * LIFT_FPS))
+    if (Math.abs(goal - lift) > 1e-3) applyLift(lift + Math.sign(goal - lift) * Math.min(Math.abs(goal - lift), dt * liftFps))
     else if (then !== null) { goal = then; then = null }
     if (zoomGoal !== null) {
       const d = camera.position.distanceTo(ctl.target), nd = d + (zoomGoal - d) * (1 - Math.pow(0.88, dt * 60))

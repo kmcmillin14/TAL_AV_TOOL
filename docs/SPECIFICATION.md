@@ -2810,7 +2810,10 @@ a model shows no button — nothing else changes.
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
   alone up to `calc.freeLiftHeightFt` (free-lift), then `st3` extends by the excess and `st2` by half of it.
-  A model without the stage nodes turns and zooms but has no lift controls.
+  A lift table (E7) instead raises its `deck` node by `calc.liftStrokeFt` (E7: 100 mm, Oppent data sheet
+  Rev.BS) while its `bellows` node stretches to fill the gap; the slider reads *Deck height* and a short
+  stroke still takes about 2 s, so the motion is visible. `liftStrokeFt` is display-only — no gate
+  reads it. A model with neither `car` nor `deck` turns and zooms but has no lift controls.
 - **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), and one icon toolbar along
   the bottom (each icon shows its name in a label on hover or keyboard focus): *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
