@@ -179,10 +179,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
           </button>
         ))}
         <span className="v3d-sep" aria-hidden />
-        <button type="button" className={`v3d-tool${specOpen ? ' is-on' : ''}`} aria-pressed={specOpen} aria-controls="v3d-spec"
-          aria-label={specOpen ? 'Hide specs' : 'Show specs'} data-tip={specOpen ? 'Hide specs' : 'Show specs'}
-          onClick={() => setSpecOpen(o => !o)}>
-          <Icon name="specs" size={17} />
+        <button type="button" className={`v3d-tool v3d-view${specOpen ? ' is-on' : ''}`} aria-pressed={specOpen} aria-controls="v3d-spec"
+          data-tip={specOpen ? 'Hide specs' : 'Show specs'} onClick={() => setSpecOpen(o => !o)}>
+          Specs
         </button>
       </div>
 

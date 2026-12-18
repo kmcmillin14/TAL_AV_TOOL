@@ -2815,7 +2815,7 @@ a model shows no button — nothing else changes.
   (¾, side, front, rear, top). Load, dimensions and turntable start **on**. Camera distance, zoom limits
   and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows. It starts
-  **collapsed**; *Show specs* at the right end of the toolbar opens it, and again (or Esc) folds it.
+  **collapsed**; *Specs* (a word, like the view buttons) at the right end of the toolbar opens it, and again (or Esc) folds it.
   Esc with the pane open folds the pane; a second Esc closes the viewer.
 - **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
   card grid is unchanged in weight. While it downloads the viewer shows a percentage; a model that fails

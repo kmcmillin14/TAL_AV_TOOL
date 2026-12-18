@@ -8,7 +8,7 @@
 - **Viewer** now sits below the header and step ribbon (both stay visible) with **×** to close, instead of
   covering the page. **Dimensions, load and turntable start on.** The text buttons became one icon
   toolbar with tooltips. The scene scales camera, zoom and markers to the vehicle's size.
-- **Spec pane collapsed by default**, opened from a *Show specs* icon at the right end of the toolbar
+- **Spec pane collapsed by default**, opened from a *Specs* button at the right end of the toolbar
   (Esc folds it first). Every toolbar icon names itself in a label on hover or keyboard focus.
 - **Load** follows the vehicle: a pallet on the forks for pallet vehicles, an open tote on the deck for tote
   vehicles. Internal: `setPallet` → `setLoad`. No quoted numbers or gates change.
