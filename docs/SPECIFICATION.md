@@ -2805,7 +2805,8 @@ a model shows no button — nothing else changes.
   near-black control panel and HMI bezel, and a pale screen over the display opening; E7:
   `/models/e7.glb`, from Oppent STEP 1049559 in its own face colours, one `body` node — the thin white
   side panels keep full detail (they break up when decimated), the rest is decimated — 2.8 MB, 1.4 MB
-  gzipped). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
+  gzipped; 8TB50A: `/models/8tb50a.glb`, from STEP 1263018 in its own colours, one `body` node, 62k
+  triangles at full detail, drawn double-sided (some label faces are wound inward) — 0.7 MB). The GLB's frame: feet, Y up, fork face at x = 0, body toward +x, and up to four
   named root nodes — `body` (fixed), `car` (carriage + forks), `st2`, `st3` (inner mast stages).
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
