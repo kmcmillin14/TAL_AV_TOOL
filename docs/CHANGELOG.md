@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 — 8HBC40A load-wheel arms; 8TB50A mustard parts
+
+- **8HBC40A:** as the forks rise, the load-wheel arms now ride up on their pivots and swing down so the
+  wheels stay on the floor (before, they stayed put and looked detached under the raised forks). The
+  wheels move about 4.7 in toward the body at full lift, matching the brochure's raised wheelbase.
+- **8TB50A:** the STEP's mustard parts (brackets inside the front body that showed as a yellow "T",
+  and a strip under the e-stop) are now dark grey.
+
 ## 2026-12-18 — 8HBC40A in 3D with fork-length options; 8TB50A battery and label fixes
 
 - **8HBC40A model** (`public/models/8hbc40a.glb`) from STEP 1300407. The STEP has few colours, so it is

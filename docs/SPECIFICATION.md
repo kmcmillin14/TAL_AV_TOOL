@@ -2819,8 +2819,9 @@ a model shows no button — nothing else changes.
   (the length it is drawn at) plus `forkLengthsIn` (TAL's standard options) gets a *Fork length* choice
   under the lift slider (8HBC40A: drawn at 84 in; offers 48, 72, 84, 96 in). Root nodes: `body` (power
   unit), `car` (platform, backrest, battery, fork heel — lifts), `fmid` (the forks' straight run, origin
-  at its body end — lifts, stretched in x), `ftip` (tips — lifts, slides) and `lw` (load wheels — stay on
-  the floor, slide with the tips). Choosing a length stretches `fmid` and moves `ftip`/`lw` by the
+  at its body end — lifts, stretched in x), `ftip` (tips — lifts, slides) and `lw` (load-wheel arms,
+  origin at their pivot on the fork, with an empty child `lw_axle` at the axle — they ride up with the
+  forks and swing down so the wheels stay on the floor, as the linkage does; they slide with the tips). Choosing a length stretches `fmid` and moves `ftip`/`lw` by the
   difference; the *forks* and *overall length* labels follow (overall = `calc.lengthFt` + the
   difference). **Display only:** sizing, gates and the spec sheet still use the vehicle's stored
   dimensions (8HBC40A: 84 in forks, 11.56 ft overall). A pallet truck's dimension lines show overall length

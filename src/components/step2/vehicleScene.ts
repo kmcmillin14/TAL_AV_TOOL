@@ -7,7 +7,9 @@
  * the fork face at x = 0 and the body toward +x: the carriage rises alone through free-lift; above it
  * `st3` extends by the excess and `st2` by half of it. A vehicle without a mast (e.g. the ML2) is one
  * `body` node. A pallet truck has `body`, `car` (platform + fork heel), `fmid` (the forks' straight run),
- * `ftip` (fork tips) and `lw` (load wheels): other fork lengths stretch `fmid` and slide `ftip` and `lw`.
+ * `ftip` (fork tips) and `lw` (load-wheel arms, origin at their pivot on the fork, with an empty child
+ * `lw_axle` at the wheel axle): other fork lengths stretch `fmid` and slide `ftip` and `lw`; as the forks
+ * rise the arms ride up with them and swing down so the wheels stay on the floor.
  * The camera, zoom range and dimension lines scale to the model's size.
  *
  * Renders on demand: a frame is drawn only while something moves (lift, camera, turntable).
@@ -159,6 +161,12 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     lift = ft
     const ext = Math.max(0, ft - o.freeLiftFt)
     for (const n of ['car', 'fmid', 'ftip', 'deck']) if (part[n]) part[n].position.y = ft
+    if (part.lw && lwArm) {
+      // The arm hangs from its pivot on the fork; swing it so the axle keeps its height off the floor.
+      const { x, y } = lwArm, L = Math.hypot(x, y), dy = Math.max(-L, y - ft)
+      part.lw.position.y = lwY0 + ft
+      part.lw.rotation.z = Math.atan2(dy, -Math.sqrt(L * L - dy * dy)) - Math.atan2(y, x)
+    }
     if (part.bellows && bellowsH > 0) part.bellows.scale.y = (bellowsH + ft) / bellowsH
     if (part.st3) part.st3.position.y = ext
     if (part.st2) part.st2.position.y = ext / 2
@@ -186,6 +194,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     redraw()
   }
   let fmidLen = 0                                      // the forks' straight run at the model's length (ft)
+  let lwArm: THREE.Vector3 | null = null, lwY0 = 0     // load-wheel arm: pivot -> axle, and the pivot's height
+  const slideX0: Record<string, number> = {}           // ftip / lw positions before a fork-length change
 
   // The model is meshopt-compressed (EXT_meshopt_compression); the decoder is inlined WASM, no fetch.
   const onModel = (gltf: { scene: THREE.Group }) => {
@@ -211,6 +221,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     endScale = Math.min(1, size / 12)
     box0 = b.clone()                                   // measured before centring: the truck's frame
     if (part.fmid) fmidLen = new THREE.Box3().setFromObject(part.fmid).getSize(new THREE.Vector3()).x
+    for (const n of ['ftip', 'lw']) if (part[n]) slideX0[n] = part[n].position.x
+    const axle = part.lw?.getObjectByName('lw_axle')
+    if (part.lw && axle) { lwArm = axle.position.clone(); lwY0 = part.lw.position.y }
     drawDims(box0)
     const mast = !!part.car
     // A tote, or any load on a vehicle without a mast, rides centred on the top deck.
@@ -305,7 +318,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       // Forks run toward -x: the straight run stretches (or shortens) and the tips and load wheels follow.
       const d = Math.max((inches - o.forkLengthIn) / 12, 0.05 - fmidLen)
       part.fmid.scale.x = (fmidLen + d) / fmidLen
-      for (const n of ['ftip', 'lw']) if (part[n]) part[n].position.x = -d
+      for (const n of ['ftip', 'lw']) if (part[n]) part[n].position.x = slideX0[n] - d
       const b = box0.clone(); b.min.x -= d
       drawDims(b); redraw(true)
     },
