@@ -1635,6 +1635,18 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .v3d-forks { display: flex; flex-direction: column; gap: 6px; }
 .v3d-forks > span { font-size: 12px; color: var(--text-secondary); }
 .v3d-forks .seg-btn { min-height: 32px; padding: 4px 10px; font-family: var(--tal-font-numeric); font-feature-settings: var(--tal-numeric-features); }
+.v3d-aisle { display: flex; flex-direction: column; gap: 8px; }
+.v3d-aisle > span { font-size: 12px; color: var(--text-secondary); }
+.v3d-aisle .seg-btn { min-height: 32px; padding: 4px 10px; }
+.v3d-aisle dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 12.5px; }
+.v3d-aisle dt { color: var(--text-secondary); }
+.v3d-aisle dd { margin: 0; text-align: right; font-feature-settings: var(--tal-numeric-features); }
+.v3d-aisle dd b { font-size: 15px; }
+.v3d-aisle dd small { color: var(--text-tertiary); }
+.v3d-aisle p { margin: 0; font-size: 11px; line-height: 1.45; color: var(--text-tertiary); }
+.v3d-dim.v3d-aisle-tag { border-color: #f2a900; }
+.v3d-dim.v3d-aisle-tag.is-total { font-weight: 700; }
+.v3d-dim.v3d-aisle-tag.is-lane { border-style: dashed; color: var(--text-secondary); }
 .v3d-toolbar {
   left: 50%; bottom: 16px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px;

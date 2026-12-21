@@ -15,6 +15,12 @@
  * the width, a gap between, fork faces lined up), at true scale, with a name tag over each; the camera refits
  * to the pair.
  *
+ * *Aisle* (`setAisle`) draws the ANSI/ITSDF B56.5 aisle on the floor around the truck (its frame, so it turns
+ * with it): the vehicle's lane, a striped clearance band each side and, two-way, a passing lane beyond one
+ * shared clearance — with the band widths and the total aisle width labelled. Two-way, a second vehicle
+ * drives the passing lane facing the other way: the compared vehicle when there is one (moved out of its
+ * parking spot beside the first), otherwise a copy of this one.
+ *
  * Renders on demand: a frame is drawn only while something moves (lift, camera, turntable).
  */
 import * as THREE from 'three'
@@ -47,6 +53,13 @@ export interface SceneOptions {
 }
 
 export type DimText = { length?: string; width?: string; height?: string; forks?: string }
+/** The B56.5 aisle to draw: widths in feet, labels already formatted in the user's units. */
+export type AisleDraw = {
+  envelopeFt: number; clearanceFt: number; lanes: 'one' | 'two'
+  /** Two-way: the passing vehicle's envelope (the compared vehicle's, or this one's again). */
+  passEnvelopeFt: number
+  text: { clearance: string; aisle: string }
+}
 /** The compared pair's name tags (name and size) and the second vehicle's dimension labels. */
 export type CompareInfo = { main: string; other: string; dims: DimText }
 
@@ -61,6 +74,8 @@ export interface SceneApi {
   setForkLength: (inches: number) => void
   /** Park another vehicle's model beside this one (null removes it), with name tags and its own dimensions. */
   setCompare: (src: string | null, info?: CompareInfo) => void
+  /** Draw the B56.5 aisle around the truck (null hides it). */
+  setAisle: (aisle: AisleDraw | null) => void
   setSpin: (on: boolean) => void
   /** Pan mode: a one-finger / left-button drag pans instead of turning (right-drag always pans). */
   setPan: (on: boolean) => void
@@ -261,6 +276,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (part.lw && axle) { lwArm = axle.position.clone(); lwY0 = part.lw.position.y }
     mainDims.mast = !!part.car; mainDims.stages = !!part.st2
     drawDims(mainDims, box0)
+    drawAisle()
     const mast = !!part.car
     // A tote, or any load on a vehicle without a mast, rides centred on the top deck.
     if (o.load === 'tote' || !mast) loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
@@ -277,7 +293,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     fail)
 
   // ---- compare: a second model at rest, side by side with the first (toward -z) ----
-  let cmp: THREE.Group | null = null, cmpToken = 0, cmpSrc: string | null = null, cmpDims: DimSet | null = null
+  let cmp: THREE.Group | null = null, cmpBox: THREE.Box3 | null = null, cmpToken = 0, cmpSrc: string | null = null, cmpDims: DimSet | null = null
   const tags: { el: HTMLDivElement; p: THREE.Vector3; obj: THREE.Object3D }[] = []
   const release = (root: THREE.Object3D) => root.traverse(obj => {
     const m = obj as THREE.Mesh
@@ -289,8 +305,15 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     for (const t of tags) t.el.remove()
     tags.length = 0
     if (cmpDims) { clearDims(cmpDims); dimSets.splice(dimSets.indexOf(cmpDims), 1); cmpDims = null }
-    if (cmp) { truck.remove(cmp); release(cmp); cmp = null }
+    if (cmp) { truck.remove(cmp); release(cmp); cmp = null; cmpBox = null }
+  }
+  const cmpPark = new THREE.Vector3()                  // where the compared vehicle parks (beside the first)
+  /** Centre everything on the turntable (truck, compared vehicle, aisle) and frame the camera on it. */
+  function recentre() {
     rig.position.set(0, 0, 0)
+    const b = new THREE.Box3().setFromObject(rig)
+    rig.position.set(-(b.min.x + b.max.x) / 2, 0, -(b.min.z + b.max.z) / 2)
+    fit(b.translate(rig.position)); refit()
   }
   function tag(obj: THREE.Object3D, b: THREE.Box3, text: string) {
     const el = document.createElement('div'); el.className = 'v3d-tag'; el.textContent = text; host.appendChild(el)
@@ -313,9 +336,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     clearCompare(); cmpSrc = src
     if (!box0) return
     const main = box0
-    if (!src) {
-      const b = main.clone().translate(truck.position); fit(b); refit(); return
-    }
+    if (!src) { placePasser(); recentre(); return }
     const token = cmpToken
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(src, gltf => {
       if (disposed || token !== cmpToken) return
@@ -323,7 +344,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       for (const node of [...gltf.scene.children]) {
         prep(node); g.add(node)
       }
-      const cb = new THREE.Box3().setFromObject(g)
+      const cb = new THREE.Box3().setFromObject(g)       // g at the origin: its own frame
       // Truck frame. Line the fronts up: two mast trucks by their fork faces (x = 0 in both models),
       // anything else by its front end. Then park it beside the first across a gap.
       const masts = !!part.st2 && !!g.getObjectByName('st2')
@@ -331,19 +352,95 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       // Room between them for the first's height line and the second's length (and fork) lines.
       const gap = Math.max(1, (main.max.z - main.min.z) * 0.3, pad * 5)
       g.position.z = main.min.z - gap - cb.max.z
-      cmp = g; truck.add(g)
-      // Centre the pair (truck frame) on the turntable.
-      const other = cb.clone().translate(g.position), both = main.clone().union(other)
-      rig.position.set(-(both.min.x + both.max.x) / 2 - truck.position.x, 0, -(both.min.z + both.max.z) / 2)
-      fit(both.translate(new THREE.Vector3(rig.position.x + truck.position.x, 0, rig.position.z))); refit()
+      cmp = g; cmpBox = cb; cmpPark.copy(g.position); truck.add(g)
       if (info) {
-        tag(truck, main, info.main); tag(truck, other, info.other)
+        tag(truck, main, info.main); tag(g, cb, info.other)
         const set: DimSet = { g: new THREE.Group(), root: g, labels: [], text: info.dims,
           mast: !!g.getObjectByName('car'), stages: !!g.getObjectByName('st2') }
         set.g.visible = showDims; g.add(set.g); dimSets.push(set); cmpDims = set
         drawDims(set, cb)
       }
+      placePasser(); recentre()
     }, undefined, () => o.onError('The comparison model could not be loaded.'))
+  }
+
+  // ---- B56.5 aisle: floor bands in the truck's frame, so the turntable turns them with it ----
+  const aisleG = new THREE.Group(); truck.add(aisleG)
+  const aisleLabels: { el: HTMLDivElement; p: THREE.Vector3 }[] = []
+  let aisle: AisleDraw | null = null
+  // Keep-clear stripes, one tile per foot (the band's UVs are scaled to feet).
+  const stripeTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64
+    const g = cv.getContext('2d')!
+    g.fillStyle = 'rgba(242,169,0,0.30)'; g.fillRect(0, 0, 64, 64)
+    g.strokeStyle = 'rgba(242,169,0,0.85)'; g.lineWidth = 10
+    for (const d of [-64, 0, 64]) { g.beginPath(); g.moveTo(d, 64); g.lineTo(d + 64, 0); g.stroke() }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace
+    return t
+  })()
+  const clearMat = new THREE.MeshBasicMaterial({ map: stripeTex, transparent: true, depthWrite: false })
+  const laneMat = new THREE.MeshBasicMaterial({ color: 0x8a8f98, transparent: true, opacity: 0.16, depthWrite: false })
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0xf2a900 })
+  const laneEdgeMat = new THREE.LineDashedMaterial({ color: 0xf2a900, dashSize: 0.5, gapSize: 0.35 })
+  function aisleLabel(p: number[], text: string, cls = '') {
+    const el = document.createElement('div'); el.className = `v3d-dim v3d-aisle-tag${cls}`; el.textContent = text
+    host.appendChild(el); aisleLabels.push({ el, p: new THREE.Vector3(...p) })
+  }
+  function drawAisle() {
+    for (const l of aisleLabels) l.el.remove()
+    aisleLabels.length = 0
+    for (const c of [...aisleG.children]) { aisleG.remove(c); (c as THREE.Mesh).geometry.dispose() }
+    if (!aisle || !box0) { placePasser(); return }
+    const { envelopeFt: e, clearanceFt: c, passEnvelopeFt: e2, lanes, text } = aisle
+    // A stretch of aisle: the vehicle plus half its length again each end.
+    const run = Math.max(2.5, (box0.max.x - box0.min.x) * 0.5)
+    const x0 = box0.min.x - run, x1 = box0.max.x + run, len = x1 - x0, xm = (x0 + x1) / 2
+    const band = (z0: number, z1: number, mat: THREE.Material) => {
+      const g = new THREE.PlaneGeometry(len, z1 - z0).rotateX(-Math.PI / 2)
+      const uv = g.attributes.uv as THREE.BufferAttribute
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * len, uv.getY(i) * (z1 - z0))
+      const m = new THREE.Mesh(g, mat); m.position.set(xm, 0.012, (z0 + z1) / 2); m.renderOrder = 1; aisleG.add(m)
+    }
+    const line = (z: number, mat: THREE.LineBasicMaterial | THREE.LineDashedMaterial) => {
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x0, 0.02, z), new THREE.Vector3(x1, 0.02, z)]), mat)
+      if (mat === laneEdgeMat) l.computeLineDistances()
+      aisleG.add(l)
+    }
+    // Across the aisle (z): clearance, this lane, clearance — then, two-way, the passing lane and the outer clearance.
+    const zs = [-e / 2 - c, -e / 2, e / 2, e / 2 + c, ...(lanes === 'two' ? [e / 2 + c + e2, e / 2 + 2 * c + e2] : [])]
+    const zMin = zs[0], zMax = zs[zs.length - 1]
+    for (let i = 0; i < zs.length - 1; i++) band(zs[i], zs[i + 1], i % 2 === 0 ? clearMat : laneMat)
+    line(zMin, edgeMat); line(zMax, edgeMat)
+    for (const z of zs.slice(1, -1)) line(z, laneEdgeMat)
+    // Labels at the far end (+x, behind the body, away from the default camera): each clearance band,
+    // the passing lane, and the whole width.
+    const lx = x1 - Math.min(1.2, run * 0.4)
+    for (let i = 0; i < zs.length - 1; i += 2) aisleLabel([lx, 0.05, (zs[i] + zs[i + 1]) / 2], text.clearance)
+    if (lanes === 'two') aisleLabel([x0 + Math.min(1.2, run * 0.4), 0.05, e / 2 + c + e2 / 2], 'Passing lane', ' is-lane')
+    aisleG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1 + 0.2, 0.03, zMin), new THREE.Vector3(x1 + 0.2, 0.03, zMax)]), edgeMat))
+    aisleLabel([x1 + 0.6, 0.05, (zMin + zMax) / 2], text.aisle, ' is-total')
+    placePasser()
+  }
+  /** Two-way: the passing vehicle, turned to face the other way, centred along the first in its lane. */
+  let twin: THREE.Group | null = null
+  function placePasser() {
+    if (twin) { truck.remove(twin); twin = null }    // a copy shares the truck's geometry: nothing to free
+    if (cmp) { cmp.position.copy(cmpPark); cmp.rotation.y = 0 }
+    const two = aisle?.lanes === 'two' && box0
+    if (two && box0) {
+      const { envelopeFt: e, clearanceFt: c, passEnvelopeFt: e2 } = aisle!
+      const laneZ = e / 2 + c + e2 / 2, xm = (box0.min.x + box0.max.x) / 2
+      let g = cmp, b = cmpBox
+      if (!g || !b) {
+        g = new THREE.Group()
+        for (const n of Object.values(part)) if (n.parent === truck) g.add(n.clone())
+        b = box0; truck.add(g); twin = g
+      }
+      // Turned half a turn about y: a local point (x, z) lands at (pos.x − x, pos.z − z).
+      g.rotation.y = Math.PI
+      g.position.set(xm + (b.min.x + b.max.x) / 2, 0, laneZ + (b.min.z + b.max.z) / 2)
+    }
+    redraw(true)
   }
 
   // ---- smooth wheel zoom (OrbitControls steps per notch); pinch still uses OrbitControls ----
@@ -379,6 +476,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       d.el.hidden = !vis
       if (vis) d.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
     }
+    for (const l of aisleLabels) {
+      tmp.copy(l.p); truck.localToWorld(tmp); tmp.project(camera)
+      l.el.hidden = !(tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1)
+      if (!l.el.hidden) l.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
+    }
     for (const t of tags) {
       tmp.copy(t.p); t.obj.localToWorld(tmp); tmp.project(camera)
       t.el.hidden = !(tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1)
@@ -406,7 +508,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (dirty) {
       dirty = false
       renderer.render(scene, camera)
-      if (showDims || tags.length) placeLabels()
+      if (showDims || tags.length || aisleLabels.length) placeLabels()
     }
     raf = requestAnimationFrame(frame)
   }
@@ -434,6 +536,10 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       drawDims(mainDims, b); redraw(true)
     },
     setCompare,
+    setAisle(a) {
+      aisle = a; drawAisle()
+      if (box0) recentre()                             // the whole aisle (and passing vehicle) in view
+    },
     setSpin(on) { ctl.autoRotate = on },
     setPan(on) {
       ctl.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
@@ -451,6 +557,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       release(scene)
       for (const set of dimSets) for (const d of set.labels) d.el.remove()
       for (const t of tags) t.el.remove()
+      for (const l of aisleLabels) l.el.remove()
+      stripeTex.dispose()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
   }

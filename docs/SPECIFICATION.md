@@ -2914,6 +2914,25 @@ a model shows no button — nothing else changes.
   least five dimension offsets). The first vehicle keeps its lift and fork-length controls; the second sits
   at rest. *None*, or the ✕ beside the picker (*Stop comparing*), removes it. Switching vehicles replaces the
   second one; a model still loading when another is chosen is dropped. Display only.
+- **Aisle clearance (ANSI/ITSDF B56.5)** (2026-12-21) — a toolbar toggle (aisle icon) draws the aisle on
+  the floor around the vehicle: its lane, a striped amber **clearance band** on each side, solid aisle edges
+  and dashed lane lines, with each band's width and the total (*159.6 in aisle*) labelled at the far end. The
+  rule is the owner's (D-2), in `src/calc/aisleClearance.ts` (pure; same values as the simulation's
+  `B56_5_RULE`): **below 1.2 m/s, 6 in per side; at or above, 0.5 m (19.7 in) per side**, measured from the
+  **envelope** — the wider of the vehicle (`calc.widthFt`) and, when it is shown, its pallet (40 in across).
+  The controls panel then shows:
+  - **One-way / Two-way.** One-way: envelope + 2 clearances. **Two-way: two vehicles pass with one shared
+    clearance between them** — envelope + passing envelope + 3 clearances. A second vehicle drives the
+    passing lane, turned to face the other way: the **compared vehicle** when *Compare with* has one (it
+    leaves its parking spot beside the first and uses its own width), otherwise a copy of this one.
+  - **Full speed · N m/s / Below 1.2 m/s** — the rated loaded speed (the faster of the two vehicles,
+    two-way) sets the clearance; *Below 1.2 m/s* shows the reduced 6 in aisle for a slowed zone. A vehicle
+    whose top speed is already below 1.2 m/s shows only the 6 in rule.
+  - **Clearance** per side, **Aisle width** (in the user's units, plus feet or metres) and the working
+    (*2 × 50.3 in + 3 × 19.7 in*).
+  Turning it on, or changing lanes, re-centres the turntable on everything and refits the camera so the
+  whole aisle is in view. Every vehicle with a 3D model, including the ML2, shows it. Display only — the
+  quote and the gates do not read it.
 - **Theme** — the scene's background, floor and dimension colour come from the app's theme tokens and
   follow the light / dark switch while the viewer is open.
 - **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or

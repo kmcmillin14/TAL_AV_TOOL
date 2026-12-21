@@ -8,6 +8,7 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { units } from '@/src/lib/utils/units'
 import { lengthDisplay, showIn, sizeDisplay } from '@/src/lib/vehicleDisplay'
+import { aisleClearance, B56_5_RULE, type AisleLanes } from '@/src/calc/aisleClearance'
 import type { DimText, LoadKind, SceneApi, ViewName } from './vehicleScene'
 
 /** *View in 3D* button + its viewer. Renders nothing for a vehicle without `display.model3d`. */
@@ -112,6 +113,31 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => { if (cmpId) showCompare(cmpId) }, [unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
 
+  // B56.5 aisle (toolbar): the clearance the vehicle's speed needs, one- or two-way, on the floor.
+  const [aisleOn, setAisleOn] = useState(false)
+  const [lanes, setLanes] = useState<AisleLanes>('one')
+  const [slow, setSlow] = useState(false)
+  const ratedFps = c.speedLoadedFps
+  // The envelope is the wider of the vehicle and, when shown, its pallet (40 in across the forks).
+  const palletWider = on.setLoad && load === 'pallet' && 40 > c.widthFt * 12
+  const envelopeIn = palletWider ? 40 : c.widthFt * 12
+  // Two-way, the compared vehicle (if any) drives the passing lane; otherwise a second one of these.
+  const passer = others.find(o => o.id === cmpId)
+  const passEnvelopeIn = passer ? passer.calc.widthFt * 12 : envelopeIn
+  const fastest = Math.max(ratedFps, passer?.calc.speedLoadedFps ?? 0)
+  const canRunFast = fastest >= B56_5_RULE.thresholdFps
+  const ac = aisleClearance(envelopeIn, slow ? 0 : fastest, lanes, passEnvelopeIn)
+  const mps = (fps: number) => units.distance.toMetric(fps).toFixed(1)
+  const working = lanes === 'two'
+    ? `${passEnvelopeIn === envelopeIn ? `2 × ${inLabel(envelopeIn)}` : `${inLabel(envelopeIn)} + ${inLabel(passEnvelopeIn)}`} + 3 × ${inLabel(ac.clearanceIn)}`
+    : `${inLabel(envelopeIn)} + 2 × ${inLabel(ac.clearanceIn)}`
+  useEffect(() => {
+    api.current?.setAisle(aisleOn ? {
+      envelopeFt: ac.envelopeIn / 12, passEnvelopeFt: ac.passEnvelopeIn / 12, clearanceFt: ac.clearanceIn / 12, lanes,
+      text: { clearance: inLabel(ac.clearanceIn), aisle: `${inLabel(ac.aisleIn)} aisle` },
+    } : null)
+  }, [aisleOn, ac.envelopeIn, ac.passEnvelopeIn, ac.clearanceIn, ac.aisleIn, lanes, unitSystem, status]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Sits under the sticky app header + step bar (.hero-bar), which stay in view. Focus moves to ✕ and
   // returns to *View in 3D* on close; Esc closes; the page behind doesn't scroll while it is open.
   useEffect(() => {
@@ -210,6 +236,33 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             </div>
           </div>
         )}
+        {aisleOn && (
+          <div className="v3d-aisle" role="group" aria-label="Aisle clearance, ANSI B56.5">
+            <span>Aisle clearance · ANSI B56.5</span>
+            <div className="seg-toggle">
+              {([['one', 'One-way'], ['two', 'Two-way']] as const).map(([k, l]) => (
+                <button key={k} type="button" className={`seg-btn${lanes === k ? ' on' : ''}`} aria-pressed={lanes === k} onClick={() => setLanes(k)}>{l}</button>
+              ))}
+            </div>
+            {canRunFast && (
+              <div className="seg-toggle">
+                {([[false, `Full speed · ${mps(fastest)} m/s`], [true, `Below ${mps(B56_5_RULE.thresholdFps)} m/s`]] as const).map(([k, l]) => (
+                  <button key={String(k)} type="button" className={`seg-btn${slow === k ? ' on' : ''}`} aria-pressed={slow === k} onClick={() => setSlow(k)}>{l}</button>
+                ))}
+              </div>
+            )}
+            <dl>
+              <dt>Clearance</dt><dd>{inLabel(ac.clearanceIn)} per side</dd>
+              <dt>Aisle width</dt><dd><b>{inLabel(ac.aisleIn)}</b> <small>({lengthDisplay(Math.round(ac.aisleIn / 1.2) / 10, unitSystem)})</small></dd>
+            </dl>
+            <p>
+              {working}{palletWider ? ' (pallet wider than the vehicle)' : ''}.{' '}
+              {ac.fullSpeed
+                ? `At or above ${mps(B56_5_RULE.thresholdFps)} m/s: ${inLabel(B56_5_RULE.fullSpeedIn)} per side.`
+                : `Below ${mps(B56_5_RULE.thresholdFps)} m/s: ${inLabel(B56_5_RULE.lowSpeedIn)} per side${canRunFast ? '' : ` (top speed ${mps(fastest)} m/s)`}.`}
+            </p>
+          </div>
+        )}
         {others.length > 0 && !status && (
           <div className="v3d-compare">
             <label htmlFor="v3d-cmp">Compare with</label>
@@ -242,6 +295,10 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             <Icon name={icon} size={17} />
           </button>
         ))}
+        <button type="button" className={`v3d-tool${aisleOn ? ' is-on' : ''}`} aria-pressed={aisleOn}
+          aria-label="Aisle clearance (B56.5)" data-tip="Aisle clearance (B56.5)" onClick={() => setAisleOn(a => !a)}>
+          <Icon name="aisle" size={17} />
+        </button>
         <span className="v3d-sep" aria-hidden />
         {VIEWS.map(([v, short, label]) => (
           <button key={v} type="button" className="v3d-tool v3d-view" aria-label={label} data-tip={label} onClick={() => api.current?.view(v)}>

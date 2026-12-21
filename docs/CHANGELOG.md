@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-21 — 3D viewer: B56.5 aisle clearance
+
+- **New toolbar toggle, *Aisle clearance (B56.5)*:** draws the aisle on the floor around the vehicle —
+  striped clearance bands, lane and aisle edges, widths labelled. **6 in per side below 1.2 m/s, 0.5 m
+  (19.7 in) at or above**, from the wider of the vehicle and its shown pallet.
+- **One-way / Two-way:** two-way shows **two vehicles passing** (a copy of this one facing the other way, or
+  the compared vehicle) with one shared clearance: both envelopes + 3 clearances.
+- **Full speed / Below 1.2 m/s:** the rated speed sets the clearance; the slowed option shows the 6 in aisle.
+  Works on every vehicle with a model, ML2 included.
+- New pure function `src/calc/aisleClearance.ts` (same rule as the simulation branch). Display only: no
+  quoted number or gate moves.
+
 ## 2026-12-21 — Parts listed, not priced; tier scales in the drivers card
 
 - **Quote, Hardware:** the parts under each vehicle (battery, vehicle charging, charger, forks, camera)
