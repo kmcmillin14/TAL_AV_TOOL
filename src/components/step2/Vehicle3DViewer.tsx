@@ -35,6 +35,18 @@ const VIEWS: [ViewName, string, string][] = [
   ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
 ]
 type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
+type Pop = 'lift' | 'aisle' | 'compare'
+
+/** A row of pressable options (one chosen). */
+function Seg<K extends string | boolean>({ opts, value, onPick }: { opts: readonly (readonly [K, string])[]; value: K; onPick: (k: K) => void }) {
+  return (
+    <div className="seg-toggle">
+      {opts.map(([k, l]) => (
+        <button key={String(k)} type="button" className={`seg-btn${value === k ? ' on' : ''}`} aria-pressed={value === k} onClick={() => onPick(k)}>{l}</button>
+      ))}
+    </div>
+  )
+}
 
 /** Dimension labels in the user's units; a pallet truck's forks at `forkIn` (default: as drawn). */
 function dimText(v: Vehicle, unit: UnitSystem, forkIn = v.display.model3d?.forkLengthIn): DimText {
@@ -84,6 +96,12 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     }).catch(() => {})
     return () => { live = false }
   }, [vehicle.id])
+  /** The compared vehicle's lift (ft, 0 = none): the fork-height slider runs to the taller of the two. */
+  const [cmpMaxFt, setCmpMaxFt] = useState(0)
+  /** The toolbar pop-up that is open (one at a time), and where its button sits (px from the left). */
+  const [pop, setPop] = useState<{ id: Pop; x: number } | null>(null)
+  const popRef = useRef(pop)
+  useEffect(() => { popRef.current = pop }, [pop])
   /** The spec pane starts folded away so the model has the whole view. */
   const [specOpen, setSpecOpen] = useState(false)
 
@@ -105,7 +123,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     const v = others.find(o => o.id === id)
     api.current?.setCompare(v?.display.model3d?.src ?? null, v && {
       main: `${vehicle.name}\n${sizeDisplay(c, unitSystem)}`, other: `${v.name}\n${sizeDisplay(v.calc, unitSystem)}`,
-      dims: dimText(v, unitSystem),
+      dims: dimText(v, unitSystem), load: loadKind(v),
+      maxLiftFt: v.calc.maxLiftHeightFt ?? v.calc.liftStrokeFt ?? 0, freeLiftFt: v.calc.freeLiftHeightFt ?? 0,
     })
   }
   const pickCompare = (id: string) => { setCmpId(id); showCompare(id) }
@@ -114,8 +133,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
 
   // B56.5 aisle (toolbar): the clearance the vehicle's speed needs, one- or two-way, on the floor.
-  const [aisleOn, setAisleOn] = useState(false)
-  const [lanes, setLanes] = useState<AisleLanes>('one')
+  const [aisleMode, setAisleMode] = useState<'off' | AisleLanes>('off')
+  const aisleOn = aisleMode !== 'off', lanes: AisleLanes = aisleMode === 'two' ? 'two' : 'one'
   const [slow, setSlow] = useState(false)
   const ratedFps = c.speedLoadedFps
   // The envelope is the wider of the vehicle and, when shown, its pallet (40 in across the forks).
@@ -149,10 +168,11 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     place()
     const ro = bar ? new ResizeObserver(place) : null
     if (bar) ro!.observe(bar)
-    // Esc folds the spec pane first, then closes the viewer.
+    // Esc closes an open toolbar pop-up first, then folds the spec pane, then closes the viewer.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
-      if (specOpenRef.current) setSpecOpen(false)
+      if (popRef.current) setPop(null)
+      else if (specOpenRef.current) setSpecOpen(false)
       else onClose()
     }
     document.addEventListener('keydown', onKey)
@@ -173,6 +193,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         src: m3.src, forkLengthIn: forkBase, load, maxLiftFt, freeLiftFt,
         dims: dimsRef.current,
         onLift: setLiftIn,
+        onCompareLift: ft => setCmpMaxFt(ft),
         onSpin: spin => setOn(s => ({ ...s, setSpin: spin })),
         onReady: lift => { if (live) { setCanLift(lift); setStatus(null); api.current?.setDims(true) } },
         onError: msg => { if (live) setStatus(msg) },
@@ -190,127 +211,144 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const spec = useMemo(() => <VehicleSpecSheet vehicle={vehicle} unitSystem={unitSystem} />, [vehicle, unitSystem])
   const toggle = (k: Toggle) => { const v = !on[k]; setOn(s => ({ ...s, [k]: v })); api.current?.[k](v) }
   const loadName = load === 'tote' ? 'tote' : 'pallet'
-  const toggles: [Toggle, IconName, string][] = [
-    ...(load ? [['setLoad', 'box', `Show the ${loadName}`] as [Toggle, IconName, string]] : []),
-    ['setDims', 'ruler', 'Show dimensions'],
-    ['setSpin', 'rotate', 'Turntable'],
-    ['setPan', 'move', 'Pan (drag to move the view)'],
-  ]
   const stage = liftIn <= freeLiftFt * 12
     ? `Free-lift: the carriage rises alone up to ${inLabel(freeLiftFt * 12)}.`
     : `Mast extending: inner stages up ${inLabel(liftIn - freeLiftFt * 12)}.`
+  const sliderMaxIn = Math.round(Math.max(canLift ? maxLiftFt : 0, cmpMaxFt) * 12)
+  const anyLift = sliderMaxIn > 0
+  const cmpVehicle = others.find(o => o.id === cmpId)
+  // A pop-up opens above its own button (centred on it, kept inside the window); its button closes it.
+  const openPop = (id: Pop, e: React.MouseEvent<HTMLElement>) => {
+    if (pop?.id === id) { setPop(null); return }
+    const root = rootRef.current!.getBoundingClientRect(), b = e.currentTarget.getBoundingClientRect()
+    const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--root-zoom')) || 1
+    setPop({ id, x: (b.left + b.width / 2 - root.left) / zoom })
+  }
+  const popBtn = (id: Pop, icon: IconName, label: string, isOn = false, text?: string) => (
+    <button type="button" className={`v3d-tool${isOn || pop?.id === id ? ' is-on' : ''}${text ? ' v3d-view' : ''}`}
+      aria-expanded={pop?.id === id} aria-controls="v3d-pop" aria-label={label} data-tip={pop?.id === id ? undefined : label}
+      onClick={e => openPop(id, e)}>
+      <Icon name={icon} size={17} />{text && <span className="v3d-tool-text">{text}</span>}
+    </button>
+  )
+  const toggleBtn = (k: Toggle, icon: IconName, label: string) => (
+    <button type="button" className={`v3d-tool${on[k] ? ' is-on' : ''}`} aria-pressed={on[k]}
+      aria-label={label} data-tip={label} onClick={() => toggle(k)}>
+      <Icon name={icon} size={17} />
+    </button>
+  )
 
   return createPortal(
     <div ref={rootRef} className="v3d-overlay" role="dialog" aria-label={`${vehicle.name} in 3D`}>
-      <div className="v3d-stage" ref={stageRef} />
+      {/* A click on the model closes an open pop-up (the drag still turns the view). */}
+      <div className="v3d-stage" ref={stageRef} onPointerDown={() => setPop(null)} />
       {status && <div className="v3d-status">{status}</div>}
 
-      <div className="v3d-panel v3d-controls">
-        <div className="v3d-head">
-          <h2>{vehicle.name}<small>Drag to turn · right-drag to pan · scroll or pinch to zoom</small></h2>
-          <button ref={closeRef} type="button" className="cmp-close" aria-label="Close 3D view" title="Close (Esc)" onClick={onClose}>
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-        {canLift && (
-          <div className="v3d-lift">
-            <label htmlFor="v3d-h">{liftLabel}</label>
-            <output>{inLabel(liftIn)}</output>
-            <input
-              id="v3d-h" type="range" min={0} max={Math.round(maxLiftFt * 12)} step={1} value={aim ?? liftIn}
-              onChange={e => { setAim(+e.target.value); api.current?.setLift(+e.target.value / 12) }}
-            />
-            {freeLiftFt > 0 && <p>{stage}</p>}
-          </div>
-        )}
-        {forkLengths.length > 1 && (
-          <div className="v3d-forks" role="group" aria-label="Fork length">
-            <span>Fork length ({units.dimension.label(unitSystem)})</span>
-            <div className="seg-toggle">
-              {forkLengths.map(n => (
-                <button key={n} type="button" className={`seg-btn${n === forkIn ? ' on' : ''}`} aria-pressed={n === forkIn}
-                  onClick={() => { setForkIn(n); api.current?.setForkLength(n) }}>
-                  {showIn(n, unitSystem)}
+      <div className="v3d-panel v3d-head">
+        <h2>{vehicle.name}<small>Drag to turn · right-drag to pan · scroll or pinch to zoom</small></h2>
+        <button ref={closeRef} type="button" className="cmp-close" aria-label="Close 3D view" title="Close (Esc)" onClick={onClose}>
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+
+      {pop && (
+        <div id="v3d-pop" className="v3d-panel v3d-pop" style={{ '--pop-x': `${pop.x}px` } as React.CSSProperties}
+          role="group" aria-label={pop.id === 'lift' ? 'Lift and forks' : pop.id === 'aisle' ? 'Aisle clearance, ANSI B56.5' : 'Compare with'}>
+          {pop.id === 'lift' && (<>
+            {anyLift && (
+              <div className="v3d-lift">
+                <label htmlFor="v3d-h">{cmpVehicle ? 'Fork height' : liftLabel}</label>
+                <output>{inLabel(liftIn)}</output>
+                <input
+                  id="v3d-h" type="range" min={0} max={sliderMaxIn} step={1} value={aim ?? liftIn}
+                  onChange={e => { setAim(+e.target.value); api.current?.setLift(+e.target.value / 12) }}
+                />
+                {canLift && freeLiftFt > 0 && liftIn <= maxLiftFt * 12 && <p>{stage}</p>}
+                {cmpVehicle && <p>Both vehicles lift together; each stops at its own maximum.</p>}
+              </div>
+            )}
+            {forkLengths.length > 1 && (
+              <div className="v3d-forks" role="group" aria-label="Fork length">
+                <span>Fork length ({units.dimension.label(unitSystem)})</span>
+                <Seg opts={forkLengths.map(n => [String(n), showIn(n, unitSystem)] as const)} value={String(forkIn)}
+                  onPick={k => { setForkIn(+k); api.current?.setForkLength(+k) }} />
+              </div>
+            )}
+          </>)}
+          {pop.id === 'aisle' && (
+            <div className="v3d-aisle">
+              <span>Aisle clearance · ANSI B56.5</span>
+              <Seg opts={[['off', 'Off'], ['one', 'One-way'], ['two', 'Two-way']] as const} value={aisleMode} onPick={setAisleMode} />
+              {aisleOn && (<>
+                {canRunFast && <Seg opts={[[false, `Full speed · ${mps(fastest)} m/s`], [true, `Below ${mps(B56_5_RULE.thresholdFps)} m/s`]] as const} value={slow} onPick={setSlow} />}
+                <dl>
+                  <dt>Clearance</dt><dd>{inLabel(ac.clearanceIn)} per side</dd>
+                  <dt>Aisle width</dt><dd><b>{inLabel(ac.aisleIn)}</b> <small>({lengthDisplay(Math.round(ac.aisleIn / 1.2) / 10, unitSystem)})</small></dd>
+                </dl>
+                <p>
+                  {working}{palletWider ? ' (pallet wider than the vehicle)' : ''}.{' '}
+                  {ac.fullSpeed
+                    ? `At or above ${mps(B56_5_RULE.thresholdFps)} m/s: ${inLabel(B56_5_RULE.fullSpeedIn)} per side.`
+                    : `Below ${mps(B56_5_RULE.thresholdFps)} m/s: ${inLabel(B56_5_RULE.lowSpeedIn)} per side${canRunFast ? '' : ` (top speed ${mps(fastest)} m/s)`}.`}
+                  {lanes === 'two' && (cmpVehicle ? ` ${cmpVehicle.name} drives the passing lane.` : ' A second one drives the passing lane.')}
+                </p>
+              </>)}
+            </div>
+          )}
+          {pop.id === 'compare' && (
+            <div className="v3d-pick">
+              <span>Compare with</span>
+              {others.map(v => (
+                <button key={v.id} type="button" className={`v3d-pick-row${v.id === cmpId ? ' on' : ''}`} aria-pressed={v.id === cmpId}
+                  onClick={() => { pickCompare(v.id === cmpId ? '' : v.id); setPop(null) }}>
+                  <b>{v.name}</b><small>{sizeDisplay(v.calc, unitSystem)}</small>
                 </button>
               ))}
             </div>
-          </div>
-        )}
-        {aisleOn && (
-          <div className="v3d-aisle" role="group" aria-label="Aisle clearance, ANSI B56.5">
-            <span>Aisle clearance · ANSI B56.5</span>
-            <div className="seg-toggle">
-              {([['one', 'One-way'], ['two', 'Two-way']] as const).map(([k, l]) => (
-                <button key={k} type="button" className={`seg-btn${lanes === k ? ' on' : ''}`} aria-pressed={lanes === k} onClick={() => setLanes(k)}>{l}</button>
-              ))}
-            </div>
-            {canRunFast && (
-              <div className="seg-toggle">
-                {([[false, `Full speed · ${mps(fastest)} m/s`], [true, `Below ${mps(B56_5_RULE.thresholdFps)} m/s`]] as const).map(([k, l]) => (
-                  <button key={String(k)} type="button" className={`seg-btn${slow === k ? ' on' : ''}`} aria-pressed={slow === k} onClick={() => setSlow(k)}>{l}</button>
-                ))}
-              </div>
+          )}
+        </div>
+      )}
+
+      {/* One toolbar for everything, in four groups — Motion · Show · Compare · View. A tool either toggles
+          or opens its pop-up above it. Each button names itself on hover or keyboard focus (data-tip). */}
+      {!status && (
+        <div className="v3d-panel v3d-toolbar" role="toolbar" aria-label="3D view tools">
+          {(anyLift || forkLengths.length > 1) && (<>
+            {anyLift && (
+              <button type="button" className="v3d-tool" aria-label="Run a lift cycle" data-tip="Run a lift cycle"
+                onClick={() => { setAim(null); api.current?.runCycle() }}>
+                <Icon name="play" size={17} />
+              </button>
             )}
-            <dl>
-              <dt>Clearance</dt><dd>{inLabel(ac.clearanceIn)} per side</dd>
-              <dt>Aisle width</dt><dd><b>{inLabel(ac.aisleIn)}</b> <small>({lengthDisplay(Math.round(ac.aisleIn / 1.2) / 10, unitSystem)})</small></dd>
-            </dl>
-            <p>
-              {working}{palletWider ? ' (pallet wider than the vehicle)' : ''}.{' '}
-              {ac.fullSpeed
-                ? `At or above ${mps(B56_5_RULE.thresholdFps)} m/s: ${inLabel(B56_5_RULE.fullSpeedIn)} per side.`
-                : `Below ${mps(B56_5_RULE.thresholdFps)} m/s: ${inLabel(B56_5_RULE.lowSpeedIn)} per side${canRunFast ? '' : ` (top speed ${mps(fastest)} m/s)`}.`}
-            </p>
-          </div>
-        )}
-        {others.length > 0 && !status && (
-          <div className="v3d-compare">
-            <label htmlFor="v3d-cmp">Compare with</label>
-            <select id="v3d-cmp" value={cmpId} onChange={e => pickCompare(e.target.value)}>
-              <option value="">None</option>
-              {others.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-            {cmpId && (
-              <button type="button" className="cmp-close" aria-label="Stop comparing" title="Stop comparing"
-                onClick={() => pickCompare('')}>
+            {popBtn('lift', 'lift', forkLengths.length > 1 ? 'Lift and fork length' : 'Lift')}
+            <span className="v3d-sep" aria-hidden />
+          </>)}
+          {load && toggleBtn('setLoad', 'box', `Show the ${loadName}`)}
+          {toggleBtn('setDims', 'ruler', 'Show dimensions')}
+          {popBtn('aisle', 'aisle', 'Aisle clearance (B56.5)', aisleOn)}
+          {others.length > 0 && (<>
+            <span className="v3d-sep" aria-hidden />
+            {popBtn('compare', 'compare', cmpVehicle ? `Comparing with ${cmpVehicle.name}` : 'Compare with another vehicle', !!cmpVehicle, cmpVehicle?.name.split(' ')[0] ?? 'Compare')}
+            {cmpVehicle && (
+              <button type="button" className="v3d-tool v3d-tool-x" aria-label="Stop comparing" data-tip="Stop comparing" onClick={() => pickCompare('')}>
                 <Icon name="x" size={14} />
               </button>
             )}
-          </div>
-        )}
-      </div>
-
-      {/* Icon toolbar: actions and toggles, the camera views, then the spec pane. Each button names
-          itself on hover or keyboard focus (data-tip, globals.css). */}
-      <div className="v3d-panel v3d-toolbar" role="toolbar" aria-label="3D view tools">
-        {canLift && (
-          <button type="button" className="v3d-tool" aria-label="Run a lift cycle" data-tip="Run a lift cycle"
-            onClick={() => { setAim(null); api.current?.runCycle() }}>
-            <Icon name="play" size={17} />
+          </>)}
+          <span className="v3d-sep" aria-hidden />
+          {toggleBtn('setSpin', 'rotate', 'Turntable')}
+          {toggleBtn('setPan', 'move', 'Pan (drag to move the view)')}
+          {VIEWS.map(([v, short, label]) => (
+            <button key={v} type="button" className="v3d-tool v3d-view" aria-label={label} data-tip={label} onClick={() => api.current?.view(v)}>
+              {v === 'iso' ? <Icon name="cube" size={17} /> : short}
+            </button>
+          ))}
+          <button type="button" className={`v3d-tool v3d-view${specOpen ? ' is-on' : ''}`} aria-pressed={specOpen} aria-controls="v3d-spec"
+            data-tip={specOpen ? 'Hide specs' : 'Show specs'} onClick={() => setSpecOpen(o => !o)}>
+            Specs
           </button>
-        )}
-        {toggles.map(([k, icon, label]) => (
-          <button key={k} type="button" className={`v3d-tool${on[k] ? ' is-on' : ''}`} aria-pressed={on[k]}
-            aria-label={label} data-tip={label} onClick={() => toggle(k)}>
-            <Icon name={icon} size={17} />
-          </button>
-        ))}
-        <button type="button" className={`v3d-tool${aisleOn ? ' is-on' : ''}`} aria-pressed={aisleOn}
-          aria-label="Aisle clearance (B56.5)" data-tip="Aisle clearance (B56.5)" onClick={() => setAisleOn(a => !a)}>
-          <Icon name="aisle" size={17} />
-        </button>
-        <span className="v3d-sep" aria-hidden />
-        {VIEWS.map(([v, short, label]) => (
-          <button key={v} type="button" className="v3d-tool v3d-view" aria-label={label} data-tip={label} onClick={() => api.current?.view(v)}>
-            {v === 'iso' ? <Icon name="cube" size={17} /> : short}
-          </button>
-        ))}
-        <span className="v3d-sep" aria-hidden />
-        <button type="button" className={`v3d-tool v3d-view${specOpen ? ' is-on' : ''}`} aria-pressed={specOpen} aria-controls="v3d-spec"
-          data-tip={specOpen ? 'Hide specs' : 'Show specs'} onClick={() => setSpecOpen(o => !o)}>
-          Specs
-        </button>
-      </div>
+        </div>
+      )}
 
       {specOpen && (
         <div id="v3d-spec" className="v3d-panel v3d-spec">

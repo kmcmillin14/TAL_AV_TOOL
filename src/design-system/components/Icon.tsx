@@ -43,6 +43,8 @@ const paths = {
   rotate:   <><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></>,
   move:     <><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></>,
   aisle:    <><path d="M4 3v18M20 3v18"/><path d="M12 4v3M12 10.5v3M12 17v3"/></>,
+  lift:     <><path d="M5 3v18M5 17h14"/><path d="M14 13V4M11 7l3-3 3 3"/></>,
+  compare:  <><rect x="3" y="7" width="8" height="12" rx="1.5"/><rect x="13" y="4" width="8" height="15" rx="1.5"/></>,
 } as const
 
 export type IconName = keyof typeof paths

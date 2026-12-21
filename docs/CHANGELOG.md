@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-21 — 3D viewer: one toolbar for everything; Compare does it all
+
+- **The toolbar is the one place for every 3D control,** in four groups: Motion (lift cycle, *Lift* pop-up
+  with the fork-height slider and fork lengths), Show (load, dimensions, *Aisle* pop-up), Compare (vehicle
+  picker; the button then names the vehicle, with ✕), View (turntable, pan, camera views, Specs). The left
+  panel is gone; a small name chip with ✕ stays top-left. Pop-ups open above their button; Esc or a click on
+  the model closes them.
+- **The compared vehicle lifts with the first** (one slider, each to its own maximum), carries its own load,
+  and parks clear of a one-way aisle (two-way it still drives the passing lane).
+- **Aisle** is now *Off / One-way / Two-way* in its pop-up. Display only: no quoted number or gate moves.
+
 ## 2026-12-21 — 3D viewer: B56.5 aisle clearance
 
 - **New toolbar toggle, *Aisle clearance (B56.5)*:** draws the aisle on the floor around the vehicle —

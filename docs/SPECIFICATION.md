@@ -2894,7 +2894,7 @@ a model shows no button — nothing else changes.
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Fork length (pallet truck)** — a model with `fmid`/`ftip` nodes and `display.model3d.forkLengthIn`
   (the length it is drawn at) plus `forkLengthsIn` (TAL's standard options) gets a *Fork length* choice
-  under the lift slider (8HBC40A: drawn at 84 in; offers 48, 72, 84, 96 in). Root nodes: `body` (power
+  in the *Lift* pop-up, under the slider (8HBC40A: drawn at 84 in; offers 48, 72, 84, 96 in). Root nodes: `body` (power
   unit), `car` (platform, backrest, battery, fork heel — lifts), `fmid` (the forks' straight run, origin
   at its body end — lifts, stretched in x), `ftip` (tips — lifts, slides) and `lw` (load-wheel arms,
   origin at their pivot on the fork, with an empty child `lw_axle` at the axle — they ride up with the
@@ -2903,24 +2903,29 @@ a model shows no button — nothing else changes.
   difference). **Display only:** sizing, gates and the spec sheet still use the vehicle's stored
   dimensions (8HBC40A: 84 in forks, 11.56 ft overall). A pallet truck's dimension lines show overall length
   (not *to fork face*) and *overall height* (not *mast lowered*).
-- **Compare with** — a picker under the lift and fork controls lists every other vehicle with a 3D model
-  (from `/api/vehicles`; shown once the model has loaded). Choosing one parks that vehicle at rest side by side
+- **Compare with** — the toolbar's *Compare* pop-up lists every other vehicle with a 3D model, with its
+  overall size (from `/api/vehicles`; shown once the model has loaded). Once one is chosen the button shows
+  its short name, with an ✕ beside it (*Stop comparing*). Choosing one parks that vehicle at rest side by side
   with the first, at true scale: across the width with a gap between them (the larger of 1 ft or 30% of the
   first vehicle's width), fronts lined up (two mast trucks by their fork faces, otherwise by their front ends).
   The pair is centred on the turntable and the camera refits to it, keeping its viewing direction. A tag over
   each vehicle gives its name and overall size, *L × W × H*, from `calc.lengthFt`/`widthFt`/`heightFt` in the
   user's units. The second vehicle gets the same dimension lines as the first (length, forks, width,
   height, by the same rules), shown and hidden with *Show dimensions*; the gap leaves room for them (at
-  least five dimension offsets). The first vehicle keeps its lift and fork-length controls; the second sits
-  at rest. *None*, or the ✕ beside the picker (*Stop comparing*), removes it. Switching vehicles replaces the
+  least five dimension offsets). **It does everything the first does** (2026-12-21): one fork-height slider
+  drives both, each stopping at its own maximum (the slider runs to the taller of the two), *Run a lift
+  cycle* lifts both, *Load* puts its own load on it (pallet or tote, by its payload), and *Dimensions* draw
+  on it. Fork length stays the first vehicle's. Choosing it again in the pop-up, or the ✕, removes it.
+  With a one-way aisle shown it parks beyond the aisle's edge; two-way, it drives the passing lane. Switching vehicles replaces the
   second one; a model still loading when another is chosen is dropped. Display only.
-- **Aisle clearance (ANSI/ITSDF B56.5)** (2026-12-21) — a toolbar toggle (aisle icon) draws the aisle on
+- **Aisle clearance (ANSI/ITSDF B56.5)** (2026-12-21) — the toolbar's *Aisle* pop-up (**Off / One-way /
+  Two-way**, off to start) draws the aisle on
   the floor around the vehicle: its lane, a striped amber **clearance band** on each side, solid aisle edges
   and dashed lane lines, with each band's width and the total (*159.6 in aisle*) labelled at the far end. The
   rule is the owner's (D-2), in `src/calc/aisleClearance.ts` (pure; same values as the simulation's
   `B56_5_RULE`): **below 1.2 m/s, 6 in per side; at or above, 0.5 m (19.7 in) per side**, measured from the
   **envelope** — the wider of the vehicle (`calc.widthFt`) and, when it is shown, its pallet (40 in across).
-  The controls panel then shows:
+  The pop-up then shows:
   - **One-way / Two-way.** One-way: envelope + 2 clearances. **Two-way: two vehicles pass with one shared
     clearance between them** — envelope + passing envelope + 3 clearances. A second vehicle drives the
     passing lane, turned to face the other way: the **compared vehicle** when *Compare with* has one (it
@@ -2943,8 +2948,14 @@ a model shows no button — nothing else changes.
   Rev.BS) while its `bellows` node stretches to fill the gap; the slider reads *Deck height* and a short
   stroke still takes about 2 s, so the motion is visible. `liftStrokeFt` is display-only — no gate
   reads it. A model with neither `car` nor `deck` turns and zooms but has no lift controls.
-- **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), and one icon toolbar along
-  the bottom (each icon shows its name in a label on hover or keyboard focus): *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
+- **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), and **one toolbar along the bottom
+  for every control** (2026-12-21: the left panel is gone; only a small name chip with ✕ stays top-left).
+  Four groups, split by rules: **Motion** — *Run a lift cycle* and the *Lift* pop-up (fork-height slider,
+  free-lift note, fork lengths); **Show** — *Load*, *Dimensions*, the *Aisle* pop-up; **Compare** — the
+  vehicle picker; **View** — *Turntable*, *Pan*, the camera views and *Specs*. A tool either toggles or
+  opens its **pop-up just above it** (kept inside the window); one pop-up at a time; its button, a click on
+  the model, or Esc closes it (Esc then folds the spec pane, then closes the viewer). Each icon shows its
+  name in a label on hover or keyboard focus. The toolbar appears once the model has loaded. Tools: *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
   vehicle; a vehicle without a mast carries its pallet centred on the top deck), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
   on a mast vehicle — drawn on the model's measured extents, in the header's Imperial / Metric units and

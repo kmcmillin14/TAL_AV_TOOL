@@ -48,6 +48,8 @@ export interface SceneOptions {
   /** `canLift`: the model has a carriage and the vehicle a lift height. */
   onReady: (canLift: boolean) => void
   onError: (message: string) => void
+  /** The compared vehicle's lift range in ft (0: none, or nothing compared). */
+  onCompareLift?: (maxFt: number) => void
   /** Download progress, 0–1 (only when the server sends a length). */
   onProgress: (fraction: number) => void
 }
@@ -61,7 +63,7 @@ export type AisleDraw = {
   text: { clearance: string; aisle: string }
 }
 /** The compared pair's name tags (name and size) and the second vehicle's dimension labels. */
-export type CompareInfo = { main: string; other: string; dims: DimText }
+export type CompareInfo = { main: string; other: string; dims: DimText; load: LoadKind; maxLiftFt: number; freeLiftFt: number }
 
 export interface SceneApi {
   setLift: (ft: number) => void
@@ -136,29 +138,39 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const rig = new THREE.Group(); scene.add(rig)
   const truck = new THREE.Group(); rig.add(truck)
   const part: Record<string, THREE.Object3D> = {}
-  const loadG = new THREE.Group(); loadG.visible = false   // off until the user shows it (setLoad)
-  if (o.load === 'pallet') {
-    const pallet = new THREE.Mesh(new THREE.BoxGeometry(4, 0.45, 40 / 12), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 }))
-    pallet.position.y = 0.225
-    const box = new THREE.Mesh(new THREE.BoxGeometry(3.85, 3.5, 3.15), new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 0.85 }))
-    box.position.y = 0.45 + 1.75
-    loadG.add(pallet, box)
-    loadG.position.set(-2.1, 0.17, 0)
-  } else if (o.load === 'tote') {
-    // An open 24 × 16 × 12 in tote (floor and four walls, so the deck reads through it), placed on the
-    // top deck once the model's height is known.
-    const mat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.75 })
-    const L = 2, W = 16 / 12, H = 1, t = 0.04
-    for (const [sx, sy, sz, px, py, pz] of [
-      [L, t, W, 0, t / 2, 0], [L, H, t, 0, H / 2, (W - t) / 2], [L, H, t, 0, H / 2, -(W - t) / 2],
-      [t, H, W, (L - t) / 2, H / 2, 0], [t, H, W, -(L - t) / 2, H / 2, 0],
-    ]) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat)
-      wall.position.set(px, py, pz)
-      loadG.add(wall)
+  /** A pallet with a carton (on the forks), or an open tote (on the top deck): hidden until `setLoad`. */
+  function makeLoad(kind: LoadKind): THREE.Group {
+    const g = new THREE.Group(); g.visible = false
+    if (kind === 'pallet') {
+      const pallet = new THREE.Mesh(new THREE.BoxGeometry(4, 0.45, 40 / 12), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 }))
+      pallet.position.y = 0.225
+      const box = new THREE.Mesh(new THREE.BoxGeometry(3.85, 3.5, 3.15), new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 0.85 }))
+      box.position.y = 0.45 + 1.75
+      g.add(pallet, box)
+      g.position.set(-2.1, 0.17, 0)
+    } else if (kind === 'tote') {
+      // An open 24 × 16 × 12 in tote (floor and four walls, so the deck reads through it), placed on the
+      // top deck once the model's height is known.
+      const mat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.75 })
+      const L = 2, W = 16 / 12, H = 1, t = 0.04
+      for (const [sx, sy, sz, px, py, pz] of [
+        [L, t, W, 0, t / 2, 0], [L, H, t, 0, H / 2, (W - t) / 2], [L, H, t, 0, H / 2, -(W - t) / 2],
+        [t, H, W, (L - t) / 2, H / 2, 0], [t, H, W, -(L - t) / 2, H / 2, 0],
+      ]) {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat)
+        wall.position.set(px, py, pz)
+        g.add(wall)
+      }
     }
+    g.traverse(m => { m.castShadow = true; m.receiveShadow = true })
+    return g
   }
-  loadG.traverse(m => { m.castShadow = true; m.receiveShadow = true })
+  /** Put a load on a vehicle: on the carriage of a mast truck, otherwise centred on the top deck. */
+  function mountLoad(g: THREE.Group, parts: Record<string, THREE.Object3D>, root: THREE.Object3D, kind: LoadKind, b: THREE.Box3) {
+    if (kind === 'tote' || !parts.car) g.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
+    ;(parts.car ?? parts.deck ?? root).add(g)
+  }
+  const loadG = makeLoad(o.load)
 
   // Dimension lines: one set per vehicle (the truck, and the compared vehicle), each in its own model frame.
   type DimLabel = { el: HTMLDivElement; p: THREE.Vector3; key: keyof DimText; value: HTMLElement }
@@ -191,23 +203,40 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     set.labels.push({ el, p: va.clone().add(vb).multiplyScalar(0.5), key, value: b1 })
   }
 
-  // A short lift-table stroke still takes ~2 s to rise, so the motion can be seen.
-  const liftFps = Math.min(LIFT_FPS, Math.max(0.15, o.maxLiftFt / 2))
-  let bellowsH = 0                                     // the bellows' resting height (set on load)
+  /** One vehicle's moving parts and its lift range (the truck, and the compared vehicle). */
+  type Lifter = {
+    parts: Record<string, THREE.Object3D>; maxFt: number; freeFt: number
+    lwArm: THREE.Vector3 | null; lwY0: number; bellowsH: number
+  }
+  function lifter(parts: Record<string, THREE.Object3D>, maxFt: number, freeFt: number): Lifter {
+    const axle = parts.lw?.getObjectByName('lw_axle')
+    return {
+      parts, maxFt: parts.car || parts.deck ? maxFt : 0, freeFt,
+      lwArm: parts.lw && axle ? axle.position.clone() : null, lwY0: parts.lw?.position.y ?? 0,
+      bellowsH: parts.bellows ? new THREE.Box3().setFromObject(parts.bellows).getSize(new THREE.Vector3()).y : 0,
+    }
+  }
+  function liftParts(L: Lifter, ft: number) {
+    const p = L.parts, ext = Math.max(0, ft - L.freeFt)
+    for (const n of ['car', 'fmid', 'ftip', 'deck']) if (p[n]) p[n].position.y = ft
+    if (p.lw && L.lwArm) {
+      // The arm hangs from its pivot on the fork; swing it so the axle keeps its height off the floor.
+      const { x, y } = L.lwArm, len = Math.hypot(x, y), dy = Math.max(-len, y - ft)
+      p.lw.position.y = L.lwY0 + ft
+      p.lw.rotation.z = Math.atan2(dy, -Math.sqrt(len * len - dy * dy)) - Math.atan2(y, x)
+    }
+    if (p.bellows && L.bellowsH > 0) p.bellows.scale.y = (L.bellowsH + ft) / L.bellowsH
+    if (p.st3) p.st3.position.y = ext
+    if (p.st2) p.st2.position.y = ext / 2
+  }
+  let mainLift: Lifter | null = null, cmpLift: Lifter | null = null
+  /** The slider's range: the taller of the truck's and the compared vehicle's lift. */
+  const maxAll = () => Math.max(mainLift?.maxFt ?? 0, cmpLift?.maxFt ?? 0)
   let lift = 0, goal = 0, then: number | null = null, liftIn = -1, disposed = false
+  // One fork height drives both vehicles; each stops at its own maximum.
   function applyLift(ft: number) {
     lift = ft
-    const ext = Math.max(0, ft - o.freeLiftFt)
-    for (const n of ['car', 'fmid', 'ftip', 'deck']) if (part[n]) part[n].position.y = ft
-    if (part.lw && lwArm) {
-      // The arm hangs from its pivot on the fork; swing it so the axle keeps its height off the floor.
-      const { x, y } = lwArm, L = Math.hypot(x, y), dy = Math.max(-L, y - ft)
-      part.lw.position.y = lwY0 + ft
-      part.lw.rotation.z = Math.atan2(dy, -Math.sqrt(L * L - dy * dy)) - Math.atan2(y, x)
-    }
-    if (part.bellows && bellowsH > 0) part.bellows.scale.y = (bellowsH + ft) / bellowsH
-    if (part.st3) part.st3.position.y = ext
-    if (part.st2) part.st2.position.y = ext / 2
+    for (const L of [mainLift, cmpLift]) if (L) liftParts(L, Math.min(ft, L.maxFt))
     redraw(true)
     const inches = Math.round(ft * 12)
     if (inches !== liftIn) { liftIn = inches; o.onLift(inches) }
@@ -243,7 +272,6 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     return size
   }
   let fmidLen = 0                                      // the forks' straight run at the model's length (ft)
-  let lwArm: THREE.Vector3 | null = null, lwY0 = 0     // load-wheel arm: pivot -> axle, and the pivot's height
   const slideX0: Record<string, number> = {}           // ftip / lw positions before a fork-length change
 
   /** Shadows on every mesh; markings (lettering, stripes) lie on the panel they label: draw them a hair in front. */
@@ -272,18 +300,13 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     box0 = b.clone()                                   // measured before centring: the truck's frame
     if (part.fmid) fmidLen = new THREE.Box3().setFromObject(part.fmid).getSize(new THREE.Vector3()).x
     for (const n of ['ftip', 'lw']) if (part[n]) slideX0[n] = part[n].position.x
-    const axle = part.lw?.getObjectByName('lw_axle')
-    if (part.lw && axle) { lwArm = axle.position.clone(); lwY0 = part.lw.position.y }
+    mainLift = lifter(part, o.maxLiftFt, o.freeLiftFt)
     mainDims.mast = !!part.car; mainDims.stages = !!part.st2
     drawDims(mainDims, box0)
     drawAisle()
-    const mast = !!part.car
-    // A tote, or any load on a vehicle without a mast, rides centred on the top deck.
-    if (o.load === 'tote' || !mast) loadG.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
-    if (part.bellows) bellowsH = new THREE.Box3().setFromObject(part.bellows).getSize(new THREE.Vector3()).y
-    ;(part.car ?? part.deck ?? truck).add(loadG)
+    mountLoad(loadG, part, truck, o.load, b)
     applyLift(0)
-    o.onReady(!!(part.car || part.deck) && o.maxLiftFt > 0)
+    o.onReady(mainLift.maxFt > 0)
   }
   const fail = () => o.onError('The 3D model could not be loaded.')
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(o.src,
@@ -293,6 +316,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     fail)
 
   // ---- compare: a second model at rest, side by side with the first (toward -z) ----
+  let cmpLoad: THREE.Group | null = null, showLoad = false
   let cmp: THREE.Group | null = null, cmpBox: THREE.Box3 | null = null, cmpToken = 0, cmpSrc: string | null = null, cmpDims: DimSet | null = null
   const tags: { el: HTMLDivElement; p: THREE.Vector3; obj: THREE.Object3D }[] = []
   const release = (root: THREE.Object3D) => root.traverse(obj => {
@@ -306,6 +330,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     tags.length = 0
     if (cmpDims) { clearDims(cmpDims); dimSets.splice(dimSets.indexOf(cmpDims), 1); cmpDims = null }
     if (cmp) { truck.remove(cmp); release(cmp); cmp = null; cmpBox = null }
+    cmpLift = null; cmpLoad = null
+    if (goal > maxAll()) { goal = maxAll(); then = null }
+    o.onCompareLift?.(0)
   }
   const cmpPark = new THREE.Vector3()                  // where the compared vehicle parks (beside the first)
   /** Centre everything on the turntable (truck, compared vehicle, aisle) and frame the camera on it. */
@@ -340,11 +367,19 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const token = cmpToken
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(src, gltf => {
       if (disposed || token !== cmpToken) return
-      const g = new THREE.Group()
+      const g = new THREE.Group(), cparts: Record<string, THREE.Object3D> = {}
       for (const node of [...gltf.scene.children]) {
-        prep(node); g.add(node)
+        prep(node); g.add(node); cparts[node.name] = node
       }
       const cb = new THREE.Box3().setFromObject(g)       // g at the origin: its own frame
+      if (info) {
+        // It lifts with the truck (to its own maximum) and carries its own load when loads are shown.
+        cmpLift = lifter(cparts, info.maxLiftFt, info.freeLiftFt)
+        cmpLoad = makeLoad(info.load); cmpLoad.visible = showLoad
+        mountLoad(cmpLoad, cparts, g, info.load, cb)
+        liftParts(cmpLift, Math.min(lift, cmpLift.maxFt))
+        o.onCompareLift?.(cmpLift.maxFt)
+      }
       // Truck frame. Line the fronts up: two mast trucks by their fork faces (x = 0 in both models),
       // anything else by its front end. Then park it beside the first across a gap.
       const masts = !!part.st2 && !!g.getObjectByName('st2')
@@ -425,7 +460,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   let twin: THREE.Group | null = null
   function placePasser() {
     if (twin) { truck.remove(twin); twin = null }    // a copy shares the truck's geometry: nothing to free
-    if (cmp) { cmp.position.copy(cmpPark); cmp.rotation.y = 0 }
+    if (cmp && cmpBox) {
+      cmp.position.copy(cmpPark); cmp.rotation.y = 0
+      // One-way: park it beyond the aisle's edge (and a foot), not on the clearance band.
+      if (aisle?.lanes === 'one') cmp.position.z = Math.min(cmpPark.z, -aisle.envelopeFt / 2 - aisle.clearanceFt - 1 - cmpBox.max.z)
+    }
     const two = aisle?.lanes === 'two' && box0
     if (two && box0) {
       const { envelopeFt: e, clearanceFt: c, passEnvelopeFt: e2 } = aisle!
@@ -491,6 +530,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   let last = performance.now(), raf = 0
   const frame = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now
+    // A short lift-table stroke still takes ~2 s to rise, so the motion can be seen.
+    const liftFps = Math.min(LIFT_FPS, Math.max(0.15, maxAll() / 2))
     if (Math.abs(goal - lift) > 1e-3) applyLift(lift + Math.sign(goal - lift) * Math.min(Math.abs(goal - lift), dt * liftFps))
     else if (then !== null) { goal = then; then = null }
     if (zoomGoal !== null) {
@@ -515,9 +556,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   raf = requestAnimationFrame(frame)
 
   return {
-    setLift(ft) { then = null; goal = THREE.MathUtils.clamp(ft, 0, o.maxLiftFt); stopSpin() },
-    runCycle() { goal = o.maxLiftFt; then = 0 },
-    setLoad(on) { loadG.visible = on; redraw(true) },
+    setLift(ft) { then = null; goal = THREE.MathUtils.clamp(ft, 0, maxAll()); stopSpin() },
+    runCycle() { goal = maxAll(); then = 0 },
+    setLoad(on) { showLoad = on; loadG.visible = on; if (cmpLoad) cmpLoad.visible = on; redraw(true) },
     setDims(on) {
       showDims = on; redraw()
       for (const set of dimSets) { set.g.visible = on; if (!on) for (const d of set.labels) d.el.hidden = true }

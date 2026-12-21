@@ -1623,8 +1623,29 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   position: absolute; z-index: 2; background: var(--bg-surface); border: 1px solid var(--border);
   border-radius: 12px; box-shadow: var(--shadow-card);
 }
-.v3d-controls { top: 16px; left: 16px; width: min(340px, calc(100vw - 32px)); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
-.v3d-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.v3d-head {
+  top: 16px; left: 16px; max-width: min(340px, calc(100vw - 32px)); padding: 12px 14px 12px 16px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+}
+/* A toolbar pop-up: above its button (--pop-x, the button's centre), kept inside the window. */
+.v3d-pop {
+  --pop-w: min(340px, calc(100vw - 32px));
+  bottom: 72px; width: var(--pop-w); left: clamp(16px, calc(var(--pop-x) - var(--pop-w) / 2), calc(100% - var(--pop-w) - 16px));
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.v3d-pick { display: flex; flex-direction: column; gap: 4px; }
+.v3d-pick > span { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+.v3d-pick-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 10px; text-align: left;
+  font: inherit; color: var(--text-primary); background: none; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+}
+.v3d-pick-row:hover { background: var(--bg-hover); }
+.v3d-pick-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.v3d-pick-row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.v3d-pick-row b { font-size: 13px; font-weight: 600; }
+.v3d-pick-row small { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; font-feature-settings: var(--tal-numeric-features); }
+.v3d-tool:has(.v3d-tool-text) { display: inline-flex; gap: 6px; }
+.v3d-tool-x { min-width: 28px; padding: 0 4px; margin-left: -2px; }
 .v3d-head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 .v3d-head h2 small { display: block; font-size: 12px; font-weight: 400; color: var(--text-tertiary); margin-top: 2px; }
 .v3d-lift { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
@@ -1682,12 +1703,6 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   border-radius: 6px; padding: 3px 8px; font-feature-settings: var(--tal-numeric-features);
 }
 .v3d-tag::first-line { font-size: 13px; font-weight: 700; }
-.v3d-compare { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
-.v3d-compare label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
-.v3d-compare select {
-  min-width: 0; width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
-  background: var(--bg-surface); cursor: pointer;
-}
 @media (max-width: 760px) {
   .v3d-spec { top: auto; bottom: 68px; left: 16px; width: auto; max-height: 32%; }
   .v3d-toolbar { bottom: 12px; max-width: calc(100vw - 24px); overflow-x: auto; }
