@@ -154,6 +154,15 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const dimLine = new THREE.LineBasicMaterial({ color: accent })
   const dimEnd = new THREE.MeshBasicMaterial({ color: accent })
   const dimEndGeo = new THREE.SphereGeometry(0.06, 8, 6)
+  // Follow the app's light / dark switch while the viewer is open: re-read the theme's colours.
+  const recolour = () => {
+    scene.background = cssColour(host, '--bg-base', '#14141a')
+    ;(floor.material as THREE.MeshStandardMaterial).color.copy(cssColour(host, '--bg-surface-2', '#24242c'))
+    const a = cssColour(host, '--accent', '#eb0a1e'); dimLine.color.copy(a); dimEnd.color.copy(a)
+    redraw()
+  }
+  const themeWatch = new MutationObserver(recolour)
+  themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
   let endScale = 1                                     // end dots scale with the model (set on load)
   let showDims = false
   function dim(set: DimSet, a: number[], b: number[], key: keyof DimText, text: string, sub: string) {
@@ -437,7 +446,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     },
     dispose() {
       disposed = true
-      cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose()
+      cancelAnimationFrame(raf); ro.disconnect(); themeWatch.disconnect(); ctl.dispose()
       host.removeEventListener('wheel', onWheel, { capture: true })
       release(scene)
       for (const set of dimSets) for (const d of set.labels) d.el.remove()

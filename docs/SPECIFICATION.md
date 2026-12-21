@@ -2842,6 +2842,8 @@ a model shows no button — nothing else changes.
   least five dimension offsets). The first vehicle keeps its lift and fork-length controls; the second sits
   at rest. *None*, or the ✕ beside the picker (*Stop comparing*), removes it. Switching vehicles replaces the
   second one; a model still loading when another is chosen is dropped. Display only.
+- **Theme** — the scene's background, floor and dimension colour come from the app's theme tokens and
+  follow the light / dark switch while the viewer is open.
 - **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or
   one-finger drag pan instead (right-drag then turns). A camera view button re-centres the view.
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises

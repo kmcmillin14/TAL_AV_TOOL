@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — 3D viewer follows the light / dark switch
+
+- **Fix:** switching between light and dark mode while *View in 3D* is open now recolours the scene's
+  background, floor and dimension lines (before, they kept the theme the viewer opened in).
+
 ## 2026-12-18 — 3D compare: stop button; switching fix
 
 - **Stop comparing:** a ✕ next to the *Compare with* picker returns to the single vehicle (as *None* does).
