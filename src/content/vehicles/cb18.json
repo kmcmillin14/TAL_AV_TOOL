@@ -6,7 +6,6 @@
     "partnership": "TAL Integrated",
     "tOne": true,
     "fleetSoftware": "BlueBotics ANT",
-    "includes": ["chassis", "battery", "automatic charger", "forks"],
     "heroImage": "/images/vehicles/cb18.png",
     "topImage": "/images/sprites/cb18.png",
     "typicalLoad": "Standard Pallet",
@@ -50,7 +49,14 @@
     "runTimeHr": 16.66,
     "chargeTimeMin": 448,
     "chargerType": "opportunity",
-    "msrp": 187500,
+    "msrp": 200000,
+    "hardwareParts": [
+      { "label": "Battery", "usd": 28000 },
+      { "label": "Vehicle charging", "usd": 3755 },
+      { "label": "Charger", "usd": 6982 },
+      { "label": "Forks", "usd": 7269 },
+      { "label": "Camera", "usd": 8121 }
+    ],
     "liftClass": "forklift",
     "batteryChemistry": "Li-ion",
     "usableCapacityPct": 80,

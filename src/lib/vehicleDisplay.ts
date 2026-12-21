@@ -6,6 +6,7 @@
 import type { Vehicle, NavigationType } from '@/src/lib/vehicleLibrary'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import { LIFT_CLASS_LABEL } from '@/src/calc/gates'
+import { vehicleUnitPrice } from '@/src/calc/sellPriceRom'
 
 /** Max weight capacity — `4,000 lbs` imperial / `1,814 kg` metric. */
 export function capacityDisplay(v: Vehicle, unit: UnitSystem): string {
@@ -207,6 +208,8 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
       title: 'Commercial',
       rows: [
         { label: 'MSRP', value: calc.msrp != null ? money(calc.msrp) : '—', compare: cmp(calc.msrp ?? null, 'lower') },
+        { label: 'Total hardware price', value: calc.msrp != null ? money(vehicleUnitPrice(v)) : '—',
+          compare: cmp(calc.msrp != null ? vehicleUnitPrice(v) : null, 'lower') },
       ],
     },
   ]

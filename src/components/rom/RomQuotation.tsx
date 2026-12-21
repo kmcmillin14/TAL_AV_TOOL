@@ -120,7 +120,7 @@ function menuRows({ options, vehicles, tOne }: RomOptionMenu, selections: Record
         break
       case 'additionalVehicle':
         for (const v of vehicles) rows.push({ key: additionalVehicleId(o.id, v.vehicleId), label: `${o.label} ${v.name}`,
-          choices: o.choices, pill: n => `Qty ${n}`, detail: `${fullUsd(v.msrp)} each` })
+          choices: o.choices, pill: n => `Qty ${n}`, detail: `${fullUsd(v.hardwarePrice)} each` })
         break
       case 'each':
         rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `Qty ${n}`, detail: `${fullUsd(o.amount)} each` })

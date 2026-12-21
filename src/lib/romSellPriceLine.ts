@@ -14,7 +14,7 @@ import { pricingInputConfidence } from './romComplexityFromProject'
 import { complexityAnswersFromProject, QUESTIONS, SCORING } from './complexityMatrix'
 import { buildTriggers, type ComplexityAnswers } from '@/src/calc/complexityInputs'
 import { scoreTier, type TierResult } from '@/src/calc/scoreTier'
-import { computeSellPriceRom, type RomPricingResult } from '@/src/calc/sellPriceRom'
+import { computeSellPriceRom, vehicleUnitPrice, type RomPricingResult } from '@/src/calc/sellPriceRom'
 import { aggregateFleetSellPrice, type FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
 import { carriesTOne, priceLicenses, priceOptions, withAdditionalVehicles, type OptionVehicle } from '@/src/calc/romOptions'
 import type { RomOptionConfig } from '@/src/lib/validations/pricingSchemas'
@@ -125,6 +125,7 @@ export function optionVehicles(lines: RomSellPriceLine[]): OptionVehicle[] {
     name: l.vehicleName,
     qty: l.qty,
     msrp: l.vehicle.calc.msrp ?? 0,
+    hardwarePrice: vehicleUnitPrice(l.vehicle),
     tOne: !!l.vehicle.display.tOne,
   }))
 }

@@ -6,7 +6,6 @@
     "partnership": "TAL Integrated",
     "tOne": true,
     "fleetSoftware": "BlueBotics ANT",
-    "includes": ["chassis", "battery", "automatic charger"],
     "heroImage": "/images/vehicles/ml2.png",
     "topImage": "/images/sprites/ml2.png",
     "typicalLoad": "Tote",
@@ -70,6 +69,11 @@
     "chargeTimeMin": 76,
     "chargerType": "opportunity",
     "msrp": 112500,
+    "hardwareParts": [
+      { "label": "Battery", "inMsrp": true },
+      { "label": "Vehicle charging", "inMsrp": true },
+      { "label": "Charger", "usd": 1012 }
+    ],
     "liftClass": "lift_table",
     "batteryChemistry": "Li-ion",
     "usableCapacityPct": 80,

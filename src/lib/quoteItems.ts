@@ -3,28 +3,40 @@
 // here is priced except Hardware, whose lines carry their own set price.
 import type { StoredProject } from './storage'
 import type { RomSellPriceLine } from './romSellPriceLine'
+import type { Vehicle } from './vehicleLibrary'
 import { QUESTIONS, isOn } from './complexityMatrix'
 
 export interface QuoteItem {
   label: string
-  /** Grey sub-line, e.g. "Includes forks, battery, charger". */
+  /** Grey sub-line, e.g. "MSRP $200,000 + Battery $28,000 + …". */
   detail?: string
   qty: number
   /** Set price for the line — Hardware only; Software and services carry one amount per bucket. */
   amount?: number
 }
 
-/** One line per vehicle type: units and set price, with what ships with each unit. */
+const usd = (n: number) => `$${n.toLocaleString('en-US')}`
+
+/** How a vehicle's Total Hardware Price is built, MSRP first:
+ *  "MSRP $50,000 (incl. Battery, Vehicle charging) + Charger $1,012". A part still to come reads
+ *  "Charger: price to come". */
+export function hardwareBreakdown(calc: Vehicle['calc']): string {
+  const parts = calc.hardwareParts ?? []
+  const inMsrp = parts.filter(p => p.inMsrp).map(p => p.label)
+  return [
+    `MSRP ${usd(calc.msrp ?? 0)}${inMsrp.length ? ` (incl. ${inMsrp.join(', ')})` : ''}`,
+    ...parts.filter(p => !p.inMsrp).map(p => (p.usd == null ? `${p.label}: price to come` : `${p.label} ${usd(p.usd)}`)),
+  ].join(' + ')
+}
+
+/** One line per vehicle type: units at the Total Hardware Price, with its MSRP and parts underneath. */
 export function hardwareItems(lines: RomSellPriceLine[]): QuoteItem[] {
-  return lines.map(l => {
-    const includes = l.vehicle.display.includes ?? []
-    return {
-      label: l.vehicleName,
-      detail: includes.length > 0 ? `Includes ${includes.join(', ')}` : undefined,
-      qty: l.qty,
-      amount: l.pricing.hardwareSellTotal,
-    }
-  })
+  return lines.map(l => ({
+    label: l.vehicleName,
+    detail: hardwareBreakdown(l.vehicle.calc),
+    qty: l.qty,
+    amount: l.pricing.hardwareSellTotal,
+  }))
 }
 
 /** The fleet-management platform(s) the fleet runs and the WMS connection when the WMS question is

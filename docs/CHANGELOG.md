@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-21 — MSRP and Total Hardware Price, per vehicle
+
+Owner figures. Each vehicle now has an MSRP and the parts priced on top of it (`calc.hardwareParts`);
+**Total Hardware Price = MSRP + battery + vehicle charging + charger + forks + camera (as applicable)**,
+derived in `vehicleUnitPrice`. It prices the Hardware line and *Additional* vehicles; the **extended
+warranty stays on MSRP**.
+
+| Vehicle | MSRP (was) | Total Hardware Price (was) |
+|---|---|---|
+| 8TB50A | 77,000 (237,500) | 93,884 (237,500) |
+| 8HBC40A | 87,000 (210,000) | 99,801 + charger TODO (210,000) |
+| CB18 | 200,000 (187,500) | 254,127 (187,500) |
+| M10 | 50,000 (100,000) | 51,012 (100,000) |
+| ML2 | 112,500 (112,500) | 113,512 (112,500); topper open |
+| E7 | 82,500 (82,500) | 82,500: not supplied yet |
+
+- **Quotes move:** hardware, *Additional* vehicles and warranty all change with these figures (e.g. 8 ×
+  CB18 hardware 1,500,000 → 2,033,016; its 3-yr warranty basis 187,500 → 200,000).
+- Quote: each vehicle row's unit price is the Total Hardware Price, with *MSRP $… (incl. …) + Battery $… +
+  …* under it; a part with no price yet reads *Charger: price to come*. Spec sheet / compare: new *Total
+  hardware price* row beside *MSRP*.
+- `display.includes` removed: the parts list now says what each vehicle includes (one source).
+- CLAUDE.md / ARCHITECTURE.md hardware-price rule updated.
+
 ## 2026-12-21 — Pricing reads total-first, with the drivers of complexity
 
 Display only — no quoted number moves.

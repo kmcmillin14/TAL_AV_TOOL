@@ -27,7 +27,7 @@ single, version-controlled source of Claude Code instructions for the project
 - Step 2 is informational — no vehicle selection
 - No required fields to advance between steps — every form field is optional (partial projects)
 - Transfer methods are arrays per vehicle with individual load/unload times
-- Hardware is a set price: each vehicle's MSRP (`calc.msrp`); the ±range sits on Software and Professional services only
+- Hardware is a set price: each vehicle's Total Hardware Price (`calc.msrp` + `calc.hardwareParts`); the extended warranty is on MSRP alone; the ±range sits on Software and Professional services only
 - Design system from Claude Design must be used for all UI
 - Typography: Toyota Type is the ONLY font — `public/fonts/ToyotaType-*.otf`, via `@font-face`
   in `globals.css`, referenced as `var(--tal-font-family)` (body) / `var(--tal-font-numeric)`

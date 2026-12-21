@@ -21,8 +21,11 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { PricingAssumptions } from '@/src/lib/validations/pricingSchemas'
 import type { TierResult } from './scoreTier'
 
-/** The vehicle's MSRP — the Hardware line's per-unit price (0 when not on file). */
-export const vehicleUnitPrice = (vehicle: Vehicle): number => vehicle.calc.msrp ?? 0
+/** The vehicle's Total Hardware Price — the Hardware line's per-unit price: MSRP + every part priced
+ *  on top of it (battery, vehicle charging, charger, forks, camera, as applicable). A part still to
+ *  come counts 0. 0 when no MSRP is on file. */
+export const vehicleUnitPrice = (vehicle: Vehicle): number =>
+  (vehicle.calc.msrp ?? 0) + (vehicle.calc.hardwareParts ?? []).reduce((s, p) => s + (p.usd ?? 0), 0)
 
 /** Rounds `value` to the nearest multiple of `increment`. Exported for reuse by
  *  src/calc/fleetSellPrice.ts, which applies the same ROM-band rounding once

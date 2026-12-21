@@ -1759,24 +1759,35 @@ license follows it.
 | Remote support | +1 … +4 yr (year 1 included) | max(1,000 × vehicleQty, 6,000) × additional years | *Remote support (N additional years)* |
 | T-One updates & L4 support | read-only: follows Remote support's years; shown only when the fleet carries T-One | 20% × T-One license (5,100) × T-One vehicles × years | *T-One updates & L4 support (N additional years)* |
 | Go-Live extra shift coverage | 7, 14, 21, 28 days | (days + 2 travel days) × 1,920 + 750 flight | *Go-Live extra shift coverage – one additional resource on site (X days)* |
-| Additional *vehicle* | Qty 1–5, one row per vehicle type | that vehicle's MSRP | *Additional ML2* |
+| Additional *vehicle* | Qty 1–5, one row per vehicle type | that vehicle's Total Hardware Price | *Additional ML2* |
 | Additional training | Qty 1–5 | class price × qty (6,000 placeholder) | *Additional training* |
 
 **Licenses** (`global-assumptions.json` → `licenses`): ANT Server 15,000 once per site (a project is one
 site) when any vehicle runs BlueBotics ANT; T-One 5,100 × the T-One vehicles (`display.tOne`), including
 additional ones. T-Suite / Maestro licensing is not priced yet (no Price List entries in the tool).
 
-**MSRP** (`calc.msrp`, stripped from public vehicle data) is the one price the tool uses for a vehicle
-(owner, 2026-12-21: "MSRP is always price for this tool"): the Hardware line (MSRP × qty), an
-*Additional* vehicle, and the extended warranty's basis. It replaced the old `calc.priceRange`
-(min/max), which was only ever averaged; each vehicle's MSRP started at that old midpoint so no quote
-moved, and the owner overwrites them with real figures. A vehicle without an MSRP is not priced.
+**MSRP and Total Hardware Price** (owner, 2026-12-21; both stripped from public vehicle data). Each
+vehicle has an **MSRP** (`calc.msrp`) and a list of **hardware parts** priced on top of it
+(`calc.hardwareParts`). **Total Hardware Price = MSRP + battery + vehicle charging + charger + forks +
+camera, as applicable** — derived (`vehicleUnitPrice`), never stored. It is the Hardware line's unit
+price and an *Additional* vehicle's price; the **extended warranty is on MSRP alone**. A part is either
+priced on top (`usd`), already in the MSRP (`inMsrp`, listed so the quote says so), or still to come
+(`usd: null`: counted 0 and shown as *Charger: price to come*). A vehicle without an MSRP is not priced.
 
-**What the MSRP covers** (owner, 2026-12-21): the chassis, battery and automatic charger, plus forks on a
-vehicle that has them (CB18, 8HBC40A). Each vehicle lists this in `display.includes`, shown under its
-Hardware line on the quote as *Includes chassis, battery, automatic charger, forks*. Anything beyond
-that (e.g. an ML2 topper) is not in the MSRP: it is a standard option priced on its own, or, when no
-standard option covers it, a review item for TAL engineering.
+| Vehicle | MSRP | On top of MSRP | Total Hardware Price |
+|---|---|---|---|
+| 8TB50A | 77,000 | battery 8,351 · vehicle charging 4,450 · charger 4,083 | 93,884 |
+| 8HBC40A | 87,000 (incl. forks) | battery 8,351 · vehicle charging 4,450 · charger **TODO** | 99,801 + charger |
+| CB18 | 200,000 | battery 28,000 · vehicle charging 3,755 · charger 6,982 · forks 7,269 · camera 8,121 | 254,127 |
+| M10 | 50,000 (incl. battery, vehicle charging) | charger 1,012 | 51,012 |
+| ML2 | 112,500 (incl. battery, vehicle charging) | charger 1,012 | 113,512 (topper **open**) |
+| E7 | 82,500 (placeholder, old midpoint) | not yet supplied | 82,500 |
+
+On the quote each vehicle row's unit price is its Total Hardware Price, with the MSRP and parts under it
+(*MSRP $50,000 (incl. Battery, Vehicle charging) + Charger $1,012*); the spec sheet / compare view show
+**MSRP** and **Total hardware price** as two rows. Anything beyond the parts (e.g. an ML2 topper) is a
+standard option priced on its own, or, when no standard option covers it, a review item for TAL
+engineering.
 
 Removed 2026-12-21: *24-hour go-live support* (replaced by Go-Live extra shift coverage) and the ML2's
 *Conveyor interface equipment* accessory — with it the vehicle `accessories` field. **Open:** every ML2
@@ -1828,7 +1839,7 @@ The per-chassis `VehicleSellPriceBlock` was **deleted** in this redesign: it rep
 identical complexity breakdown once per vehicle type, which is noise in a mixed-chassis
 fleet (see the complexity note below for why the breakdown is genuinely fleet-wide).
 
-- **Hardware** = `vehicle MSRP × qty` — qty only, no complexity score, no
+- **Hardware** = `vehicle Total Hardware Price × qty` — qty only, no complexity score, no
   commissioning. (2026-09-09: commissioning and Integration are the same cost bucket per the
   owner — there is no separate `baseCommissioningPerUnit`; bring-up/install cost lives
   entirely inside the Professional services base price below.)
@@ -2750,7 +2761,7 @@ vehicles are emphasized (neutral shade — identical rows are dimmed so the eye 
 differences; red is reserved for "Not Compatible"). For rows with a clear better direction,
 the winning vehicle's cell is marked with a green **★** ("best in row"): Max payload, Max
 lift height, Speed (loaded/unloaded), Max ramp grade (higher = better); Battery life
-(`runTimeHr`, higher = better); Charge time, Turning radius, MSRP (lower = better).
+(`runTimeHr`, higher = better); Charge time, Turning radius, MSRP, Total hardware price (lower = better).
 A winner is only shown when ≥ 2 vehicles have a value and they aren't all equal. Direction
 metadata lives on `SpecRow.compare` in `vehicleSpecSections()`. The modal closes on Escape,
 the ✕ button, backdrop click, or when the selection drops below 2.

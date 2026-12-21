@@ -2,6 +2,7 @@
 // No React, no fetch, no localStorage, no fs. (Type-only Vehicle import, as in fleet.ts.)
 import type { FleetSummary } from './types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import { vehicleUnitPrice } from './sellPriceRom'
 
 export interface RomCostInputs {
   numberOfOperators: number              // operators the fleet displaces
@@ -26,11 +27,11 @@ export interface RomPricing {
   totalMid: number            // (min+max)/2 — for downstream math only, never shown as "the price"
 }
 
-/** Per-vehicle hardware CAPEX = fleetSold × MSRP (min = max: hardware is a set price). Missing vehicle/price → 0. */
+/** Per-vehicle hardware CAPEX = fleetSold × Total Hardware Price (min = max: hardware is a set price). Missing vehicle/price → 0. */
 export function romPricing(fleet: FleetSummary, vehiclesById: Map<string, Vehicle>): RomPricing {
   const lines: RomPricingLine[] = fleet.groups.map(g => {
     const veh = vehiclesById.get(g.vehicleId)
-    const unitMin = veh?.calc.msrp ?? 0
+    const unitMin = veh ? vehicleUnitPrice(veh) : 0
     const unitMax = unitMin
     return {
       vehicleId: g.vehicleId,

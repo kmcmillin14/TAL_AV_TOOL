@@ -75,10 +75,6 @@ export interface VehicleDisplay {
    *  src/calc/__tests__/tOnePlatform.test.ts so the two cannot drift. */
   tOne: boolean
   fleetSoftware: string
-  /** What the vehicle's MSRP covers, lower case — shown under its Hardware line as "Includes …".
-   *  Always chassis, battery and automatic charger, plus forks on a vehicle that has them (owner,
-   *  2026-12-21); pinned by src/lib/__tests__/vehicleLibrary.includes.test.ts. */
-  includes?: string[]
   heroImage: string
   /** Top-down artwork for the Fleet Simulation map (Run mode), load end facing left (the forks /
    *  tow hitch trail). Drawn at the vehicle's true length × width; without it, a plain outline. */
@@ -194,9 +190,22 @@ export interface VehicleCalc {
   batteryDataNote?: string
   /** Fleet Simulation data — see {@link VehicleSimData}. */
   sim?: VehicleSimData
-  /** MSRP (USD) — the one price the tool uses for this vehicle: the Hardware line (MSRP × qty), an
-   *  *Additional* unit and the extended warranty's basis. Absent = not priced (left out of the quote). */
+  /** MSRP (USD) — the vehicle's list price, and the extended warranty's basis. Absent = not priced
+   *  (left out of the quote). */
   msrp?: number
+  /** What the Total Hardware Price adds on top of the MSRP (owner, 2026-12-21): battery, vehicle
+   *  charging, charger, forks, camera, as applicable. Total Hardware Price = MSRP + Σ `usd` — the
+   *  Hardware line's unit price (src/calc/sellPriceRom.ts → vehicleUnitPrice). */
+  hardwareParts?: HardwarePart[]
+}
+
+/** One part of a vehicle's hardware price. `usd` is priced on top of the MSRP; `inMsrp` is already
+ *  part of the MSRP (listed so the quote says so); `usd: null` is a part whose price is still to come —
+ *  counted as 0 and flagged on the quote. */
+export interface HardwarePart {
+  label: string
+  usd?: number | null
+  inMsrp?: boolean
 }
 
 export interface VehicleSpecs {
@@ -249,11 +258,12 @@ export async function loadVehicleLibrary(): Promise<Vehicle[]> {
 /** A vehicle with its price (MSRP) removed — what an anonymous caller may see. The questionnaire-only
  *  deployment serves `/api/vehicles` without sign-in, and its vehicle picker needs
  *  names, photos and specs, never prices. */
-export type PublicVehicle = Omit<Vehicle, 'calc'> & { calc: Omit<VehicleCalc, 'msrp'> }
+export type PublicVehicle = Omit<Vehicle, 'calc'> & { calc: Omit<VehicleCalc, 'msrp' | 'hardwareParts'> }
 
 export function withoutPricing(v: Vehicle): PublicVehicle {
   const pub: Omit<Vehicle, 'calc'> & { calc: Partial<VehicleCalc> } = structuredClone(v)
   delete pub.calc.msrp
+  delete pub.calc.hardwareParts
   return pub as PublicVehicle
 }
 

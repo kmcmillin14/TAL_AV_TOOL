@@ -28,9 +28,9 @@ describe('romOptionMenu — what the Add option pop-up offers (2026-12-21)', () 
 })
 
 describe('quote items', () => {
-  it('hardware: one line per vehicle type with its Includes and set price', () => {
-    const items = hardwareItems([line('cb18', 'CB18 AGF', 3, 630_000, { includes: ['forks', 'battery', 'charger'] })])
-    expect(items).toEqual([{ label: 'CB18 AGF', detail: 'Includes forks, battery, charger', qty: 3, amount: 630_000 }])
+  it('hardware: one line per vehicle type, its MSRP under it, at its set price', () => {
+    const items = hardwareItems([line('cb18', 'CB18 AGF', 3, 630_000)])
+    expect(items).toEqual([{ label: 'CB18 AGF', detail: 'MSRP $210,000', qty: 3, amount: 630_000 }])
   })
 
   it('software: platform once and the WMS connection when WMS is Yes — all Qty 1 (T-One is a license now)', () => {

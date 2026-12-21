@@ -14,8 +14,10 @@ export interface OptionVehicle {
   name: string
   /** Units sized for the fleet (before any *Additional* units). */
   qty: number
-  /** MSRP — the unit price of an *Additional* unit and the extended warranty's basis. */
+  /** MSRP — the extended warranty's basis. */
   msrp: number
+  /** Total Hardware Price (MSRP + parts) — the unit price of an *Additional* unit. */
+  hardwarePrice: number
   /** Ships with T-One, so it carries the T-One license. */
   tOne: boolean
 }
@@ -117,7 +119,7 @@ export function priceOptions(
         for (const v of fleet) {
           if (!v.added) continue
           out.push({ id: additionalVehicleId(o.id, v.vehicleId), label: `${o.label} ${v.name}`, qty: v.added,
-            unitPrice: v.msrp, total: v.msrp * v.added })
+            unitPrice: v.hardwarePrice, total: v.hardwarePrice * v.added })
         }
         break
       case 'each': {

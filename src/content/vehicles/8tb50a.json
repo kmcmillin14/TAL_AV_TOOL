@@ -6,7 +6,6 @@
     "partnership": "TAL 3rd Party",
     "tOne": true,
     "fleetSoftware": "BlueBotics ANT",
-    "includes": ["chassis", "battery", "automatic charger"],
     "heroImage": "/images/vehicles/8tb50a.png",
     "topImage": "/images/sprites/8tb50a.png",
     "typicalLoad": "Cart Train",
@@ -57,7 +56,12 @@
     "runTimeHr": 14,
     "chargeTimeMin": 90,
     "chargerType": "opportunity",
-    "msrp": 237500,
+    "msrp": 77000,
+    "hardwareParts": [
+      { "label": "Battery", "usd": 8351 },
+      { "label": "Vehicle charging", "usd": 4450 },
+      { "label": "Charger", "usd": 4083 }
+    ],
     "liftClass": "floor",
     "batteryChemistry": "TPPL",
     "usableCapacityPct": 70,
