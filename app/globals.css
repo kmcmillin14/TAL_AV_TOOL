@@ -3960,6 +3960,12 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .inv-tier .cx-meter > span.is-on { background: var(--text-primary); }
 .inv-item-detail { display: block; margin-top: 1px; font-size: 12.5px; color: var(--text-tertiary); }
 .inv-row.is-scope > td { padding-top: 6px; padding-bottom: 6px; color: var(--text-secondary); }
+/* A vehicle's parts: indented under it, per-unit prices in Unit price, rolling up into its one price. */
+.inv-row.is-part > td { padding-top: 3px; padding-bottom: 3px; border-bottom: 0; font-size: 13px; }
+.inv-row.is-part > .inv-c-item { padding-left: 28px; }
+.inv-row:has(+ .is-part) > td { border-bottom: 0; }
+.inv-row.is-part:has(+ :not(.is-part)) > td, .inv-row.is-part:last-child > td { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.inv-pending { color: var(--warn); font-weight: 700; }
 .inv-needs { color: var(--text-tertiary); }
 .inv-c-act { text-align: center; }
 .inv-remove {
@@ -3995,9 +4001,10 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .inv-bar-legend i { width: 10px; height: 10px; border-radius: 2px; }
 .inv-bar-legend b { font-weight: 400; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 /* What drives complexity: a separate table under the quote. */
-.inv-drivers { margin-top: 34px; }
-.inv-drivers h3 { margin: 0; font-size: 16px; font-weight: 700; }
-.inv-drivers .inv-table { margin-top: 8px; }
+/* Its own card under the quote: the quote is what is priced, this is why. */
+.inv.inv-drivers { margin-top: 20px; padding-top: 28px; padding-bottom: 24px; }
+.inv-drivers h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.inv-drivers .inv-table { margin-top: 10px; }
 .inv-col-pts { width: 190px; }
 .inv-drivers tfoot > tr > * { padding-top: 10px; border-top: 2px solid var(--text-primary); font-weight: 700; text-align: right; }
 .inv-drivers tfoot th { text-align: left; }

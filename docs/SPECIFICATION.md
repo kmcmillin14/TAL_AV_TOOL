@@ -1694,7 +1694,8 @@ priced, a **cost bar** under the header shows where the money goes: one segment 
 midpoint, Software and Professional services hatched (the only parts with a ± range), with a legend
 of each bucket's figure. The old table-foot recap (each subtotal again, then the total) is gone.
 
-**What drives complexity (2026-12-21).** A separate table under the quote lists every scoring answer
+**What drives complexity (2026-12-21).** A separate card under the quote (its own section, not part of
+the quote) lists every scoring answer
 once — *Driver · Software · Professional services* — the question, what was picked (a band, an option),
 and the points it adds to each axis, heaviest first, closed by each axis's score and tier
 (`src/lib/complexityDrivers.ts`, read from the same tier results the quote prices with). On narrow widths
@@ -1777,15 +1778,20 @@ priced on top (`usd`), already in the MSRP (`inMsrp`, listed so the quote says s
 | Vehicle | MSRP | On top of MSRP | Total Hardware Price |
 |---|---|---|---|
 | 8TB50A | 77,000 | battery 8,351 · vehicle charging 4,450 · charger 4,083 | 93,884 |
-| 8HBC40A | 87,000 (incl. forks) | battery 8,351 · vehicle charging 4,450 · charger **TODO** | 99,801 + charger |
+| 8HBC40A | 87,000 (incl. forks) | battery 8,351 · vehicle charging 4,450 · charger 4,083 | 103,884 |
 | CB18 | 200,000 | battery 28,000 · vehicle charging 3,755 · charger 6,982 · forks 7,269 · camera 8,121 | 254,127 |
 | M10 | 50,000 (incl. battery, vehicle charging) | charger 1,012 | 51,012 |
 | ML2 | 112,500 (incl. battery, vehicle charging) | charger 1,012 | 113,512 (topper **open**) |
 | E7 | 82,500 (placeholder, old midpoint) | not yet supplied | 82,500 |
 
-On the quote each vehicle row's unit price is its Total Hardware Price, with the MSRP and parts under it
-(*MSRP $50,000 (incl. Battery, Vehicle charging) + Charger $1,012*); the spec sheet / compare view show
-**MSRP** and **Total hardware price** as two rows. Anything beyond the parts (e.g. an ML2 topper) is a
+On the quote each vehicle row carries **one** price — its Total Hardware Price as the Unit price, × qty in
+Amount — and its parts sit on their own indented lines under it, each with its per-unit price in the
+Unit price column and no amount, so they read as what the one number is built from: **Chassis (MSRP)**
+first (naming any parts the MSRP covers: *Chassis, incl. battery and vehicle charging (MSRP)*), then
+battery, vehicle charging, charger, forks, camera. A part with no price yet reads *price to come* in
+amber. The spec sheet / compare view show **Chassis price (MSRP)** and **Total hardware price** as two
+rows; the warranty option reads *% of chassis price (MSRP)*. *MSRP* stays in every label because the
+extended warranty is priced on it. Anything beyond the parts (e.g. an ML2 topper) is a
 standard option priced on its own, or, when no standard option covers it, a review item for TAL
 engineering.
 

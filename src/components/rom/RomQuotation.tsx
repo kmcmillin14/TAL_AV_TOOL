@@ -42,18 +42,25 @@ const range = (r: PriceRange) => `${fullUsd(r.low)} – ${fullUsd(r.high)}`
 const multiplierFor = (axis: GateAxis, tier: number) =>
   (axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers)[String(tier) as '1' | '2' | '3']
 
-/** One table row. `amount` is the line's set price; a line covered by its bucket's amount reads Included. */
-interface Row { key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void }
-
+/** One table row. `amount` is the line's set price; a row without one is scope its bucket covers.
+ *  A `part` row is one part of the vehicle row above it: indented, its per-unit price in Unit price. */
+interface Row {
+  key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void
+  part?: boolean
+  /** A part whose price is still to come. */
+  pending?: boolean
+}
 
 /** A line without its own amount is scope its bucket's total covers: it shows the item only — no
- *  qty, no amount (owner, 2026-12-21: the bucket's total says it, "Included" on every line did not). */
+ *  qty, no amount (owner, 2026-12-21: the bucket's total says it, "Included" on every line did not).
+ *  A vehicle's parts sit under it the same way, with their per-unit prices rolling up into its one
+ *  Unit price. */
 function Rows({ rows }: { rows: Row[] }) {
   return rows.map(r => (
-    <tr key={r.key} className={`inv-row${r.amount == null ? ' is-scope' : ''}`}>
+    <tr key={r.key} className={`inv-row${r.amount == null ? ' is-scope' : ''}${r.part ? ' is-part' : ''}`}>
       <td className="inv-c-item">{r.label}{r.detail && <span className="inv-item-detail">{r.detail}</span>}</td>
       <td className="inv-c-qty">{r.amount != null && r.qty}</td>
-      <td className="inv-c-num inv-c-unit">{r.unit ?? ''}</td>
+      <td className="inv-c-num inv-c-unit">{r.pending ? <span className="inv-pending">price to come</span> : r.unit ?? ''}</td>
       <td className="inv-c-num">{r.amount != null && fullUsd(r.amount)}</td>
       <td className="inv-c-act">
         {r.onRemove && (
@@ -85,7 +92,13 @@ function Bucket({ name, amount, sub, children }: { name: string; amount: ReactNo
 }
 
 const asRows = (items: QuoteItem[], unitOf?: (i: QuoteItem) => string | undefined): Row[] =>
-  items.map(i => ({ key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount, unit: unitOf?.(i) }))
+  items.flatMap(i => [
+    { key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount, unit: unitOf?.(i) },
+    ...(i.parts ?? []).map(p => ({
+      key: `${i.label}:${p.label}`, label: p.label, qty: 0, part: true,
+      unit: p.usd != null ? fullUsd(p.usd) : undefined, pending: p.usd == null,
+    })),
+  ])
 
 /** One row of the Add option pop-up: what it is, how it prices, and its pills (None first). */
 interface MenuRow { key: string; label: string; detail: string; choices: number[]; pill: (n: number) => string; readOnly?: string }
@@ -102,7 +115,7 @@ function menuRows({ options, vehicles, tOne }: RomOptionMenu, selections: Record
       case 'warranty': {
         const rates = Object.values(o.termRate)
         rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `${n} yr`,
-          detail: `${pct(Math.min(...rates))}–${pct(Math.max(...rates))} of MSRP per vehicle, by term · parts only` })
+          detail: `${pct(Math.min(...rates))}–${pct(Math.max(...rates))} of chassis price (MSRP) per vehicle, by term · parts only` })
         break
       }
       case 'remoteSupport':
@@ -205,8 +218,8 @@ function DriversTable({ results }: { results: Record<GateAxis, TierResult> }) {
   if (rows.length === 0) return null
   const pts = (n: number) => (n > 0 ? `+${n}` : '')
   return (
-    <section className="inv-drivers" aria-labelledby="inv-drivers-h">
-      <h3 id="inv-drivers-h">What drives complexity</h3>
+    <section className="inv inv-drivers" aria-labelledby="inv-drivers-h">
+      <h2 id="inv-drivers-h">What drives complexity</h2>
       <table className="inv-table">
         <colgroup><col /><col className="inv-col-pts" /><col className="inv-col-pts" /></colgroup>
         <thead>
@@ -281,6 +294,7 @@ export default function RomQuotation({
   const licenseRows = pricedRows(fleetTotal.licenses, false)
 
   return (
+    <>
     <article className="inv">
       <header className="inv-head">
         <div>
@@ -361,8 +375,6 @@ export default function RomQuotation({
         Budgetary estimate built from TAL standard options; final pricing follows a site survey. Placeholder figures.
       </p>
 
-      <DriversTable results={tiers} />
-
       {(['software', 'integration'] as const).map(axis => (
         <ConfigureDialog key={axis} axis={axis} result={baseline[axis]} project={project} onPatch={onPatch}
           price={ready[axis] ? axisRange[axis] : undefined} missing={missing[axis]}
@@ -370,5 +382,8 @@ export default function RomQuotation({
           corner={tierControl(axis)} />
       ))}
     </article>
+    {/* Its own section (owner, 2026-12-21): the quote is what is priced; this is why. */}
+    <DriversTable results={tiers} />
+    </>
   )
 }

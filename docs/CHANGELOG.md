@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-21 — Hardware parts on their own lines; complexity in its own card
+
+- **Quote, Hardware:** each vehicle row keeps one price (its Total Hardware Price); its parts now sit on
+  their own indented lines underneath (*Chassis (MSRP)*, battery, vehicle charging, charger, forks,
+  camera) with per-unit prices and no amount, instead of one grey sentence.
+- **MSRP is labelled *Chassis (MSRP)*** on the quote and *Chassis price (MSRP)* on the spec sheet; the
+  warranty option reads *% of chassis price (MSRP)*. The data field stays `calc.msrp`.
+- **8HBC40A charger: 4,083** (same as the 8TB50A), so its Total Hardware Price is **103,884** (was
+  99,801 with the charger to come). Its quotes move by 4,083 per unit.
+- **What drives complexity** is its own card below the quote.
+
 ## 2026-12-21 — MSRP and Total Hardware Price, per vehicle
 
 Owner figures. Each vehicle now has an MSRP and the parts priced on top of it (`calc.hardwareParts`);

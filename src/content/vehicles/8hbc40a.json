@@ -52,7 +52,7 @@
     "hardwareParts": [
       { "label": "Battery", "usd": 8351 },
       { "label": "Vehicle charging", "usd": 4450 },
-      { "label": "Charger", "usd": null },
+      { "label": "Charger", "usd": 4083 },
       { "label": "Forks", "inMsrp": true }
     ],
     "liftClass": "floor",
