@@ -9,7 +9,7 @@ function veh(id: string): Vehicle {
   return {
     id,
     name: `Vehicle ${id}`,
-    calc: { priceRange: { minUsd: 100_000, maxUsd: 200_000 } },
+    calc: { msrp: 150_000 },
   } as unknown as Vehicle
 }
 

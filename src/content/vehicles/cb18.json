@@ -50,10 +50,7 @@
     "runTimeHr": 16.66,
     "chargeTimeMin": 448,
     "chargerType": "opportunity",
-    "priceRange": {
-      "minUsd": 165000,
-      "maxUsd": 210000
-    },
+    "msrp": 187500,
     "liftClass": "forklift",
     "batteryChemistry": "Li-ion",
     "usableCapacityPct": 80,

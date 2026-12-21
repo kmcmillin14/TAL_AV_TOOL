@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-21 — MSRP is the vehicle price
+
+Owner: "MSRP is always price for this tool." Each vehicle's `calc.priceRange` (`minUsd`/`maxUsd`) is
+replaced by one `calc.msrp`, used for the Hardware line (MSRP × qty), *Additional* vehicles and the
+extended warranty. The range was only ever averaged to a midpoint, so it is gone.
+
+- **Quotes do not move:** each MSRP starts at the old midpoint (8HBC40A 210,000 · eBase7 82,500 ·
+  8TB50A 237,500 · M10 100,000 · ML2 112,500 · CB18 187,500) — overwrite with real MSRPs.
+- **8TB50A warranty moves:** its placeholder MSRP of 77,000 (brief's test case) is now 237,500, so its
+  extended warranty is priced off the same number as its hardware.
+- Every priced vehicle now has an MSRP, so the warranty's "Not priced for …" note is removed.
+- Spec sheet / compare: the *Price range* row is now **MSRP** (still hidden from public vehicle data).
+- `vehiclePricingMidpoint` → `vehicleUnitPrice`; `OptionVehicle.unitPrice` folded into `msrp`.
+- CLAUDE.md / ARCHITECTURE.md rule "price is a range" replaced: hardware is a set price (MSRP); the ±band
+  sits on Software and Professional services.
+
 ## 2026-12-21 — ROM calibration from real proposals
 
 Pricing recalibrated against five real jobs (MACI, Meissner, Bayer, Ardagh, Trane). **Every quoted

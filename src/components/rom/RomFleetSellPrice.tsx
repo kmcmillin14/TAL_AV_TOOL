@@ -63,7 +63,7 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
       {lines.length === 0 ? (
         <p className="rom-sp-empty">
           None of the {assignedCount} assigned vehicle{assignedCount === 1 ? '' : 's'} has
-          pricing configured — missing calc.priceRange.
+          pricing configured — no MSRP on file.
         </p>
       ) : (
         <RomQuotation

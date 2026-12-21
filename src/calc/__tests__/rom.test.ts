@@ -5,10 +5,10 @@ import type { FleetSummary } from '../types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
 // Minimal Vehicle stub — only the fields rom.ts reads.
-function veh(id: string, minUsd: number, maxUsd: number, runTimeHr = 4, voltageV = 48): Vehicle {
+function veh(id: string, msrp: number, runTimeHr = 4, voltageV = 48): Vehicle {
   return {
     id,
-    calc: { runTimeHr, voltageV, ratedAh: 500, priceRange: { minUsd, maxUsd } },
+    calc: { runTimeHr, voltageV, ratedAh: 500, msrp },
   } as unknown as Vehicle
 }
 
@@ -25,13 +25,13 @@ function fleet(groups: Array<{ vehicleId: string; fleetSold: number }>): FleetSu
 }
 
 describe('romPricing', () => {
-  it('multiplies fleetSold by the price range and sums lines', () => {
-    const vById = new Map([['a', veh('a', 100, 200)], ['b', veh('b', 50, 75)]])
+  it('multiplies fleetSold by the MSRP and sums lines (hardware is a set price: min = max)', () => {
+    const vById = new Map([['a', veh('a', 150)], ['b', veh('b', 60)]])
     const p = romPricing(fleet([{ vehicleId: 'a', fleetSold: 3 }, { vehicleId: 'b', fleetSold: 2 }]), vById)
-    expect(p.lines[0]).toMatchObject({ vehicleId: 'a', fleetSold: 3, lineMin: 300, lineMax: 600 })
-    expect(p.totalMin).toBe(400)   // 300 + 100
-    expect(p.totalMax).toBe(750)   // 600 + 150
-    expect(p.totalMid).toBe(575)   // (400+750)/2
+    expect(p.lines[0]).toMatchObject({ vehicleId: 'a', fleetSold: 3, lineMin: 450, lineMax: 450 })
+    expect(p.totalMin).toBe(570)   // 450 + 120
+    expect(p.totalMax).toBe(570)
+    expect(p.totalMid).toBe(570)
   })
 
   it('treats a missing vehicle / price as zero', () => {
@@ -86,7 +86,7 @@ describe('romPayback', () => {
 
 describe('romSummary', () => {
   it('wires pricing → opex → payback together', () => {
-    const vById = new Map([['a', veh('a', 100000, 100000, 4, 48)]])
+    const vById = new Map([['a', veh('a', 100000, 4, 48)]])
     const f = fleet([{ vehicleId: 'a', fleetSold: 1 }])
     const costs = { numberOfOperators: 2, fullyBurdenedRateUsdPerYear: 30000, annualMaintenancePctOfCapex: 0.08, operatingDaysPerYear: 250 }
     const s = romSummary(f, vById, costs)

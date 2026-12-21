@@ -6,7 +6,7 @@
     {
       "id": "extendedWarranty", "label": "Extended warranty", "kind": "warranty", "choices": [2, 3, 4, 5],
       "termRate": { "2": 0.025, "3": 0.035, "4": 0.045, "5": 0.055 },
-      "_note": "Vehicle MSRP (not discounted) × term rate × vehicle quantity. Parts only, with an operating-hour cap per term (TODO: cap value). A vehicle with no MSRP on file is left out and named."
+      "_note": "Vehicle MSRP (not discounted) × term rate × vehicle quantity. Parts only, with an operating-hour cap per term (TODO: cap value)."
     },
     {
       "id": "remoteSupport", "label": "Remote support", "kind": "remoteSupport", "choices": [1, 2, 3, 4],
@@ -24,7 +24,7 @@
     },
     {
       "id": "additionalVehicle", "label": "Additional", "kind": "additionalVehicle", "choices": [1, 2, 3, 4, 5],
-      "_note": "Offered once per vehicle type in the fleet, at that vehicle's unit hardware price."
+      "_note": "Offered once per vehicle type in the fleet, at that vehicle's MSRP."
     },
     {
       "id": "additionalTraining", "label": "Additional training", "kind": "each", "amount": 6000, "choices": [1, 2, 3, 4, 5],

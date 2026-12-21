@@ -64,10 +64,7 @@
     "runTimeHr": 4.92,
     "chargeTimeMin": 59,
     "chargerType": "opportunity",
-    "priceRange": {
-      "minUsd": 70000,
-      "maxUsd": 95000
-    },
+    "msrp": 82500,
     "liftClass": "lift_table",
     "batteryChemistry": "Li-ion",
     "usableCapacityPct": 70,

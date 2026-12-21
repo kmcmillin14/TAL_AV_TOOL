@@ -8,7 +8,7 @@ function veh(id: string, hasPrice: boolean): Vehicle {
   return {
     id,
     name: id.toUpperCase(),
-    calc: hasPrice ? { priceRange: { minUsd: 100_000, maxUsd: 200_000 } } : {},
+    calc: hasPrice ? { msrp: 150_000 } : {},
   } as unknown as Vehicle
 }
 
@@ -34,7 +34,7 @@ function project(overrides: Partial<StoredProject> = {}): StoredProject {
 }
 
 describe('buildRomSellPriceLines', () => {
-  it('excludes vehicles with no price range', () => {
+  it('excludes vehicles with no MSRP', () => {
     const vehicleById = new Map([['a', veh('a', true)], ['b', veh('b', false)]])
     const lines = buildRomSellPriceLines(project(), fleet([{ vehicleId: 'a', fleetSold: 2 }, { vehicleId: 'b', fleetSold: 3 }]), vehicleById)
     expect(lines.map(l => l.vehicleId)).toEqual(['a'])

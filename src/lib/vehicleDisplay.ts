@@ -206,7 +206,7 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
     {
       title: 'Commercial',
       rows: [
-        { label: 'Price range', value: `${money(calc.priceRange.minUsd)} – ${money(calc.priceRange.maxUsd)}`, compare: cmp((calc.priceRange.minUsd + calc.priceRange.maxUsd) / 2, 'lower') },
+        { label: 'MSRP', value: calc.msrp != null ? money(calc.msrp) : '—', compare: cmp(calc.msrp ?? null, 'lower') },
       ],
     },
   ]

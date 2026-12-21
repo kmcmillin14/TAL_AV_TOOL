@@ -39,7 +39,7 @@ const multiplierFor = (axis: GateAxis, tier: number) =>
   (axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers)[String(tier) as '1' | '2' | '3']
 
 /** One table row. `amount` is the line's set price; a line covered by its bucket's amount reads Included. */
-interface Row { key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; notPriced?: boolean; onRemove?: () => void }
+interface Row { key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void }
 
 
 function Rows({ rows }: { rows: Row[] }) {
@@ -48,7 +48,7 @@ function Rows({ rows }: { rows: Row[] }) {
       <td className="inv-c-item">{r.label}{r.detail && <span className="inv-item-detail">{r.detail}</span>}</td>
       <td className="inv-c-qty"><span className="inv-qty">{r.qty}</span></td>
       <td className="inv-c-num inv-c-unit">{r.unit ?? ''}</td>
-      <td className="inv-c-num">{r.notPriced ? <span className="inv-incl">Not priced</span> : r.amount != null ? fullUsd(r.amount) : <span className="inv-incl">Included</span>}</td>
+      <td className="inv-c-num">{r.amount != null ? fullUsd(r.amount) : <span className="inv-incl">Included</span>}</td>
       <td className="inv-c-act">
         {r.onRemove && (
           <button type="button" className="inv-remove" onClick={r.onRemove} aria-label={`Remove ${r.label}`} title="Remove">
@@ -114,7 +114,7 @@ function menuRows({ options, vehicles, tOne }: RomOptionMenu, selections: Record
         break
       case 'additionalVehicle':
         for (const v of vehicles) rows.push({ key: additionalVehicleId(o.id, v.vehicleId), label: `${o.label} ${v.name}`,
-          choices: o.choices, pill: n => `Qty ${n}`, detail: `${fullUsd(v.unitPrice)} each` })
+          choices: o.choices, pill: n => `Qty ${n}`, detail: `${fullUsd(v.msrp)} each` })
         break
       case 'each':
         rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `Qty ${n}`, detail: `${fullUsd(o.amount)} each` })
@@ -201,11 +201,9 @@ export default function RomQuotation({
   const pricedRows = (items: PricedLine[], removable: boolean): Row[] => items.map(o => ({
     key: o.id,
     label: o.label,
-    detail: o.notPriced ? `Not priced for ${o.notPriced.join(', ')} (no MSRP on file)` : undefined,
     qty: o.qty,
     unit: o.unitPrice != null ? `${fullUsd(o.unitPrice)}${o.unitSuffix ? ` ${o.unitSuffix}` : ''}` : undefined,
     amount: o.total,
-    notPriced: o.total === 0 && !!o.notPriced,
     // T-One updates follow Remote support's years — removed by removing Remote support.
     onRemove: removable && o.id !== 'tOneUpdates' ? () => onSelect(o.id, 0) : undefined,
   }))

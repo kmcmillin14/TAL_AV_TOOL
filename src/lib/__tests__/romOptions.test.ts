@@ -8,7 +8,7 @@ import type { StoredProject } from '../storage'
 function line(vehicleId: string, name: string, qty: number, hardware: number, extra: Record<string, unknown> = {}): RomSellPriceLine {
   return {
     vehicleId, vehicleName: name, qty,
-    vehicle: { display: { fleetSoftware: 'BlueBotics ANT', tOne: true, ...extra }, calc: {} },
+    vehicle: { display: { fleetSoftware: 'BlueBotics ANT', tOne: true, ...extra }, calc: { msrp: qty > 0 ? hardware / qty : 0 } },
     pricing: { hardwareSellTotal: hardware },
   } as unknown as RomSellPriceLine
 }
@@ -16,9 +16,9 @@ function line(vehicleId: string, name: string, qty: number, hardware: number, ex
 describe('romOptionMenu — what the Add option pop-up offers (2026-12-21)', () => {
   const lines = [line('cb18', 'CB18 AGF', 3, 630_000), line('m10', 'M10 Tunnel Type', 11, 1_980_000)]
 
-  it('lists each vehicle type at its unit hardware price, for the Additional rows', () => {
+  it('lists each vehicle type at its MSRP, for the Additional rows', () => {
     const { vehicles } = romOptionMenu(lines)
-    expect(vehicles.map(v => [v.vehicleId, v.unitPrice, v.msrp])).toEqual([['cb18', 210_000, null], ['m10', 180_000, null]])
+    expect(vehicles.map(v => [v.vehicleId, v.msrp])).toEqual([['cb18', 210_000], ['m10', 180_000]])
   })
 
   it('shows the T-One rows only when a vehicle ships with T-One', () => {

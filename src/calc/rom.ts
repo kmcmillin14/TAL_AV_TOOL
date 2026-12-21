@@ -26,12 +26,12 @@ export interface RomPricing {
   totalMid: number            // (min+max)/2 — for downstream math only, never shown as "the price"
 }
 
-/** Per-vehicle CAPEX range = fleetSold × priceRange. Missing vehicle/price → 0. */
+/** Per-vehicle hardware CAPEX = fleetSold × MSRP (min = max: hardware is a set price). Missing vehicle/price → 0. */
 export function romPricing(fleet: FleetSummary, vehiclesById: Map<string, Vehicle>): RomPricing {
   const lines: RomPricingLine[] = fleet.groups.map(g => {
     const veh = vehiclesById.get(g.vehicleId)
-    const unitMin = veh?.calc.priceRange?.minUsd ?? 0
-    const unitMax = veh?.calc.priceRange?.maxUsd ?? 0
+    const unitMin = veh?.calc.msrp ?? 0
+    const unitMax = unitMin
     return {
       vehicleId: g.vehicleId,
       fleetSold: g.fleetSold,

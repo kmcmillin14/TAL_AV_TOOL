@@ -14,10 +14,8 @@ export interface OptionVehicle {
   name: string
   /** Units sized for the fleet (before any *Additional* units). */
   qty: number
-  /** Unit hardware sell price — what an *Additional* unit costs. */
-  unitPrice: number
-  /** List price (MSRP, not discounted) — the extended warranty's basis; null when not on file. */
-  msrp: number | null
+  /** MSRP — the unit price of an *Additional* unit and the extended warranty's basis. */
+  msrp: number
   /** Ships with T-One, so it carries the T-One license. */
   tOne: boolean
 }
@@ -34,8 +32,6 @@ export interface PricedLine {
   /** Unit price suffix, e.g. "/ yr". */
   unitSuffix?: string
   total: number
-  /** Vehicle types left out of the price (warranty: no MSRP on file). */
-  notPriced?: string[]
 }
 
 /** The id an *Additional <vehicle>* pick is stored under. */
@@ -91,11 +87,8 @@ export function priceOptions(
         const years = picked(o, selections)
         if (!years) break
         const rate = o.termRate[String(years)] ?? 0
-        const priced = fleet.filter(v => v.msrp != null && v.total > 0)
-        const total = priced.reduce((s, v) => s + v.msrp! * rate * v.total, 0)
-        const missing = fleet.filter(v => v.msrp == null && v.total > 0).map(v => v.name)
-        out.push({ id: o.id, label: `${o.label} (${plural(years, 'year')})`, qty: 1, total,
-          ...(missing.length ? { notPriced: missing } : {}) })
+        const total = fleet.reduce((s, v) => s + v.msrp * rate * v.total, 0)
+        out.push({ id: o.id, label: `${o.label} (${plural(years, 'year')})`, qty: 1, total })
         break
       }
       case 'remoteSupport': {
@@ -124,7 +117,7 @@ export function priceOptions(
         for (const v of fleet) {
           if (!v.added) continue
           out.push({ id: additionalVehicleId(o.id, v.vehicleId), label: `${o.label} ${v.name}`, qty: v.added,
-            unitPrice: v.unitPrice, total: v.unitPrice * v.added })
+            unitPrice: v.msrp, total: v.msrp * v.added })
         }
         break
       case 'each': {

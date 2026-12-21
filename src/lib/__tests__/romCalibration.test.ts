@@ -58,7 +58,7 @@ describe('ROM calibration fixtures (2026-12-21)', () => {
 })
 
 const vehicle = (qty: number, extra: Partial<OptionVehicle> = {}): OptionVehicle =>
-  ({ vehicleId: '8tb50a', name: '8TB50A', qty, unitPrice: 237_500, msrp: 77_000, tOne: true, ...extra })
+  ({ vehicleId: '8tb50a', name: '8TB50A', qty, msrp: 77_000, tOne: true, ...extra })
 const price = (sel: Record<string, number>, vehicles: OptionVehicle[]) =>
   priceOptions(ROM_OPTIONS.options, sel, vehicles, A.licenses)
 const total = (sel: Record<string, number>, vehicles: OptionVehicle[]) => price(sel, vehicles).reduce((s, l) => s + l.total, 0)
@@ -82,12 +82,6 @@ describe('ROM options and licenses (2026-12-21)', () => {
     expect(w.label).toBe('Extended warranty (3 years)')
   })
 
-  it('a vehicle with no MSRP is left out of the warranty and named', () => {
-    const [w] = price({ extendedWarranty: 3 }, [vehicle(5), vehicle(2, { vehicleId: 'cb18', name: 'CB18', msrp: null })])
-    expect(w.total).toBeCloseTo(13_475, 6)
-    expect(w.notPriced).toEqual(['CB18'])
-  })
-
   it('T-One license per vehicle, and updates follow remote support years', () => {
     const v = [vehicle(5)]
     expect(priceLicenses(A.licenses, withAdditionalVehicles(ROM_OPTIONS.options, {}, v), true))
@@ -103,7 +97,7 @@ describe('ROM options and licenses (2026-12-21)', () => {
   it('additional vehicles add to vehicleQty for every per-vehicle option and license', () => {
     const sel = { 'additionalVehicle:8tb50a': 2, remoteSupport: 1 }
     const lines = price(sel, [vehicle(5)])
-    expect(lines.find(l => l.id === 'additionalVehicle:8tb50a')).toMatchObject({ label: 'Additional 8TB50A', qty: 2, total: 475_000 })
+    expect(lines.find(l => l.id === 'additionalVehicle:8tb50a')).toMatchObject({ label: 'Additional 8TB50A', qty: 2, unitPrice: 77_000, total: 154_000 })
     expect(lines.find(l => l.id === 'remoteSupport')?.total).toBe(7_000)
     const lic = priceLicenses(A.licenses, withAdditionalVehicles(ROM_OPTIONS.options, sel, [vehicle(5)]), true)
     expect(lic.find(l => l.id === 'tOne')?.qty).toBe(7)

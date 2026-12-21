@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeSellPriceRom, vehiclePricingMidpoint } from '../sellPriceRom'
+import { computeSellPriceRom, vehicleUnitPrice } from '../sellPriceRom'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { PricingAssumptions } from '@/src/lib/validations/pricingSchemas'
 import type { TierResult } from '../scoreTier'
@@ -27,18 +27,18 @@ function tierResult(tier: 1 | 2 | 3): TierResult {
   return { score: 0, tier, reasons: [], notTriggered: [], needsReview: false }
 }
 
-// Mirrors src/content/vehicles/cb18.json (priceRange 165000-210000, mid 187500).
+// Mirrors src/content/vehicles/cb18.json (MSRP 187,500).
 // The base sell prices are global (the fixture's assumptions above), not per vehicle — 2026-12-21.
 function cb18(): Vehicle {
   return {
     id: 'cb18',
-    calc: { priceRange: { minUsd: 165_000, maxUsd: 210_000 } },
+    calc: { msrp: 187_500 },
   } as unknown as Vehicle
 }
 
-describe('vehiclePricingMidpoint', () => {
-  it('averages min/max', () => {
-    expect(vehiclePricingMidpoint(cb18())).toBe(187_500)
+describe('vehicleUnitPrice', () => {
+  it('is the MSRP', () => {
+    expect(vehicleUnitPrice(cb18())).toBe(187_500)
   })
 })
 

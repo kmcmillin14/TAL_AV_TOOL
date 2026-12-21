@@ -50,10 +50,7 @@
     "runTimeHr": 3.5,
     "chargeTimeMin": 75,
     "chargerType": "opportunity",
-    "priceRange": {
-      "minUsd": 85000,
-      "maxUsd": 115000
-    },
+    "msrp": 100000,
     "liftClass": "floor",
     "batteryChemistry": "AGM",
     "usableCapacityPct": 80,

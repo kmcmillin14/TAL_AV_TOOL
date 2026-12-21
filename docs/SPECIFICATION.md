@@ -1744,17 +1744,18 @@ license follows it.
 | Remote support | +1 … +4 yr (year 1 included) | max(1,000 × vehicleQty, 6,000) × additional years | *Remote support (N additional years)* |
 | T-One updates & L4 support | read-only: follows Remote support's years; shown only when the fleet carries T-One | 20% × T-One license (5,100) × T-One vehicles × years | *T-One updates & L4 support (N additional years)* |
 | Go-Live extra shift coverage | 7, 14, 21, 28 days | (days + 2 travel days) × 1,920 + 750 flight | *Go-Live extra shift coverage – one additional resource on site (X days)* |
-| Additional *vehicle* | Qty 1–5, one row per vehicle type | that vehicle's unit hardware price (price-range midpoint) | *Additional ML2* |
+| Additional *vehicle* | Qty 1–5, one row per vehicle type | that vehicle's MSRP | *Additional ML2* |
 | Additional training | Qty 1–5 | class price × qty (6,000 placeholder) | *Additional training* |
 
 **Licenses** (`global-assumptions.json` → `licenses`): ANT Server 15,000 once per site (a project is one
 site) when any vehicle runs BlueBotics ANT; T-One 5,100 × the T-One vehicles (`display.tOne`), including
 additional ones. T-Suite / Maestro licensing is not priced yet (no Price List entries in the tool).
 
-**MSRP** (`calc.msrp`, optional, stripped from public vehicle data): the extended warranty's basis. Only
-the 8TB50A has one (77,000, from the calibration brief's warranty test case — to confirm against the
-Price List); a vehicle without one is left out of the warranty and named under the line (*Not priced
-for CB18 (no MSRP on file)*).
+**MSRP** (`calc.msrp`, stripped from public vehicle data) is the one price the tool uses for a vehicle
+(owner, 2026-12-21: "MSRP is always price for this tool"): the Hardware line (MSRP × qty), an
+*Additional* vehicle, and the extended warranty's basis. It replaced the old `calc.priceRange`
+(min/max), which was only ever averaged; each vehicle's MSRP started at that old midpoint so no quote
+moved, and the owner overwrites them with real figures. A vehicle without an MSRP is not priced.
 
 Removed 2026-12-21: *24-hour go-live support* (replaced by Go-Live extra shift coverage) and the ML2's
 *Conveyor interface equipment* accessory — with it the vehicle `accessories` field. **Open:** every ML2
@@ -1806,7 +1807,7 @@ The per-chassis `VehicleSellPriceBlock` was **deleted** in this redesign: it rep
 identical complexity breakdown once per vehicle type, which is noise in a mixed-chassis
 fleet (see the complexity note below for why the breakdown is genuinely fleet-wide).
 
-- **Hardware** = `vehicle price-range midpoint × qty` — qty only, no complexity score, no
+- **Hardware** = `vehicle MSRP × qty` — qty only, no complexity score, no
   commissioning. (2026-09-09: commissioning and Integration are the same cost bucket per the
   owner — there is no separate `baseCommissioningPerUnit`; bring-up/install cost lives
   entirely inside the Professional services base price below.)
@@ -1917,8 +1918,8 @@ business owner — tagged `_placeholder`/`_placeholderWarning` in the JSON conte
 deltas, and shown as a standing banner in the UI/PPTX ("ROM — budgetary estimate, placeholder
 pricing").
 
-Vehicle JSON: pricing reads only `calc.priceRange` (and the optional `calc.msrp`); the per-vehicle
-`romInputs` block was removed 2026-12-21. A vehicle without a valid price range is excluded from the
+Vehicle JSON: pricing reads only `calc.msrp`; the per-vehicle `romInputs` block and the
+`calc.priceRange` min/max were removed 2026-12-21. A vehicle without an MSRP is excluded from the
 sell-price UI/PPTX line with a "pricing not configured" state rather than crashing.
 
 ---
@@ -2026,7 +2027,7 @@ SAME resolver Step 4 and the PPTX export use
 (`resolveAllRomSellPriceLines`/`resolveFleetSellPriceTotal`) so the Dashboard's ROM CAPEX
 KPI, this card's headline, Payback, Net Benefit, Annual OPEX, and TCO all move together and
 can't drift from Step 4's real total. Falls back to the old hardware-only figure when no
-assigned vehicle has a price range. The per-vehicle-type breakdown table below
+assigned vehicle has an MSRP. The per-vehicle-type breakdown table below
 the drill-down stays **hardware-only** (a caption says so explicitly) — it will not sum to
 the headline.
 
@@ -2726,7 +2727,7 @@ vehicles are emphasized (neutral shade — identical rows are dimmed so the eye 
 differences; red is reserved for "Not Compatible"). For rows with a clear better direction,
 the winning vehicle's cell is marked with a green **★** ("best in row"): Max payload, Max
 lift height, Speed (loaded/unloaded), Max ramp grade (higher = better); Battery life
-(`runTimeHr`, higher = better); Charge time, Turning radius, Price midpoint (lower = better).
+(`runTimeHr`, higher = better); Charge time, Turning radius, MSRP (lower = better).
 A winner is only shown when ≥ 2 vehicles have a value and they aren't all equal. Direction
 metadata lives on `SpecRow.compare` in `vehicleSpecSections()`. The modal closes on Escape,
 the ✕ button, backdrop click, or when the selection drops below 2.

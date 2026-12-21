@@ -56,11 +56,7 @@
     "runTimeHr": 14,
     "chargeTimeMin": 90,
     "chargerType": "opportunity",
-    "priceRange": {
-      "minUsd": 200000,
-      "maxUsd": 275000
-    },
-    "msrp": 77000,
+    "msrp": 237500,
     "liftClass": "floor",
     "batteryChemistry": "TPPL",
     "usableCapacityPct": 70,

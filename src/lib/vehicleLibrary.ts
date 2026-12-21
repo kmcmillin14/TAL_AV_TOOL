@@ -193,12 +193,8 @@ export interface VehicleCalc {
   batteryDataNote?: string
   /** Fleet Simulation data — see {@link VehicleSimData}. */
   sim?: VehicleSimData
-  priceRange: {
-    minUsd: number
-    maxUsd: number
-  }
-  /** List price (MSRP, not discounted) — the extended warranty's basis. Absent = not on file, so the
-   *  warranty leaves this vehicle out and names it. */
+  /** MSRP (USD) — the one price the tool uses for this vehicle: the Hardware line (MSRP × qty), an
+   *  *Additional* unit and the extended warranty's basis. Absent = not priced (left out of the quote). */
   msrp?: number
 }
 
@@ -249,14 +245,13 @@ export async function loadVehicleLibrary(): Promise<Vehicle[]> {
     })
 }
 
-/** A vehicle with every price removed (chassis price range and MSRP) — what an anonymous caller may see. The questionnaire-only
+/** A vehicle with its price (MSRP) removed — what an anonymous caller may see. The questionnaire-only
  *  deployment serves `/api/vehicles` without sign-in, and its vehicle picker needs
  *  names, photos and specs, never prices. */
-export type PublicVehicle = Omit<Vehicle, 'calc'> & { calc: Omit<VehicleCalc, 'priceRange' | 'msrp'> }
+export type PublicVehicle = Omit<Vehicle, 'calc'> & { calc: Omit<VehicleCalc, 'msrp'> }
 
 export function withoutPricing(v: Vehicle): PublicVehicle {
   const pub: Omit<Vehicle, 'calc'> & { calc: Partial<VehicleCalc> } = structuredClone(v)
-  delete pub.calc.priceRange
   delete pub.calc.msrp
   return pub as PublicVehicle
 }

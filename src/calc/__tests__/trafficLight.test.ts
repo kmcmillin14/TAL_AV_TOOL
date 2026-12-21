@@ -32,7 +32,7 @@ const fixtureVehicle = (overrides: Partial<Vehicle> = {}): Vehicle => ({
     ratedAh: 200,
     voltageV: 48,
     runTimeHr: 5.3,
-    priceRange: { minUsd: 100000, maxUsd: 150000 },
+    msrp: 125000,
   },
   specs: {
     tempMinF: 14,

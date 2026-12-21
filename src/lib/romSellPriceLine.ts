@@ -4,7 +4,7 @@
 // options + ROM band, computed once — see src/calc/fleetSellPrice.ts and src/calc/romOptions.ts). Single source of truth for
 // this pipeline — both the ROM Configuration step UI
 // (RomFleetSellPrice.tsx) and the PPTX appendix (romSellPriceSlide in src/lib/pptx/slideContent.ts)
-// call this instead of each re-deriving it, so a vehicle with no price range
+// call this instead of each re-deriving it, so a vehicle with no MSRP
 // behaves identically in both places (dropped — "pricing not configured" is a
 // per-line exclusion, not a partial result).
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -38,14 +38,11 @@ export interface FleetTiers {
   software: TierResult
 }
 
-/** A vehicle is priceable when it has a valid `calc.priceRange` (a positive range, min ≤ max). */
-export function hasPricing(vehicle: Vehicle): boolean {
-  const r = vehicle.calc.priceRange
-  return !!r && r.minUsd > 0 && r.maxUsd >= r.minUsd
-}
+/** A vehicle is priceable when it has a positive MSRP. */
+export const hasPricing = (vehicle: Vehicle): boolean => (vehicle.calc.msrp ?? 0) > 0
 
 /** Resolves one vehicle group into a priced line at the fleet's tiers, or null when the vehicle has
- *  no valid `calc.priceRange` ("pricing not configured"). */
+ *  no MSRP ("pricing not configured"). */
 export function resolveRomSellPriceLine(vehicle: Vehicle, group: FleetGroup, tiers: FleetTiers): RomSellPriceLine | null {
   if (!hasPricing(vehicle)) return null
   const pricing = computeSellPriceRom({
@@ -127,8 +124,7 @@ export function optionVehicles(lines: RomSellPriceLine[]): OptionVehicle[] {
     vehicleId: l.vehicleId,
     name: l.vehicleName,
     qty: l.qty,
-    unitPrice: l.qty > 0 ? l.pricing.hardwareSellTotal / l.qty : 0,
-    msrp: l.vehicle.calc.msrp ?? null,
+    msrp: l.vehicle.calc.msrp ?? 0,
     tOne: !!l.vehicle.display.tOne,
   }))
 }

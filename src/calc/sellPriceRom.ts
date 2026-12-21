@@ -21,12 +21,8 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { PricingAssumptions } from '@/src/lib/validations/pricingSchemas'
 import type { TierResult } from './scoreTier'
 
-/** Midpoint of the vehicle's price range — the Hardware line's per-unit vehicle cost. */
-export function vehiclePricingMidpoint(vehicle: Vehicle): number {
-  const range = vehicle.calc.priceRange
-  if (!range) return 0
-  return (range.minUsd + range.maxUsd) / 2
-}
+/** The vehicle's MSRP — the Hardware line's per-unit price (0 when not on file). */
+export const vehicleUnitPrice = (vehicle: Vehicle): number => vehicle.calc.msrp ?? 0
 
 /** Rounds `value` to the nearest multiple of `increment`. Exported for reuse by
  *  src/calc/fleetSellPrice.ts, which applies the same ROM-band rounding once
@@ -72,7 +68,7 @@ export function computeSellPriceRom(input: RomPricingInput): RomPricingResult {
   // Commissioning and Integration are the same cost bucket (owner, 2026-09-09) —
   // bring-up/install cost lives entirely in integrationBasePrice below, not
   // here. Hardware is vehicle price only.
-  const hardwareSellTotal = vehiclePricingMidpoint(input.vehicle) * input.qty
+  const hardwareSellTotal = vehicleUnitPrice(input.vehicle) * input.qty
 
   const integrationSellTotal =
     input.assumptions.integrationBasePrice *
