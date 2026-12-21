@@ -159,7 +159,7 @@ describe('one source for the deck and the 06 ROM Presentation preview', () => {
       quote: {
         lines: [{ vehicleName: 'Model X', qty: 2, pricing: { hardwareSellTotal: 300000 } }],
         total: {
-          hardwareTotal: 300000, optionsTotal: 0, selectedOptions: [], totalQty: 2,
+          hardwareTotal: 300000, optionsTotal: 0, options: [], licensesTotal: 0, licenses: [], totalQty: 2,
           softwareRange: { low: 40000, high: 60000 }, integrationRange: { low: 60000, high: 90000 },
           band: { lowTotal: 400000, highTotal: 500000 },
         },

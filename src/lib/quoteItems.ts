@@ -27,14 +27,13 @@ export function hardwareItems(lines: RomSellPriceLine[]): QuoteItem[] {
   })
 }
 
-/** The fleet-management platform(s) the fleet runs, T-One when it ships with them, and the WMS
- *  connection when the WMS question is Yes. Each Qty 1. */
+/** The fleet-management platform(s) the fleet runs and the WMS connection when the WMS question is
+ *  Yes. Each Qty 1. (The ANT Server and T-One licenses are priced in their own Licenses bucket.) */
 export function softwareItems(lines: RomSellPriceLine[], project: StoredProject): QuoteItem[] {
   const items: QuoteItem[] = []
   for (const platform of new Set(lines.map(l => l.vehicle.display.fleetSoftware).filter(Boolean))) {
     items.push({ label: `${platform} fleet manager`, detail: 'Traffic control and mission management', qty: 1 })
   }
-  if (lines.some(l => l.vehicle.display.tOne)) items.push({ label: 'T-One', detail: 'Fleet-wide', qty: 1 })
   const wms = QUESTIONS.software.find(q => q.id === 'wmsIntegration')
   if (wms && isOn(wms, project)) {
     const how = wms.followUps?.[0]?.options.find(o => o.value === project.wmsInterfaceType)?.label

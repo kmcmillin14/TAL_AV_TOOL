@@ -4,19 +4,11 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
 import type { FleetSummary } from '@/src/calc/types'
 
-function veh(id: string, hasRomInputs: boolean): Vehicle {
+function veh(id: string, hasPrice: boolean): Vehicle {
   return {
     id,
     name: id.toUpperCase(),
-    calc: { priceRange: { minUsd: 100_000, maxUsd: 200_000 } },
-    ...(hasRomInputs
-      ? {
-          romInputs: {
-            baseIntegrationSellPrice: 10_000,
-            baseSoftwareSellPrice: 5_000,
-          },
-        }
-      : {}),
+    calc: hasPrice ? { priceRange: { minUsd: 100_000, maxUsd: 200_000 } } : {},
   } as unknown as Vehicle
 }
 
@@ -42,7 +34,7 @@ function project(overrides: Partial<StoredProject> = {}): StoredProject {
 }
 
 describe('buildRomSellPriceLines', () => {
-  it('excludes vehicles with no valid romInputs', () => {
+  it('excludes vehicles with no price range', () => {
     const vehicleById = new Map([['a', veh('a', true)], ['b', veh('b', false)]])
     const lines = buildRomSellPriceLines(project(), fleet([{ vehicleId: 'a', fleetSold: 2 }, { vehicleId: 'b', fleetSold: 3 }]), vehicleById)
     expect(lines.map(l => l.vehicleId)).toEqual(['a'])
@@ -77,7 +69,7 @@ describe('buildRomSellPriceLines', () => {
       vehicleById
     )
     expect(lines).toHaveLength(2)
-    // noAgvExperience (+2, gap default) + fleetBand11to20 (+4) = 6; one line's own 8 would be fleetBand6to10 (+1) = 3.
-    for (const l of lines) expect(l.integrationResult.score).toBe(6)
+    // noAgvExperience (+2, gap default) + fleetBand11to20 (+22) = 24; one line's own 8 would be fleetBand6to10 (+8) = 10.
+    for (const l of lines) expect(l.integrationResult.score).toBe(24)
   })
 })

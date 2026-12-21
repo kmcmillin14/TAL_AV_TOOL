@@ -294,7 +294,7 @@ function migrateBufferPct(input: PartialProjectFormData): PartialProjectFormData
 const LEGACY_ADDERS: Record<string, [string, number]> = {
   warranty2yr: ['extendedWarranty', 2],
   warranty3yr: ['extendedWarranty', 3],
-  remoteSupportPlus: ['remoteSupport', 2],
+  remoteSupportPlus: ['remoteSupport', 1], // 2 years in all = year 1 included + 1 additional (2026-12-21)
   extendedTraining: ['additionalTraining', 1],
 }
 

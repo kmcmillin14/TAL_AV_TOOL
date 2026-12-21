@@ -81,7 +81,7 @@ On `main`:
 ### Public vehicle data carries no prices
 
 The questionnaire-only deployment (`QUESTIONNAIRE_ONLY`, served without sign-in) answers `/api/vehicles`
-with every price removed — `calc.priceRange`, `romInputs` and accessory amounts (`withoutPricing`,
+with every price removed — `calc.priceRange` and `calc.msrp` (`withoutPricing`,
 `src/lib/vehicleLibrary.ts`). The signed-in app keeps the full records (Pricing needs them).
 
 ## Opening page (owner, 2026-12-12)
@@ -1702,20 +1702,23 @@ screens use the full width).
   item name, an optional grey *Includes …* line, and a **Qty** pill:
   - **Hardware** — one line per assigned vehicle type, Qty = units, its *set price*. *Includes*
     comes from the vehicle's optional `display.includes` list (vehicle JSON).
-  - **Software** — the fleet-management platform(s), T-One when the fleet runs it, and the WMS
+  - **Software** — the fleet-management platform(s) and the WMS
     connection (with how it connects) when that question is Yes. Every item **Qty 1**; one amount
     for the bucket. Shows the complexity tier as the three-step scale with its name
     (▮▮▯ *Tier 2 complexity*) and an **Edit answers** link (the configure card).
   - **Professional services** — Integration and commissioning (*All n vehicles*), Project
     management, Start-up support, Operator training. Every item **Qty 1**; one amount; tier scale
     and *Edit answers* as Software.
-  - **Options** — only what has been added, each with a **Qty** pill like every other line (a
-    years option reads *Qty 1* with *3 years* beneath it) and its set price. **+ Add option** opens
-    a pop-up listing every option with its price and quantity (or years) chips; picking a chip adds,
-    changes or removes it. Until an option is added, **+ Add option** is the red button in the Amount
+  - **Licenses** (2026-12-21) — *ANT Server license* (Qty 1 per site, when the fleet runs
+    BlueBotics ANT) and *T-One license* (Qty = T-One vehicles, including additional vehicles). Set
+    prices; shown only when there is one.
+  - **Options** — only what has been added, each with a **Qty** pill like every other line, its unit
+    price where it has one (*/ yr* for remote support and T-One updates) and its set price. **+ Add
+    option** opens a pop-up listing every option with how it prices and its pills, **None** first and
+    selected by default; picking a pill adds, changes or removes it (see *ROM options* below). Until an option is added, **+ Add option** is the red button in the Amount
     column, the same place and colour as *+ Inputs for pricing*; once one is added the options total
     takes that spot and *+ Add option* sits beside the header, like *Edit answers*.
-- **Totals block** (bottom right): Hardware, Software and services, Options, then **Total
+- **Totals block** (bottom right): Hardware, Software and services, Licenses, Options, then **Total
   investment** as a range. Footnote: budgetary estimate from TAL standard options; final pricing
   follows a site survey.
 - **Actions carry icons:** *Edit answers* (pencil) and *Add option* (plus).
@@ -1723,30 +1726,49 @@ screens use the full width).
   shows an **+ Inputs for pricing** button where its amount would be, and the total reads *Total after Software
   and Professional services are configured* (no separate banner, pills or chips).
 
-**Set prices vs ranges.** Hardware and Options are **set prices** (no band). Only Software and
-Professional services carry the ROM band (`romBand`, widened on the high side by unanswered inputs),
-each banded and rounded on its own; the total range = Hardware + Options + Σ banded Software and
-Professional services. **Output moves:** the total range is narrower than before, which banded the
+**Set prices vs ranges.** Hardware, Licenses and Options are **set prices** (no band). Only Software and
+Professional services carry the ROM band (`romBand`, ±15% since 2026-12-21, widened on the high side by
+unanswered inputs), each banded and rounded to $5,000 on its own; the total range = Hardware + Licenses +
+Options + Σ banded Software and Professional services. **Output moves:** the total range is narrower than before, which banded the
 whole sum.
 
-**ROM options** (`content/pricing/rom-options.json`, replaces `adders.json`). A short, fixed list —
-the configure-to-order menu for a ROM; anything else is flagged for the formal quote:
+**ROM options** (`content/pricing/rom-options.json`, schema 3, calibration 2026-12-21). A short,
+fixed list — the configure-to-order menu for a ROM; anything else is flagged for the formal quote.
+Each option prices by its `kind` (`src/calc/romOptions.ts`, pure); none is scored, tiered or banded.
+**vehicleQty** = the sized fleet + any *Additional* vehicles picked here; every per-vehicle option and
+license follows it.
 
-| Option | Choice | Priced |
-|---|---|---|
-| Extended warranty | 2, 3, 4 or 5 years | per year |
-| Remote support | 2, 3, 4 or 5 years | per year |
-| 24-hour go-live support | Yes | once |
-| Additional vehicle | Qty 1–5 per vehicle type in the fleet | that vehicle's unit hardware price |
-| Additional training | Qty 1–5 sessions | per session |
+| Option | Pills (after *None*) | Priced | Quote line |
+|---|---|---|---|
+| Extended warranty | 2, 3, 4, 5 yr | vehicle MSRP × term rate (2.5 / 3.5 / 4.5 / 5.5%) × vehicleQty; parts only | *Extended warranty (N years)* |
+| Remote support | +1 … +4 yr (year 1 included) | max(1,000 × vehicleQty, 6,000) × additional years | *Remote support (N additional years)* |
+| T-One updates & L4 support | read-only: follows Remote support's years; shown only when the fleet carries T-One | 20% × T-One license (5,100) × T-One vehicles × years | *T-One updates & L4 support (N additional years)* |
+| Go-Live extra shift coverage | 7, 14, 21, 28 days | (days + 2 travel days) × 1,920 + 750 flight | *Go-Live extra shift coverage – one additional resource on site (X days)* |
+| Additional *vehicle* | Qty 1–5, one row per vehicle type | that vehicle's unit hardware price (price-range midpoint) | *Additional ML2* |
+| Additional training | Qty 1–5 | class price × qty (6,000 placeholder) | *Additional training* |
 
-Vehicle accessories (`Vehicle.accessories`, e.g. ML2 conveyor interface) are **Options**, no longer
-folded into Hardware. Selections persist as **`romOptions`** (`{ [optionId]: qty-or-years }`;
-additional vehicles keyed `vehicle:<vehicleId>`), replacing `romSellPriceSelectedAdderIds` and
+**Licenses** (`global-assumptions.json` → `licenses`): ANT Server 15,000 once per site (a project is one
+site) when any vehicle runs BlueBotics ANT; T-One 5,100 × the T-One vehicles (`display.tOne`), including
+additional ones. T-Suite / Maestro licensing is not priced yet (no Price List entries in the tool).
+
+**MSRP** (`calc.msrp`, optional, stripped from public vehicle data): the extended warranty's basis. Only
+the 8TB50A has one (77,000, from the calibration brief's warranty test case — to confirm against the
+Price List); a vehicle without one is left out of the warranty and named under the line (*Not priced
+for CB18 (no MSRP on file)*).
+
+Removed 2026-12-21: *24-hour go-live support* (replaced by Go-Live extra shift coverage) and the ML2's
+*Conveyor interface equipment* accessory — with it the vehicle `accessories` field. **Open:** every ML2
+will need a topper adder once topper sell prices are set; the warranty's operating-hour cap per term.
+
+Selections persist as **`romOptions`** (`{ [optionId]: qty, years or days }`; additional vehicles keyed
+`additionalVehicle:<vehicleId>`), replacing `romSellPriceSelectedAdderIds` and
 `romSellPriceSelectedAccessoryIds`. On load, old selections migrate: 2-yr / 3-yr warranty →
-Extended warranty 2 / 3 years; Enhanced remote support → Remote support 2 years; Extended training →
-Additional training 1; accessory ids carry over as-is; 2nd-shift and 24x7 support have no
-equivalent and are dropped. Amounts are placeholders pending real pricing.
+Extended warranty 2 / 3 years; Enhanced remote support → Remote support +1 year (two years in all);
+Extended training → Additional training 1; 2nd-shift and 24x7 support have no equivalent and are
+dropped. A stored pick that is not one of the option's pills (e.g. a saved *24-hour go-live support*
+or *Conveyor interface equipment*) prices nothing. A *Remote support* saved before 2026-12-21 meant
+total years (2–5); it now reads as additional years (a saved 2–4 prices one year more than intended,
+5 drops).
 
 The internal sell-price build-up — Hardware + Integration + Software + Adders — distinct
 from the customer-facing ROM economics on the Dashboard (`src/calc/rom.ts`, CAPEX/OPEX/
@@ -1767,7 +1789,7 @@ payback). Lives in `src/calc/sellPriceRom.ts` (per-vehicle) + `src/calc/fleetSel
    (2026-11-03: e.g. "$2,271,200 ±20%", asymmetric once Step 1 gaps have widened the
    high side) — then the budgetary range as the one supporting stat, with per-unit
    blended folded into a small trailing line rather than a stat of its own.
-   *Professional services is ONE dollar figure* (`romInputs.baseIntegrationSellPrice`,
+   *Professional services is ONE dollar figure* (`integrationBasePrice` × the tier multiplier,
    charged once per platform) — the four items are descriptive scope, not separately
    priced lines, so that single number must be sized to cover all four when real pricing
    lands.
@@ -1787,11 +1809,14 @@ fleet (see the complexity note below for why the breakdown is genuinely fleet-wi
 - **Hardware** = `vehicle price-range midpoint × qty` — qty only, no complexity score, no
   commissioning. (2026-09-09: commissioning and Integration are the same cost bucket per the
   owner — there is no separate `baseCommissioningPerUnit`; bring-up/install cost lives
-  entirely inside `romInputs.baseIntegrationSellPrice` below.)
+  entirely inside the Professional services base price below.)
 - **Integration** and **Software** are scored independently by one shared generic tier
   scorer (`src/calc/scoreTier.ts`) against two point tables in
   `content/pricing/global-assumptions.json` (`integrationScoring` / `softwareScoring`), then
-  `baseSellPrice × multiplier[tier]`. Integration's base price includes commissioning. The tier is
+  `basePrice × multiplier[tier]`. **Base prices are global** (2026-12-21, `global-assumptions.json`):
+  Professional services 90,000 × 1.0 / 1.8 / 3.0 (90K / 162K / 270K); Software 6,800 × 1.0 / 5.0 / 7.5
+  (6.8K / 34K / 51K) — no longer per vehicle (`romInputs` removed). Licenses are not part of
+  Software. Integration's base price includes commissioning. The tier is
   ONE per axis for the whole fleet, scored from the site's answers alone — vehicle minimum
   tiers (`integrationFloor`/`softwareFloor`) were removed 2026-12-10. An engineer can set
   either axis's tier by hand (`romTierOverrides`; legacy per-vehicle
@@ -1818,8 +1843,8 @@ fleet (see the complexity note below for why the breakdown is genuinely fleet-wi
   (`src/calc/fleetSellPrice.ts`), in the **Fleet total** section only.
 - **Total project investment** = Σ every vehicle's Hardware + Σ (once-per-platform-group)
   Professional services + Σ every vehicle's Software + Adders (once) → a **ROM band**
-  (`romBand.low`/`.high` in the assumptions file, symmetric ±20% as of 2026-11-03 —
-  was −10%/+25%) applied ONCE on that
+  (`romBand.low`/`.high` in the assumptions file, symmetric ±15% as of 2026-12-21 —
+  ±20% from 2026-11-03, −10%/+25% before) applied ONCE on that
   fleet-wide sum — not summed from each vehicle's own rounded band, which would compound
   rounding error — rounded to the nearest `rounding` ($5,000 today), and shown as the
   **budgetary range** under the total.
@@ -1892,12 +1917,9 @@ business owner — tagged `_placeholder`/`_placeholderWarning` in the JSON conte
 deltas, and shown as a standing banner in the UI/PPTX ("ROM — budgetary estimate, placeholder
 pricing").
 
-Vehicle JSON delta (`src/content/vehicles/*.json`, all 6 library vehicles): a `romInputs`
-block (`baseIntegrationSellPrice`,
-`baseSoftwareSellPrice`) — Zod-validated
-(`src/lib/validations/pricingSchemas.ts`, `romInputsSchema`); a vehicle missing it (or
-`calc.priceRange`) is excluded from the sell-price UI/PPTX line with a "pricing not
-configured" state rather than crashing.
+Vehicle JSON: pricing reads only `calc.priceRange` (and the optional `calc.msrp`); the per-vehicle
+`romInputs` block was removed 2026-12-21. A vehicle without a valid price range is excluded from the
+sell-price UI/PPTX line with a "pricing not configured" state rather than crashing.
 
 ---
 
@@ -2004,7 +2026,7 @@ SAME resolver Step 4 and the PPTX export use
 (`resolveAllRomSellPriceLines`/`resolveFleetSellPriceTotal`) so the Dashboard's ROM CAPEX
 KPI, this card's headline, Payback, Net Benefit, Annual OPEX, and TCO all move together and
 can't drift from Step 4's real total. Falls back to the old hardware-only figure when no
-assigned vehicle has configured `romInputs` yet. The per-vehicle-type breakdown table below
+assigned vehicle has a price range. The per-vehicle-type breakdown table below
 the drill-down stays **hardware-only** (a caption says so explicitly) — it will not sum to
 the headline.
 
@@ -2093,7 +2115,7 @@ Yes), **choose any** (option chips, each adding its points — *Pick/drop style*
 pick-up*), a **size picked as a band** (facility size: under 50K … 1M+ sq ft; pick/drop locations: under
 10 … 100+) — never typed on Pricing; a band writes its lower bound to the Step 1 field and a number typed
 on Step 1 shows its band — or **shown** (fleet size from
-Sizing in bands 1–5 … 41+, custom load from Step 1). (2026-12-15: a size can be typed exactly beside its bands.) A follow-up either **replaces** the Yes points with the picked
+Sizing in bands 1–3, 4–5, 6–10, 11–20, 21+ — calibration 2026-12-21; custom load from Step 1). (2026-12-15: a size can be typed exactly beside its bands.) A follow-up either **replaces** the Yes points with the picked
 option's (e.g. WMS connects by middleware: 6 instead of 5) or **adds** to them (each piece of equipment
 the PLC waits on: +1). An unanswered follow-up leaves the Yes points standing, so follow-ups never
 lower an unconfirmed score. Answers write the project's own field where Step 1 has one (WMS interface
@@ -2122,6 +2144,13 @@ currently available. Tier cut-offs — Professional services: Tier 2 from 8, Tie
 at or above it keeps its Tier 3 price but carries an *Engineering review* chip beside the tier, like an
 option flagged for review. *Shared traffic control or hand-offs* (other AGV fleets) is flagged for
 review as well as scored. Values remain under engineering review.
+
+**Calibration (owner, 2026-12-21)** — against five real jobs (MACI, Meissner, Bayer, Ardagh, Trane;
+`src/lib/__tests__/romCalibration.test.ts`). Fleet size: 1–3 vehicles 0, 4–5 2, 6–10 8, 11–20 22, 21+ 40
+(the 21–40 and 41+ bands merged). Restricted install window: weekends only 4, holiday shutdowns only 5.
+Tier cut-offs unchanged. The fleet bands are calibrated to price, not to the 1 point ≈ 2 engineer-days
+rule; on their own, 6–10 vehicles reach Tier 2, 11–20 Tier 3, and 21+ the Professional services review
+line (40).
 
 **Complexity matrix (owner, 2026-12-10).** The gate's inputs can be answered on Pricing itself — for a
 project with no intake form, the engineer works through the matrix instead of Step 1. Each tiered

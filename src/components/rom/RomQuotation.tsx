@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import type { FleetSellPriceTotal, PriceRange, RomOptionItem } from '@/src/calc/fleetSellPrice'
-import type { RomSellPriceLine, FleetComplexityBaseline, FleetTiers } from '@/src/lib/romSellPriceLine'
+import type { FleetSellPriceTotal, PriceRange } from '@/src/calc/fleetSellPrice'
+import { additionalVehicleId, type PricedLine } from '@/src/calc/romOptions'
+import type { RomSellPriceLine, FleetComplexityBaseline, FleetTiers, RomOptionMenu } from '@/src/lib/romSellPriceLine'
 import type { GateAxis, PricingInputConfidence, PricingGate } from '@/src/lib/romComplexityFromProject'
 import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import { hardwareItems, softwareItems, serviceItems, type QuoteItem } from '@/src/lib/quoteItems'
@@ -15,8 +16,8 @@ interface Props {
   project: StoredProject
   lines: RomSellPriceLine[]
   fleetTotal: FleetSellPriceTotal
-  /** Every option this fleet can add, and what is picked (option id → qty or years). */
-  options: RomOptionItem[]
+  /** What the Add option pop-up offers this fleet, and what is picked (option id → qty, years or days). */
+  menu: RomOptionMenu
   selections: Record<string, number>
   onSelect: (id: string, qty: number) => void
   /** What the answers score — shown in the question pop-up. */
@@ -38,7 +39,7 @@ const multiplierFor = (axis: GateAxis, tier: number) =>
   (axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers)[String(tier) as '1' | '2' | '3']
 
 /** One table row. `amount` is the line's set price; a line covered by its bucket's amount reads Included. */
-interface Row { key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void }
+interface Row { key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; notPriced?: boolean; onRemove?: () => void }
 
 
 function Rows({ rows }: { rows: Row[] }) {
@@ -47,7 +48,7 @@ function Rows({ rows }: { rows: Row[] }) {
       <td className="inv-c-item">{r.label}{r.detail && <span className="inv-item-detail">{r.detail}</span>}</td>
       <td className="inv-c-qty"><span className="inv-qty">{r.qty}</span></td>
       <td className="inv-c-num inv-c-unit">{r.unit ?? ''}</td>
-      <td className="inv-c-num">{r.amount != null ? fullUsd(r.amount) : <span className="inv-incl">Included</span>}</td>
+      <td className="inv-c-num">{r.notPriced ? <span className="inv-incl">Not priced</span> : r.amount != null ? fullUsd(r.amount) : <span className="inv-incl">Included</span>}</td>
       <td className="inv-c-act">
         {r.onRemove && (
           <button type="button" className="inv-remove" onClick={r.onRemove} aria-label={`Remove ${r.label}`} title="Remove">
@@ -80,8 +81,51 @@ function Bucket({ name, amount, sub, children }: { name: string; amount: ReactNo
 const asRows = (items: QuoteItem[], unitOf?: (i: QuoteItem) => string | undefined): Row[] =>
   items.map(i => ({ key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount, unit: unitOf?.(i) }))
 
-/** The Add option pop-up: each option with its price and the quantities (or years) it offers. */
-function OptionDialog({ options, selections, onSelect, onClose }: Pick<Props, 'options' | 'selections' | 'onSelect'> & { onClose: () => void }) {
+/** One row of the Add option pop-up: what it is, how it prices, and its pills (None first). */
+interface MenuRow { key: string; label: string; detail: string; choices: number[]; pill: (n: number) => string; readOnly?: string }
+
+const pct = (r: number) => `${+(r * 100).toFixed(1)}%`
+
+/** The pop-up's rows, in catalogue order — one *Additional <vehicle>* row per vehicle type, and the
+ *  read-only T-One updates row only when the fleet carries the T-One license. */
+function menuRows({ options, vehicles, tOne }: RomOptionMenu, selections: Record<string, number>): MenuRow[] {
+  const remoteYears = selections[options.find(o => o.kind === 'remoteSupport')?.id ?? ''] ?? 0
+  const rows: MenuRow[] = []
+  for (const o of options) {
+    switch (o.kind) {
+      case 'warranty': {
+        const rates = Object.values(o.termRate)
+        rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `${n} yr`,
+          detail: `${pct(Math.min(...rates))}–${pct(Math.max(...rates))} of MSRP per vehicle, by term · parts only` })
+        break
+      }
+      case 'remoteSupport':
+        rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `+${n} yr`,
+          detail: `Year 1 included · ${fullUsd(o.perVehiclePerYear)} per vehicle a year, ${fullUsd(o.minPerYear)} minimum` })
+        break
+      case 'tOneUpdates':
+        if (tOne) rows.push({ key: o.id, label: o.label, choices: [], pill: String,
+          detail: `${pct(o.pctOfLicense)} of the T-One license a year · follows Remote support`,
+          readOnly: remoteYears > 0 ? `+${remoteYears} yr` : 'None' })
+        break
+      case 'extraShift':
+        rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `${n} days`,
+          detail: `One additional resource on site · ${fullUsd(o.dayRate)} a day + ${o.travelDays} travel days + ${fullUsd(o.flight)} flight` })
+        break
+      case 'additionalVehicle':
+        for (const v of vehicles) rows.push({ key: additionalVehicleId(o.id, v.vehicleId), label: `${o.label} ${v.name}`,
+          choices: o.choices, pill: n => `Qty ${n}`, detail: `${fullUsd(v.unitPrice)} each` })
+        break
+      case 'each':
+        rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `Qty ${n}`, detail: `${fullUsd(o.amount)} each` })
+        break
+    }
+  }
+  return rows
+}
+
+/** The Add option pop-up: each option with how it prices and the pills it offers (None by default). */
+function OptionDialog({ menu, selections, onSelect, onClose }: Pick<Props, 'menu' | 'selections' | 'onSelect'> & { onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
@@ -95,20 +139,21 @@ function OptionDialog({ options, selections, onSelect, onClose }: Pick<Props, 'o
           <button type="button" className="cmp-close" aria-label="Close" onClick={onClose}><Icon name="x" size={16} /></button>
         </div>
         <ul className="cmp-scroll inv-choose">
-          {options.map(o => {
-            const picked = selections[o.id] ?? 0
+          {menuRows(menu, selections).map(r => {
+            const picked = selections[r.key] ?? 0
             const chip = (n: number, text: string) => (
-              <button key={n} type="button" className={`cx-opt${picked === n ? ' is-on' : ''}`} aria-pressed={picked === n} onClick={() => onSelect(o.id, n)}>{text}</button>
+              <button key={n} type="button" className={`cx-opt${picked === n ? ' is-on' : ''}`} aria-pressed={picked === n} onClick={() => onSelect(r.key, n)}>{text}</button>
             )
             return (
-              <li key={o.id}>
+              <li key={r.key}>
                 <span className="inv-item">
-                  {o.label}
-                  <span className="inv-item-detail">{fullUsd(o.amount)}{o.unit === 'year' ? ' per year' : o.choices.length > 1 ? ' each' : ''}</span>
+                  {r.label}
+                  <span className="inv-item-detail">{r.detail}</span>
                 </span>
-                <span className="inv-choose-opts" role="group" aria-label={o.unit === 'year' ? `${o.label} years` : `${o.label} quantity`}>
-                  {chip(0, 'None')}
-                  {o.choices.map(n => chip(n, o.unit === 'year' ? `${n} yr` : o.choices.length === 1 ? 'Add' : `Qty ${n}`))}
+                <span className="inv-choose-opts" role="group" aria-label={r.label}>
+                  {r.readOnly != null
+                    ? <span className="cx-opt is-on" aria-disabled="true">{r.readOnly}</span>
+                    : <>{chip(0, 'None')}{r.choices.map(n => chip(n, r.pill(n)))}</>}
                 </span>
               </li>
             )
@@ -123,9 +168,9 @@ function OptionDialog({ options, selections, onSelect, onClose }: Pick<Props, 'o
 }
 
 /** Pricing (Step 05) as a quote's investment summary — spec: Step 05, *Investment summary*.
- *  Hardware and Options are set prices; Software and Professional services carry the ROM range. */
+ *  Hardware, Licenses and Options are set prices; Software and Professional services carry the ROM range. */
 export default function RomQuotation({
-  project, lines, fleetTotal, options, selections, onSelect, baseline, gate, confidence, onPatch, configuring, onConfigure, tierControl, tiers,
+  project, lines, fleetTotal, menu, selections, onSelect, baseline, gate, confidence, onPatch, configuring, onConfigure, tierControl, tiers,
 }: Props) {
   const [choosing, setChoosing] = useState(false)
   const ready: Record<GateAxis, boolean> = { software: gate.softwareReady, integration: gate.integrationReady }
@@ -153,15 +198,19 @@ export default function RomQuotation({
       </button>
     </span>
   )
-  const optionRows: Row[] = fleetTotal.selectedOptions.map(o => ({
+  const pricedRows = (items: PricedLine[], removable: boolean): Row[] => items.map(o => ({
     key: o.id,
     label: o.label,
-    detail: o.unit === 'year' ? `${o.qty} years` : undefined,
-    qty: o.unit === 'year' ? 1 : o.qty,
-    unit: o.unit === 'year' ? `${fullUsd(o.total / o.qty)} / yr` : fullUsd(o.total / o.qty),
+    detail: o.notPriced ? `Not priced for ${o.notPriced.join(', ')} (no MSRP on file)` : undefined,
+    qty: o.qty,
+    unit: o.unitPrice != null ? `${fullUsd(o.unitPrice)}${o.unitSuffix ? ` ${o.unitSuffix}` : ''}` : undefined,
     amount: o.total,
-    onRemove: () => onSelect(o.id, 0),
+    notPriced: o.total === 0 && !!o.notPriced,
+    // T-One updates follow Remote support's years — removed by removing Remote support.
+    onRemove: removable && o.id !== 'tOneUpdates' ? () => onSelect(o.id, 0) : undefined,
   }))
+  const optionRows = pricedRows(fleetTotal.options, true)
+  const licenseRows = pricedRows(fleetTotal.licenses, false)
 
   return (
     <article className="inv">
@@ -204,6 +253,12 @@ export default function RomQuotation({
           {ready.integration && <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />}
         </Bucket>
 
+        {licenseRows.length > 0 && (
+          <Bucket name="Licenses" amount={fullUsd(fleetTotal.licensesTotal)}>
+            <Rows rows={licenseRows} />
+          </Bucket>
+        )}
+
         {/* Same place as the other adders (owner, 2026-12-10): the button sits in the Amount column until an
             option is chosen; then the total takes that spot and Add option moves beside the header. */}
         <Bucket
@@ -227,6 +282,9 @@ export default function RomQuotation({
         <tfoot>
           <tr><th scope="row" colSpan={3}>Hardware</th><td className="inv-c-num">{fullUsd(fleetTotal.hardwareTotal)}</td><td /></tr>
           <tr><th scope="row" colSpan={3}>Software and services</th><td className="inv-c-num">{pending.length > 0 ? 'Not priced' : range(softwareAndServices)}</td><td /></tr>
+          {fleetTotal.licensesTotal > 0 && (
+            <tr><th scope="row" colSpan={3}>Licenses</th><td className="inv-c-num">{fullUsd(fleetTotal.licensesTotal)}</td><td /></tr>
+          )}
           {fleetTotal.optionsTotal > 0 && (
             <tr><th scope="row" colSpan={3}>Options</th><td className="inv-c-num">{fullUsd(fleetTotal.optionsTotal)}</td><td /></tr>
           )}
@@ -240,7 +298,7 @@ export default function RomQuotation({
           </tr>
         </tfoot>
       </table>
-      {choosing && <OptionDialog options={options} selections={selections} onSelect={onSelect} onClose={() => setChoosing(false)} />}
+      {choosing && <OptionDialog menu={menu} selections={selections} onSelect={onSelect} onClose={() => setChoosing(false)} />}
 
       <p className="inv-note">
         Budgetary estimate built from TAL standard options; final pricing follows a site survey. Placeholder figures.

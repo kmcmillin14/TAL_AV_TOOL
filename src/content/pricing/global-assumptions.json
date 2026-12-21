@@ -1,10 +1,16 @@
 {
   "schemaVersion": 1,
   "currency": "USD",
-  "_placeholderWarning": "ALL dollar values and multipliers in this file are PLACEHOLDERS pending real pricing input from Kyle — do not quote a customer from these numbers.",
+  "_placeholderWarning": "Dollar values and multipliers are calibration values from real proposals (2026-12-21), still under review — confirm before quoting a customer.",
 
+  "_basePriceNote": "Calibration 2026-12-21 (from real proposals): one base sell price per axis for the whole library, × the tier multiplier. Professional services $90,000 → T1 $90,000 / T2 $162,000 / T3 $270,000. Software engineering $6,800 (40 h × $170) → T1 $6,800 / T2 $34,000 / T3 $51,000. Licenses are not in Software (see licenses).",
+  "integrationBasePrice": 90000,
+  "softwareBasePrice": 6800,
   "integrationMultipliers": { "1": 1.0, "2": 1.8, "3": 3.0 },
-  "softwareMultipliers": { "1": 1.0, "2": 1.6, "3": 2.5 },
+  "softwareMultipliers": { "1": 1.0, "2": 5.0, "3": 7.5 },
+
+  "_licensesNote": "Licenses: set prices, never scored or tiered. ANT Server once per site (one project = one site); T-One (= T-Hive) per vehicle, for a fleet whose vehicles ship with T-One. T-Suite / Maestro: TODO — no price or tiers yet, so not quoted.",
+  "licenses": { "antServerPerSite": 15000, "tOnePerVehicle": 5100 },
 
   "integrationScoring": {
     "_note": "Tier cut-offs, plus the review line: at or above it the score is flagged for engineering review (recalibrated 2026-12-17). The questions and their points live in complexity-questions.json. Door/elevator counting deliberately omitted (owner: 'no doors').",
@@ -16,8 +22,8 @@
     "thresholds": { "tier2": 5, "tier3": 12, "review": 20 }
   },
 
-  "_romBandNote": "Symmetric ±20% (owner decision, 2026-11-03; was -10%/+25%). The base band is now even on both sides — only the unknown-input widening below is still one-sided.",
-  "romBand": { "low": -0.20, "high": 0.20 },
+  "_romBandNote": "Symmetric ±15% (calibration 2026-12-21; was ±20% from 2026-11-03, −10%/+25% before). Applied to Software and Professional services only — hardware, licenses and options are set prices. Only the unknown-input widening below is one-sided.",
+  "romBand": { "low": -0.15, "high": 0.15 },
 
   "_unknownInputPenaltyNote": "An unanswered complexity input scores ZERO points — identical to 'this site is simple' — so a thin intake silently prices like the easiest possible project, and the error always lands in the under-quoting direction. Rather than block the form (no required fields to advance), each unanswered pricing input widens the HIGH side of the ROM band to cover the unknown. Widening is deliberately asymmetric: an unknown can only mean MORE complexity than the simple default already assumed, never less, so the low side never moves. PLACEHOLDER rates — tune with real pricing.",
   "unknownInputPenalty": { "highPctPerUnknown": 0.05, "maxHighPct": 0.60 },

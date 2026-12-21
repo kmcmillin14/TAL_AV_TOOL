@@ -13,12 +13,12 @@
 // each line." See docs/CHANGELOG.md (2026-09-09 compatibility review) for why the
 // names were kept apart.
 //
-// PURE. No React, no fetch, no localStorage, no fs. Zod validation of
-// `vehicle.romInputs` lives in `src/lib/romPricingValidation.ts` (src/lib/* is
-// allowed to import Zod schemas; src/calc/* is not per ARCHITECTURE.md §4) —
-// callers validate there and pass the already-validated `RomInputs` in.
+// Base sell prices are one per axis for the whole library (global-assumptions.json, calibration
+// 2026-12-21), × the tier multiplier — no longer per vehicle.
+//
+// PURE. No React, no fetch, no localStorage, no fs.
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import type { PricingAssumptions, RomInputs } from '@/src/lib/validations/pricingSchemas'
+import type { PricingAssumptions } from '@/src/lib/validations/pricingSchemas'
 import type { TierResult } from './scoreTier'
 
 /** Midpoint of the vehicle's price range — the Hardware line's per-unit vehicle cost. */
@@ -37,9 +37,6 @@ export function roundTo(value: number, increment: number): number {
 
 export interface RomPricingInput {
   vehicle: Vehicle
-  /** Validate via `getValidRomInputs` (src/lib/romPricingValidation.ts) before
-   *  calling computeSellPriceRom — this module does not re-validate. */
-  romInputs: RomInputs
   qty: number
   integrationResult: TierResult
   softwareResult: TierResult
@@ -66,25 +63,23 @@ export interface RomPricingResult {
   band: RomPricingBand
 }
 
-/** Hardware + Integration + Software → a line subtotal → ROM band. Assumes
- *  `input.romInputs` was already validated by the caller (see the module note
- *  above) — this function does not re-validate, only computes. */
+/** Hardware + Integration + Software → a line subtotal → ROM band. */
 export function computeSellPriceRom(input: RomPricingInput): RomPricingResult {
   if (input.qty <= 0) {
     throw new Error(`computeSellPriceRom: qty must be > 0 (got ${input.qty}) for vehicle "${input.vehicle.id}"`)
   }
 
   // Commissioning and Integration are the same cost bucket (owner, 2026-09-09) —
-  // bring-up/install cost lives entirely in baseIntegrationSellPrice below, not
+  // bring-up/install cost lives entirely in integrationBasePrice below, not
   // here. Hardware is vehicle price only.
   const hardwareSellTotal = vehiclePricingMidpoint(input.vehicle) * input.qty
 
   const integrationSellTotal =
-    input.romInputs.baseIntegrationSellPrice *
+    input.assumptions.integrationBasePrice *
     input.assumptions.integrationMultipliers[String(input.integrationResult.tier) as '1' | '2' | '3']
 
   const softwareSellTotal =
-    input.romInputs.baseSoftwareSellPrice *
+    input.assumptions.softwareBasePrice *
     input.assumptions.softwareMultipliers[String(input.softwareResult.tier) as '1' | '2' | '3']
 
   const lineSubtotal = hardwareSellTotal + integrationSellTotal + softwareSellTotal

@@ -20,6 +20,7 @@ import { METHODOLOGY } from '@/src/content/methodology'
 import type { RomSellPriceLine } from '@/src/lib/romSellPriceLine'
 import { resolveFleetComplexityBaseline, resolveFleetTiers } from '@/src/lib/romSellPriceLine'
 import type { FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
+import type { PricedLine } from '@/src/calc/romOptions'
 import type { PricingGate } from '@/src/lib/romComplexityFromProject'
 import { reviewQuestions, QUESTIONS, SCORING, type CxReviewRow } from '@/src/lib/complexityMatrix'
 import { maxScore } from '@/src/calc/complexityInputs'
@@ -540,6 +541,7 @@ export function investSlide(model: FleetModel): SlideContent {
     { label: 'Vehicles', amount: total.hardwareTotal, text: usd(total.hardwareTotal) },
     { label: 'Software', amount: mid(total.softwareRange), text: usdRange(total.softwareRange.low, total.softwareRange.high) },
     { label: 'Professional services', amount: mid(total.integrationRange), text: usdRange(total.integrationRange.low, total.integrationRange.high) },
+    { label: 'Licenses', amount: total.licensesTotal, text: usd(total.licensesTotal) },
     { label: 'Options', amount: total.optionsTotal, text: usd(total.optionsTotal) },
   ].filter(p => p.amount > 0) : []
   // The title reads the same figures as the body: no payback or range claim over an unpriced body.
@@ -592,16 +594,19 @@ export function investmentDetailSlide(model: FleetModel): SlideContent {
       { t: gate.softwareReady ? priced(blocked, range(total.softwareRange)) : NOT_PRICED, align: 'r', bold: true }])
     rows.push([head('Professional services'), { t: '', align: 'ctr' }, { t: '' },
       { t: gate.integrationReady ? priced(blocked, range(total.integrationRange)) : NOT_PRICED, align: 'r', bold: true }])
-    if (total.selectedOptions.length > 0) {
-      rows.push([head('Options'), { t: '', align: 'ctr' }, { t: '' }, { t: priced(blocked, money(total.optionsTotal)), align: 'r', bold: true }])
-      for (const o of total.selectedOptions) {
-        const perYear = o.unit === 'year'
+    const setBucket = (name: string, amount: number, items: PricedLine[]) => {
+      if (items.length === 0) return
+      rows.push([head(name), { t: '', align: 'ctr' }, { t: '' }, { t: priced(blocked, money(amount)), align: 'r', bold: true }])
+      for (const o of items) {
         rows.push([
-          { t: `  ${o.label}${perYear ? ` (${o.qty} years)` : ''}` }, { t: String(perYear ? 1 : o.qty), align: 'ctr' },
-          { t: priced(blocked, `${money(o.total / o.qty)}${perYear ? ' / yr' : ''}`), align: 'r' }, { t: priced(blocked, money(o.total)), align: 'r' },
+          { t: `  ${o.label}` }, { t: String(o.qty), align: 'ctr' },
+          { t: o.unitPrice != null ? priced(blocked, `${money(o.unitPrice)}${o.unitSuffix ? ` ${o.unitSuffix}` : ''}`) : '', align: 'r' },
+          { t: priced(blocked, money(o.total)), align: 'r' },
         ])
       }
     }
+    setBucket('Licenses', total.licensesTotal, total.licenses)
+    setBucket('Options', total.optionsTotal, total.options)
   }
   rows.push([redCell('TOTAL INVESTMENT', 'l'), redCell(String(total.totalQty || model.fleet.totalFleetSold), 'ctr'), redCell('', 'l'),
     redCell(priced(blocked, `${money(total.band.lowTotal)} – ${money(total.band.highTotal)}`), 'r')])
@@ -829,6 +834,7 @@ export function romSellPriceSlide(lines: RomSellPriceLine[], fleetTotal: FleetSe
       { t: usd(gate?.blocked ? subtotal : lineSubtotal), align: 'r' },
     ])
   }
+  rows.push([{ t: 'Licenses (fleet-wide)' }, { t: '' }, { t: '' }, { t: '' }, { t: '' }, { t: usd(fleetTotal.licensesTotal), align: 'r' }])
   rows.push([{ t: 'Options (fleet-wide)' }, { t: '' }, { t: '' }, { t: '' }, { t: '' }, { t: usd(fleetTotal.optionsTotal), align: 'r' }])
   rows.push([
     redCell(gate?.blocked ? 'HARDWARE SUBTOTAL' : 'TOTAL', 'l'),

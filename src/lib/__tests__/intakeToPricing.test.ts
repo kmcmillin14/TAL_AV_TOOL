@@ -157,4 +157,4 @@ const MICHELIN_TIERS = { software: [18, 3], integration: [19, 2] }
 const EVERY_VERDICTS: Record<string, string> = {
   cb18: 'YELLOW', ebase7: 'YELLOW', '8hbc40a': 'YELLOW', ml2: 'RED', m10: 'RED', '8tb50a': 'RED',
 }
-const EVERY_TIERS = { software: [30, 3], integration: [43, 3] }
+const EVERY_TIERS = { software: [30, 3], integration: [45, 3] } // 43 → 45: install window recalibrated (2026-12-21)

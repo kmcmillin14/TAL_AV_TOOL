@@ -5,7 +5,7 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
 import type { FleetSummary } from '@/src/calc/types'
 import { pricingInputConfidence, pricingGate, type GateAxis } from '@/src/lib/romComplexityFromProject'
-import { resolveFleetPricing, resolveFleetSellPriceTotal, romOptionCatalog, type RomTierOverride } from '@/src/lib/romSellPriceLine'
+import { resolveFleetPricing, resolveFleetSellPriceTotal, romOptionMenu, type RomTierOverride } from '@/src/lib/romSellPriceLine'
 import RomQuotation from './RomQuotation'
 import TierControl from './TierControl'
 
@@ -36,7 +36,7 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
     () => resolveFleetPricing(project, fleet, vehicleById), [project, fleet, vehicleById],
   )
   const fleetTotal = useMemo(() => resolveFleetSellPriceTotal(project, lines), [project, lines])
-  const options = useMemo(() => romOptionCatalog(lines), [lines])
+  const menu = useMemo(() => romOptionMenu(lines), [lines])
   const selections = project.romOptions ?? {}
 
   const setTier = (axis: GateAxis, next: RomTierOverride | undefined) => {
@@ -63,14 +63,14 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
       {lines.length === 0 ? (
         <p className="rom-sp-empty">
           None of the {assignedCount} assigned vehicle{assignedCount === 1 ? '' : 's'} has
-          pricing configured — missing romInputs or calc.priceRange.
+          pricing configured — missing calc.priceRange.
         </p>
       ) : (
         <RomQuotation
           project={project}
           lines={lines}
           fleetTotal={fleetTotal}
-          options={options}
+          menu={menu}
           selections={selections}
           onSelect={selectOption}
           baseline={baseline}

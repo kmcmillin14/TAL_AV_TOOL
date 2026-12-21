@@ -380,10 +380,10 @@ export const projectSchema = z.object({
   projectNotes: z.string().optional(),
 
   // ---- Internal ROM sell-price engine (2026-09-09 — additive) ----
-  // Computed dollar amounts are NEVER persisted (recomputed live from vehicle
-  // romInputs + pricing content); only the engineer's choices are stored.
+  // Computed dollar amounts are NEVER persisted (recomputed live from the vehicle
+  // price range + pricing content); only the engineer's choices are stored.
   /** Selected ROM options (content/pricing/rom-options.json, `<id>:<vehicleId>` for an additional
-   *  vehicle, or a vehicle accessory id) → the quantity or years picked. Absent / 0 = not added.
+   *  vehicle) → the quantity, years or days picked. Absent / 0 = not added.
    *  Replaced `romSellPriceSelectedAdderIds` + `romSellPriceSelectedAccessoryIds` (2026-12-10;
    *  migrated on load in src/lib/storage.ts). */
   romOptions: z.record(z.string(), z.number().int().min(0).max(99)).optional(),

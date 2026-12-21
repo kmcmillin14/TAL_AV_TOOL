@@ -10,7 +10,6 @@ function veh(id: string): Vehicle {
     id,
     name: `Vehicle ${id}`,
     calc: { priceRange: { minUsd: 100_000, maxUsd: 200_000 } },
-    romInputs: { baseIntegrationSellPrice: 10_000, baseSoftwareSellPrice: 5_000 },
   } as unknown as Vehicle
 }
 

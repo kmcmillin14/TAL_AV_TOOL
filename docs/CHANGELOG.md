@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026-12-21 — ROM calibration from real proposals
+
+Pricing recalibrated against five real jobs (MACI, Meissner, Bayer, Ardagh, Trane). **Every quoted
+Software, Professional services and options figure moves.** Each change, old → new:
+
+**Tiers and base prices** (`global-assumptions.json`)
+- Professional services base: per vehicle (`romInputs.baseIntegrationSellPrice`, 33,000–61,000) →
+  **90,000** for every vehicle. Multipliers unchanged (1.0 / 1.8 / 3.0) → T1 90,000 · T2 162,000 · T3 270,000.
+- Software base: per vehicle (`romInputs.baseSoftwareSellPrice`, 10,000–18,000) → **6,800** for every vehicle.
+- Software multipliers: 1.0 / 1.6 / 2.5 → **1.0 / 5.0 / 7.5** → T1 6,800 · T2 34,000 · T3 51,000.
+- Tier thresholds unchanged (PS 8 / 22, review 40; SW 5 / 12, review 20).
+- `romInputs` removed from all six vehicle JSONs, the `Vehicle` type and the schemas; a vehicle is
+  priceable when it has a valid `calc.priceRange`.
+
+**Band** — `romBand` ±20% → **±15%**. Unknown-input widening (high side only) and $5K rounding unchanged.
+
+**Points** (`complexity-questions.json`)
+- Fleet size: 1–5 → 0, 6–10 → 1, 11–20 → 4, 21–40 → 5, 41+ → 7 → **1–3 → 0, 4–5 → 2 (new
+  `fleetBand4to5`), 6–10 → 8, 11–20 → 22, 21+ → 40** (21–40 and 41+ merged; `fleetBand41plus` removed).
+- Restricted install window: weekends 2 → **4**, holidays 3 → **5**.
+
+**Licenses** (new bucket, set prices) — ANT Server **15,000** once per site; T-One **5,100** × T-One
+vehicles (was an unpriced *T-One* line under Software). T-Suite / Maestro: not priced (no Price List data).
+
+**Options** (`rom-options.json` schema 2 → 3; the Add option pop-up shows pills with *None* first)
+- Extended warranty: 16,000 per year × 2–5 years → **MSRP × 2.5 / 3.5 / 4.5 / 5.5% (2–5 yr) × vehicleQty**,
+  parts only. New optional `calc.msrp`: 8TB50A **77,000** (from the brief's test case); other vehicles
+  have none and are named as not priced.
+- Remote support: 12,000 per year × 2–5 years → **+1 … +4 additional years × max(1,000 × vehicleQty, 6,000)**.
+- **New:** T-One updates & L4 support — read-only, follows Remote support's years, 20% × 5,100 × T-One
+  vehicles × years; shown only for a T-One fleet.
+- 24-hour go-live support (36,000) → **removed**, replaced by **Go-Live extra shift coverage**: 7 / 14 /
+  21 / 28 days, (days + 2) × 1,920 + 750.
+- Additional *vehicle*: unchanged (Qty 1–5 at the unit hardware price); now adds to vehicleQty for
+  warranty, remote support and licenses.
+- Additional training: unchanged (Qty 1–5 × 6,000 placeholder class price).
+- ML2 *Conveyor interface equipment* (25,000) → **removed**, with the vehicle `accessories` field.
+  TODO: ML2 topper adder once topper prices are set.
+- Saved projects: a legacy *Enhanced remote support* now migrates to +1 year (two in all). A
+  *Remote support* saved since 2026-12-10 (total years 2–5) now reads as additional years.
+
+Tests: `src/lib/__tests__/romCalibration.test.ts` (five job fixtures + option and license arithmetic).
+The PPTX investment slides gain a Licenses row.
+
 ## 2026-12-21 — 3D viewer follows the light / dark switch
 
 - **Fix:** switching between light and dark mode while *View in 3D* is open now recolours the scene's

@@ -108,10 +108,5 @@
   "palletEntryCompatibility": [
     "stringer",
     "block"
-  ],
-  "romInputs": {
-    "baseIntegrationSellPrice": 50000,
-    "baseSoftwareSellPrice": 15000,
-    "_placeholder": "ALL romInputs values are PLACEHOLDERS pending real pricing from Kyle. baseIntegrationSellPrice includes commissioning (owner: commissioning and integration are the same cost bucket)."
-  }
+  ]
 }

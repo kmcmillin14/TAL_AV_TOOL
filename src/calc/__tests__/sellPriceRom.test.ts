@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { computeSellPriceRom, vehiclePricingMidpoint } from '../sellPriceRom'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import type { PricingAssumptions, RomInputs } from '@/src/lib/validations/pricingSchemas'
+import type { PricingAssumptions } from '@/src/lib/validations/pricingSchemas'
 import type { TierResult } from '../scoreTier'
 
 // Mirrors src/content/pricing/global-assumptions.json's numeric shape (a
@@ -10,6 +10,9 @@ import type { TierResult } from '../scoreTier'
 const assumptions: PricingAssumptions = {
   schemaVersion: 1,
   currency: 'USD',
+  integrationBasePrice: 50_000,
+  softwareBasePrice: 15_000,
+  licenses: { antServerPerSite: 15_000, tOnePerVehicle: 5_100 },
   integrationMultipliers: { '1': 1.0, '2': 1.8, '3': 3.0 },
   softwareMultipliers: { '1': 1.0, '2': 1.6, '3': 2.5 },
   integrationScoring: { points: {}, thresholds: { tier2: 5, tier3: 11 } },
@@ -25,17 +28,11 @@ function tierResult(tier: 1 | 2 | 3): TierResult {
 }
 
 // Mirrors src/content/vehicles/cb18.json (priceRange 165000-210000, mid 187500).
-// baseIntegrationSellPrice includes commissioning — there is no separate
-// baseCommissioningPerUnit field (owner: commissioning and integration are
-// the same cost bucket, 2026-09-09).
+// The base sell prices are global (the fixture's assumptions above), not per vehicle — 2026-12-21.
 function cb18(): Vehicle {
   return {
     id: 'cb18',
     calc: { priceRange: { minUsd: 165_000, maxUsd: 210_000 } },
-    romInputs: {
-      baseIntegrationSellPrice: 50_000,
-      baseSoftwareSellPrice: 15_000,
-    } satisfies RomInputs,
   } as unknown as Vehicle
 }
 
@@ -48,8 +45,7 @@ describe('vehiclePricingMidpoint', () => {
 describe('computeSellPriceRom — hand-checked qty 6, Integration T2, Software T2', () => {
   const result = computeSellPriceRom({
     vehicle: cb18(),
-    romInputs: cb18().romInputs as RomInputs,
-    qty: 6,
+        qty: 6,
     integrationResult: tierResult(2),
     softwareResult: tierResult(2),
     assumptions,
@@ -89,8 +85,7 @@ describe('computeSellPriceRom — guards', () => {
     expect(() =>
       computeSellPriceRom({
         vehicle: cb18(),
-        romInputs: cb18().romInputs as RomInputs,
-        qty: 0,
+                qty: 0,
         integrationResult: tierResult(1),
         softwareResult: tierResult(1),
         assumptions,

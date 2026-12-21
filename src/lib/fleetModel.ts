@@ -66,8 +66,8 @@ export function computeFleetModel(project: StoredProject, vehicles: Vehicle[]): 
   // understating the true sell price. Reuses the SAME resolver Step 4/PPTX
   // call (resolveAllRomSellPriceLines/resolveFleetSellPriceTotal — see
   // src/lib/romSellPriceLine.ts) so the Dashboard can't drift from Step 4;
-  // falls back to hardware-only when no assigned vehicle has configured
-  // romInputs yet (nothing beyond hardware to price).
+  // falls back to hardware-only when no assigned vehicle has a price range
+  // (nothing beyond hardware to price).
   const hardwarePricing = romPricing(fleet, vehicleById)
   const sellLines = resolveAllRomSellPriceLines(project, fleet, vehicleById)
   const sellTotal = resolveFleetSellPriceTotal(project, sellLines)

@@ -7,7 +7,7 @@ describe('withoutPricing', () => {
     for (const v of vehicles) {
       const pub = withoutPricing(v)
       const json = JSON.stringify(pub)
-      expect(json).not.toMatch(/priceRange|minUsd|maxUsd|romInputs|"accessories"/)
+      expect(json).not.toMatch(/priceRange|minUsd|maxUsd|msrp/)
       expect(pub.id).toBe(v.id)
       expect(pub.calc.lengthFt).toBe(v.calc.lengthFt)
       expect(v.calc.priceRange).toBeDefined()   // the source object is not mutated

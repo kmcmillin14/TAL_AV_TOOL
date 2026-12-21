@@ -26,8 +26,15 @@ export const pricingAssumptionsSchema = z.object({
   schemaVersion: z.number().int().positive(),
   currency: z.string(),
   _placeholderWarning: z.string().optional(),
+  _basePriceNote: z.string().optional(),
+  /** One base sell price per axis for the whole library, × the tier multiplier. */
+  integrationBasePrice: z.number().min(0),
+  softwareBasePrice: z.number().min(0),
   integrationMultipliers: strictlyIncreasingTierMap('integrationMultipliers'),
   softwareMultipliers: strictlyIncreasingTierMap('softwareMultipliers'),
+  _licensesNote: z.string().optional(),
+  /** Set-price licenses: ANT Server once per site, T-One per vehicle. */
+  licenses: z.object({ antServerPerSite: z.number().min(0), tOnePerVehicle: z.number().min(0) }),
   integrationScoring: tierPointTableSchema,
   softwareScoring: tierPointTableSchema,
   _romBandNote: z.string().optional(),
@@ -50,43 +57,35 @@ export const pricingAssumptionsSchema = z.object({
 })
 export type PricingAssumptions = z.infer<typeof pricingAssumptionsSchema>
 
-/** content/pricing/rom-options.json — the short option list a ROM can add. */
+/** content/pricing/rom-options.json — the short option list a ROM can add. Each option prices by its kind
+ *  (src/calc/romOptions.ts). */
+const choices = z.array(z.number().int().positive()).min(1)
+const optionBase = { id: z.string().min(1), label: z.string().min(1), _note: z.string().optional() }
+const romOptionSchema = z.discriminatedUnion('kind', [
+  z.object({ ...optionBase, kind: z.literal('warranty'), choices,
+    termRate: z.record(z.string(), z.number().min(0)) }),
+  z.object({ ...optionBase, kind: z.literal('remoteSupport'), choices,
+    perVehiclePerYear: z.number().min(0), minPerYear: z.number().min(0) }),
+  z.object({ ...optionBase, kind: z.literal('tOneUpdates'), pctOfLicense: z.number().min(0) }),
+  z.object({ ...optionBase, kind: z.literal('extraShift'), choices,
+    dayRate: z.number().min(0), travelDays: z.number().int().min(0), flight: z.number().min(0) }),
+  z.object({ ...optionBase, kind: z.literal('additionalVehicle'), choices }),
+  z.object({ ...optionBase, kind: z.literal('each'), choices, amount: z.number().min(0) }),
+])
+export type RomOptionConfig = z.infer<typeof romOptionSchema>
 export const romOptionsConfigSchema = z.object({
   schemaVersion: z.number().int().positive(),
   _placeholderWarning: z.string().optional(),
   _note: z.string().optional(),
-  options: z
-    .array(
-      z.object({
-        id: z.string().min(1),
-        label: z.string().min(1),
-        unit: z.enum(['year', 'each']),
-        /** Per unit; absent only on a `perVehicle` option (priced from the vehicle). */
-        amount: z.number().min(0).optional(),
-        /** Offered once per vehicle type in the fleet, at that vehicle's unit hardware price. */
-        perVehicle: z.boolean().optional(),
-        choices: z.array(z.number().int().positive()).min(1),
-      }).refine(o => o.perVehicle === true || o.amount != null, { message: 'amount is required unless perVehicle' })
-    )
+  options: z.array(romOptionSchema)
     .refine(options => new Set(options.map(o => o.id)).size === options.length, {
       message: 'option ids must be unique',
+    })
+    .refine(options => options.every(o => o.kind !== 'warranty' || o.choices.every(n => o.termRate[String(n)] != null)), {
+      message: 'every warranty term needs a termRate',
     }),
 })
 export type RomOptionsConfig = z.infer<typeof romOptionsConfigSchema>
-
-/** Vehicle JSON delta for the sell-price ROM engine — all four fields required.
- *  A vehicle missing this block (or `calc.priceRange`) is excluded from the ROM
- *  UI with a "pricing not configured" state rather than crashing or silently
- *  pricing at 0 — see vehicleLibrary.loadVehicleLibrary.
- *  Commissioning and Integration are the same cost bucket (owner, 2026-09-09) —
- *  there is no separate `baseCommissioningPerUnit`; bring-up/install cost lives
- *  entirely in `baseIntegrationSellPrice`, scored by complexity tier like
- *  everything else Integration covers. Hardware is vehicle price × qty only. */
-export const romInputsSchema = z.object({
-  baseIntegrationSellPrice: z.number().min(0),
-  baseSoftwareSellPrice: z.number().min(0),
-})
-export type RomInputs = z.infer<typeof romInputsSchema>
 
 // ── Complexity question list (content/pricing/complexity-questions.json) ──
 const cxFlag = z.enum(['review', 'unavailable'])

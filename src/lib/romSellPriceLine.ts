@@ -1,22 +1,23 @@
 // src/lib/romSellPriceLine.ts — resolves ONE engineer-assigned chassis into a
 // priced ROM sell-price line (scoring + overrides + computeSellPriceRom), the
-// project-wide list of them, the ROM option list for that fleet, and the fleet-wide total (options + ROM band,
-// computed once — see src/calc/fleetSellPrice.ts). Single source of truth for
+// project-wide list of them, the ROM option menu for that fleet, and the fleet-wide total (licenses +
+// options + ROM band, computed once — see src/calc/fleetSellPrice.ts and src/calc/romOptions.ts). Single source of truth for
 // this pipeline — both the ROM Configuration step UI
 // (RomFleetSellPrice.tsx) and the PPTX appendix (romSellPriceSlide in src/lib/pptx/slideContent.ts)
-// call this instead of each re-deriving it, so a missing-romInputs vehicle
+// call this instead of each re-deriving it, so a vehicle with no price range
 // behaves identically in both places (dropped — "pricing not configured" is a
 // per-line exclusion, not a partial result).
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
 import type { FleetGroup, FleetSummary } from '@/src/calc/types'
-import { getValidRomInputs } from './romPricingValidation'
 import { pricingInputConfidence } from './romComplexityFromProject'
 import { complexityAnswersFromProject, QUESTIONS, SCORING } from './complexityMatrix'
 import { buildTriggers, type ComplexityAnswers } from '@/src/calc/complexityInputs'
 import { scoreTier, type TierResult } from '@/src/calc/scoreTier'
 import { computeSellPriceRom, type RomPricingResult } from '@/src/calc/sellPriceRom'
-import { aggregateFleetSellPrice, type FleetSellPriceTotal, type RomOptionItem } from '@/src/calc/fleetSellPrice'
+import { aggregateFleetSellPrice, type FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
+import { carriesTOne, priceLicenses, priceOptions, withAdditionalVehicles, type OptionVehicle } from '@/src/calc/romOptions'
+import type { RomOptionConfig } from '@/src/lib/validations/pricingSchemas'
 import { PRICING_ASSUMPTIONS, ROM_OPTIONS } from './pricingContent'
 
 export type RomTierOverride = NonNullable<NonNullable<StoredProject['romTierOverrides']>['software']>
@@ -37,14 +38,18 @@ export interface FleetTiers {
   software: TierResult
 }
 
+/** A vehicle is priceable when it has a valid `calc.priceRange` (a positive range, min ≤ max). */
+export function hasPricing(vehicle: Vehicle): boolean {
+  const r = vehicle.calc.priceRange
+  return !!r && r.minUsd > 0 && r.maxUsd >= r.minUsd
+}
+
 /** Resolves one vehicle group into a priced line at the fleet's tiers, or null when the vehicle has
- *  no valid `romInputs`/`calc.priceRange` ("pricing not configured"). */
+ *  no valid `calc.priceRange` ("pricing not configured"). */
 export function resolveRomSellPriceLine(vehicle: Vehicle, group: FleetGroup, tiers: FleetTiers): RomSellPriceLine | null {
-  const romInputs = getValidRomInputs(vehicle)
-  if (!romInputs) return null
+  if (!hasPricing(vehicle)) return null
   const pricing = computeSellPriceRom({
     vehicle,
-    romInputs,
     qty: group.fleetSold,
     integrationResult: tiers.integration,
     softwareResult: tiers.software,
@@ -89,7 +94,7 @@ function pricedGroups(fleet: FleetSummary, vehicleById: Map<string, Vehicle>): A
   for (const group of fleet.groups) {
     if (group.fleetSold <= 0) continue
     const vehicle = vehicleById.get(group.vehicleId)
-    if (vehicle && getValidRomInputs(vehicle)) out.push({ group, vehicle })
+    if (vehicle && hasPricing(vehicle)) out.push({ group, vehicle })
   }
   return out
 }
@@ -116,36 +121,36 @@ export function resolveAllRomSellPriceLines(
   return resolveFleetPricing(project, fleet, vehicleById).lines
 }
 
-/** The options this fleet can add, in menu order: the ROM option list, with a `perVehicle` option
- *  expanded to one entry per vehicle type (`<id>:<vehicleId>`, priced at that vehicle's unit
- *  hardware price), then every accessory the fleet's vehicles declare (Qty 1). */
-export function romOptionCatalog(lines: RomSellPriceLine[]): RomOptionItem[] {
-  const out: RomOptionItem[] = []
-  for (const o of ROM_OPTIONS.options) {
-    if (o.perVehicle) {
-      for (const l of lines) {
-        out.push({
-          id: `${o.id}:${l.vehicleId}`, label: `${o.label} ${l.vehicleName}`, unit: o.unit, choices: o.choices,
-          amount: l.qty > 0 ? l.pricing.hardwareSellTotal / l.qty : 0,
-        })
-      }
-    } else {
-      out.push({ id: o.id, label: o.label, unit: o.unit, amount: o.amount ?? 0, choices: o.choices })
-    }
-  }
-  const seen = new Set(out.map(o => o.id))
-  for (const l of lines) {
-    for (const a of l.vehicle.accessories ?? []) {
-      if (seen.has(a.id)) continue
-      seen.add(a.id)
-      out.push({ id: a.id, label: a.label, unit: 'each', amount: a.amount, choices: [1], note: a.note })
-    }
-  }
-  return out
+/** The fleet's vehicle types as the options and licenses see them. */
+export function optionVehicles(lines: RomSellPriceLine[]): OptionVehicle[] {
+  return lines.map(l => ({
+    vehicleId: l.vehicleId,
+    name: l.vehicleName,
+    qty: l.qty,
+    unitPrice: l.qty > 0 ? l.pricing.hardwareSellTotal / l.qty : 0,
+    msrp: l.vehicle.calc.msrp ?? null,
+    tOne: !!l.vehicle.display.tOne,
+  }))
 }
 
+/** What the Add option pop-up offers this fleet: the option list, the vehicle types (one
+ *  *Additional <vehicle>* row each), and whether the T-One rows apply. */
+export interface RomOptionMenu {
+  options: RomOptionConfig[]
+  vehicles: OptionVehicle[]
+  tOne: boolean
+}
+
+export function romOptionMenu(lines: RomSellPriceLine[]): RomOptionMenu {
+  const vehicles = optionVehicles(lines)
+  return { options: ROM_OPTIONS.options, vehicles, tOne: carriesTOne(vehicles) }
+}
+
+/** ANT Server is licensed once per site when any vehicle in the fleet runs BlueBotics ANT. */
+const ANT = 'BlueBotics ANT'
+
 /** The fleet-wide total across every resolved line: Hardware/Integration/
- *  Software summed, the project's selected options added ONCE, and the ROM
+ *  Software summed, the licenses and the project's selected options added ONCE, and the ROM
  *  band applied to Software and Professional services. The Pricing step, the
  *  Dashboard and the PPTX appendix all call this — never sum `line.pricing` fields directly. */
 export function resolveFleetSellPriceTotal(project: StoredProject, lines: RomSellPriceLine[]): FleetSellPriceTotal {
@@ -163,7 +168,11 @@ export function resolveFleetSellPriceTotal(project: StoredProject, lines: RomSel
   // Unanswered pricing inputs widen the band's high side — see
   // pricingInputConfidence and aggregateFleetSellPrice's note.
   const { missing } = pricingInputConfidence(project)
-  return aggregateFleetSellPrice(
-    aggregatorLines, romOptionCatalog(lines), project.romOptions ?? {}, PRICING_ASSUMPTIONS, missing.length,
-  )
+  const selections = project.romOptions ?? {}
+  const vehicles = optionVehicles(lines)
+  const { licenses: prices } = PRICING_ASSUMPTIONS
+  const licenses = priceLicenses(prices, withAdditionalVehicles(ROM_OPTIONS.options, selections, vehicles),
+    lines.some(l => l.vehicle.display.fleetSoftware === ANT))
+  const options = priceOptions(ROM_OPTIONS.options, selections, vehicles, prices)
+  return aggregateFleetSellPrice(aggregatorLines, { licenses, options }, PRICING_ASSUMPTIONS, missing.length)
 }

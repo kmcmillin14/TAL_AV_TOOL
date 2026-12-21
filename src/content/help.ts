@@ -195,7 +195,7 @@ export const HELP: HelpSection[] = [
     tips: [
       'Professional services covers integration, commissioning, startup support, and project management as one line — and is charged once per fleet-manager platform, not per vehicle type.',
       'Options are project-wide — checking one adds it once to the total, however many chassis types you have.',
-      'A vehicle with no pricing configured (missing romInputs) is skipped with a note, not silently priced at zero.',
+      'A vehicle with no price range on file is skipped with a note, not silently priced at zero.',
     ],
   },
   {

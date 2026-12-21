@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { aggregateFleetSellPrice, type FleetSellPriceLineInput, type RomOptionItem } from '../fleetSellPrice'
+import { aggregateFleetSellPrice, type FleetSellPriceLineInput } from '../fleetSellPrice'
+import type { PricedLine } from '../romOptions'
 import type { RomPricingResult } from '../sellPriceRom'
 import type { PricingAssumptions } from '@/src/lib/validations/pricingSchemas'
 
 const assumptions: PricingAssumptions = {
   schemaVersion: 1,
   currency: 'USD',
+  integrationBasePrice: 50_000,
+  softwareBasePrice: 15_000,
+  licenses: { antServerPerSite: 15_000, tOnePerVehicle: 5_100 },
   integrationMultipliers: { '1': 1.0, '2': 1.8, '3': 3.0 },
   softwareMultipliers: { '1': 1.0, '2': 1.6, '3': 2.5 },
   integrationScoring: { points: {}, thresholds: { tier2: 5, tier3: 11 } },
@@ -16,14 +20,12 @@ const assumptions: PricingAssumptions = {
   cutsheetRepresentativeQty: [2, 6, 15],
 }
 
-const options: RomOptionItem[] = [
-  { id: 'warranty', label: 'Extended warranty', unit: 'year', amount: 500, choices: [2, 3, 4, 5] },
-  { id: 'training', label: 'Additional training', unit: 'each', amount: 4_000, choices: [1, 2, 3] },
-  { id: 'unused', label: 'Unused option', unit: 'each', amount: 999, choices: [1] },
-]
-const none = {}
-const agg = (ls: FleetSellPriceLineInput[], sel: Record<string, number> = none, unknown?: number) =>
-  aggregateFleetSellPrice(ls, options, sel, assumptions, unknown)
+/** Options as they arrive from src/calc/romOptions.ts — already priced. */
+const WARRANTY: PricedLine = { id: 'warranty', label: 'Extended warranty (2 years)', qty: 1, total: 1_000 }
+const TRAINING: PricedLine = { id: 'training', label: 'Additional training', qty: 1, unitPrice: 4_000, total: 4_000 }
+const none: PricedLine[] = []
+const agg = (ls: FleetSellPriceLineInput[], options: PricedLine[] = none, unknown?: number, licenses: PricedLine[] = []) =>
+  aggregateFleetSellPrice(ls, { licenses, options }, assumptions, unknown)
 
 /** Builds a minimal aggregator line input (bypasses computeSellPriceRom —
  *  this test isolates the aggregator, not the per-line calc). Defaults every
@@ -61,18 +63,11 @@ describe('aggregateFleetSellPrice', () => {
     expect(t.softwareTotal).toBe(43_200)
   })
 
-  it('adds selected options EXACTLY ONCE regardless of fleet size, amount × qty', () => {
-    const t = agg(lines, { warranty: 2, training: 1 })
-    // warranty 500 × 2 years + training 4,000 × 1 = 5,000, once — not once per vehicle line.
+  it('adds the priced options and licenses EXACTLY ONCE regardless of fleet size', () => {
+    const t = agg(lines, [WARRANTY, TRAINING], 0, [{ id: 'tOne', label: 'T-One license', qty: 9, total: 45_900 }])
     expect(t.optionsTotal).toBe(5_000)
-    expect(t.selectedOptions.map(o => [o.id, o.qty, o.total])).toEqual([['warranty', 2, 1_000], ['training', 1, 4_000]])
-  })
-
-  it('ignores an unselected option, a 0, and a quantity the option does not offer', () => {
-    expect(agg(lines, { warranty: 2 }).optionsTotal).toBe(1_000)
-    expect(agg(lines, { warranty: 0 }).optionsTotal).toBe(0)
-    expect(agg(lines, { warranty: 1, training: 9 }).optionsTotal).toBe(0)
-    expect(agg(lines, { notInTheList: 1 }).optionsTotal).toBe(0)
+    expect(t.licensesTotal).toBe(45_900)
+    expect(t.options.map(o => o.id)).toEqual(['warranty', 'training'])
   })
 
   it('totalQty sums every line\'s qty', () => {
@@ -81,11 +76,11 @@ describe('aggregateFleetSellPrice', () => {
 
   it('sellTotal = hardware + integration + software + options (once)', () => {
     // 1,625,000 + 129,000 + 43,200 + 5,000 = 1,802,200
-    expect(agg(lines, { warranty: 2, training: 1 }).sellTotal).toBe(1_802_200)
+    expect(agg(lines, [WARRANTY, TRAINING]).sellTotal).toBe(1_802_200)
   })
 
   it('bands ONLY Software and Professional services — Hardware and Options are set prices (2026-12-10)', () => {
-    const t = agg(lines, { warranty: 2, training: 1 })
+    const t = agg(lines, [WARRANTY, TRAINING])
     // Software 43,200: ×0.90 = 38,880 → 40,000; ×1.25 = 54,000 → 55,000.
     expect(t.softwareRange).toEqual({ low: 40_000, high: 55_000 })
     // Services 129,000: ×0.90 = 116,100 → 115,000; ×1.25 = 161,250 → 160,000.
@@ -108,7 +103,7 @@ describe('aggregateFleetSellPrice', () => {
   })
 
   it('returns zeros for an empty fleet without throwing', () => {
-    const t = agg([], { warranty: 2 })
+    const t = agg([], [WARRANTY])
     expect(t.sellTotal).toBe(1_000)
     expect(t.totalQty).toBe(0)
     expect(t.band).toEqual({ lowTotal: 0, highTotal: 0, lowPerUnit: 0, highPerUnit: 0 })

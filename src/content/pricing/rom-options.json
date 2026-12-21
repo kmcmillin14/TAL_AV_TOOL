@@ -1,12 +1,34 @@
 {
-  "schemaVersion": 2,
-  "_placeholderWarning": "Amounts are PLACEHOLDERS pending real pricing input from Kyle — do not quote a customer from these numbers.",
-  "_note": "The short option list a ROM can add (configure-to-order: anything else is flagged for the formal quote). `amount` is per unit — per year for unit \"year\", per item/session for \"each\". `choices` are the quantities (or years) the user may pick; [1] is a yes/no option. `perVehicle` options are offered once per vehicle type in the fleet and priced at that vehicle's unit hardware price, so they carry no amount.",
+  "schemaVersion": 3,
+  "_placeholderWarning": "Calibration values from real proposals (2026-12-21), still under review — confirm before quoting a customer. Additional training's class price is still a placeholder (no Price List entry yet).",
+  "_note": "The short option list a ROM can add (configure-to-order: anything else is flagged for the formal quote). Each option prices by its `kind`; never scored, never multiplied by tier. vehicleQty = the sized fleet + additional vehicles, and every per-vehicle option follows it. `choices` are the pills after None. Removed 2026-12-21: 24-hour go-live support (replaced by Extra shift coverage) and the ML2's Conveyor interface equipment. TODO: every ML2 will need a topper adder once topper sell prices are set (open item, not implemented).",
   "options": [
-    { "id": "extendedWarranty", "label": "Extended warranty", "unit": "year", "amount": 16000, "choices": [2, 3, 4, 5] },
-    { "id": "remoteSupport", "label": "Remote support", "unit": "year", "amount": 12000, "choices": [2, 3, 4, 5] },
-    { "id": "goLiveSupport24h", "label": "24-hour go-live support", "unit": "each", "amount": 36000, "choices": [1] },
-    { "id": "additionalVehicle", "label": "Additional", "unit": "each", "perVehicle": true, "choices": [1, 2, 3, 4, 5] },
-    { "id": "additionalTraining", "label": "Additional training", "unit": "each", "amount": 6000, "choices": [1, 2, 3, 4, 5] }
+    {
+      "id": "extendedWarranty", "label": "Extended warranty", "kind": "warranty", "choices": [2, 3, 4, 5],
+      "termRate": { "2": 0.025, "3": 0.035, "4": 0.045, "5": 0.055 },
+      "_note": "Vehicle MSRP (not discounted) × term rate × vehicle quantity. Parts only, with an operating-hour cap per term (TODO: cap value). A vehicle with no MSRP on file is left out and named."
+    },
+    {
+      "id": "remoteSupport", "label": "Remote support", "kind": "remoteSupport", "choices": [1, 2, 3, 4],
+      "perVehiclePerYear": 1000, "minPerYear": 6000,
+      "_note": "Year 1 included; the pills are additional years. max(1,000 × vehicle quantity, 6,000) per additional year."
+    },
+    {
+      "id": "tOneUpdates", "label": "T-One updates & L4 support", "kind": "tOneUpdates", "pctOfLicense": 0.20,
+      "_note": "Read-only: follows Remote support's years; shown only when the fleet carries the T-One license. 20% of the T-One license fee × vehicle quantity × additional years."
+    },
+    {
+      "id": "extraShift", "label": "Go-Live extra shift coverage", "kind": "extraShift", "choices": [7, 14, 21, 28],
+      "dayRate": 1920, "travelDays": 2, "flight": 750,
+      "_note": "One additional resource on site: (days + 2 travel days) × 1,920 + 750 flight. 1,920 = 10 h × $150 + $420/day T&E."
+    },
+    {
+      "id": "additionalVehicle", "label": "Additional", "kind": "additionalVehicle", "choices": [1, 2, 3, 4, 5],
+      "_note": "Offered once per vehicle type in the fleet, at that vehicle's unit hardware price."
+    },
+    {
+      "id": "additionalTraining", "label": "Additional training", "kind": "each", "amount": 6000, "choices": [1, 2, 3, 4, 5],
+      "_note": "Class price × quantity. 6,000 is a placeholder until the Price List class price is set."
+    }
   ]
 }

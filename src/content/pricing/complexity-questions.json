@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "_note": "THE list of complexity questions on Pricing: every question, its follow-ups, their options and points. Mirrors the owner's 'Pricing complexity questions' sheet (2026-12-10). Recalibrated 2026-12-17 (1 point ≈ 2 engineer-days; see the sheet's Recalibrated column). Edit here to change a point value or add an option; tier cut-offs and the review line live in global-assumptions.json. A choose-any question with pick: one takes a single option. A question's id is its point key — keep existing ids stable (saved overrides and tests read them). 'scores': replace = the option's points stand in for the Yes points; add = they add on top. An option with no points leaves the score as it is. 'flag': review = engineering review, unavailable = not currently available; both are flagged on the quote, never priced as custom work. Every question is asked in the positive; scoresWhen 'no' marks the ones where No adds points. Answer bindings name the project field the answer lives in; 'store' keeps it in project.pricingAnswers. A readonly follow-up shows a Step 1 answer without asking it again.",
+  "_note": "THE list of complexity questions on Pricing: every question, its follow-ups, their options and points. Mirrors the owner's 'Pricing complexity questions' sheet (2026-12-10). Recalibrated 2026-12-17 (1 point ≈ 2 engineer-days; see the sheet's Recalibrated column); fleet-size bands and the install window recalibrated 2026-12-21 against real proposals (fleet size now carries most of the Professional services tier). Fleet band keys keep their ids: fleetBandUnder6 is now 1–3 vehicles and fleetBand21to40 is now 21+. Edit here to change a point value or add an option; tier cut-offs and the review line live in global-assumptions.json. A choose-any question with pick: one takes a single option. A question's id is its point key — keep existing ids stable (saved overrides and tests read them). 'scores': replace = the option's points stand in for the Yes points; add = they add on top. An option with no points leaves the score as it is. 'flag': review = engineering review, unavailable = not currently available; both are flagged on the quote, never priced as custom work. Every question is asked in the positive; scoresWhen 'no' marks the ones where No adds points. Answer bindings name the project field the answer lives in; 'store' keeps it in project.pricingAnswers. A readonly follow-up shows a Step 1 answer without asking it again.",
 
   "software": [
     {
@@ -204,8 +204,8 @@
       "id": "installWindow", "label": "Restricted install window", "kind": "any", "pick": "one",
       "answer": { "store": "installWindow" },
       "options": [
-        { "value": "weekends", "label": "Weekends only", "points": 2 },
-        { "value": "holidays", "label": "Holiday shutdowns only", "points": 3 }
+        { "value": "weekends", "label": "Weekends only", "points": 4 },
+        { "value": "holidays", "label": "Holiday shutdowns only", "points": 5 }
       ]
     },
     {
@@ -246,11 +246,11 @@
     {
       "id": "fleetSize", "label": "Fleet size", "kind": "fleet",
       "bands": [
-        { "min": 0, "key": "fleetBandUnder6", "label": "1–5 vehicles", "points": 0 },
-        { "min": 6, "key": "fleetBand6to10", "label": "6–10 vehicles", "points": 1 },
-        { "min": 11, "key": "fleetBand11to20", "label": "11–20 vehicles", "points": 4 },
-        { "min": 21, "key": "fleetBand21to40", "label": "21–40 vehicles", "points": 5 },
-        { "min": 41, "key": "fleetBand41plus", "label": "41+ vehicles", "points": 7 }
+        { "min": 0, "key": "fleetBandUnder6", "label": "1–3 vehicles", "points": 0 },
+        { "min": 4, "key": "fleetBand4to5", "label": "4–5 vehicles", "points": 2 },
+        { "min": 6, "key": "fleetBand6to10", "label": "6–10 vehicles", "points": 8 },
+        { "min": 11, "key": "fleetBand11to20", "label": "11–20 vehicles", "points": 22 },
+        { "min": 21, "key": "fleetBand21to40", "label": "21+ vehicles", "points": 40 }
       ]
     },
     {

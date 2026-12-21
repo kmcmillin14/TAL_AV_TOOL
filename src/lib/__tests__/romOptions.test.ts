@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
-import { romOptionCatalog, type RomSellPriceLine } from '../romSellPriceLine'
+import { romOptionMenu, type RomSellPriceLine } from '../romSellPriceLine'
 import { hardwareItems, softwareItems, serviceItems } from '../quoteItems'
 import { getProject, importProjectFromJson, resetProjectsCache } from '../storage'
 import type { StoredProject } from '../storage'
@@ -8,29 +8,22 @@ import type { StoredProject } from '../storage'
 function line(vehicleId: string, name: string, qty: number, hardware: number, extra: Record<string, unknown> = {}): RomSellPriceLine {
   return {
     vehicleId, vehicleName: name, qty,
-    vehicle: { display: { fleetSoftware: 'BlueBotics ANT', tOne: true, ...extra } },
+    vehicle: { display: { fleetSoftware: 'BlueBotics ANT', tOne: true, ...extra }, calc: {} },
     pricing: { hardwareSellTotal: hardware },
   } as unknown as RomSellPriceLine
 }
 
-describe('romOptionCatalog — the short ROM option list (2026-12-10)', () => {
+describe('romOptionMenu — what the Add option pop-up offers (2026-12-21)', () => {
   const lines = [line('cb18', 'CB18 AGF', 3, 630_000), line('m10', 'M10 Tunnel Type', 11, 1_980_000)]
 
-  it('offers an Additional vehicle per vehicle type, priced at that vehicle\'s unit hardware price', () => {
-    const cat = romOptionCatalog(lines)
-    expect(cat.find(o => o.id === 'additionalVehicle:cb18')).toMatchObject({ label: 'Additional CB18 AGF', amount: 210_000, choices: [1, 2, 3, 4, 5] })
-    expect(cat.find(o => o.id === 'additionalVehicle:m10')?.amount).toBe(180_000)
+  it('lists each vehicle type at its unit hardware price, for the Additional rows', () => {
+    const { vehicles } = romOptionMenu(lines)
+    expect(vehicles.map(v => [v.vehicleId, v.unitPrice, v.msrp])).toEqual([['cb18', 210_000, null], ['m10', 180_000, null]])
   })
 
-  it('keeps menu order and offers years 2–5 for warranty and remote support', () => {
-    const ids = romOptionCatalog(lines).map(o => o.id)
-    expect(ids).toEqual(['extendedWarranty', 'remoteSupport', 'goLiveSupport24h', 'additionalVehicle:cb18', 'additionalVehicle:m10', 'additionalTraining'])
-  })
-
-  it('adds each accessory a fleet vehicle declares, once, as a yes/no option', () => {
-    const ml2 = { ...line('ml2', 'ML2', 2, 200_000), vehicle: { display: {}, accessories: [{ id: 'ml2-conveyor', label: 'Conveyor interface equipment', amount: 25_000 }] } } as unknown as RomSellPriceLine
-    const acc = romOptionCatalog([ml2, ml2]).filter(o => o.id === 'ml2-conveyor')
-    expect(acc).toEqual([{ id: 'ml2-conveyor', label: 'Conveyor interface equipment', unit: 'each', amount: 25_000, choices: [1], note: undefined }])
+  it('shows the T-One rows only when a vehicle ships with T-One', () => {
+    expect(romOptionMenu(lines).tOne).toBe(true)
+    expect(romOptionMenu([line('a', 'A', 1, 1, { tOne: false })]).tOne).toBe(false)
   })
 })
 
@@ -40,12 +33,12 @@ describe('quote items', () => {
     expect(items).toEqual([{ label: 'CB18 AGF', detail: 'Includes forks, battery, charger', qty: 3, amount: 630_000 }])
   })
 
-  it('software: platform once, T-One, and the WMS connection when WMS is Yes — all Qty 1', () => {
+  it('software: platform once and the WMS connection when WMS is Yes — all Qty 1 (T-One is a license now)', () => {
     const lines = [line('a', 'A', 1, 1), line('b', 'B', 1, 1)]
     const project = { wmsRequired: true, wmsInterfaceType: 'middleware' } as StoredProject
     const items = softwareItems(lines, project)
-    expect(items.map(i => [i.label, i.qty])).toEqual([['BlueBotics ANT fleet manager', 1], ['T-One', 1], ['WMS connection', 1]])
-    expect(items[2].detail).toBe('By middleware')
+    expect(items.map(i => [i.label, i.qty])).toEqual([['BlueBotics ANT fleet manager', 1], ['WMS connection', 1]])
+    expect(items[1].detail).toBe('By middleware')
     expect(softwareItems(lines, {} as StoredProject).map(i => i.label)).not.toContain('WMS connection')
   })
 

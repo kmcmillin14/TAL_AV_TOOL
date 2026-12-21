@@ -60,6 +60,7 @@
       "minUsd": 200000,
       "maxUsd": 275000
     },
+    "msrp": 77000,
     "liftClass": "floor",
     "batteryChemistry": "TPPL",
     "usableCapacityPct": 70,
@@ -110,10 +111,5 @@
       "ANSI B56.5",
       "VDA 5050"
     ]
-  },
-  "romInputs": {
-    "baseIntegrationSellPrice": 61000,
-    "baseSoftwareSellPrice": 18000,
-    "_placeholder": "ALL romInputs values are PLACEHOLDERS pending real pricing from Kyle. baseIntegrationSellPrice includes commissioning (owner: commissioning and integration are the same cost bucket)."
   }
 }

@@ -1,6 +1,5 @@
 import fs from 'fs'
 import path from 'path'
-import type { RomInputs } from '@/src/lib/validations/pricingSchemas'
 
 const VEHICLES_DIR = path.join(process.cwd(), 'src/content/vehicles')
 
@@ -198,14 +197,9 @@ export interface VehicleCalc {
     minUsd: number
     maxUsd: number
   }
-}
-
-export interface VehicleAccessory {
-  id: string
-  label: string
-  /** PLACEHOLDER USD pending real pricing — see each vehicle JSON's own note. */
-  amount: number
-  note?: string
+  /** List price (MSRP, not discounted) — the extended warranty's basis. Absent = not on file, so the
+   *  warranty leaves this vehicle out and names it. */
+  msrp?: number
 }
 
 export interface VehicleSpecs {
@@ -238,19 +232,6 @@ export interface Vehicle {
   cartPayloads?: string[]
   calc: VehicleCalc
   specs: VehicleSpecs
-  /** Sell-price ROM engine inputs (integration/software floors + base sell
-   *  prices — Integration's base price includes commissioning/bring-up cost).
-   *  Optional at the type level because a vehicle
-   *  missing it is a valid, loadable vehicle — it's simply excluded from the ROM
-   *  sell-price UI ("pricing not configured") rather than failing to load. See
-   *  `src/calc/sellPriceRom.ts` and `src/lib/validations/pricingSchemas.ts`. */
-  romInputs?: RomInputs
-  /** Optional, vehicle-specific equipment priced alongside this chassis
-   *  (e.g. ML2's conveyor interface). Elective — the engineer selects which
-   *  apply, same interaction as a program-level adder — but the dollar
-   *  amount folds into the Hardware subtotal, not the Adders bucket, since
-   *  it IS hardware. Absent for any vehicle that needs none. */
-  accessories?: VehicleAccessory[]
 }
 
 export async function loadVehicleLibrary(): Promise<Vehicle[]> {
@@ -268,17 +249,15 @@ export async function loadVehicleLibrary(): Promise<Vehicle[]> {
     })
 }
 
-/** A vehicle with every price removed (chassis price range, ROM sell-price inputs,
- *  accessory amounts) — what an anonymous caller may see. The questionnaire-only
+/** A vehicle with every price removed (chassis price range and MSRP) — what an anonymous caller may see. The questionnaire-only
  *  deployment serves `/api/vehicles` without sign-in, and its vehicle picker needs
  *  names, photos and specs, never prices. */
-export type PublicVehicle = Omit<Vehicle, 'romInputs' | 'accessories' | 'calc'> & { calc: Omit<VehicleCalc, 'priceRange'> }
+export type PublicVehicle = Omit<Vehicle, 'calc'> & { calc: Omit<VehicleCalc, 'priceRange' | 'msrp'> }
 
 export function withoutPricing(v: Vehicle): PublicVehicle {
   const pub: Omit<Vehicle, 'calc'> & { calc: Partial<VehicleCalc> } = structuredClone(v)
-  delete pub.romInputs
-  delete pub.accessories
   delete pub.calc.priceRange
+  delete pub.calc.msrp
   return pub as PublicVehicle
 }
 
