@@ -2894,7 +2894,9 @@ a model shows no button — nothing else changes.
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Fork length (pallet truck)** — a model with `fmid`/`ftip` nodes and `display.model3d.forkLengthIn`
   (the length it is drawn at) plus `forkLengthsIn` (TAL's standard options) gets a *Fork length* choice
-  in the *Lift* pop-up, under the slider (8HBC40A: drawn at 84 in; offers 48, 72, 84, 96 in). Root nodes: `body` (power
+  in the *Lift* pop-up, under the slider (8HBC40A: drawn at 84 in; offers 48, 72, 84, 96 in; **CB18: drawn at
+  48 in; offers 42, 48, 52, 54, 60 in** — owner, 2026-12-21 — its forks, one mesh on `car`, stretch from the
+  fork face, and its length to the fork face does not change). Root nodes: `body` (power
   unit), `car` (platform, backrest, battery, fork heel — lifts), `fmid` (the forks' straight run, origin
   at its body end — lifts, stretched in x), `ftip` (tips — lifts, slides) and `lw` (load-wheel arms,
   origin at their pivot on the fork, with an empty child `lw_axle` at the axle — they ride up with the

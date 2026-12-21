@@ -52,7 +52,8 @@ function Seg<K extends string | boolean>({ opts, value, onPick }: { opts: readon
 function dimText(v: Vehicle, unit: UnitSystem, forkIn = v.display.model3d?.forkLengthIn): DimText {
   const c = v.calc, base = v.display.model3d?.forkLengthIn
   const len = (ft: number | null | undefined) => (ft ? lengthDisplay(ft, unit) : undefined)
-  const dFt = forkIn && base ? (forkIn - base) / 12 : 0
+  // A pallet truck's length runs to its fork tips; a mast truck's stops at the fork face (forks apart).
+  const dFt = forkIn && base && c.liftClass !== 'forklift' ? (forkIn - base) / 12 : 0
   return {
     length: len(c.lengthFt && c.lengthFt + dFt), width: len(c.widthFt), height: len(c.heightFt),
     forks: len(forkIn ? forkIn / 12 : c.sim?.forkLengthFt),

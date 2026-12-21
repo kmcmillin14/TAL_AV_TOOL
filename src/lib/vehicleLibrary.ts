@@ -106,7 +106,9 @@ export interface VehicleDisplay {
  *  nor `deck` (e.g. the ML2: one `body` node) has no lift controls. A pallet truck has `body`, `car`
  *  (platform + fork heel, lifts), `fmid` (the forks' straight run, origin at its body end), `ftip` (fork
  *  tips) and `lw` (load wheels, stay on the floor); with `forkLengthsIn` the viewer offers those fork
- *  lengths by stretching `fmid` and sliding `ftip` and `lw` (display only — no gate reads it). */
+ *  lengths by stretching `fmid` and sliding `ftip` and `lw` (display only — no gate reads it). A mast
+ *  truck with `forkLengthsIn` (CB18) has its forks as one mesh on `car` — the one reaching furthest toward
+ *  −x — stretched from the fork face. */
 interface Model3d {
   src: string
   /** The fork length the model is drawn with (in). */

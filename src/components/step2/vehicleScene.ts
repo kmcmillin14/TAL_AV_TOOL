@@ -272,6 +272,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     return size
   }
   let fmidLen = 0                                      // the forks' straight run at the model's length (ft)
+  // A mast truck's forks (one mesh on `car`) hung from a pivot at the fork face, and their drawn length (ft).
+  let forkPivot: THREE.Group | null = null, forkMeshLen = 0
   const slideX0: Record<string, number> = {}           // ftip / lw positions before a fork-length change
 
   /** Shadows on every mesh; markings (lettering, stripes) lie on the panel they label: draw them a hair in front. */
@@ -289,6 +291,21 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     for (const node of [...gltf.scene.children]) {
       prep(node)
       part[node.name] = node; truck.add(node)
+    }
+    // A mast truck offering fork lengths: find its forks (the `car` mesh reaching furthest toward −x) and
+    // hang them from a pivot at their back end, so a scale in x stretches them from the fork face.
+    if (part.car && !part.fmid && o.forkLengthIn) {
+      truck.updateMatrixWorld(true)
+      let fork: THREE.Object3D | null = null, fb: THREE.Box3 | null = null
+      for (const ch of part.car.children) {
+        const cb = new THREE.Box3().setFromObject(ch)
+        if (!fb || cb.min.x < fb.min.x) { fork = ch; fb = cb }
+      }
+      if (fork && fb && fb.min.x < -0.5) {
+        forkPivot = new THREE.Group(); forkPivot.position.x = fb.max.x; part.car.add(forkPivot)
+        forkPivot.updateMatrixWorld(true); forkPivot.attach(fork)
+        forkMeshLen = fb.max.x - fb.min.x
+      }
     }
     // Centre the truck (forks + body) on the turntable; draw dimensions on its measured extents.
     const b = new THREE.Box3().setFromObject(truck)
@@ -568,7 +585,15 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       relabel(mainDims)
     },
     setForkLength(inches) {
-      if (!box0 || !part.fmid || !o.forkLengthIn || fmidLen <= 0) return
+      if (!box0 || !o.forkLengthIn) return
+      if (forkPivot && forkMeshLen > 0) {
+        // Mast truck: the forks stretch from the fork face by the change in length.
+        const d = (inches - o.forkLengthIn) / 12
+        forkPivot.scale.x = (forkMeshLen + d) / forkMeshLen
+        const b = box0.clone(); b.min.x -= d
+        drawDims(mainDims, b); redraw(true); return
+      }
+      if (!part.fmid || fmidLen <= 0) return
       // Forks run toward -x: the straight run stretches (or shortens) and the tips and load wheels follow.
       const d = Math.max((inches - o.forkLengthIn) / 12, 0.05 - fmidLen)
       part.fmid.scale.x = (fmidLen + d) / fmidLen

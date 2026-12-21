@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 — CB18 fork lengths in the 3D viewer
+
+- **CB18 offers 42, 48, 52, 54 and 60 in forks** (`display.model3d.forkLengthsIn`; drawn at 48 in) in the
+  *Lift* pop-up. A mast truck's forks stretch from the fork face; the *forks* dimension follows and the
+  length to the fork face stays 6.13 ft. Display only: no gate or quote reads it.
+
 ## 2026-12-21 — 3D viewer: one toolbar for everything; Compare does it all
 
 - **The toolbar is the one place for every 3D control,** in four groups: Motion (lift cycle, *Lift* pop-up
