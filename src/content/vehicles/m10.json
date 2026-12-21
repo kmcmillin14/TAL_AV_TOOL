@@ -6,6 +6,7 @@
     "partnership": "TAL Integrated",
     "tOne": true,
     "fleetSoftware": "BlueBotics ANT",
+    "includes": ["chassis", "battery", "automatic charger"],
     "heroImage": "/images/vehicles/m10.png",
     "topImage": "/images/sprites/m10.png",
     "typicalLoad": "Cart",

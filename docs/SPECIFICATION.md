@@ -1757,6 +1757,12 @@ additional ones. T-Suite / Maestro licensing is not priced yet (no Price List en
 (min/max), which was only ever averaged; each vehicle's MSRP started at that old midpoint so no quote
 moved, and the owner overwrites them with real figures. A vehicle without an MSRP is not priced.
 
+**What the MSRP covers** (owner, 2026-12-21): the chassis, battery and automatic charger, plus forks on a
+vehicle that has them (CB18, 8HBC40A). Each vehicle lists this in `display.includes`, shown under its
+Hardware line on the quote as *Includes chassis, battery, automatic charger, forks*. Anything beyond
+that (e.g. an ML2 topper) is not in the MSRP: it is a standard option priced on its own, or, when no
+standard option covers it, a review item for TAL engineering.
+
 Removed 2026-12-21: *24-hour go-live support* (replaced by Go-Live extra shift coverage) and the ML2's
 *Conveyor interface equipment* accessory — with it the vehicle `accessories` field. **Open:** every ML2
 will need a topper adder once topper sell prices are set; the warranty's operating-hour cap per term.

@@ -13,6 +13,10 @@ extended warranty. The range was only ever averaged to a midpoint, so it is gone
 - Every priced vehicle now has an MSRP, so the warranty's "Not priced for …" note is removed.
 - Spec sheet / compare: the *Price range* row is now **MSRP** (still hidden from public vehicle data).
 - `vehiclePricingMidpoint` → `vehicleUnitPrice`; `OptionVehicle.unitPrice` folded into `msrp`.
+- **What the MSRP covers:** chassis, battery, automatic charger, plus forks where the vehicle has them
+  (CB18, 8HBC40A). Every vehicle's `display.includes` now says so (before, only the CB18 had a list:
+  *forks, battery, charger*), so each Hardware line on the quote reads *Includes chassis, battery,
+  automatic charger[, forks]*. Pinned by `vehicleLibrary.includes.test.ts`.
 - CLAUDE.md / ARCHITECTURE.md rule "price is a range" replaced: hardware is a set price (MSRP); the ±band
   sits on Software and Professional services.
 

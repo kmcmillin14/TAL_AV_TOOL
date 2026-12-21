@@ -6,6 +6,7 @@
     "partnership": "TAL 3rd Party",
     "tOne": true,
     "fleetSoftware": "BlueBotics ANT",
+    "includes": ["chassis", "battery", "automatic charger", "forks"],
     "heroImage": "/images/vehicles/8hbc40a.png",
     "topImage": "/images/sprites/8hbc40a.png",
     "typicalLoad": "Standard Pallet",

@@ -75,8 +75,9 @@ export interface VehicleDisplay {
    *  src/calc/__tests__/tOnePlatform.test.ts so the two cannot drift. */
   tOne: boolean
   fleetSoftware: string
-  /** What ships with each unit, lower case — shown on the quote as "Includes forks, battery, charger".
-   *  Optional — a vehicle without it shows no Includes line. */
+  /** What the vehicle's MSRP covers, lower case — shown under its Hardware line as "Includes …".
+   *  Always chassis, battery and automatic charger, plus forks on a vehicle that has them (owner,
+   *  2026-12-21); pinned by src/lib/__tests__/vehicleLibrary.includes.test.ts. */
   includes?: string[]
   heroImage: string
   /** Top-down artwork for the Fleet Simulation map (Run mode), load end facing left (the forks /
