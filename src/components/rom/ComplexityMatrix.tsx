@@ -44,7 +44,7 @@ const kUsd = (n: number) => `$${+(n / 1000).toFixed(1)}K`
 /** The tier scale: Tier 1 · 2 · 3 (and the review zone when the axis has one), each with what it
  *  costs and the points it spans; the score's step is outlined and carries the score. Equal widths:
  *  the scale reads as steps of price, not as a share of some maximum score. */
-function TierScale({ axis, result }: { axis: GateAxis; result: TierResult }) {
+export function TierScale({ axis, result }: { axis: GateAxis; result: TierResult }) {
   const { tier2: t2, tier3: t3, review } = SCORING[axis].thresholds
   const base = axis === 'software' ? PRICING_ASSUMPTIONS.softwareBasePrice : PRICING_ASSUMPTIONS.integrationBasePrice
   const mult = axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers

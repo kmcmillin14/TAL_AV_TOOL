@@ -1698,7 +1698,10 @@ of each bucket's figure. The old table-foot recap (each subtotal again, then the
 the quote) lists every scoring answer
 once — *Driver · Software · Professional services* — the question, what was picked (a band, an option),
 and the points it adds to each axis, heaviest first, closed by each axis's score and tier
-(`src/lib/complexityDrivers.ts`, read from the same tier results the quote prices with). On narrow widths
+(`src/lib/complexityDrivers.ts`, read from the same tier results the quote prices with). Above the
+table sit two **tier scales**, Software and Professional services — the same graphic as the configure
+dialog (`TierScale`): Tier 1 / 2 / 3 with their point ranges and prices, then the Review zone, the
+current tier marked with the score. Side by side; stacked when the card is narrow. On narrow widths
 the Unit price column hides. Complexity tiers are named **Tier 1 / Tier 2 / Tier 3** everywhere
 (formerly Light / Standard / Complex). *Additional <vehicle>* options price hardware only.
 
@@ -1773,7 +1776,7 @@ vehicle has an **MSRP** (`calc.msrp`) and a list of **hardware parts** priced on
 camera, as applicable** — derived (`vehicleUnitPrice`), never stored. It is the Hardware line's unit
 price and an *Additional* vehicle's price; the **extended warranty is on MSRP alone**. A part is either
 priced on top (`usd`), already in the MSRP (`inMsrp`, listed so the quote says so), or still to come
-(`usd: null`: counted 0 and shown as *Charger: price to come*). A vehicle without an MSRP is not priced.
+(`usd: null`: counted 0). A vehicle without an MSRP is not priced.
 
 | Vehicle | MSRP | On top of MSRP | Total Hardware Price |
 |---|---|---|---|
@@ -1785,11 +1788,10 @@ priced on top (`usd`), already in the MSRP (`inMsrp`, listed so the quote says s
 | E7 | 82,500 (placeholder, old midpoint) | not yet supplied | 82,500 |
 
 On the quote each vehicle row carries **one** price — its Total Hardware Price as the Unit price, × qty in
-Amount — and its parts sit on their own indented lines under it, each with its per-unit price in the
-Unit price column and no amount, so they read as what the one number is built from: **Chassis (MSRP)**
-first (naming any parts the MSRP covers: *Chassis, incl. battery and vehicle charging (MSRP)*), then
-battery, vehicle charging, charger, forks, camera. A part with no price yet reads *price to come* in
-amber. The spec sheet / compare view show **Chassis price (MSRP)** and **Total hardware price** as two
+Amount — and what it covers sits on indented lines under it: **Chassis (MSRP)** first, with its MSRP
+in the Unit price column (naming any parts the MSRP covers: *Chassis, incl. battery and vehicle charging
+(MSRP)*), then battery, vehicle charging, charger, forks, camera **by name only — parts are never priced
+one by one** (owner, 2026-12-21); they roll up into the vehicle's one price. The spec sheet / compare view show **Chassis price (MSRP)** and **Total hardware price** as two
 rows; the warranty option reads *% of chassis price (MSRP)*. *MSRP* stays in every label because the
 extended warranty is priced on it. Anything beyond the parts (e.g. an ML2 topper) is a
 standard option priced on its own, or, when no standard option covers it, a review item for TAL

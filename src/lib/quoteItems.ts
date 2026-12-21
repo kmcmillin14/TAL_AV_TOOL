@@ -6,8 +6,10 @@ import type { RomSellPriceLine } from './romSellPriceLine'
 import type { Vehicle } from './vehicleLibrary'
 import { QUESTIONS, isOn } from './complexityMatrix'
 
-/** One part of a vehicle's Total Hardware Price, per unit. `usd: null` = price still to come. */
-export interface HardwareLine { label: string; usd: number | null }
+/** One line of what a vehicle's hardware price covers. Only the chassis carries a price (its MSRP);
+ *  the parts are listed, never priced one by one (owner, 2026-12-21) — they roll up into the vehicle's
+ *  one Total Hardware Price. */
+export interface HardwareLine { label: string; usd?: number }
 
 export interface QuoteItem {
   label: string
@@ -20,16 +22,16 @@ export interface QuoteItem {
   parts?: HardwareLine[]
 }
 
-/** How a vehicle's Total Hardware Price is built, chassis first: "Chassis (MSRP)" — naming any parts
- *  the MSRP already covers, "Chassis, incl. battery and vehicle charging (MSRP)" — then each part
- *  priced on top. The lines sum to the Total Hardware Price (a part still to come counts 0). */
+/** What a vehicle's Total Hardware Price covers, chassis first: "Chassis (MSRP)" with its price —
+ *  naming any parts the MSRP already covers, "Chassis, incl. battery and vehicle charging (MSRP)" —
+ *  then each part added on top, by name only. */
 export function hardwareLines(calc: Vehicle['calc']): HardwareLine[] {
   const parts = calc.hardwareParts ?? []
   const inMsrp = parts.filter(p => p.inMsrp).map(p => p.label.toLowerCase())
   const incl = inMsrp.length ? `, incl. ${inMsrp.length > 1 ? `${inMsrp.slice(0, -1).join(', ')} and ${inMsrp.at(-1)}` : inMsrp[0]}` : ''
   return [
     { label: `Chassis${incl} (MSRP)`, usd: calc.msrp ?? 0 },
-    ...parts.filter(p => !p.inMsrp).map(p => ({ label: p.label, usd: p.usd ?? null })),
+    ...parts.filter(p => !p.inMsrp).map(p => ({ label: p.label })),
   ]
 }
 

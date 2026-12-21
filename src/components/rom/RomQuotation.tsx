@@ -9,6 +9,7 @@ import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import { hardwareItems, softwareItems, serviceItems, type QuoteItem } from '@/src/lib/quoteItems'
 import type { StoredProject } from '@/src/lib/storage'
 import ConfigureDialog, { AXIS_NAME, AxisTier } from './ComplexityAxis'
+import { TierScale } from './ComplexityMatrix'
 import { fullUsd } from './RomSellPriceParts'
 import { money } from '@/src/lib/vehicleDisplay'
 import { complexityDrivers } from '@/src/lib/complexityDrivers'
@@ -43,24 +44,21 @@ const multiplierFor = (axis: GateAxis, tier: number) =>
   (axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers)[String(tier) as '1' | '2' | '3']
 
 /** One table row. `amount` is the line's set price; a row without one is scope its bucket covers.
- *  A `part` row is one part of the vehicle row above it: indented, its per-unit price in Unit price. */
+ *  A `part` row is what the vehicle row above it covers: indented; only the chassis shows a price. */
 interface Row {
   key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void
   part?: boolean
-  /** A part whose price is still to come. */
-  pending?: boolean
 }
 
 /** A line without its own amount is scope its bucket's total covers: it shows the item only — no
  *  qty, no amount (owner, 2026-12-21: the bucket's total says it, "Included" on every line did not).
- *  A vehicle's parts sit under it the same way, with their per-unit prices rolling up into its one
- *  Unit price. */
+ *  A vehicle's parts sit under it the same way, by name: they roll up into its one Unit price. */
 function Rows({ rows }: { rows: Row[] }) {
   return rows.map(r => (
     <tr key={r.key} className={`inv-row${r.amount == null ? ' is-scope' : ''}${r.part ? ' is-part' : ''}`}>
       <td className="inv-c-item">{r.label}{r.detail && <span className="inv-item-detail">{r.detail}</span>}</td>
       <td className="inv-c-qty">{r.amount != null && r.qty}</td>
-      <td className="inv-c-num inv-c-unit">{r.pending ? <span className="inv-pending">price to come</span> : r.unit ?? ''}</td>
+      <td className="inv-c-num inv-c-unit">{r.unit ?? ''}</td>
       <td className="inv-c-num">{r.amount != null && fullUsd(r.amount)}</td>
       <td className="inv-c-act">
         {r.onRemove && (
@@ -96,7 +94,7 @@ const asRows = (items: QuoteItem[], unitOf?: (i: QuoteItem) => string | undefine
     { key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount, unit: unitOf?.(i) },
     ...(i.parts ?? []).map(p => ({
       key: `${i.label}:${p.label}`, label: p.label, qty: 0, part: true,
-      unit: p.usd != null ? fullUsd(p.usd) : undefined, pending: p.usd == null,
+      unit: p.usd != null ? fullUsd(p.usd) : undefined,
     })),
   ])
 
@@ -215,12 +213,21 @@ function CostBar({ fleetTotal: t }: { fleetTotal: FleetSellPriceTotal }) {
  *  points each adds to Software and to Professional services. */
 function DriversTable({ results }: { results: Record<GateAxis, TierResult> }) {
   const rows = complexityDrivers(results)
-  if (rows.length === 0) return null
   const pts = (n: number) => (n > 0 ? `+${n}` : '')
   return (
     <section className="inv inv-drivers" aria-labelledby="inv-drivers-h">
       <h2 id="inv-drivers-h">What drives complexity</h2>
-      <table className="inv-table">
+      {/* Where each score lands: the same tier scale as the configure dialog (tiers, point ranges,
+          prices, the Review zone), one per section. */}
+      <div className="inv-drivers-scales">
+        {(['software', 'integration'] as const).map(axis => (
+          <div key={axis}>
+            <h3>{AXIS_NAME[axis]}</h3>
+            <TierScale axis={axis} result={results[axis]} />
+          </div>
+        ))}
+      </div>
+      {rows.length > 0 && <table className="inv-table">
         <colgroup><col /><col className="inv-col-pts" /><col className="inv-col-pts" /></colgroup>
         <thead>
           <tr>
@@ -245,7 +252,7 @@ function DriversTable({ results }: { results: Record<GateAxis, TierResult> }) {
             <td className="inv-c-num">{results.integration.score} · {tierName(results.integration.tier)}</td>
           </tr>
         </tfoot>
-      </table>
+      </table>}
     </section>
   )
 }

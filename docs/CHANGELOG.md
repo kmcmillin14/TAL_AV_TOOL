@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21 — Parts listed, not priced; tier scales in the drivers card
+
+- **Quote, Hardware:** the parts under each vehicle (battery, vehicle charging, charger, forks, camera)
+  are listed by name only — no per-part prices. Only *Chassis (MSRP)* shows a figure; everything rolls
+  up into the vehicle's one Total Hardware Price. The *price to come* note is gone. No totals move.
+- **What drives complexity** now opens with two tier scales (Software, Professional services): Tier 1 /
+  2 / 3 with point ranges and prices, the Review zone, and the score marked — the configure dialog's
+  graphic, reused.
+
 ## 2026-12-21 — Hardware parts on their own lines; complexity in its own card
 
 - **Quote, Hardware:** each vehicle row keeps one price (its Total Hardware Price); its parts now sit on
