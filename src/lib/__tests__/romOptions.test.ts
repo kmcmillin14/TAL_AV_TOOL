@@ -38,7 +38,7 @@ describe('quote items', () => {
     const project = { wmsRequired: true, wmsInterfaceType: 'middleware' } as StoredProject
     const items = softwareItems(lines, project)
     expect(items.map(i => [i.label, i.qty])).toEqual([['BlueBotics ANT fleet manager', 1], ['WMS connection', 1]])
-    expect(items[1].detail).toBe('By middleware')
+    expect(items[1].detail).toBe('By Middleware')
     expect(softwareItems(lines, {} as StoredProject).map(i => i.label)).not.toContain('WMS connection')
   })
 

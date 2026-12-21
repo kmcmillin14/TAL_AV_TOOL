@@ -1678,11 +1678,26 @@ mode: panels hidden, an auto-tour of the key moments. Prototype: artifact *Fleet
 
 **Layout (2026-12-10 revision):** the summary is **one table** with fixed columns — *Item · Qty ·
 Unit price · Amount · remove*. Each bucket is a tinted header row spanning the table with its
-subtotal in the Amount column; Software and Professional services lines read *Included* (their
-bucket carries the range). Selected options carry a **× remove** button (sets the quantity to 0).
-Until a bucket's questions are answered it shows **only its header row** with a **+ Inputs for
-pricing** button in the Amount column, where its price will appear (red on both buckets); its line items appear once the
-inputs are done. Subtotals and *Total investment* sit in the table foot, in the same Amount column. On narrow widths
+subtotal in the Amount column. Software and Professional services list their **scope** as plain lines
+with no qty and no amount (owner, 2026-12-21: the bucket's total says it; *Included* on every line did
+not) — Professional services: integration and commissioning, project management, start-up support,
+operator training; Software: the fleet manager and, when the WMS question is Yes, the WMS connection.
+The scope shows before the bucket is priced too. Selected options carry a **× remove** button (sets the
+quantity to 0). Until a bucket's questions are answered its header carries a **+ Inputs for pricing**
+button in the Amount column, where its price will appear, and names the answers still missing
+(*Needs: Pick/drop locations, …*, from `pricingGate`). Qty is a plain number (no pill).
+
+**Total first (2026-12-21).** *Total investment* sits top right of the header in large type (the low–high
+range, compact: *$1.81M – $1.88M*), or *After … is configured* while a bucket is unpriced; the details
+(prepared, fleet, *Budgetary*, inputs) run as one line under the project name. Once everything is
+priced, a **cost bar** under the header shows where the money goes: one segment per bucket sized by its
+midpoint, Software and Professional services hatched (the only parts with a ± range), with a legend
+of each bucket's figure. The old table-foot recap (each subtotal again, then the total) is gone.
+
+**What drives complexity (2026-12-21).** A separate table under the quote lists every scoring answer
+once — *Driver · Software · Professional services* — the question, what was picked (a band, an option),
+and the points it adds to each axis, heaviest first, closed by each axis's score and tier
+(`src/lib/complexityDrivers.ts`, read from the same tier results the quote prices with). On narrow widths
 the Unit price column hides. Complexity tiers are named **Tier 1 / Tier 2 / Tier 3** everywhere
 (formerly Light / Standard / Complex). *Additional <vehicle>* options price hardware only.
 
@@ -2165,11 +2180,13 @@ section (Software, Professional services) carries its axis's **matrix**: every q
 one row — its answer, its name and its points — all live, with its follow-ups under it joined by an
 L-shaped rule, each option a chip showing its points (`+3`) or its flag (*Review*, *Not available*). The tier and
 score stay pinned at the top of the card while the questions scroll. The card leads with the
-**tier** (with its rate multiplier once priced) and the **score** of the most the axis can score (every
-driver at its top band), side by side on one baseline. Under them a **gauge**: one track from 0 to that
-maximum, notched at the two thresholds, filled to the score, with the three tier names and ranges
-below it. Fill and knob **glide** to a new score (0.5 s ease-out; none under reduced motion), so
-answering a row never makes it jump. Then the rows, in two groups — **Questions** (answered here) and
+**tier** and score on the left and the section's **priced range** on the right (*$140K – $195K*; *Not
+priced yet* until the gate's answers are in). Under them the **tier scale** (2026-12-21, replaces the
+gauge): equal steps *Tier 1 · Tier 2 · Tier 3* — each with its price (base × multiplier, e.g. $90K /
+$162K / $270K) and its point span — plus a hatched **Review** step (TAL engineering) at the review line;
+the score's step is outlined in red and carries the score. Equal widths: the scale reads as steps of
+price, not as a share of a maximum score (the old */ 107* denominator is gone). When answers are still
+missing, an amber note names them (*2 answers left before this is priced: …*). Then the rows, in two groups — **Questions** (answered here) and
 **From the project** (fleet size from Sizing, custom load from Step 1, shown not edited) — each on the
 same fixed grid, **driver · answer · band · points**, at a fixed row height, so every control, unit and
 number holds one vertical line and nothing reflows as rows are answered. A yes/no driver is a

@@ -3925,9 +3925,9 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .inv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 22px; border-bottom: 2px solid var(--text-primary); }
 .inv-head h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
 .inv-project { margin: 4px 0 0; font-size: 15px; color: var(--text-secondary); }
-.inv-meta { display: grid; grid-template-columns: auto auto; gap: 3px 18px; margin: 0; font-size: 13px; }
+.inv-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 12px 0 0; font-size: 13px; }
 .inv-meta dt { color: var(--text-tertiary); }
-.inv-meta dd { margin: 0; text-align: right; }
+.inv-meta dd { margin: 0 16px 0 0; color: var(--text-secondary); }
 /* The ledger: one table. Numbers sit right-aligned in fixed columns grouped on the right, so every
    amount lines up down one edge; each bucket is a tinted header row with its subtotal in that column. */
 .inv-table { width: 100%; margin-top: 18px; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
@@ -3953,17 +3953,14 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .inv-row:hover > td { background: color-mix(in srgb, var(--bg-base) 55%, var(--bg-surface)); }
 .inv-c-item { overflow-wrap: break-word; }
 .inv-c-unit { color: var(--text-secondary); }
-.inv-incl { font-size: 12.5px; color: var(--text-tertiary); font-weight: 400; }
 .inv-tier { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .inv-tier b { color: var(--text-primary); font-weight: 700; }
 .inv-tier .cx-meter { gap: 3px; transform: none; }
 .inv-tier .cx-meter > span { width: 20px; height: 5px; border: 0; border-radius: 1px; background: var(--border); }
 .inv-tier .cx-meter > span.is-on { background: var(--text-primary); }
 .inv-item-detail { display: block; margin-top: 1px; font-size: 12.5px; color: var(--text-tertiary); }
-.inv-qty {
-  display: inline-block; min-width: 32px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 12px;
-  background: var(--bg-base); font-size: 12.5px; font-weight: 700; text-align: center;
-}
+.inv-row.is-scope > td { padding-top: 6px; padding-bottom: 6px; color: var(--text-secondary); }
+.inv-needs { color: var(--text-tertiary); }
 .inv-c-act { text-align: center; }
 .inv-remove {
   display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid transparent;
@@ -3977,11 +3974,33 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 }
 .inv-link:hover { color: var(--text-primary); }
 .inv-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.inv-table tfoot th, .inv-table tfoot td { padding-top: 6px; padding-bottom: 6px; color: var(--text-secondary); font-weight: 400; text-align: right; }
-.inv-table tfoot tr:first-child > * { padding-top: 22px; }
-.inv-table tfoot .inv-grand > * { padding-top: 14px; border-top: 2px solid var(--text-primary); color: var(--text-primary); font-weight: 700; vertical-align: baseline; }
-.inv-grand b { font-size: 24px; letter-spacing: -0.01em; }
-.inv-grand-wait { font-weight: 400; color: var(--text-tertiary); white-space: normal; }
+/* The total leads, top right; the bar under the meta shows where it goes. */
+.inv-total { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.inv-total-label { font-size: 13px; color: var(--text-secondary); }
+.inv-total b { font-size: 34px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inv-total-wait { max-width: 260px; font-size: 14px; color: var(--text-tertiary); }
+.inv-bar { margin: 20px 0 0; }
+.inv-bar-track { display: flex; gap: 2px; height: 14px; }
+.inv-bar-track > i { min-width: 3px; }
+.inv-bar-track > i:first-child { border-radius: 4px 0 0 4px; }
+.inv-bar-track > i:last-child { border-radius: 0 4px 4px 0; }
+.inv-bar-hw { background: var(--text-primary); }
+.inv-bar-sw { background: var(--tal-red); }
+.inv-bar-ps { background: color-mix(in srgb, var(--tal-red) 70%, #000); }
+.inv-bar-li { background: color-mix(in srgb, var(--text-primary) 45%, var(--bg-surface)); }
+.inv-bar-op { background: color-mix(in srgb, var(--text-primary) 20%, var(--bg-surface)); }
+.inv-bar .is-ranged { background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--bg-surface) 55%, transparent) 3px 6px); }
+.inv-bar-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-size: 12.5px; color: var(--text-secondary); }
+.inv-bar-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.inv-bar-legend i { width: 10px; height: 10px; border-radius: 2px; }
+.inv-bar-legend b { font-weight: 400; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+/* What drives complexity: a separate table under the quote. */
+.inv-drivers { margin-top: 34px; }
+.inv-drivers h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.inv-drivers .inv-table { margin-top: 8px; }
+.inv-col-pts { width: 190px; }
+.inv-drivers tfoot > tr > * { padding-top: 10px; border-top: 2px solid var(--text-primary); font-weight: 700; text-align: right; }
+.inv-drivers tfoot th { text-align: left; }
 .inv-note { margin: 26px 0 0; max-width: 560px; font-size: 12px; color: var(--text-tertiary); }
 /* The Add option pop-up. */
 .inv-choose { list-style: none; margin: 0; padding: 4px 28px 8px; }
@@ -4006,7 +4025,9 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   .inv-col-act { width: 34px; }
   .inv-table th, .inv-table td { padding-left: 6px; padding-right: 6px; }
   .inv-table .inv-c-num { white-space: normal; }
-  .inv-grand b { font-size: 18px; }
+  .inv-total { align-items: flex-start; text-align: left; }
+  .inv-total b { font-size: 26px; }
+  .inv-col-pts { width: 92px; }
 }
 
 /* ---- Complexity meter ----
@@ -4035,27 +4056,28 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .cx-hero-tier { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .cx-hero-tier b { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); line-height: 1; }
 .cx-hero-tier span { font-size: 12px; color: var(--text-secondary); }
-.cx-hero-score { text-align: right; line-height: 1; }
-.cx-hero-score b { font-family: var(--tal-font-numeric); font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
-.cx-hero-score span { margin-left: 4px; font-family: var(--tal-font-numeric); font-size: 13px; color: var(--text-tertiary); }
+.cx-hero-price { text-align: right; line-height: 1; }
+.cx-hero-price b { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+.cx-hero-price span { font-size: 14px; color: var(--text-tertiary); }
 
-/* Gauge: one continuous track, notched at the thresholds, filled to the score. Fill and knob
-   transition together so a changed answer glides the score rather than jumping it. */
-.cx-gauge { margin: 18px 0 0; }
-.cx-gauge-track { position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-primary) 9%, var(--bg-surface)); }
-.cx-gauge-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--text-primary); transition: width 0.5s var(--cx-ease); }
-.cx-gauge-notch { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--bg-surface); }
-.cx-gauge-knob {
-  position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
-  background: var(--bg-surface); border: 3px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,0.25);
-  transition: left 0.5s var(--cx-ease);
+/* Tier scale: equal steps, each with its price and point span; the score's step is outlined and
+   carries the score. The review step is hatched: past it, TAL engineering prices the job. */
+.cx-scale { display: flex; gap: 4px; margin: 22px 0 0; padding: 0; list-style: none; }
+.cx-scale > li {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+  padding: 8px 10px; border-radius: 4px; background: var(--bg-base); font-size: 12.5px; color: var(--text-tertiary);
+  transition: background-color 0.3s var(--cx-ease), box-shadow 0.3s var(--cx-ease);
 }
-.cx-gauge-bands { display: flex; margin-top: 10px; }
-.cx-gauge-bands > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-left: 8px; border-left: 1px solid var(--border); }
-.cx-gauge-bands > span:first-child { padding-left: 0; border-left: 0; }
-.cx-gauge-bands b { font-size: 11px; font-weight: 600; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cx-gauge-bands .mono { font-family: var(--tal-font-numeric); font-size: 10px; color: var(--text-tertiary); }
-.cx-gauge-bands .is-here b { color: var(--text-primary); }
+.cx-scale b { font-size: 13.5px; color: var(--text-secondary); }
+.cx-scale-pts { font-family: var(--tal-font-numeric); font-size: 11px; }
+.cx-scale > li.is-review { background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--text-primary) 7%, transparent) 5px 10px); }
+.cx-scale > li.is-here { background: color-mix(in srgb, var(--tal-red) 9%, var(--bg-surface)); box-shadow: inset 0 0 0 2px var(--tal-red); color: var(--text-secondary); }
+.cx-scale > li.is-here b { color: var(--tal-red); }
+.cx-scale-pin {
+  position: absolute; top: -9px; right: 8px; padding: 0 7px; border-radius: 9px; line-height: 18px;
+  background: var(--text-primary); color: var(--bg-surface); font-family: var(--tal-font-numeric); font-size: 11px; font-weight: 700;
+}
+.cx-missing { margin: 14px 0 0; padding: 9px 12px; border-left: 3px solid var(--warn); background: var(--warn-soft); font-size: 13px; color: var(--text-primary); }
 
 /* Rows: one fixed grid — driver · answer · band · points. Fixed tracks and a fixed row height, so every
    control, unit and number holds one vertical line and answering never reflows the card. */
@@ -4139,9 +4161,9 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   .cx-answer:empty { display: none; }
   .cx-q > .cx-row { padding-bottom: 14px; }
   .cx-pts { grid-area: p; }
-  .cx-gauge-bands b { font-size: 10px; }
+  .cx-scale > li { padding: 7px 7px; }
 }
-@media (prefers-reduced-motion: reduce) { .cx-gauge-fill, .cx-gauge-knob { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cx-scale > li { transition: none; } }
 /* Question rows (src/components/QuestionList.tsx — intake Part B, questionnaire Software / Installation /
    Interlocks): an engineering form. Question in a fixed label column, answer beside it, one hairline per
    row — every answer starts on the same vertical line and every control is the same height. Follow-ups

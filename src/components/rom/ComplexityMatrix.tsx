@@ -7,11 +7,13 @@
 // plain questionnaire (src/components/QuestionList.tsx), so the two can't disagree.
 //
 // Layout is one fixed grid — question · answer · note · points — so every control and number sits on
-// one vertical line and nothing shifts as questions are answered. The gauge on top is one continuous
-// track; its fill and knob glide to a new score instead of jumping.
+// one vertical line and nothing shifts as questions are answered. On top: the priced range and the
+// tier scale, each tier with its price, so an answer's effect on the money is visible.
 import Link from 'next/link'
-import { bandFor, maxScore, type CxFollowUp, type CxOption, type CxQuestion } from '@/src/calc/complexityInputs'
+import { bandFor, type CxFollowUp, type CxOption, type CxQuestion } from '@/src/calc/complexityInputs'
 import type { TierResult } from '@/src/calc/scoreTier'
+import type { PriceRange } from '@/src/calc/fleetSellPrice'
+import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import {
@@ -25,8 +27,10 @@ export interface MatrixProps {
   result: TierResult
   project: StoredProject
   onPatch: (patch: Partial<StoredProject>) => void
-  /** The section's rate multiplier for the tier, shown beside the tier name once priced. */
-  multiplier?: number
+  /** The section's priced range (after the ± band); absent until the section can be priced. */
+  price?: PriceRange
+  /** The answers still blocking the price (pricingGate's missing labels). */
+  missing?: string[]
   /** Closes the card the matrix sits in. */
   onDone?: () => void
 }
@@ -34,38 +38,35 @@ export interface MatrixProps {
 const FLAG_NAME = { review: 'Engineering review', unavailable: 'Not currently available' } as const
 const SOURCE_NAME: Record<AnswerSource, string> = { questionnaire: 'From questionnaire', intake: 'From intake', pricing: 'Answered here' }
 
-const pct = (n: number, max: number) => `${max > 0 ? (Math.min(n, max) / max) * 100 : 0}%`
+/** What a tier costs, compact: $90K, $162K, $6.8K. */
+const kUsd = (n: number) => `$${+(n / 1000).toFixed(1)}K`
 
-/** The gauge: one track from 0 to the most the axis can score, notched at the two tier thresholds,
- *  filled to the score. Fill and knob move by transition, so a new answer slides the score along. */
-function Gauge({ result, max, t2, t3 }: { result: TierResult; max: number; t2: number; t3: number }) {
-  const bands = [
-    { tier: 1 as const, from: 0, to: t2, range: `0–${t2 - 1}` },
-    { tier: 2 as const, from: t2, to: t3, range: `${t2}–${t3 - 1}` },
-    { tier: 3 as const, from: t3, to: max, range: `${t3}–${max}` },
+/** The tier scale: Tier 1 · 2 · 3 (and the review zone when the axis has one), each with what it
+ *  costs and the points it spans; the score's step is outlined and carries the score. Equal widths:
+ *  the scale reads as steps of price, not as a share of some maximum score. */
+function TierScale({ axis, result }: { axis: GateAxis; result: TierResult }) {
+  const { tier2: t2, tier3: t3, review } = SCORING[axis].thresholds
+  const base = axis === 'software' ? PRICING_ASSUMPTIONS.softwareBasePrice : PRICING_ASSUMPTIONS.integrationBasePrice
+  const mult = axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers
+  const tierStep = (t: 1 | 2 | 3, pts: string) =>
+    ({ key: String(t), name: tierName(t), price: kUsd(base * mult[String(t) as '1' | '2' | '3']), pts, here: result.tier === t && !result.needsReview })
+  const steps = [
+    tierStep(1, `0–${t2 - 1} pts`),
+    tierStep(2, `${t2}–${t3 - 1}`),
+    tierStep(3, review != null ? `${t3}–${review - 1}` : `${t3}+`),
+    ...(review != null ? [{ key: 'review', name: 'Review', price: 'TAL engineering', pts: `${review}+`, here: result.needsReview }] : []),
   ]
   return (
-    <div className="cx-gauge">
-      <div
-        className="cx-gauge-track" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={result.score}
-        aria-valuetext={`Score ${result.score} of ${max}: ${tierName(result.tier)}`}
-      >
-        <i className="cx-gauge-fill" style={{ width: pct(result.score, max) }} />
-        {[t2, t3].map(t => <i key={t} className="cx-gauge-notch" style={{ left: pct(t, max) }} />)}
-        <i className="cx-gauge-knob" style={{ left: pct(result.score, max) }} />
-      </div>
-      <div className="cx-gauge-bands">
-        {bands.map(b => (
-          <span
-            key={b.tier} className={b.tier === result.tier ? 'is-here' : undefined}
-            style={{ width: pct(b.to - b.from, max) }}
-          >
-            <b>{tierName(b.tier)}</b>
-            <span className="mono">{b.range}</span>
-          </span>
-        ))}
-      </div>
-    </div>
+    <ol className="cx-scale" aria-label={`Score ${result.score}: ${tierName(result.tier)}${result.needsReview ? ', engineering review' : ''}`}>
+      {steps.map(s => (
+        <li key={s.key} className={[s.here && 'is-here', s.key === 'review' && 'is-review'].filter(Boolean).join(' ') || undefined}>
+          {s.here && <span className="cx-scale-pin mono">{result.score}</span>}
+          <b>{s.name}</b>
+          <span>{s.price}</span>
+          <span className="cx-scale-pts mono">{s.pts}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -267,33 +268,34 @@ function ComplexityQuestions({ axis, result, project, onPatch, showSource, loadT
   </>
 }
 
-/** The score and the tier it lands in, as one gauge — the card's header. */
-function ComplexityScore({ axis, result, multiplier }: { axis: GateAxis; result: TierResult; multiplier?: number }) {
-  const { tier2: t2, tier3: t3 } = SCORING[axis].thresholds
-  const max = maxScore(QUESTIONS[axis])
+/** The card's header: the priced range (or what still blocks it) over the tier scale. */
+function ComplexityScore({ axis, result, price, missing }: Pick<MatrixProps, 'axis' | 'result' | 'price' | 'missing'>) {
   return (
     <>
       <div className="cx-hero">
-        <span className="cx-eyebrow">Scored tier</span>
-        <span className="cx-eyebrow">Score</span>
         <div className="cx-hero-tier">
           <b>{tierName(result.tier)}</b>
-          {multiplier != null && <span className="mono">{multiplier}× base rate</span>}
+          <span>Score {result.score}</span>
         </div>
-        <div className="cx-hero-score">
-          <b className="mono">{result.score}</b><span className="mono">/ {max}</span>
+        <div className="cx-hero-price">
+          {price ? <b>{kUsd(price.low)} – {kUsd(price.high)}</b> : <span>Not priced yet</span>}
         </div>
       </div>
-      <Gauge result={result} max={max} t2={t2} t3={t3} />
+      <TierScale axis={axis} result={result} />
+      {missing && missing.length > 0 && (
+        <p className="cx-missing">
+          <b>{missing.length === 1 ? '1 answer' : `${missing.length} answers`} left before this is priced:</b> {missing.join(', ')}.
+        </p>
+      )}
     </>
   )
 }
 
-export default function ComplexityMatrix({ axis, result, project, onPatch, multiplier, onDone }: MatrixProps) {
+export default function ComplexityMatrix({ axis, result, project, onPatch, price, missing, onDone }: MatrixProps) {
   const unanswered = hasUnanswered(axis, project)
   return (
     <div className="cx-matrix">
-      <div className="cx-top"><ComplexityScore axis={axis} result={result} multiplier={multiplier} /></div>
+      <div className="cx-top"><ComplexityScore axis={axis} result={result} price={price} missing={missing} /></div>
       <ComplexityQuestions axis={axis} result={result} project={project} onPatch={onPatch} showSource
         loadTypesHref={`/projects/${project.id}/step1#section-01`} />
 

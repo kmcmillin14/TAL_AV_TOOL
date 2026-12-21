@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-21 — Pricing reads total-first, with the drivers of complexity
+
+Display only — no quoted number moves.
+
+- **Total first:** *Total investment* is top right of the summary in large type; the details run as one
+  line under the project name. When everything is priced, a **cost bar** shows where the money goes
+  (Software and Professional services hatched: the only ranged parts). The table-foot recap is removed.
+- **No more *Included*:** Software and Professional services show only their total; their lines are plain
+  scope (Professional services: integration and commissioning, project management, start-up support,
+  operator training), shown before pricing too. Qty is a plain number.
+- **Says what's missing:** an unpriced bucket's header names the answers it still needs.
+- **What drives complexity:** a new table under the quote — each scoring answer, its points to Software
+  and to Professional services, and each axis's score and tier (`src/lib/complexityDrivers.ts`).
+- **Configure dialog:** the gauge is replaced by a priced tier scale (Tier 1/2/3 with their prices, plus
+  the Review step) and the section's live range; the */ max* score is gone.
+- WMS connection detail keeps its casing (*By REST API*, was *By rest api*).
+
 ## 2026-12-21 — MSRP is the vehicle price
 
 Owner: "MSRP is always price for this tool." Each vehicle's `calc.priceRange` (`minUsd`/`maxUsd`) is

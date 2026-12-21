@@ -37,7 +37,7 @@ export function softwareItems(lines: RomSellPriceLine[], project: StoredProject)
   const wms = QUESTIONS.software.find(q => q.id === 'wmsIntegration')
   if (wms && isOn(wms, project)) {
     const how = wms.followUps?.[0]?.options.find(o => o.value === project.wmsInterfaceType)?.label
-    items.push({ label: 'WMS connection', detail: how ? `By ${how.toLowerCase()}` : undefined, qty: 1 })
+    items.push({ label: 'WMS connection', detail: how ? `By ${how}` : undefined, qty: 1 })
   }
   return items
 }

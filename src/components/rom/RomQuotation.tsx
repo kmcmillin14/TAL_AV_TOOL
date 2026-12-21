@@ -10,6 +10,10 @@ import { hardwareItems, softwareItems, serviceItems, type QuoteItem } from '@/sr
 import type { StoredProject } from '@/src/lib/storage'
 import ConfigureDialog, { AXIS_NAME, AxisTier } from './ComplexityAxis'
 import { fullUsd } from './RomSellPriceParts'
+import { money } from '@/src/lib/vehicleDisplay'
+import { complexityDrivers } from '@/src/lib/complexityDrivers'
+import { tierName } from '@/src/lib/romComplexityLabels'
+import type { TierResult } from '@/src/calc/scoreTier'
 import Icon from '@/src/design-system/components/Icon'
 
 interface Props {
@@ -42,13 +46,15 @@ const multiplierFor = (axis: GateAxis, tier: number) =>
 interface Row { key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void }
 
 
+/** A line without its own amount is scope its bucket's total covers: it shows the item only — no
+ *  qty, no amount (owner, 2026-12-21: the bucket's total says it, "Included" on every line did not). */
 function Rows({ rows }: { rows: Row[] }) {
   return rows.map(r => (
-    <tr key={r.key} className="inv-row">
+    <tr key={r.key} className={`inv-row${r.amount == null ? ' is-scope' : ''}`}>
       <td className="inv-c-item">{r.label}{r.detail && <span className="inv-item-detail">{r.detail}</span>}</td>
-      <td className="inv-c-qty"><span className="inv-qty">{r.qty}</span></td>
+      <td className="inv-c-qty">{r.amount != null && r.qty}</td>
       <td className="inv-c-num inv-c-unit">{r.unit ?? ''}</td>
-      <td className="inv-c-num">{r.amount != null ? fullUsd(r.amount) : <span className="inv-incl">Included</span>}</td>
+      <td className="inv-c-num">{r.amount != null && fullUsd(r.amount)}</td>
       <td className="inv-c-act">
         {r.onRemove && (
           <button type="button" className="inv-remove" onClick={r.onRemove} aria-label={`Remove ${r.label}`} title="Remove">
@@ -167,6 +173,70 @@ function OptionDialog({ menu, selections, onSelect, onClose }: Pick<Props, 'menu
   )
 }
 
+/** Where the money goes: one bar, a segment per bucket sized by its midpoint. Software and
+ *  Professional services are hatched — the only parts with a ± range. */
+function CostBar({ fleetTotal: t }: { fleetTotal: FleetSellPriceTotal }) {
+  const mid = (r: PriceRange) => (r.low + r.high) / 2
+  const parts = [
+    { key: 'hw', name: 'Hardware', size: t.hardwareTotal, value: money(t.hardwareTotal) },
+    { key: 'sw', name: 'Software', size: mid(t.softwareRange), value: `${money(t.softwareRange.low)}–${money(t.softwareRange.high)}`, ranged: true },
+    { key: 'ps', name: 'Professional services', size: mid(t.integrationRange), value: `${money(t.integrationRange.low)}–${money(t.integrationRange.high)}`, ranged: true },
+    { key: 'li', name: 'Licenses', size: t.licensesTotal, value: money(t.licensesTotal) },
+    { key: 'op', name: 'Options', size: t.optionsTotal, value: money(t.optionsTotal) },
+  ].filter(p => p.size > 0)
+  return (
+    <figure className="inv-bar" aria-label="Where the investment goes">
+      <div className="inv-bar-track" aria-hidden="true">
+        {parts.map(p => <i key={p.key} className={`inv-bar-${p.key}${p.ranged ? ' is-ranged' : ''}`} style={{ flexGrow: p.size }} />)}
+      </div>
+      <figcaption className="inv-bar-legend">
+        {parts.map(p => (
+          <span key={p.key}><i className={`inv-bar-${p.key}${p.ranged ? ' is-ranged' : ''}`} />{p.name} <b>{p.value}</b></span>
+        ))}
+      </figcaption>
+    </figure>
+  )
+}
+
+/** What drives complexity: the scored answers behind the two tiers, one row per question, with the
+ *  points each adds to Software and to Professional services. */
+function DriversTable({ results }: { results: Record<GateAxis, TierResult> }) {
+  const rows = complexityDrivers(results)
+  if (rows.length === 0) return null
+  const pts = (n: number) => (n > 0 ? `+${n}` : '')
+  return (
+    <section className="inv-drivers" aria-labelledby="inv-drivers-h">
+      <h3 id="inv-drivers-h">What drives complexity</h3>
+      <table className="inv-table">
+        <colgroup><col /><col className="inv-col-pts" /><col className="inv-col-pts" /></colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Driver</th>
+            <th scope="col" className="inv-c-num">Software</th>
+            <th scope="col" className="inv-c-num">Professional services</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => (
+            <tr key={r.label} className="inv-row">
+              <td className="inv-c-item">{r.label}{r.detail && <span className="inv-item-detail">{r.detail}</span>}</td>
+              <td className="inv-c-num">{pts(r.software)}</td>
+              <td className="inv-c-num">{pts(r.integration)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Score</th>
+            <td className="inv-c-num">{results.software.score} · {tierName(results.software.tier)}</td>
+            <td className="inv-c-num">{results.integration.score} · {tierName(results.integration.tier)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  )
+}
+
 /** Pricing (Step 05) as a quote's investment summary — spec: Step 05, *Investment summary*.
  *  Hardware, Licenses and Options are set prices; Software and Professional services carry the ROM range. */
 export default function RomQuotation({
@@ -175,21 +245,21 @@ export default function RomQuotation({
   const [choosing, setChoosing] = useState(false)
   const ready: Record<GateAxis, boolean> = { software: gate.softwareReady, integration: gate.integrationReady }
   const pending = (['software', 'integration'] as const).filter(a => !ready[a])
-  const softwareAndServices: PriceRange = {
-    low: fleetTotal.softwareRange.low + fleetTotal.integrationRange.low,
-    high: fleetTotal.softwareRange.high + fleetTotal.integrationRange.high,
-  }
+  const axisRange: Record<GateAxis, PriceRange> = { software: fleetTotal.softwareRange, integration: fleetTotal.integrationRange }
+  const missing: Record<GateAxis, string[]> = { software: gate.missingSoftware, integration: gate.missingIntegration }
   const title = [project.projectName, project.customerName].filter(Boolean).join(' · ')
 
-  /** A configured bucket's range and line items; until then only its header shows, with the
-   *  *+ Inputs for pricing* button in the Amount column, where its price will appear (owner, 2026-12-10). */
+  /** A configured bucket's range; until then the *+ Inputs for pricing* button sits in the Amount
+   *  column, where its price will appear (owner, 2026-12-10). */
   const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? range(r) : (
     <button type="button" className="btn sm primary inv-adder"
       onClick={() => onConfigure(axis)} aria-haspopup="dialog">
       <Icon name="plus" size={13} /> Inputs for pricing
     </button>
   )
-  const axisSub = (axis: GateAxis) => ready[axis] && (
+  const axisSub = (axis: GateAxis) => !ready[axis] ? (
+    <span className="inv-group-sub inv-needs">Needs: {missing[axis].join(', ')}</span>
+  ) : (
     <span className="inv-group-sub">
       <AxisTier axis={axis} result={tiers[axis]} multiplier={multiplierFor(axis, tiers[axis].tier)} project={project}
         note={tiers[axis].tier === baseline[axis].tier ? undefined : 'Set manually'} />
@@ -216,14 +286,21 @@ export default function RomQuotation({
         <div>
           <h2>Investment summary</h2>
           {title && <p className="inv-project">{title}</p>}
+          <dl className="inv-meta">
+            <dt>Prepared</dt><dd>{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</dd>
+            <dt>Fleet</dt><dd>{fleetTotal.totalQty} vehicle{fleetTotal.totalQty === 1 ? '' : 's'}</dd>
+            <dt>Estimate</dt><dd>Budgetary</dd>
+            <dt>Inputs</dt><dd>{confidence.answered} of {confidence.total} confirmed</dd>
+          </dl>
         </div>
-        <dl className="inv-meta">
-          <dt>Prepared</dt><dd>{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</dd>
-          <dt>Fleet</dt><dd>{fleetTotal.totalQty} vehicle{fleetTotal.totalQty === 1 ? '' : 's'}</dd>
-          <dt>Estimate</dt><dd>Budgetary</dd>
-          <dt>Inputs</dt><dd>{confidence.answered} of {confidence.total} confirmed</dd>
-        </dl>
+        <div className="inv-total">
+          <span className="inv-total-label">Total investment</span>
+          {pending.length > 0
+            ? <span className="inv-total-wait">After {pending.map(a => AXIS_NAME[a]).join(' and ')} {pending.length > 1 ? 'are' : 'is'} configured</span>
+            : <b>{money(fleetTotal.band.lowTotal)} – {money(fleetTotal.band.highTotal)}</b>}
+        </div>
       </header>
+      {pending.length === 0 && <CostBar fleetTotal={fleetTotal} />}
 
       <table className="inv-table">
         <colgroup>
@@ -244,11 +321,11 @@ export default function RomQuotation({
         </Bucket>
 
         <Bucket name="Software" amount={axisAmount('software', fleetTotal.softwareRange)} sub={axisSub('software')}>
-          {ready.software && <Rows rows={asRows(softwareItems(lines, project))} />}
+          <Rows rows={asRows(softwareItems(lines, project))} />
         </Bucket>
 
         <Bucket name="Professional services" amount={axisAmount('integration', fleetTotal.integrationRange)} sub={axisSub('integration')}>
-          {ready.integration && <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />}
+          <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />
         </Bucket>
 
         {licenseRows.length > 0 && (
@@ -277,24 +354,6 @@ export default function RomQuotation({
           <Rows rows={optionRows} />
         </Bucket>
 
-        <tfoot>
-          <tr><th scope="row" colSpan={3}>Hardware</th><td className="inv-c-num">{fullUsd(fleetTotal.hardwareTotal)}</td><td /></tr>
-          <tr><th scope="row" colSpan={3}>Software and services</th><td className="inv-c-num">{pending.length > 0 ? 'Not priced' : range(softwareAndServices)}</td><td /></tr>
-          {fleetTotal.licensesTotal > 0 && (
-            <tr><th scope="row" colSpan={3}>Licenses</th><td className="inv-c-num">{fullUsd(fleetTotal.licensesTotal)}</td><td /></tr>
-          )}
-          {fleetTotal.optionsTotal > 0 && (
-            <tr><th scope="row" colSpan={3}>Options</th><td className="inv-c-num">{fullUsd(fleetTotal.optionsTotal)}</td><td /></tr>
-          )}
-          <tr className="inv-grand">
-            <th scope="row" colSpan={3}>Total investment</th>
-            <td className="inv-c-num" colSpan={2}>
-              {pending.length > 0
-                ? <span className="inv-grand-wait">After {pending.map(a => AXIS_NAME[a]).join(' and ')} {pending.length > 1 ? 'are' : 'is'} configured</span>
-                : <b>{fullUsd(fleetTotal.band.lowTotal)} – {fullUsd(fleetTotal.band.highTotal)}</b>}
-            </td>
-          </tr>
-        </tfoot>
       </table>
       {choosing && <OptionDialog menu={menu} selections={selections} onSelect={onSelect} onClose={() => setChoosing(false)} />}
 
@@ -302,9 +361,11 @@ export default function RomQuotation({
         Budgetary estimate built from TAL standard options; final pricing follows a site survey. Placeholder figures.
       </p>
 
+      <DriversTable results={tiers} />
+
       {(['software', 'integration'] as const).map(axis => (
         <ConfigureDialog key={axis} axis={axis} result={baseline[axis]} project={project} onPatch={onPatch}
-          multiplier={ready[axis] ? multiplierFor(axis, baseline[axis].tier) : undefined}
+          price={ready[axis] ? axisRange[axis] : undefined} missing={missing[axis]}
           open={configuring === axis} onOpenChange={o => onConfigure(o ? axis : null)}
           corner={tierControl(axis)} />
       ))}
