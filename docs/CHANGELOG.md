@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21 — 3D viewer: payload sizes
+
+- **Load is a toolbar pop-up:** None · Standard pallet / tote · **the project's own loads** (from Intake, by
+  name and size) · **Custom size** (L × W × H). Both vehicles carry it when comparing.
+- **Overhang note:** "Overhangs the fork tips by N in" against the chosen fork length; a top-deck load
+  larger than the vehicle is flagged too. The B56.5 aisle widens when the load is wider than the vehicle.
+- Display only: nothing is saved and no gate or quote moves.
+
 ## 2026-12-21 — CB18 fork lengths in the 3D viewer
 
 - **CB18 offers 42, 48, 52, 54 and 60 in forks** (`display.model3d.forkLengthsIn`; drawn at 48 in) in the

@@ -1644,6 +1644,14 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .v3d-pick-row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .v3d-pick-row b { font-size: 13px; font-weight: 600; }
 .v3d-pick-row small { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; font-feature-settings: var(--tal-numeric-features); }
+.v3d-size { display: flex; align-items: center; gap: 8px; padding: 4px 2px 0; }
+.v3d-size label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.v3d-size input {
+  width: 62px; min-height: 32px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px;
+  font: inherit; font-feature-settings: var(--tal-numeric-features); color: var(--text-primary); background: var(--bg-surface);
+}
+.v3d-size em { font-style: normal; font-size: 12px; color: var(--text-tertiary); }
+.v3d-note { margin: 2px 0 0; font-size: 12px; color: var(--warn); }
 .v3d-tool:has(.v3d-tool-text) { display: inline-flex; gap: 6px; }
 .v3d-tool-x { min-width: 28px; padding: 0 4px; margin-left: -2px; }
 .v3d-head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }

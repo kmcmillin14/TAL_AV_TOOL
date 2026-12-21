@@ -54,6 +54,8 @@ export interface SceneOptions {
   onProgress: (fraction: number) => void
 }
 
+export type LoadSize = { lengthIn: number; widthIn: number; heightIn: number }
+
 export type DimText = { length?: string; width?: string; height?: string; forks?: string }
 /** The B56.5 aisle to draw: widths in feet, labels already formatted in the user's units. */
 export type AisleDraw = {
@@ -69,6 +71,8 @@ export interface SceneApi {
   setLift: (ft: number) => void
   runCycle: () => void
   setLoad: (on: boolean) => void
+  /** Size the load (both vehicles'): length along the forks × width × height, in; null for the standard one. */
+  setLoadSize: (size: LoadSize | null) => void
   setDims: (on: boolean) => void
   /** Relabel the dimensions (imperial ↔ metric) without rebuilding the scene. */
   setDimText: (dims: DimText) => void
@@ -139,20 +143,33 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const truck = new THREE.Group(); rig.add(truck)
   const part: Record<string, THREE.Object3D> = {}
   /** A pallet with a carton (on the forks), or an open tote (on the top deck): hidden until `setLoad`. */
+  /** The load's size (in): the project's own, a typed one, or null for the standard pallet / tote. */
+  let loadSize: LoadSize | null = null
+  /** An empty load group: filled (and placed) by `mountLoad`, hidden until `setLoad`. */
   function makeLoad(kind: LoadKind): THREE.Group {
-    const g = new THREE.Group(); g.visible = false
+    const g = new THREE.Group(); g.visible = false; g.userData = { kind, onForks: false }
+    return g
+  }
+  /** (Re)build a load at `loadSize`: a pallet with a carton (on the forks its back face sits at the fork
+   *  face, x = 0), or an open tote (floor and four walls, so the deck reads through it). */
+  function fillLoad(g: THREE.Group) {
+    for (const c of [...g.children]) {
+      g.remove(c)
+      c.traverse(m => { const mesh = m as THREE.Mesh; mesh.geometry?.dispose(); (mesh.material as THREE.Material | undefined)?.dispose() })
+    }
+    const { kind, onForks } = g.userData as { kind: LoadKind; onForks: boolean }
     if (kind === 'pallet') {
-      const pallet = new THREE.Mesh(new THREE.BoxGeometry(4, 0.45, 40 / 12), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 }))
-      pallet.position.y = 0.225
-      const box = new THREE.Mesh(new THREE.BoxGeometry(3.85, 3.5, 3.15), new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 0.85 }))
-      box.position.y = 0.45 + 1.75
+      const L = (loadSize?.lengthIn ?? 48) / 12, W = (loadSize?.widthIn ?? 40) / 12
+      const H = (loadSize?.heightIn ?? 47.4) / 12, deck = Math.min(0.45, H * 0.4), x = onForks ? -(L / 2 + 0.1) : 0
+      const pallet = new THREE.Mesh(new THREE.BoxGeometry(L, deck, W), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 }))
+      pallet.position.set(x, deck / 2, 0)
+      const box = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.1, L - 0.15), Math.max(0.05, H - deck), Math.max(0.1, W - 0.18)),
+        new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 0.85 }))
+      box.position.set(x, deck + (H - deck) / 2, 0)
       g.add(pallet, box)
-      g.position.set(-2.1, 0.17, 0)
     } else if (kind === 'tote') {
-      // An open 24 × 16 × 12 in tote (floor and four walls, so the deck reads through it), placed on the
-      // top deck once the model's height is known.
       const mat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.75 })
-      const L = 2, W = 16 / 12, H = 1, t = 0.04
+      const L = (loadSize?.lengthIn ?? 24) / 12, W = (loadSize?.widthIn ?? 16) / 12, H = (loadSize?.heightIn ?? 12) / 12, t = 0.04
       for (const [sx, sy, sz, px, py, pz] of [
         [L, t, W, 0, t / 2, 0], [L, H, t, 0, H / 2, (W - t) / 2], [L, H, t, 0, H / 2, -(W - t) / 2],
         [t, H, W, (L - t) / 2, H / 2, 0], [t, H, W, -(L - t) / 2, H / 2, 0],
@@ -163,12 +180,15 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       }
     }
     g.traverse(m => { m.castShadow = true; m.receiveShadow = true })
-    return g
   }
-  /** Put a load on a vehicle: on the carriage of a mast truck, otherwise centred on the top deck. */
-  function mountLoad(g: THREE.Group, parts: Record<string, THREE.Object3D>, root: THREE.Object3D, kind: LoadKind, b: THREE.Box3) {
-    if (kind === 'tote' || !parts.car) g.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
+  /** Put a load on a vehicle: on the forks of a mast or pallet truck, otherwise centred on the top deck. */
+  function mountLoad(g: THREE.Group, parts: Record<string, THREE.Object3D>, root: THREE.Object3D, b: THREE.Box3) {
+    const onForks = g.userData.kind === 'pallet' && !!parts.car
+    g.userData.onForks = onForks
+    if (onForks) g.position.set(0, 0.17, 0)
+    else g.position.set((b.min.x + b.max.x) / 2, b.max.y, 0)
     ;(parts.car ?? parts.deck ?? root).add(g)
+    fillLoad(g)
   }
   const loadG = makeLoad(o.load)
 
@@ -321,7 +341,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     mainDims.mast = !!part.car; mainDims.stages = !!part.st2
     drawDims(mainDims, box0)
     drawAisle()
-    mountLoad(loadG, part, truck, o.load, b)
+    mountLoad(loadG, part, truck, b)
     applyLift(0)
     o.onReady(mainLift.maxFt > 0)
   }
@@ -393,7 +413,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
         // It lifts with the truck (to its own maximum) and carries its own load when loads are shown.
         cmpLift = lifter(cparts, info.maxLiftFt, info.freeLiftFt)
         cmpLoad = makeLoad(info.load); cmpLoad.visible = showLoad
-        mountLoad(cmpLoad, cparts, g, info.load, cb)
+        mountLoad(cmpLoad, cparts, g, cb)
         liftParts(cmpLift, Math.min(lift, cmpLift.maxFt))
         o.onCompareLift?.(cmpLift.maxFt)
       }
@@ -576,6 +596,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     setLift(ft) { then = null; goal = THREE.MathUtils.clamp(ft, 0, maxAll()); stopSpin() },
     runCycle() { goal = maxAll(); then = 0 },
     setLoad(on) { showLoad = on; loadG.visible = on; if (cmpLoad) cmpLoad.visible = on; redraw(true) },
+    setLoadSize(size) {
+      loadSize = size
+      for (const g of [loadG, cmpLoad]) if (g?.parent) fillLoad(g)
+      redraw(true)
+    },
     setDims(on) {
       showDims = on; redraw()
       for (const set of dimSets) { set.g.visible = on; if (!on) for (const d of set.labels) d.el.hidden = true }

@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useParams } from 'next/navigation'
+import { getProject } from '@/src/lib/storage'
 import Icon, { type IconName } from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { units } from '@/src/lib/utils/units'
-import { lengthDisplay, showIn, sizeDisplay } from '@/src/lib/vehicleDisplay'
+import { lengthDisplay, loadDims, showIn, sizeDisplay } from '@/src/lib/vehicleDisplay'
 import { aisleClearance, B56_5_RULE, type AisleLanes } from '@/src/calc/aisleClearance'
-import type { DimText, LoadKind, SceneApi, ViewName } from './vehicleScene'
+import type { DimText, LoadKind, LoadSize, SceneApi, ViewName } from './vehicleScene'
 
 /** *View in 3D* button + its viewer. Renders nothing for a vehicle without `display.model3d`. */
 export function View3DButton({ vehicle, unitSystem, className = 'v3d-chip' }: {
@@ -35,7 +37,11 @@ const VIEWS: [ViewName, string, string][] = [
   ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
 ]
 type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
-type Pop = 'lift' | 'aisle' | 'compare'
+type Pop = 'lift' | 'load' | 'aisle' | 'compare'
+/** The standard load drawn when no size is chosen (in). */
+const STANDARD: Record<'pallet' | 'tote', LoadSize> = {
+  pallet: { lengthIn: 48, widthIn: 40, heightIn: 48 }, tote: { lengthIn: 24, widthIn: 16, heightIn: 12 },
+}
 
 /** A row of pressable options (one chosen). */
 function Seg<K extends string | boolean>({ opts, value, onPick }: { opts: readonly (readonly [K, string])[]; value: K; onPick: (k: K) => void }) {
@@ -133,14 +139,39 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => { if (cmpId) showCompare(cmpId) }, [unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
   const inLabel = (inches: number) => `${showIn(inches, unitSystem)} ${units.dimension.label(unitSystem)}`
 
+  // Load (toolbar pop-up): the standard pallet / tote, one of the project's own loads (Step 1), or a typed
+  // size. Display only; both vehicles carry it.
+  const params = useParams<{ id?: string }>()
+  const [projectLoads] = useState(() => {
+    const p = params?.id ? getProject(params.id) : null
+    return (p?.loads ?? []).filter(l => l.lengthIn && l.widthIn && l.heightIn)
+  })
+  const [loadPick, setLoadPick] = useState('std')
+  const [custom, setCustom] = useState<LoadSize>(STANDARD[load === 'tote' ? 'tote' : 'pallet'])
+  const picked = projectLoads.find(l => l.id === loadPick)
+  const loadSize: LoadSize | null = loadPick === 'custom' ? custom
+    : picked ? { lengthIn: picked.lengthIn!, widthIn: picked.widthIn!, heightIn: picked.heightIn! } : null
+  const loadShown = load ? loadSize ?? STANDARD[load] : null
+  useEffect(() => { api.current?.setLoadSize(loadSize) }, [loadSize?.lengthIn, loadSize?.widthIn, loadSize?.heightIn, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pickLoad = (id: string | null) => {
+    if (id) setLoadPick(id)
+    if (!!id !== on.setLoad) toggle('setLoad')
+  }
+  // Does it fit? Forks: overhang past the tips. A top deck: larger than the vehicle's footprint.
+  const forkLenIn = forkIn ?? (c.sim?.forkLengthFt ?? 0) * 12
+  const loadNote = !loadShown ? null
+    : load === 'pallet' && c.liftClass !== 'floor' && forkLenIn > 0
+      ? (loadShown.lengthIn > forkLenIn ? `Overhangs the fork tips by ${inLabel(loadShown.lengthIn - forkLenIn)}.` : null)
+      : loadShown.lengthIn > (c.lengthFt ?? Infinity) * 12 || loadShown.widthIn > c.widthFt * 12 ? 'Larger than the vehicle\'s footprint.' : null
+
   // B56.5 aisle (toolbar): the clearance the vehicle's speed needs, one- or two-way, on the floor.
   const [aisleMode, setAisleMode] = useState<'off' | AisleLanes>('off')
   const aisleOn = aisleMode !== 'off', lanes: AisleLanes = aisleMode === 'two' ? 'two' : 'one'
   const [slow, setSlow] = useState(false)
   const ratedFps = c.speedLoadedFps
   // The envelope is the wider of the vehicle and, when shown, its pallet (40 in across the forks).
-  const palletWider = on.setLoad && load === 'pallet' && 40 > c.widthFt * 12
-  const envelopeIn = palletWider ? 40 : c.widthFt * 12
+  const loadWider = on.setLoad && !!loadShown && loadShown.widthIn > c.widthFt * 12
+  const envelopeIn = loadWider ? loadShown!.widthIn : c.widthFt * 12
   // Two-way, the compared vehicle (if any) drives the passing lane; otherwise a second one of these.
   const passer = others.find(o => o.id === cmpId)
   const passEnvelopeIn = passer ? passer.calc.widthFt * 12 : envelopeIn
@@ -254,7 +285,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
 
       {pop && (
         <div id="v3d-pop" className="v3d-panel v3d-pop" style={{ '--pop-x': `${pop.x}px` } as React.CSSProperties}
-          role="group" aria-label={pop.id === 'lift' ? 'Lift and forks' : pop.id === 'aisle' ? 'Aisle clearance, ANSI B56.5' : 'Compare with'}>
+          role="group" aria-label={pop.id === 'lift' ? 'Lift and forks' : pop.id === 'load' ? 'Load' : pop.id === 'aisle' ? 'Aisle clearance, ANSI B56.5' : 'Compare with'}>
           {pop.id === 'lift' && (<>
             {anyLift && (
               <div className="v3d-lift">
@@ -276,6 +307,43 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
               </div>
             )}
           </>)}
+          {pop.id === 'load' && load && (
+            <div className="v3d-pick">
+              <span>Load</span>
+              <button type="button" className={`v3d-pick-row${!on.setLoad ? ' on' : ''}`} aria-pressed={!on.setLoad} onClick={() => pickLoad(null)}>
+                <b>None</b>
+              </button>
+              {([['std', `Standard ${loadName}`, STANDARD[load]] as const,
+                ...projectLoads.map(l => [l.id, l.unitType || 'Load', { lengthIn: l.lengthIn!, widthIn: l.widthIn!, heightIn: l.heightIn! }] as const),
+              ]).map(([id, name, d]) => (
+                <button key={id} type="button" className={`v3d-pick-row${on.setLoad && loadPick === id ? ' on' : ''}`}
+                  aria-pressed={on.setLoad && loadPick === id} onClick={() => pickLoad(id)}>
+                  <b>{name}</b><small>{loadDims(d, unitSystem)}</small>
+                </button>
+              ))}
+              <button type="button" className={`v3d-pick-row${on.setLoad && loadPick === 'custom' ? ' on' : ''}`}
+                aria-pressed={on.setLoad && loadPick === 'custom'} onClick={() => pickLoad('custom')}>
+                <b>Custom size</b><small>{loadDims(custom, unitSystem)}</small>
+              </button>
+              {on.setLoad && loadPick === 'custom' && (
+                <div className="v3d-size" key={unitSystem}>
+                  {(['lengthIn', 'widthIn', 'heightIn'] as const).map(k => (
+                    <label key={k}>
+                      <span>{k === 'lengthIn' ? 'L' : k === 'widthIn' ? 'W' : 'H'}</span>
+                      <input type="number" inputMode="decimal" min={1} defaultValue={showIn(custom[k], unitSystem)}
+                        aria-label={`Load ${k === 'lengthIn' ? 'length' : k === 'widthIn' ? 'width' : 'height'} (${units.dimension.label(unitSystem)})`}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          if (v > 0) setCustom(cs => ({ ...cs, [k]: unitSystem === 'metric' ? units.dimension.toImperial(v) : v }))
+                        }} />
+                    </label>
+                  ))}
+                  <em>{units.dimension.label(unitSystem)}</em>
+                </div>
+              )}
+              {on.setLoad && loadNote && <p className="v3d-note">{loadNote}</p>}
+            </div>
+          )}
           {pop.id === 'aisle' && (
             <div className="v3d-aisle">
               <span>Aisle clearance · ANSI B56.5</span>
@@ -287,7 +355,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
                   <dt>Aisle width</dt><dd><b>{inLabel(ac.aisleIn)}</b> <small>({lengthDisplay(Math.round(ac.aisleIn / 1.2) / 10, unitSystem)})</small></dd>
                 </dl>
                 <p>
-                  {working}{palletWider ? ' (pallet wider than the vehicle)' : ''}.{' '}
+                  {working}{loadWider ? ' (load wider than the vehicle)' : ''}.{' '}
                   {ac.fullSpeed
                     ? `At or above ${mps(B56_5_RULE.thresholdFps)} m/s: ${inLabel(B56_5_RULE.fullSpeedIn)} per side.`
                     : `Below ${mps(B56_5_RULE.thresholdFps)} m/s: ${inLabel(B56_5_RULE.lowSpeedIn)} per side${canRunFast ? '' : ` (top speed ${mps(fastest)} m/s)`}.`}
@@ -324,7 +392,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             {popBtn('lift', 'lift', forkLengths.length > 1 ? 'Lift and fork length' : 'Lift')}
             <span className="v3d-sep" aria-hidden />
           </>)}
-          {load && toggleBtn('setLoad', 'box', `Show the ${loadName}`)}
+          {load && popBtn('load', 'box', 'Load', on.setLoad)}
           {toggleBtn('setDims', 'ruler', 'Show dimensions')}
           {popBtn('aisle', 'aisle', 'Aisle clearance (B56.5)', aisleOn)}
           {others.length > 0 && (<>

@@ -2920,6 +2920,14 @@ a model shows no button — nothing else changes.
   on it. Fork length stays the first vehicle's. Choosing it again in the pop-up, or the ✕, removes it.
   With a one-way aisle shown it parks beyond the aisle's edge; two-way, it drives the passing lane. Switching vehicles replaces the
   second one; a model still loading when another is chosen is dropped. Display only.
+- **Load** (2026-12-21) — the toolbar's *Load* pop-up: **None**, the **Standard** pallet (48 × 40 × 48 in) or
+  tote (24 × 16 × 12 in), **each of the project's own loads** from Intake (`loads[]` with length, width and
+  height — by name and size), or **Custom size** (L × W × H fields in the header's units). Length runs
+  along the forks; on forks the load's back face sits at the fork face, on a top deck it is centred. A
+  pallet vehicle draws a pallet base with a carton; a tote vehicle an open tote. Both vehicles carry it
+  when comparing. A note flags a load that **overhangs the fork tips** (by how much, against the chosen
+  fork length) or is larger than a top-deck vehicle's footprint. The aisle's envelope is the wider of the
+  vehicle and the shown load. Display only: nothing is stored, and no gate or quote reads it.
 - **Aisle clearance (ANSI/ITSDF B56.5)** (2026-12-21) — the toolbar's *Aisle* pop-up (**Off / One-way /
   Two-way**, off to start) draws the aisle on
   the floor around the vehicle: its lane, a striped amber **clearance band** on each side, solid aisle edges
