@@ -15,6 +15,7 @@ import type {
   TransferVerdict,
 } from './types'
 import type { Vehicle } from '../lib/vehicleLibrary'
+import { STACKABLE_UNIT_TYPES } from '../lib/constants/enums'
 import { GATES, deliveryPatternRequiresLift } from './gates'
 
 // Re-exported for the Step 1 form, which gates the lift-height question on it.
@@ -22,7 +23,7 @@ export { deliveryPatternRequiresLift }
 
 /** The gates whose inputs belong to a LOAD (not the application/site). With
  *  multiple loads these run once per load; all other gates run once. */
-export const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type', 'load_size'])
+export const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type', 'load_size', 'pallet_stacking'])
 /** The gates whose inputs belong to a pick-up / drop-off set. With 2+ sets
  *  these run once per set. */
 export const TRANSFER_COUPLED_GATES = new Set(['transfer_method', 'lift_height'])
@@ -38,6 +39,10 @@ function loadProjection(app: ApplicationRequirements, load: LoadSpec): Applicati
     loadLengthIn: load.lengthIn,
     loadWidthIn: load.widthIn,
     loadHeightIn: load.heightIn,
+    // Stacking is about the pallets: beside a stackable load, a tote or cart isn't asked to stack — so an
+    // ML2 on the totes isn't ruled out by the pallets it never touches.
+    ...(!STACKABLE_UNIT_TYPES.has(load.unitType) && app.loads?.some(l => STACKABLE_UNIT_TYPES.has(l.unitType))
+      ? { palletStacking: undefined, palletStackingType: undefined } : {}),
   }
 }
 

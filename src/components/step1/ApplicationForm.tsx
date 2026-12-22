@@ -492,7 +492,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                             <option key={t.value} value={t.value}>{t.label}</option>
                           ))}
                         </select>
-                        <div className="help">Pin and post or cup and cap interlock the stack — no vehicle can handle it.</div>
+                        <div className="help">Pin and post or cup and cap interlock the stack, so no vehicle can handle it. Only the CB18 stacks at all.</div>
                       </div>
                       <div className="fld">
                         <label>How many stacked?</label>
@@ -563,7 +563,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   </div>
                 )}
               />
-              <div className="help">Refrigerated is checked against each vehicle&rsquo;s coldest rating</div>
+              <div className="help">Refrigerated is a review · Freezer rules a vehicle out unless rated</div>
             </div>
             {coldSite && tempRange}
             <div className="fld">

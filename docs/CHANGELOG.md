@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-22 — Fit check: seven rules that passed vehicles they shouldn't
+## 2026-12-22 — Fit check: rules that passed vehicles they shouldn't
 
 - **8HBC40A** is limited to **7,054 lb**, its automated rating (was 8,000 lb, the manual one).
 - **Pallet truck** moves need a vehicle that picks from the floor, within reach: the **E7 is ruled out**.
@@ -8,8 +8,10 @@
   too. The E7 and ML2 read *Review* on a height until their deck heights are on file (`calc.deckHeightFt`).
 - **Ramp**: within the vehicle's rating is now a pass, no slope given is a review, steeper is a fail. All six
   vehicles are rated 3%.
-- **Refrigerated** reads the site's coldest temperature (35°F when blank): the **M10** (50°F) and **E7** (41°F)
-  fail; the rest stay a review.
+- **Refrigerated** stays a review for every vehicle; the reason now names a site (35°F when blank) colder than
+  the vehicle's minimum, as for the **M10** (50°F) and **E7** (41°F).
+- **Stacking**: only the **CB18** can stack or destack. *Yes* rules out the other five; beside pallets, a tote or
+  cart load isn't checked for it.
 - **Load carried**: with several loads and several moves, a move can name its load. A vehicle that carries one
   load but can only do another load's move no longer passes.
 - Step 1 asks the coldest and warmest temperature beside *Refrigerated* / *Freezer*. The questionnaire's example

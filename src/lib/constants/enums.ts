@@ -163,7 +163,7 @@ export const PALLET_STACKING_ANSWERS = [
 ] as const
 
 /** How a pallet stack interlocks. Severity is a property of the construction,
- *  not of any vehicle: an interlocked stack (pin-and-post, cup-and-cap) cannot
+ *  not of the forklift (the only vehicle that stacks at all): an interlocked stack (pin-and-post, cup-and-cap) cannot
  *  be split or handled by the fleet as it stands, so it fails hard; a flat or
  *  unknown stack is a site-walk review. See the palletStacking gate in
  *  src/calc/gates.ts. */

@@ -2828,9 +2828,13 @@ is on file); **Pallet truck** → picks from the floor, so a lift table fails an
 within reach; Tow cart and Custom → no lift constraint (owner, 2026-12-22).
 
 **Ramp and Refrigerated: green, yellow, red (owner, 2026-12-22).** Ramp: no ramp, or a slope within the
-vehicle's rating → pass; slope not given → review; steeper → fail. Refrigerated: colder than the vehicle's
-minimum → fail; within it → review (condensation); cold-rated → pass. The coldest temperature is the
+vehicle's rating → pass; slope not given → review; steeper → fail. Refrigerated: cold-rated → pass, else
+review, and the reason says when the site is colder than the vehicle's minimum. The coldest temperature is the
 customer's own answer, 35°F when blank, and Step 1 asks it beside *Refrigerated* / *Freezer*.
+
+**Stacking (owner, 2026-12-22).** Only a forklift (CB18) stacks or destacks: *Yes* rules out every other
+vehicle; on the CB18 a flat, other or unspecified stack is a review and an interlocked one fails. *Not sure*
+is a review for all. With several loads the check runs on the stackable ones only.
 
 **Load carried (owner, 2026-12-22).** With two or more loads *and* two or more pick-up/drop-off sets, each
 set asks which load it carries (`transferLoadId`; blank = any). A set tied to a load the vehicle doesn't take

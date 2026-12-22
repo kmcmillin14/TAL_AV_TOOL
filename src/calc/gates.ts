@@ -407,8 +407,8 @@ export const GATES: readonly GateSpec[] = [
       }
     } },
   // Temperature environment — ONE gate with answer-driven severity. Unset →
-  // skipped ("Not set"); Ambient → green pass; Refrigerated → HARD (RED) below the
-  // vehicle's minimum temperature, else SOFT (YELLOW) if it isn't cold-rated;
+  // skipped ("Not set"); Ambient → green pass; Refrigerated → SOFT (YELLOW) if the
+  // vehicle isn't cold-rated;
   // Freezer → HARD (RED) if not freezer-rated.
   // Falls back to the legacy freezerCapable boolean (true ⇒ Freezer).
   { id: 'temperature_env', name: 'Temperature', severity: 'hard',
@@ -424,16 +424,16 @@ export const GATES: readonly GateSpec[] = [
         }
       }
       if (env === 'refrigerated') {
-        // The customer's own coldest temperature, else a typical cooler. Colder than the vehicle's
-        // minimum fails; within it is still a review, since no current vehicle is cleared for condensation.
+        // Always a review unless cold-rated (owner, 2026-12-22); the reason says whether the site is colder
+        // than the vehicle's minimum. The customer's own coldest temperature, else a typical cooler.
         const coldest = app.tempMinF ?? TYPICAL_COOLER_F
         const min = vehicle.specs.tempMinF
         const tooCold = !cap && coldest < min
         return {
-          gateId: 'temperature_env', name: 'Temperature', severity: tooCold ? 'hard' : 'soft', passed: cap, skipped: false,
+          gateId: 'temperature_env', name: 'Temperature', severity: 'soft', passed: cap, skipped: false,
           vehicleValue: cap ? 'Freezer-rated' : `Down to ${min}°F`, requiredValue: `Refrigerated, ${coldest}°F`,
           reason: cap ? 'Vehicle rated for cold/refrigerated operation'
-            : tooCold ? `Rated down to ${min}°F, site is ${coldest}°F${app.tempMinF == null ? ' (typical cooler)' : ''}`
+            : tooCold ? `Rated down to ${min}°F, site is ${coldest}°F${app.tempMinF == null ? ' (typical cooler)' : ''} — confirm with the vendor`
               : `Rated down to ${min}°F — confirm condensation with the vendor`,
         }
       }
@@ -498,16 +498,15 @@ export const GATES: readonly GateSpec[] = [
     } },
 
   // ── PALLET STACKING ──
-  // Severity is a property of the stack, not of any vehicle: no chassis in the
-  // library can split or carry an interlocked stack, so pin-and-post and
-  // cup-and-cap fail HARD for everything. A flat or unidentified stack is a
-  // site-walk review (SOFT) — it may be handleable, but not without eyes on it.
+  // Only a forklift stacks or destacks (owner, 2026-12-22): everything else fails HARD once stacking is
+  // required. No chassis can split or carry an interlocked stack, so pin-and-post and cup-and-cap fail
+  // HARD for the forklift too. A flat or unidentified stack is a site-walk review (SOFT) on it.
   // Declared SOFT so an unanswered question doesn't retroactively mark every
   // existing project INCOMPLETE — stacking is a new question, and it is only
   // meaningful for pallet loads. The RED verdict is returned per-answer instead
   // (same dynamic-severity pattern as temperature_env above).
   { id: 'pallet_stacking', name: 'Pallet Stacking', severity: 'soft',
-    run(_vehicle, app) {
+    run(vehicle, app) {
       if (app.palletStacking == null) {
         return skippedGate('pallet_stacking', 'Pallet Stacking', 'soft', 'Single pallets')
       }
@@ -537,6 +536,14 @@ export const GATES: readonly GateSpec[] = [
           passed: false, skipped: false,
           vehicleValue: 'Single pallets', requiredValue: `Stacked — ${label}`,
           reason: `${label} stacking interlocks the pallets — no vehicle in the library can stack or destack them`,
+        }
+      }
+      if (vehicle.calc.liftClass !== 'forklift') {
+        return {
+          gateId: 'pallet_stacking', name: 'Pallet Stacking', severity: 'hard',
+          passed: false, skipped: false,
+          vehicleValue: 'Cannot stack', requiredValue: 'Stacking required',
+          reason: 'Cannot stack or destack — only a forklift can',
         }
       }
       if (type === 'flat' || type === 'other') {

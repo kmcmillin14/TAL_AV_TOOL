@@ -69,14 +69,14 @@ describe('gate display audit', () => {
     }
   })
 
-  it('pallet stacking is reported SOFT for flat and other', () => {
+  it('pallet stacking is reported HARD for flat and other — only the forklift stacks', () => {
     for (const t of ['flat', 'other'] as const) {
       const r = activeRequirements(
         { ...BASE, palletStacking: 'yes', palletStackingType: t } as ApplicationRequirements,
         vehicles,
       ).find(x => x.id === 'pallet_stacking')
       expect(r, t).toBeDefined()
-      expect(r!.severity, t).toBe('soft')
+      expect(r!.severity, t).toBe('hard')
     }
   })
 

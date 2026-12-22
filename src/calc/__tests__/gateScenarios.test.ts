@@ -39,10 +39,22 @@ describe('site scenarios', () => {
     expect(qualifyVehicle(withDeck, { ...SITE, ...app }).status).toBe('RED')
     expect(qualifyVehicle(withDeck, { ...SITE, ...app, pickHeightFt: 3, dropHeightFt: 3 }).status).toBe('GREEN')
   })
-  it('refrigerated uses the coldest temperature given, else 35°F', () => {
+  it('only the CB18 stacks', () => {
+    const flat = { palletStacking: 'yes', palletStackingType: 'flat' } as const
+    expect(status({ ...flat, transferType: 'pallet_truck' }, 'cb18', 'hbc40a', 'e7')).toEqual(['YELLOW', 'RED', 'RED'])
+    expect(status({ ...flat, transferType: 'tow_cart' }, 'm10', 'tb50a')).toEqual(['RED', 'RED'])
+    expect(status({ palletStacking: 'not_sure', transferType: 'pallet_truck' }, 'hbc40a')).toEqual(['YELLOW'])
+    // Beside pallets, the totes are not stacked: the ML2 keeps its load.
+    const loads = [{ loadId: 'tote', unitType: 'Tote', weightLbs: 50 }, { loadId: 'pal', unitType: 'Standard Pallet', weightLbs: 2000 }]
+    expect(status({ ...flat, loads, transferType: 'conveyor' }, 'ml2')).toEqual(['GREEN'])
+    expect(status({ ...flat, loads: loads.slice(0, 1), transferType: 'conveyor' }, 'ml2')).toEqual(['RED'])
+  })
+  it('refrigerated is a review, and says when the site is colder than the vehicle', () => {
     const cold = { transferType: 'tow_cart', temperatureEnvironment: 'refrigerated' } as const
-    expect(status(cold, 'm10', 'tb50a')).toEqual(['RED', 'YELLOW'])
-    expect(status({ ...cold, tempMinF: 52 }, 'm10')).toEqual(['YELLOW'])
+    expect(status(cold, 'm10', 'tb50a')).toEqual(['YELLOW', 'YELLOW'])
+    const why = (o: object) => run('m10', { ...cold, ...o }).softPreferences.find(g => g.gateId === 'temperature_env')!.reason
+    expect(why({})).toContain('site is 35°F')
+    expect(why({ tempMinF: 52 })).not.toContain('site is')
   })
   it('a move tied to a load needs a vehicle that takes both', () => {
     const loads = [{ loadId: 'tote', unitType: 'Tote', weightLbs: 50 }, { loadId: 'pal', unitType: 'Standard Pallet', weightLbs: 2000 }]

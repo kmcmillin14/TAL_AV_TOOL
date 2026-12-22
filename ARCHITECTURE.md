@@ -31,7 +31,7 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
 - **Hard gates are absolute (→ RED, no override).** Max load weight; payload type; transfer
   method; **lift / transfer** (by lift class — forklift reach ≥ max(pick,drop); lift table only
   matched-height pick==drop, never from the floor; floor only floor-to-floor); **Ramp steeper than
-  the vehicle's rating**; **Refrigerated below the vehicle's minimum temperature**; **Operating
+  the vehicle's rating**; **Stacking required** (any vehicle but a forklift); **Operating
   Environment = Outdoor** (vehicle must be outdoor-rated); **Temperature Environment = Freezer**
   (vehicle must be freezer-rated). *Why:* misqualifying on these has downstream safety/contractual
   consequences; the light must be conservative.
@@ -52,9 +52,10 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   is a review condition.
 
 - **Pallet stacking (answer-driven severity).** *"AGV required to stack or
-  destack pallets?"* — Yes / No / **Not sure**. When stacking is required the
-  severity comes from the stack's construction, not from any vehicle spec — no
-  chassis in the library can stack or destack an interlocked stack:
+  destack pallets?"* — Yes / No / **Not sure**. When stacking is required, **only a
+  forklift (CB18) can do it; every other vehicle fails HARD** (owner, 2026-12-22). With several loads it
+  applies to the pallets, not to a tote or cart beside them. For the forklift the severity comes from the
+  stack's construction, as no chassis can stack or destack an interlocked stack:
   **pin-and-post** and **cup-and-cap** fail **HARD (→ RED)** for every vehicle;
   **flat-bottom** and **other** are **SOFT (→ YELLOW)**, a site-walk review;
   stacked with the type unanswered is also SOFT, and an explicit **"Not sure"
@@ -65,8 +66,8 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   the HARD verdict is returned per-answer. *Why:* stacking changes the handled
   unit, and an interlocked stack is a different product, not a heavier pallet.
 
-- **Soft gates (→ YELLOW, never block).** **Temperature Environment = Refrigerated** (within the
-  vehicle's minimum but not cold-rated); **a ramp whose slope isn't given** (within the rating passes,
+- **Soft gates (→ YELLOW, never block).** **Temperature Environment = Refrigerated** (review if
+  not cold-rated; the reason names a site colder than the vehicle's minimum); **a ramp whose slope isn't given** (within the rating passes,
   over it is RED — owner, 2026-12-22); **a lift table's transfer height** until its deck height is on
   file (`calc.deckHeightFt`); **required certifications** (review if any selected cert is missing). *Why:* these are
   "verify / review" concerns, not absolute disqualifiers.
@@ -79,7 +80,7 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   Environment, and Ramps are **tri-state**: unset → SKIPPED ("Not set", nothing pre-selected);
   the permissive answer (Indoor / Ambient / No) → green PASS; the restrictive answer is
   evaluated. **Temperature is ONE gate** (`temperature_env`) whose severity comes from the
-  answer (Refrigerated = soft, or hard below the vehicle's minimum; Freezer = hard) — so `qualifyVehicle` groups gates by each
+  answer (Refrigerated = soft, Freezer = hard) — so `qualifyVehicle` groups gates by each
   **result's** severity, not the spec's. Other unset gates still SKIP per the "no requirement"
   sentinel.
 
