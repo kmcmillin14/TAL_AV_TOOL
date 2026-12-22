@@ -207,7 +207,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   // A train needs a wider corner than the vehicle alone: 10 ft to start, its own to change.
   const [trainRadiusFt, setTrainRadiusFt] = useState(10)
   const cornerFt = towing ? trainRadiusFt : radiusFt
-  const spaceName = turn === 'radius' ? 'Lane through the turn' : turn === 'about' ? (towing ? 'U-turn width' : '180° turn aisle') : towing ? 'Aisle at the stop' : 'Right-angle aisle'
+  const spaceName = towing && turn !== 'pick' ? 'Minimum aisle' : turn === 'radius' ? 'Lane through the turn' : turn === 'about' ? '180° turn aisle' : towing ? 'Aisle at the stop' : 'Right-angle aisle'
   useEffect(() => {
     api.current?.setTrain(towing ? {
       count: carts, steer, lengthFt: cart.lengthIn / 12, widthFt: cart.widthIn / 12, deckFt: cart.deckIn / 12, barFt: cart.barIn / 12,
@@ -251,8 +251,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   }, [aisleOn, routeOn, ac.envelopeIn, ac.passEnvelopeIn, ac.clearanceIn, ac.aisleIn, lanes, unitSystem, status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    api.current?.setRoute(routeOn ? { turn, radiusFt: cornerFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${turn === 'radius' ? 'lane' : 'aisle'}` } : null)
-  }, [routeOn, turn, cornerFt, pickFt, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
+    api.current?.setRoute(routeOn ? { turn, radiusFt: cornerFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${towing && turn !== 'pick' ? 'minimum aisle' : turn === 'radius' ? 'lane' : 'aisle'}` } : null)
+  }, [routeOn, turn, cornerFt, pickFt, towing, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (routeOn && !matchMedia('(prefers-reduced-motion: reduce)').matches) api.current?.playRoute(true)
   }, [routeOn, turn])
@@ -489,9 +489,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             <div><dt>{spaceName}</dt><dd>{inLabel(routeInfo.spaceFt * 12)}</dd></div>
             {routeInfo.train && <div><dt>Last cart cuts in</dt><dd>{inLabel(routeInfo.train.cutInFt * 12)}</dd></div>}
           </>}
+          lines={routeInfo.train && <><span className="v3d-line is-lead">Tugger center line</span><span className="v3d-line is-last">Last cart center line</span></>}
           warning={routeInfo.train?.touch
-            ? 'Too tight: the vehicle and carts, or two carts, touch in this turn. Use a larger radius or a longer tow bar.'
-            : routeInfo.train?.across ? 'Too tight: the last cart cuts across the inside of the corner. Use a larger radius, fewer carts or quad steer.' : null}
+            ? 'Too tight: the vehicle and carts, or two carts, touch in this turn. Use a larger radius or a longer tow bar.' : null}
           onPlay={p => api.current?.playRoute(p, rate)} onSeek={s => api.current?.seekRoute(s)}>
           <Seg opts={[['pick', towing ? 'Stop' : 'Pick / drop'], ['radius', 'Radius turn'], ['about', '180° turn']] as const} value={turn} onPick={setTurn} />
           {(turn === 'radius' || (towing && turn === 'about')) && (

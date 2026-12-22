@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { followTrain, sweptBand, trainLengthFt, unitsTouch, type CartSpec } from '../cartTrain'
+import { centreOffset, cornerAisle, followTrain, trainLengthFt, unitsTouch, type CartSpec } from '../cartTrain'
 import { driveRoute, poseAt } from '../driveRoute'
 
 const CART: CartSpec = { count: 3, steer: 'fixed', lengthFt: 5, widthFt: 4, barFt: 2 }
@@ -55,10 +55,22 @@ describe('followTrain', () => {
   })
 })
 
-describe('sweptBand', () => {
-  it('measures nearest and furthest from the centre, inside the sector only', () => {
-    const b = sweptBand([[[-1, -9], [1, -9], [1, -7], [-1, -7]], [[-50, 0], [-49, 0], [-49, 1], [-50, 1]]], 10, Math.PI / 2)
-    expect(b.inner).toBeCloseTo(1); expect(b.outer).toBeCloseTo(Math.hypot(1, 3))
+describe('cornerAisle', () => {
+  it('a small box cutting the corner diagonally needs what its worst point needs', () => {
+    // Along z = 0 to (10, 0), then out along x = 10: width 2 fits exactly.
+    expect(cornerAisle([[[0, -1], [11, -1], [11, 1], [0, 1]], [[9, -20], [11, -20], [11, 1], [9, 1]]])).toEqual({ widthFt: 2, x: 11, z: 1 })
+  })
+  it('finds the worst point in the middle of an edge', () => {
+    // A long side from (0, 0) to (10, −10), outer walls at x = 10 and z = 0: its middle is 5 ft from both.
+    expect(cornerAisle([[[0, 0], [10, -10], [10, 0]]]).widthFt).toBeCloseTo(5)
+  })
+})
+
+describe('centreOffset', () => {
+  it('is nothing in line behind, and the sideways distance otherwise', () => {
+    const lead = [{ x: 0, z: 0, turn: 0 }, { x: 10, z: 0, turn: 0 }]
+    expect(centreOffset([{ x: -20, z: 0 }, { x: 5, z: 0 }], lead)).toBeCloseTo(0)
+    expect(centreOffset([{ x: 5, z: -3 }], lead)).toBeCloseTo(3)
   })
 })
 

@@ -2999,10 +2999,12 @@ a model shows no button — nothing else changes.
   - **Quad steer** — the tow bar steers the front wheels and the rear ones steer equal and opposite, so front and
     rear run on the same circle and the cart stays close to the tugger's path.
   - **In a route** the swept floor and the B56.5 clearance cover the whole train. *Pick / drop* becomes **Stop**
-    (alongside, then on: a train never backs up); **Radius turn** gives the lane the train needs and how far the
-    last cart cuts in; **180° turn** becomes a U-turn loop with its overall width. The corner radius starts at
-    10 ft and can be typed. A warning shows when carts touch in the turn, or when the last
-    one cuts across the corner's centre.
+    (alongside, then on: a train never backs up); **Radius turn** gives the **minimum aisle**: the
+    narrowest pair of equal aisles meeting at a square corner that the whole train clears, drawn as walls;
+    **180° turn** becomes a U-turn loop and the one aisle it fits in. Both include the B56.5 clearance at each
+    moment's speed. Two **center lines** are drawn, the tugger's (solid) and the last cart's (dashed), with the
+    furthest they run apart (*Last cart cuts in*). The corner radius starts at
+    10 ft and can be typed. A warning shows when carts touch in the turn.
   - The carts carry the shown load (the vehicle doesn't). The *Aisle* bands take the cart's width.
   - **Assumed until TAL's cart drawings:** 60 × 48 in deck at 14 in, 24 in tow bar, wheels 6 in in from the ends,
     a 5 s stop, a pin topper (a plain stand-in at the vehicle's centre). Towing capacity is not checked. Display only.

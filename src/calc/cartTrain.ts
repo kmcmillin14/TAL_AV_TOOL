@@ -93,20 +93,36 @@ export function unitsTouch(outlines: number[][][]): boolean {
   return outlines.some((o, n) => n > 0 && !apart(outlines[n - 1], o) && !apart(o, outlines[n - 1]))
 }
 
+/** A right-angle corner's aisles: outer walls at `x` (beyond the corner) and `z` (beside the way in), ft. */
+export interface CornerAisle { widthFt: number; x: number; z: number }
 /**
- * The band of floor swept round a turn: the nearest and furthest any outline comes to the turn's centre
- * (0, −radius), over the turn's sector (`sweep` radians from its start).
+ * The narrowest aisle a 90° turn fits in: two aisles of equal width meeting at a square corner, driven in
+ * along +x and out along −z. The outer walls touch the furthest reach of the outlines (which include their
+ * clearance); a point then clears the inner corner when it is within one aisle width of either wall.
  */
-export function sweptBand(outlines: number[][][], radius: number, sweep: number): { inner: number; outer: number } {
-  let inner = Infinity, outer = 0
+export function cornerAisle(outlines: number[][][]): CornerAisle {
+  const x = Math.max(...outlines.map(o => Math.max(...o.map(p => p[0])))), z = Math.max(...outlines.map(o => Math.max(...o.map(p => p[1]))))
+  let widthFt = 0
   for (const o of outlines) for (let k = 0; k < o.length; k++) {
-    const [x0, z0] = o[k], [x1, z1] = o[(k + 1) % o.length], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.25))
-    for (let j = 0; j < n; j++) {
-      const x = x0 + ((x1 - x0) * j) / n, z = z0 + ((z1 - z0) * j) / n + radius, a = Math.atan2(x, z)
-      if (a < 0 || a > sweep) continue
-      const d = Math.hypot(x, z)
-      inner = Math.min(inner, d); outer = Math.max(outer, d)
-    }
+    const [x0, z0] = o[k], [x1, z1] = o[(k + 1) % o.length]
+    const a = x - x0 - (z - z0), c = x - x1 - (z - z1)
+    widthFt = Math.max(widthFt, Math.min(x - x0, z - z0))
+    // The worst point of an edge is a corner, or where it is as far from one wall as from the other.
+    if (a * c < 0) widthFt = Math.max(widthFt, x - (x0 + ((x1 - x0) * a) / (a - c)))
   }
-  return { inner: Number.isFinite(inner) ? inner : 0, outer }
+  return { widthFt, x, z }
+}
+
+/** The furthest a cart's centre line runs from the tugger's, ft (`lead` is followed straight back from its start). */
+export function centreOffset(cart: P[], lead: (P & { turn: number })[]): number {
+  const line = [along(lead[0], lead[0].turn, -1000), ...lead]
+  return Math.max(0, ...cart.map(p => {
+    let near = Infinity
+    for (let k = 1; k < line.length; k++) {
+      const a = line[k - 1], dx = line[k].x - a.x, dz = line[k].z - a.z, n = dx * dx + dz * dz
+      const t = n ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / n)) : 0
+      near = Math.min(near, Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz))
+    }
+    return near
+  }))
 }

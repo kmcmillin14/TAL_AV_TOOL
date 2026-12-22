@@ -1697,6 +1697,9 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-route .seg-btn { min-height: 32px; padding: 4px 10px; white-space: nowrap; }
 .v3d-route-pick { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .v3d-route-line input { display: block; width: 100%; margin: 0; accent-color: var(--accent); }
+.v3d-lines { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--text-secondary); }
+.v3d-line::before { content: ''; display: inline-block; width: 22px; margin-right: 7px; vertical-align: middle; border-top: 2px solid var(--accent); }
+.v3d-line.is-last::before { border-top: 2px dashed #1f5fbf; }
 .v3d-route-legs { display: flex; gap: 2px; margin-top: 4px; }
 .v3d-route-legs button {
   flex: 1 1 0; min-width: 0; padding: 4px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

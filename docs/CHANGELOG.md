@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — 3D viewer: a train's center lines and minimum aisle
+
+- With carts, *Radius turn* and *180° turn* now draw the **tugger's and the last cart's center lines** and the
+  **minimum aisle** the train can make the turn in, as walls on the floor, B56.5 clearance included.
+- It replaces the curved *lane* figure for trains, which measured the turn but not the square corner of a real
+  aisle or the full-speed clearance on the straights. Vehicles without carts are unchanged.
+
 ## 2026-12-22 — ML2 and E7 towing taken out for now
 
 - Owner: ML2 and E7 towing comes later. Their **Pin** method, **Cart** payload and tow flags are out of the

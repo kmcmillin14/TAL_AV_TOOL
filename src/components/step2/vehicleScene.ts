@@ -34,8 +34,8 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { followTrain, sweptBand, trainLengthFt, unitsTouch, WHEEL_INSET_FT, type CartPose, type CartSpec } from '@/src/calc/cartTrain'
-import { cornerAcross, driveRoute, legAt, PICK_RISE_FT, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
+import { centreOffset, cornerAisle, followTrain, trainLengthFt, unitsTouch, WHEEL_INSET_FT, type CartPose, type CartSpec } from '@/src/calc/cartTrain'
+import { driveRoute, legAt, PICK_RISE_FT, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
 
 export type ViewName = 'iso' | 'side' | 'front' | 'rear' | 'top'
 
@@ -80,7 +80,7 @@ export type TrainDraw = CartSpec & { deckFt: number; load: LoadKind; pin: boolea
 /** The route to drive: the turn, its radius, the pick height, and how to write its space on the floor. */
 export type RouteDraw = { turn: TurnKind; radiusFt: number; pickFt: number; spaceText: (ft: number) => string }
 /** What the control bar needs once a route is laid out. */
-export type RouteInfo = { sec: number; spaceFt: number; train: { cutInFt: number; touch: boolean; across: boolean } | null; legs: { kind: LegKind; start: number; sec: number }[] }
+export type RouteInfo = { sec: number; spaceFt: number; train: { cutInFt: number; touch: boolean } | null; legs: { kind: LegKind; start: number; sec: number }[] }
 
 export type LoadSize = { lengthIn: number; widthIn: number; heightIn: number }
 
@@ -644,13 +644,32 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     route: DriveRoute; obj: THREE.Object3D; motion: Motion; lift: Lifter; carried: THREE.Group; waiting: THREE.Group | null
     g: THREE.Group; tip: number; rear: number; half: number; load: { from: number; to: number; half: number } | null
     /** Far edge of its floor: the next aisle starts behind it. */
-    zEnd: number; outlines: THREE.LineLoop[]; carts: CartPose[][] | null; towing?: RouteInfo['train']; pose: RoutePose | null
+    zEnd: number; outlines: THREE.LineLoop[]; carts: CartPose[][] | null; towing?: RouteInfo['train']; lastLine?: number[][]; pose: RoutePose | null
   }
   let route: RouteDraw | null = null, runs: Run[] = [], cmpMotion: Motion | null = null
   let clock = 0, playing = false, rate = 1, forkD = 0
   const routeG = new THREE.Group(); rig.add(routeG)
   const routeLabels: { el: HTMLDivElement; p: THREE.Vector3 }[] = []
-  const pathMat = new THREE.LineBasicMaterial({ color: accent })
+  const pathMat = new THREE.MeshBasicMaterial({ color: accent, side: THREE.DoubleSide })
+  const wallMat = new THREE.MeshBasicMaterial({ color: 0xf2a900, side: THREE.DoubleSide })
+  const lastMat = new THREE.MeshBasicMaterial({ color: 0x1f5fbf, side: THREE.DoubleSide })
+  /** A line on the floor 1¼ in wide (a GL line is one pixel, lost on a long route); `dash` ft on, half that off. */
+  function ribbon(g: THREE.Group, pts: number[][], mat: THREE.Material, dash = 0) {
+    const pos: number[] = [], y = 0.035, w = 0.05
+    let run = 0
+    for (let k = 1; k < pts.length; k++) {
+      const [x0, z0] = pts[k - 1], [x1, z1] = pts[k], n = Math.hypot(x1 - x0, z1 - z0)
+      if (!n) continue
+      const parts = dash ? Math.ceil(n / 0.1) : 1, dx = (x1 - x0) / parts, dz = (z1 - z0) / parts, nx = (-(z1 - z0) / n) * w, nz = ((x1 - x0) / n) * w
+      for (let j = 0; j < parts; j++, run += n / parts) {
+        if (dash && run % (dash * 1.5) > dash) continue
+        const a = x0 + dx * j, c = z0 + dz * j, b = a + dx, d = c + dz
+        pos.push(a + nx, y, c + nz, b + nx, y, d + nz, b - nx, y, d - nz, a + nx, y, c + nz, b - nx, y, d - nz, a - nx, y, c - nz)
+      }
+    }
+    const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), mat)
+    m.renderOrder = 2; g.add(m)
+  }
   const standMat = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.55 })
   const rackMat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.7 })
   /** Corners on the floor (route frame) of a box from `u0` to `u1` along the vehicle and `v` each side. */
@@ -681,7 +700,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       g.traverse(m => {
         const mesh = m as THREE.Mesh, mat = mesh.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined
         mesh.geometry?.dispose()
-        if (mat && mat !== rackMat && mat !== standMat && mat !== steel && mat !== tyre && mat !== pathMat && mat !== edgeMat) { mat.map?.dispose(); mat.dispose() }
+        if (mat && mat !== rackMat && mat !== standMat && mat !== steel && mat !== tyre && mat !== pathMat && mat !== lastMat && mat !== wallMat && mat !== edgeMat) { mat.map?.dispose(); mat.dispose() }
       })
     }
     runs = []
@@ -725,21 +744,25 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       const d = hitchFt(), path = poses.map(p => ({ x: p.x - d * Math.cos(p.turn), z: p.z + d * Math.sin(p.turn), turn: p.turn }))
       run.carts = followTrain(path, towed)
       if (route!.turn !== 'pick') {
-        // The lane (or the whole loop's width) the train needs, how far the last cart cuts inside the vehicle's
-        // path, and how sharply it folds. Every fifth moment is plenty to measure by.
-        const R0 = route!.radiusFt, sweep = route!.turn === 'about' ? Math.PI : Math.PI / 2, slow = 0.5
-        const some = poses.flatMap((p, n) => (n % 5 ? [] : [footprint(run, p, run.carts![n]).boxes])), all = some.flat()
-        const last = sweptBand(run.carts.filter((_, n) => n % 5 === 0).map(c => { const q = c[c.length - 1]; return [[q.x, q.z]] }), R0, sweep)
-        const cutInFt = Math.max(0, R0 - last.inner)
-        // Past the corner's own centre there is no lane left to measure: the train cuts the corner off.
-        run.towing = { cutInFt, touch: some.some(unitsTouch), across: route!.turn === 'radius' && cutInFt + cartHalf() + slow >= R0 }
+        // The narrowest aisle for the whole train with its clearance: two aisles meeting at a square corner, or
+        // for a U-turn one aisle wide enough for the loop.
+        const clear = poses.flatMap((p, n) => footprint(run, p, run.carts![n]).clear)
+        const x0 = Math.min(...clear.map(q => Math.min(...q.map(c => c[0])))), c = cornerAisle(clear)
         if (route!.turn === 'about') {
-          const zs = all.flat().map(q => q[1]), za = Math.min(...zs) - slow, zc = Math.max(...zs) + slow, lx = Math.max(...all.flat().map(q => q[0])) + 1.5
-          r.spaceFt = zc - za; r.across = [[lx, za], [lx, zc]]
+          const za = Math.min(...clear.map(q => Math.min(...q.map(c => c[1])))), lx = c.x + 1.5
+          r.spaceFt = c.z - za; r.across = [[lx, za], [lx, c.z]]
+          r.edges = [[[x0, za], [lx + 1, za]], [[x0, c.z], [lx + 1, c.z]]]
         } else {
-          const band = sweptBand(all, R0, sweep), inn = Math.max(0, band.inner - slow), out = band.outer + slow
-          r.spaceFt = out - inn; r.across = cornerAcross(R0, inn, out)
+          const z0 = Math.min(...clear.map(q => Math.min(...q.map(c => c[1])))), xi = c.x - c.widthFt, zi = c.z - c.widthFt, lx = xi - 4
+          r.spaceFt = c.widthFt; r.across = [[lx, zi], [lx, c.z]]
+          r.edges = [[[x0, c.z], [c.x, c.z], [c.x, z0]], [[x0, zi], [xi, zi], [xi, z0]]]
         }
+        const last = run.carts.map(q => q[q.length - 1]), every5 = (_: unknown, n: number) => n % 5 === 0
+        run.towing = {
+          cutInFt: centreOffset(last.filter(every5), poses.filter(every5)),
+          touch: poses.some((p, n) => n % 5 === 0 && unitsTouch(footprint(run, p, run.carts![n]).boxes)),
+        }
+        run.lastLine = last.map(q => [q.x, q.z])
       }
     }
     const zf = -r.faceFt, zb = zf - depth - 0.1, picks = route!.turn === 'pick' && !towed
@@ -767,8 +790,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([x, z]) => new THREE.Vector3(x, 0.03, z))), mat)
       l.renderOrder = 2; g.add(l)
     }
-    for (const l of r.path) line(l, pathMat)
-    for (const l of [...r.edges, r.across]) line(l, edgeMat)
+    // Centre lines: the vehicle's, and the last cart's (dashed) where it tows.
+    for (const l of r.path) ribbon(g, l, pathMat)
+    if (run.lastLine) ribbon(g, run.lastLine, lastMat, 0.7)
+    for (const l of r.edges) if (run.lastLine) ribbon(g, l, wallMat); else line(l, edgeMat)
+    line(r.across, edgeMat)
     const m = wide + 0.25
     if (picks) line([[-m, zf], [-m, zb], [m, zb], [m, zf]], edgeMat)
     const el = document.createElement('div'); el.className = 'v3d-dim v3d-aisle-tag is-total'
@@ -1024,7 +1050,10 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       if (on) stopSpin()
     },
     view(name) {
-      camGoal.p.copy(viewPos(name)); camGoal.t.set(0, name === 'top' ? 0 : aimY, 0); camGoal.on = true; zoomGoal = null; stopSpin()
+      camGoal.p.copy(viewPos(name)); camGoal.t.set(0, name === 'top' ? 0 : aimY, 0); camGoal.on = true
+      // A route from above: further back and aimed low, so it sits clear of the timeline bar.
+      if (route && name === 'top') { camGoal.p.multiplyScalar(1.3); camGoal.p.z += reach * 0.14; camGoal.t.z += reach * 0.14 }
+      zoomGoal = null; stopSpin()
     },
     dispose() {
       disposed = true
@@ -1034,7 +1063,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       for (const set of dimSets) for (const d of set.labels) d.el.remove()
       for (const t of tags) t.el.remove()
       for (const l of aisleLabels) l.el.remove()
-      stripeTex.dispose(); rackMat.dispose(); standMat.dispose(); steel.dispose(); tyre.dispose()
+      stripeTex.dispose(); rackMat.dispose(); standMat.dispose(); steel.dispose(); tyre.dispose(); pathMat.dispose(); lastMat.dispose(); wallMat.dispose()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
   }

@@ -70,7 +70,7 @@ export interface DriveRoute {
 export type Pt = [number, number]
 
 /** The line a corner's lane width is measured on: 45° round it, from `inn` to `out` off its centre (0, −r). */
-export const cornerAcross = (r: number, inn: number, out: number): [Pt, Pt] =>
+const cornerAcross = (r: number, inn: number, out: number): [Pt, Pt] =>
   [[inn * Math.SQRT1_2, -r + inn * Math.SQRT1_2], [out * Math.SQRT1_2, -r + out * Math.SQRT1_2]]
 
 /** Distance and speed along a straight leg from speed `v0` to `v1`: speed up, hold, slow down. */
@@ -126,7 +126,7 @@ export function driveRoute(i: RouteInput): DriveRoute {
     add(loop ? 'loop' : 'corner', (sweep * r) / v, t => ({ ...held, ...at((v * t) / r), turn: (v * t) / r, speedFps: v, turning: true }))
     add('leave', away.sec, t => { const p = away.at(t); return { ...held, ...out1(p.s), turn: sweep, speedFps: p.v } })
     // Swept band round the corner's centre (0, −r): out to the furthest outside corner, in to the inside flank.
-    // (The vehicle alone; with a train, measure the whole train with `sweptBand`.)
+    // (The vehicle alone; with a train, measure the whole train with `cornerAisle`.)
     const out = Math.max(Math.hypot(r + i.halfWidthFt, i.rearFt), Math.hypot(r + i.halfWidthFt, i.tipFt),
       i.load ? Math.hypot(r + i.load.halfWidthFt, i.load.tipFt) : 0) + slow
     const inn = Math.max(0, r - wide - slow)
