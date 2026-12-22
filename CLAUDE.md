@@ -23,7 +23,7 @@ single, version-controlled source of Claude Code instructions for the project
 - Each step is independent and modular — a step page never imports another step's internals
   (see `ARCHITECTURE.md` §4 module boundaries; the Fleet Engine sub-tab exception is noted there)
 - Gates: see `ARCHITECTURE.md` §3 for the authoritative HARD (→ RED) vs SOFT (→ YELLOW) split.
-  Hard gates have no tolerance; driving-aisle width is informational only (NOT a gate); the racking aisle is checked
+  Hard gates have no tolerance; the drive aisle and the rack aisle are separate checks
 - Step 2 is informational — no vehicle selection
 - No required fields to advance between steps — every form field is optional (partial projects)
 - Transfer methods are arrays per vehicle with individual load/unload times

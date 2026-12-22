@@ -21,7 +21,6 @@ beforeAll(() => {
 
 const EMPTY = {
   maxLoadWeightLbs: 0, typicalUnitType: '', transferMethod: '', deliveryPattern: '',
-  minAisleWidthFt: 0,
 } as ApplicationRequirements
 
 describe('activeRequirements', () => {
@@ -43,9 +42,9 @@ describe('activeRequirements', () => {
     expect(modern.some(r => r.id === 'transfer_method')).toBe(true)
   })
 
-  it('REGRESSION: aisle width is NOT a gate and never appears', () => {
-    const a = activeRequirements({ ...EMPTY, minAisleWidthFt: 12 }, veh)
-    expect(a).toEqual([])
+  it('REGRESSION: a drive aisle is a requirement once answered, and only then', () => {
+    expect(activeRequirements(EMPTY, veh)).toEqual([])
+    expect(activeRequirements({ ...EMPTY, driveAisleWidthFt: 12 }, veh).map(r => r.id)).toEqual(['drive_aisle'])
   })
 
   it('surfaces soft gates too, not just hard ones', () => {
@@ -65,7 +64,7 @@ describe('activeRequirements', () => {
       outdoorRequired: true, temperatureEnvironment: 'freezer',
       rampRequired: true, palletEntryType: 'stringer',
       palletStacking: 'yes', palletStackingType: 'pin_post',
-      networkReady: false, specialtyApplications: ['VNA'], pickContext: 'Floor', wrapOverPockets: true, dropContext: 'Selective racking', rackingAisleWidthFt: 8, floorCondition: 'Rough',
+      networkReady: false, specialtyApplications: ['VNA'], pickContext: 'Floor', wrapOverPockets: true, dropContext: 'Selective racking', rackingAisleWidthFt: 8, driveAisleWidthFt: 8, floorCondition: 'Rough',
       certifications: ['FM Approved'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 48,
     } as ApplicationRequirements
     const ids = new Set(activeRequirements(full, veh).map(r => r.id))

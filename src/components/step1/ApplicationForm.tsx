@@ -139,11 +139,10 @@ const MARK_TITLES = {
   compat: 'Used by the fit check — Step 2 matches this against every vehicle, and a blank leaves the vehicle In Progress rather than Compatible',
   widens: 'Feeds ROM pricing — leaving it blank scores as "simple" and widens the quoted range',
   sizing: 'Used by Fleet Sizing — sets the hours the fleet runs',
-  info: 'For reference only — not a fit check; TAL engineering reviews aisle clearance',
 } as const
 
 type MarkRole = keyof typeof MARK_TITLES
-const TAG_TEXT: Partial<Record<MarkRole, string>> = { widens: 'Pricing', sizing: 'Sizing', info: 'Info' }
+const TAG_TEXT: Partial<Record<MarkRole, string>> = { widens: 'Pricing', sizing: 'Sizing' }
 
 function Mark({ roles }: { roles: MarkRole[] }) {
   const tags = roles.map(r => TAG_TEXT[r]).filter(Boolean)
@@ -394,6 +393,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // A Trailer pick-up or drop-off already answers trailer work, so its chip is on and locked.
   const stops = pickDropLocations(formValues)
   const atRack = [...stops.picks, ...stops.drops].some(l => RACKING_LOCATIONS.has(l))
+  const aisleProps = { empty: null, control, isMetric: unitSystem === 'metric', imperialUnit: 'ft', metricUnit: 'm', toDisplay: ftToM, toStorage: mToFt, iDec: 1, mDec: 2 } as const
   const trailerStop = [...stops.picks, ...stops.drops].includes('Trailer')
   const trailerOn = trailerStop || (watch('trailerWork') ?? specialties.some(s => s.startsWith('Trailer')))
 
@@ -548,16 +548,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           {/* Shared with the questionnaire — one way to ask transfer type and
               pick-off / drop-off (heights drive the lift gate in Step 2). */}
           <PickDropHeights control={control} isMetric={unitSystem === 'metric'} />
-          {atRack && (
-            <div className="fld-grid-3" style={{ marginTop: 16 }}>
-              <div className="fld">
-                <label>Racking aisle width</label>
-                <UnitInput empty={null} ariaLabel="Racking aisle width" name="rackingAisleWidthFt" control={control} isMetric={unitSystem === 'metric'}
-                  imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={unitSystem === 'metric' ? '3.7' : '12'} iDec={1} mDec={2} />
-                <div className="help">A vehicle may drive a tight aisle but not turn to place there</div>
-              </div>
-            </div>
-          )}
         </FormSection>
 
         {/* ===== Section 03: General Site Info ===== */}
@@ -688,6 +678,19 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               />
               <div className="help">Rough is a review</div>
             </div>
+            {/* Two aisles, two checks: driving through, and turning to pick or place. */}
+            <div className="fld">
+              <label>Drive aisle width</label>
+              <UnitInput {...aisleProps} name="driveAisleWidthFt" ariaLabel="Drive aisle width" placeholder={unitSystem === 'metric' ? '2.4' : '8'} />
+              <div className="help">Narrowest aisle the vehicle only travels through</div>
+            </div>
+            {atRack && (
+              <div className="fld">
+                <label>Rack aisle width</label>
+                <UnitInput {...aisleProps} name="rackingAisleWidthFt" ariaLabel="Rack aisle width" placeholder={unitSystem === 'metric' ? '3.7' : '12'} />
+                <div className="help">Between rack faces, where it turns to pick or place</div>
+              </div>
+            )}
           </div>
           <div className="fld-grid-4" style={{ marginTop: 16 }}>
             <div className="fld span-2">
@@ -708,37 +711,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               </div>
             </div>
           </div>
-          {/* Site answers no gate reads — folded, never deleted (Simplicity rule 1; spec: Step 1). */}
-          <details className="step1-more" open={errors.minAisleWidthFt ? true : undefined}>
-            <summary>More site details <span>not a fit check</span></summary>
-            <div className="fld-row-3">
-              <div className="fld">
-                <label>Min Aisle Width ({dLabel}) <Mark roles={['info']} /></label>
-                <div className="input-with-unit">
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    placeholder="12.0"
-                    className="mono"
-                    defaultValue={dispFt(initialData?.minAisleWidthFt)}
-                    {...register('minAisleWidthFt', {
-                      valueAsNumber: true,
-                      setValueAs: v => parseImperialInput(String(v), 'ft', unitSystem),
-                      onBlur: onBlurSave,
-                    })}
-                  />
-                  <div className="unit">{dLabel}</div>
-                </div>
-                <div className="help" style={{ color: 'var(--info)' }}>
-                  Informational only — doesn’t affect qualification. Engineer verifies on-site.
-                </div>
-                {errors.minAisleWidthFt && (
-                  <div className="help" style={{ color: 'var(--bad)' }}>{errors.minAisleWidthFt.message}</div>
-                )}
-              </div>
-            </div>
-          </details>
         </FormSection>
 
         {/* ===== Section 04: Certifications ===== */}

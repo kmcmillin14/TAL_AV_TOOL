@@ -51,7 +51,7 @@ const fixture: StoredProject = {
   typicalUnitType: 'Standard Pallet',
   transferMethod: 'Fork',
   deliveryPattern: 'Floor-Floor',
-  minAisleWidthFt: 12,
+  driveAisleWidthFt: 12,
   certifications: ['ISO 3691-4'],
   shiftsPerDay: 2,
   hoursPerShift: 8,
@@ -181,7 +181,7 @@ describe('exportProjectPdf — fully populated project', () => {
     dropHeightFt: 14,
 
     // Section 3 — Where
-    minAisleWidthFt: 12,
+    driveAisleWidthFt: 12,
     floorCondition: 'Standard',
 
     // Section 4 — Schedule

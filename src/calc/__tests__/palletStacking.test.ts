@@ -33,7 +33,6 @@ const completeApp: ApplicationRequirements = {
   typicalUnitType: 'Standard Pallet',
   transferMethod: 'Fork',
   deliveryPattern: '',
-  minAisleWidthFt: 0,
   loadLengthIn: 40, loadWidthIn: 40, loadHeightIn: 40,
   liftTypeNeeded: 'floor',
   outdoorRequired: false,

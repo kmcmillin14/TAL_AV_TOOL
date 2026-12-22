@@ -25,7 +25,7 @@ const PROJECT = {
   pickDropLocationCount: 12, facilitySizeSqFt: 120000, hasAgvExperience: true,
   sharedTrafficTypes: ['None'], wmsRequired: false, storageTrackingRequired: false,
   interlocks: ['None'],
-  transferMethod: 'Lift', deliveryPattern: 'Floor-Floor', minAisleWidthFt: 10,
+  transferMethod: 'Lift', deliveryPattern: 'Floor-Floor', driveAisleWidthFt: 10,
   temperatureEnvironment: 'refrigerated', rampRequired: true, maxRampGrade: 5,
   outdoorRequired: false, shiftsPerDay: 2, hoursPerShift: 8, certifications: ['UL'],
   operatorsPerShift: 3, fullyBurdenedRateUsdPerYear: 65000,

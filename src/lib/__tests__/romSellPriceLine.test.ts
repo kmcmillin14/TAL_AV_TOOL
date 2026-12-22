@@ -53,3 +53,13 @@ describe('legacy per-vehicle overrides migrate to one fleet-wide tier', () => {
     expect(out.romTierOverrides).toEqual({ integration: { tier: 3 }, software: { tier: 1 } })
   })
 })
+
+describe('retired minAisleWidthFt', () => {
+  const run = (o: object) => migrateLegacyFields(o as never)
+  it('a width typed on the intake becomes the drive aisle; a questionnaire mirror is dropped', () => {
+    expect(run({ minAisleWidthFt: 9 })).toEqual({ driveAisleWidthFt: 9 })
+    expect(run({ minAisleWidthFt: 6, driveAisleWidthFt: 10, rackingAisleWidthFt: 6 })).toEqual({ driveAisleWidthFt: 10, rackingAisleWidthFt: 6 })
+    expect(run({ minAisleWidthFt: 6, rackingAisleWidthFt: 6 })).toEqual({ rackingAisleWidthFt: 6 })
+    expect(run({ minAisleWidthFt: 0 })).toEqual({})
+  })
+})

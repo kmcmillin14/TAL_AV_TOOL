@@ -385,8 +385,8 @@ The 13-section questionnaire was extended with new fields across six sections:
 - **§04 — Dwell / charging / lift.** New informational fields: `dwellTimeMin`,
   `chargingStrategyPreference`, `topOfRollerHeightFt`, `maxLiftHeightFt`.
 - **§05 — Aisle split + environment.** Drive-aisle (`driveAisleWidthFt`) and racking-aisle
-  (`rackingAisleWidthFt`) replace the single aisle input; `minAisleWidthFt` is kept in sync
-  as `min()` of the two (legacy mirror). `sharedTrafficTypes` (multi-select),
+  (`rackingAisleWidthFt`) replace the single aisle input; `minAisleWidthFt` is
+  retired (2026-12-22) and converted when an older project is read. `sharedTrafficTypes` (multi-select),
   `guidanceType`, VNA guidance note, ramp fields (`rampRequired` / `maxRampGrade` — now
   collected from customers, conditional on Outdoor), and a temperature-range visibility gate
   (temp fields hidden unless refrigerated/freezer environment is selected).
@@ -430,7 +430,7 @@ engineer can see which answers move the Step 2 traffic lights:
    **Pick-off from** and **Drop-off at** — each a location dropdown with its height; see
    *Pick-off / drop-off* below),
    03 *General Site Info* (temp min/max, outdoor, freezer, ramp grade + ramp distance,
-   aisle width — informational only, floor condition, dust/moisture, **facility size**,
+   drive and rack aisle widths, floor condition, dust/moisture, **facility size**,
    **shared traffic**), 04 *Certifications* (soft gate).
 2. **FLEET SIZING & ECONOMICS** — 05 schedule, 06 throughput & distance, 07 labor.
 3. **PROPOSAL DETAILS** — 08 dealer & contact (facility, TAL
@@ -442,8 +442,7 @@ engineer can see which answers move the Step 2 traffic lights:
 (12 sections, numbered by position):
 
 1. **Part A · Vehicle qualification** — 01 load · 02 transfer · 03 site · 04 certifications: every
-   field the gate engine reads. Site answers no gate reads (driving-aisle width)
-   sit behind a *More site details* disclosure in section 03; ramp grade and length stay
+   field the gate engine reads. Ramp grade and length stay
    under *Ramps on site?*.
 2. **Part B · Software & installation** — 05 *Software* and 06 *Installation*: the questions of
    `src/content/pricing/complexity-questions.json`, asked as a **questionnaire** (owner, 2026-12-15) — no
@@ -2742,8 +2741,8 @@ marker blocks moving on or exporting.
   blank at Export PDF / Send to TAL engineer, a short check lists it with **Go to question**
   and **Continue anyway**. The section list shows a red asterisk on that section.
 - **Fit check, said once.** The intake's Part A heading reads "Used by the fit check"; its
-  fields carry no per-field mark (hover text still explains each). Answers no gate reads sit
-  behind *More site details*.
+  fields carry no per-field mark (hover text still explains each). The intake has no unread
+  site answers left, so *More site details* is gone (2026-12-22).
 - **Grey tag = another step reads it** — Pricing, Sizing or Info (intake).
 - **Grey "+" = answering reveals follow-up questions** (both forms).
 - **Section status** reads Not started · Partial · Complete · Optional — never "Required".
@@ -2844,7 +2843,9 @@ result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules abov
   fail on the rest.
 - **Fork access** (`fork_access`, CB18 and 8HBC40A only): wrap over the pockets, or boards across the pallet bottom
   (*Yes* or *Not sure*, `bottomBoardsBlock`) → review.
-- **Racking aisle** (`racking_aisle`, per move with a racking stop): `rackingAisleWidthFt` against
+- **Drive aisle** (`drive_aisle`): `driveAisleWidthFt` narrower than the vehicle plus 6 in each side → fail (CB18
+  5.2 ft, 8TB50A 4.3, 8HBC40A and E7 3.7, ML2 3.0, M10 2.2). The width of a load or cart isn't read.
+- **Rack aisle** (`racking_aisle`, per move with a racking stop): `rackingAisleWidthFt` against
   `calc.rackingAisleFt` (CB18 12 ft, 8HBC40A 13.9 ft). Wide enough → pass; within 1 ft → review; narrower → fail,
   reading *Can drive this aisle, but can't turn to place into the rack*. Other moves are not affected.
 - **Cart train** (`cart_train`, tow-cart moves, towing vehicles): loaded train weight (or carts × heaviest load)
@@ -2856,7 +2857,7 @@ result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules abov
 - **Certifications**: not listed → fail; ISO 3691-4 or ANSI B56.5 not listed → review; VDA 5050 → always a review.
 - **Load type Other** → review. **Ramps *Not sure*** → review. **ML2** fails a load larger than 48 × 40 × 50 in
   (`calc.maxReviewLoadIn`). **8HBC40A** reviews both pallet entry types.
-- Driving-aisle widths and traffic stay informational.
+- Traffic stays informational.
 
 **Review a vehicle's fit (Step 02; owner, 2026-12-22).** Hovering the requirement checks still lists them; clicking
 (*Review fit*) opens a panel: *Rules it out*, *Needs a review*, *Not answered*, *Left to another vehicle*, and *Passes*
@@ -2865,7 +2866,9 @@ Intake section. A phone's vehicle sheet shows the same list (`src/lib/fitChecks.
 
 **Questions added for it** (Intake and questionnaire): *Boards across the bottom?* for pallets, and for a tow-cart move
 the train: carts, total loaded weight, clear height and width under the cart, and the cart's size unless a *Cart* load
-already gives it. Intake also asks *Racking aisle width* once a stop is racking, and always shows both temperatures.
+already gives it. Both forms ask *Drive aisle width* (the narrowest aisle
+the vehicle only travels through) and, once a stop is racking, *Rack aisle width* (between rack faces, where it turns
+to pick or place), and always ask the coldest and warmest temperature.
 
 Step 1 asks each of these in *General Site Info* (Wi-Fi, temperatures, floor, dust / wash-down, special applications, and
 *Not sure* on ramps), so a result can always be traced and changed there. Wi-Fi moves up from Part B; it still

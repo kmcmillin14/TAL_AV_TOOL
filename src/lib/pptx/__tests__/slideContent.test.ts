@@ -47,7 +47,7 @@ describe('one source for the deck and the 06 ROM Presentation preview', () => {
     const model = computeFleetModel(PROJECT, vehicles)
     const g = requirementsSlide({
       ...PROJECT, loads: [{ id: 'l1', unitType: 'Standard Pallet', palletSubtype: 'GMA (48×40)', lengthIn: 48, widthIn: 40, heightIn: 48, weightLbs: 1800 }],
-      facilityLocation: 'Anytown', minAisleWidthFt: 12, certifications: ['ANSI B56.5'],
+      facilityLocation: 'Anytown', driveAisleWidthFt: 12, certifications: ['ANSI B56.5'],
     } as StoredProject, model).groups!
     const rows = Object.fromEntries(g.map(x => [x.title, Object.fromEntries(x.rows)]))
     expect(g.map(x => x.title)).toEqual(['What you move', 'How much, how often', 'Where it runs'])

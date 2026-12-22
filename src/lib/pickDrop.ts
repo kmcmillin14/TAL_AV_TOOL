@@ -1,6 +1,7 @@
 // Pick-off / drop-off — one list and one labelling rule for the intake and the
 // customer questionnaire, so both forms ask the same question the same way.
 import { loadLabel } from './fitLabels'
+import { RACKING_LOCATIONS } from './constants/enums'
 import type { TransferType } from '@/src/calc/types'
 import type { PartialProjectFormData } from '@/src/lib/validations/schemas'
 
@@ -45,4 +46,12 @@ export const isFloorLocation = (location?: string | null) => location === 'Floor
 export function pickDropHeightLabel(side: 'pick' | 'drop', location?: string | null, transferType?: TransferType | null): string {
   if (location === 'Conveyor' || transferType === 'conveyor') return 'Top of roller (TOR)'
   return side === 'pick' ? 'Pick-off height' : 'Drop-off height'
+}
+
+/** The narrowest aisle on the route: the drive aisle, or the rack aisle while a stop is racking. */
+export function narrowestAisleFt(p: Parameters<typeof pickDropLocations>[0] & { driveAisleWidthFt?: number | null; rackingAisleWidthFt?: number | null }): number | null {
+  const { picks, drops } = pickDropLocations(p)
+  const atRack = [...picks, ...drops].some(l => RACKING_LOCATIONS.has(l))
+  const widths = [p.driveAisleWidthFt, atRack ? p.rackingAisleWidthFt : null].filter((n): n is number => !!n)
+  return widths.length ? Math.min(...widths) : null
 }

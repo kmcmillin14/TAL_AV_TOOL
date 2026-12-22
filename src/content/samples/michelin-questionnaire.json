@@ -24,7 +24,7 @@
     "transferType": "forklift",
     "transferHeightFt": 18,
     "specialtyApplications": ["Trailer unloading", "High reach"],
-    "minAisleWidthFt": 11,
+    "driveAisleWidthFt": 11,
     "floorCondition": "Smooth",
     "outdoorRequired": false,
     "temperatureEnvironment": "ambient",

@@ -130,8 +130,10 @@ const MATRIX: Record<string, Array<[answer: string, change: Change, results: str
     ['VDA 5050', set({ certifications: ['VDA 5050'] }), 'RRRRRR'],
   ],
   'Site answers': [
-    ['Drive aisle 5 ft', set({ driveAisleWidthFt: 5, minAisleWidthFt: 5 }), 'FFFFFF'],
-    ['Racking aisle 8 ft, no racking stop', set({ rackingAisleWidthFt: 8, minAisleWidthFt: 8 }), 'FFFFFF'],
+    ['Drive aisle 5.2 ft', set({ driveAisleWidthFt: 5.2 }), 'FFFFFF'],
+    ['Drive aisle 5 ft', set({ driveAisleWidthFt: 5 }), 'NFFFFF'],
+    ['Drive aisle 3.5 ft', set({ driveAisleWidthFt: 3.5 }), 'NNNFNF'],
+    ['Racking aisle 8 ft, no racking stop', set({ rackingAisleWidthFt: 8 }), 'FFFFFF'],
     ['Racking aisle 14 ft, placing into a rack', set({ rackingAisleWidthFt: 14, dropContext: 'Selective racking' }), 'FFFFFF'],
     ['Racking aisle 13 ft, placing into a rack', set({ rackingAisleWidthFt: 13, dropContext: 'Selective racking' }), 'FRFFFF'],
     ['Racking aisle 11.5 ft, placing into a rack', set({ rackingAisleWidthFt: 11.5, dropContext: 'Selective racking' }), 'RNFFFF'],

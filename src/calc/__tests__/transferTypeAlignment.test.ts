@@ -104,7 +104,6 @@ describe('transfer-type ↔ vehicle library coherence', () => {
       transferType: 'tow_cart',
       transferMethod: '',
       deliveryPattern: '',
-      minAisleWidthFt: 0,
       maxLoadWeightLbs: 0,
     } as unknown as ApplicationRequirements
 

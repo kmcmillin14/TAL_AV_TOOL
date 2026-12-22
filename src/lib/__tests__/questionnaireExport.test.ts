@@ -69,7 +69,7 @@ describe('change-log fields round-trip', () => {
     const answers = partialProjectSchema.parse({
       submissionType: 'dealer', dealershipName: 'Acme Lift', dealerRep: 'Sam',
       unitLoadTypes: ['Standard Pallet', 'Tote'], typicalUnitType: 'Standard Pallet',
-      driveAisleWidthFt: 10, rackingAisleWidthFt: 6, minAisleWidthFt: 6,
+      driveAisleWidthFt: 10, rackingAisleWidthFt: 6,
       sharedTrafficTypes: ['Pedestrians'], guidanceType: 'wire',
       hazardZoneClassification: 'Zone 1', restApiAvailable: 'yes',
       barcodeScanningRequired: true, wmsInterfaceType: 'rest_api', taggingScanMethod: 'barcode',
@@ -89,7 +89,6 @@ describe('change-log fields round-trip', () => {
     expect(p.typicalUnitType).toBe('Standard Pallet')
     expect(p.driveAisleWidthFt).toBe(10)
     expect(p.rackingAisleWidthFt).toBe(6)
-    expect(p.minAisleWidthFt).toBe(6)
     expect(p.sharedTrafficTypes).toEqual(['Pedestrians'])
     expect(p.guidanceType).toBe('wire')
     expect(p.hazardZoneClassification).toBe('Zone 1')

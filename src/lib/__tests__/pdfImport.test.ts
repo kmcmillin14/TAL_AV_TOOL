@@ -52,7 +52,7 @@ const fixture: StoredProject = {
   typicalUnitType: 'Standard Pallet',
   transferMethod: 'Fork',
   deliveryPattern: 'Floor-Floor',
-  minAisleWidthFt: 11,
+  driveAisleWidthFt: 11,
   certifications: ['ISO 3691-4', 'ANSI B56.5'],
   shiftsPerDay: 2,
   hoursPerShift: 8,

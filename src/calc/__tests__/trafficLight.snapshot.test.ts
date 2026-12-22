@@ -13,7 +13,6 @@ const base: ApplicationRequirements = {
   typicalUnitType: '',
   transferMethod: '',
   deliveryPattern: '',
-  minAisleWidthFt: 0,
 }
 
 const scenarios: Record<string, ApplicationRequirements> = {
@@ -24,7 +23,7 @@ const scenarios: Record<string, ApplicationRequirements> = {
     typicalUnitType: 'Standard Pallet',
     transferMethod: 'Fork',
     deliveryPattern: 'Floor-Floor',
-    minAisleWidthFt: 10,
+    driveAisleWidthFt: 10,
     loadLengthIn: 48,
     loadWidthIn: 40,
     loadHeightIn: 60,

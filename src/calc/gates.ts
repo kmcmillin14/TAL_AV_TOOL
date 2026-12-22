@@ -215,6 +215,9 @@ const REVIEW_CERTS: ReadonlySet<string> = new Set(['ISO 3691-4', 'ANSI B56.5'])
 // ── The registry. Order = display order in Step 2's matrix bar/tooltip, grouped
 //    by concern: LOAD → TRANSFER → ENVIRONMENT → SITE → COMPLIANCE. ────────────
 
+/** B56.5 clearance, both sides of the vehicle together. */
+const AISLE_CLEAR_FT = (2 * B56_5_RULE.lowSpeedIn) / 12
+
 export const GATES: readonly GateSpec[] = [
   // ── LOAD ──
   numericGate({
@@ -692,21 +695,37 @@ export const GATES: readonly GateSpec[] = [
         stops.filter(s => FORKLIFT_ONLY_STOPS.has(s)).map(s => forkliftOnly(vehicle, s)), stops.join(' → '))
     } },
 
-  // Racking aisle (owner, 2026-12-22): a tight aisle is fine to drive down, but the vehicle can't place a load
+  // Drive aisle (owner, 2026-12-22): an aisle the vehicle only travels through needs its own width plus the
+  // B56.5 clearance on both sides. The load's or cart's width isn't read.
+  { id: 'drive_aisle', name: 'Drive Aisle', severity: 'soft',
+    run(vehicle, app) {
+      const aisle = app.driveAisleWidthFt
+      const need = Math.round((vehicle.calc.widthFt + AISLE_CLEAR_FT) * 10) / 10
+      const vehicleValue = `${need} ft to drive`
+      if (!aisle) return skippedGate('drive_aisle', 'Drive Aisle', 'soft', vehicleValue, 'ft')
+      const fits = aisle >= need
+      return {
+        gateId: 'drive_aisle', name: 'Drive Aisle', severity: 'hard', passed: fits, skipped: false,
+        vehicleValue, requiredValue: `${aisle} ft aisle`,
+        vehicleNumeric: need, requiredNumeric: aisle, unit: 'ft', delta: aisle - need,
+        reason: fits ? `Room to drive — needs ${need} ft with 6 in each side` : `Too narrow to drive — needs ${need} ft with 6 in each side`,
+      }
+    } },
+
+  // Rack aisle (owner, 2026-12-22): a tight aisle is fine to drive down, but the vehicle can't place a load
   // into the rack there. So it is checked only on a move that picks from or drops into racking, against the
   // width it needs to turn (`calc.rackingAisleFt`, B56.5 clearance both sides included): under that but
   // over the bare turning space → review; tighter → fail.
-  { id: 'racking_aisle', name: 'Racking Aisle', severity: 'soft',
+  { id: 'racking_aisle', name: 'Rack Aisle', severity: 'soft',
     run(vehicle, app) {
       const aisle = app.rackingAisleWidthFt
       const need = vehicle.calc.rackingAisleFt
       const atRack = [app.pickContext, app.dropContext].some(s => !!s && RACKING_LOCATIONS.has(s))
       const vehicleValue = need ? `${need} ft to place` : 'Not on file'
-      if (!aisle || !atRack || !need) return skippedGate('racking_aisle', 'Racking Aisle', 'soft', vehicleValue, 'ft')
-      const clearFt = (2 * B56_5_RULE.lowSpeedIn) / 12
-      const fits = aisle >= need, turns = aisle >= need - clearFt, drives = aisle >= vehicle.calc.widthFt + clearFt
+      if (!aisle || !atRack || !need) return skippedGate('racking_aisle', 'Rack Aisle', 'soft', vehicleValue, 'ft')
+      const fits = aisle >= need, turns = aisle >= need - AISLE_CLEAR_FT, drives = aisle >= vehicle.calc.widthFt + AISLE_CLEAR_FT
       return {
-        gateId: 'racking_aisle', name: 'Racking Aisle', severity: turns ? 'soft' : 'hard', passed: fits, skipped: false,
+        gateId: 'racking_aisle', name: 'Rack Aisle', severity: turns ? 'soft' : 'hard', passed: fits, skipped: false,
         vehicleValue, requiredValue: `${aisle} ft aisle`,
         vehicleNumeric: need, requiredNumeric: aisle, unit: 'ft', delta: aisle - need,
         reason: fits ? `Room to turn and place — needs ${need} ft`

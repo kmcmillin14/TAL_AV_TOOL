@@ -336,7 +336,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Dust / moisture', Array.isArray(p.dustMoisture) ? (p.dustMoisture.length ? p.dustMoisture.join(' · ') : '—') : fmt(p.dustMoisture))
   row('Floor condition', fmt(p.floorCondition))
   row('Drive aisle width', fmtFt(p.driveAisleWidthFt))
-  row('Racking aisle width', fmtFt(p.rackingAisleWidthFt))
+  row('Rack aisle width', fmtFt(p.rackingAisleWidthFt))
   row('Shared traffic', fmt(p.sharedTrafficTypes))
   for (const t of TRAFFIC_FOLLOWUPS) if ((p.sharedTrafficTypes ?? []).includes(t.type)) row(t.label, fmtStored(p, t.key), true)
   const guidanceLabels: Record<string, string> = { wire: 'Wire-guided', rail: 'Rail-guided' }

@@ -12,7 +12,7 @@ import tb50a from '../../content/vehicles/8tb50a.json'
 import hbc40a from '../../content/vehicles/8hbc40a.json'
 
 const FLEET = { cb18, ml2, e7, m10, tb50a, hbc40a } as unknown as Record<string, Vehicle>
-const SITE = { transferMethod: '', deliveryPattern: '', minAisleWidthFt: 0, maxLoadWeightLbs: 2000, typicalUnitType: 'Standard Pallet', outdoorRequired: false, temperatureEnvironment: 'ambient', rampRequired: false, palletStacking: 'no', networkReady: true, loadLengthIn: 24, loadWidthIn: 16, loadHeightIn: 12 } as const
+const SITE = { transferMethod: '', deliveryPattern: '', maxLoadWeightLbs: 2000, typicalUnitType: 'Standard Pallet', outdoorRequired: false, temperatureEnvironment: 'ambient', rampRequired: false, palletStacking: 'no', networkReady: true, loadLengthIn: 24, loadWidthIn: 16, loadHeightIn: 12 } as const
 const SIZE = { lengthIn: 24, widthIn: 16, heightIn: 12 }
 const run = (id: string, o: Partial<ApplicationRequirements>) => qualifyVehicle(FLEET[id], { ...SITE, ...o })
 const status = (o: Partial<ApplicationRequirements>, ...ids: string[]) => ids.map(id => run(id, o).status)

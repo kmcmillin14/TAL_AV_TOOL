@@ -8,16 +8,16 @@ const v = (o: Record<string, unknown>) => o as Partial<ProjectFormData>
 describe('section status — partial, never falsely complete', () => {
   it('REGRESSION: section 03 is partial on one of its required fields', () => {
     // It reported COMPLETE here before the 2026-10-03 audit, because
-    // requiredFields listed only minAisleWidthFt while the form showed six
+    // requiredFields listed only the aisle width while the form showed six
     // asterisks.
     expect(sectionStatus(sec('section-03'), v({ outdoorRequired: false }))).toBe('partial')
-    // Aisle width is an Info tag since 2026-12-11 — answering it alone leaves the section untouched.
-    expect(sectionStatus(sec('section-03'), v({ minAisleWidthFt: 12 }))).toBe('untouched')
+    // A blank aisle width checks nothing, so it is optional — answering it alone leaves the section untouched.
+    expect(sectionStatus(sec('section-03'), v({ driveAisleWidthFt: 12 }))).toBe('untouched')
   })
 
   it('reaches complete only when every required field is answered', () => {
     const all = v({
-      minAisleWidthFt: 12, outdoorRequired: false, temperatureEnvironment: 'ambient',
+      outdoorRequired: false, temperatureEnvironment: 'ambient',
       rampRequired: false,
     })
     expect(sectionStatus(sec('section-03'), all)).toBe('complete')

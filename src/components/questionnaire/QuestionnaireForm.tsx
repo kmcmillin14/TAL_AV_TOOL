@@ -344,8 +344,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const trailerStop = picks.includes('Trailer') || drops.includes('Trailer')
   const trailerOn = values.trailerWork === true || trailerStop
   const budgetDetailOpen = values.budgetStatus != null || (values.budgetMin != null && !BUDGET_BANDS.some(b => b.min === values.budgetMin && b.max === values.budgetMax))
-  const tempEnv = values.temperatureEnvironment
-  const showTempRange = tempEnv === 'refrigerated' || tempEnv === 'freezer'
   const hasExistingAutomation = values.hasExistingAutomation === true
   const trafficFollowUps = TRAFFIC_FOLLOWUPS.filter(t => (values.sharedTrafficTypes ?? []).includes(t.type))
 
@@ -368,17 +366,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
       if (getValues(k) !== m[k]) setValue(k, m[k] ?? undefined)
     }
   }, [loadsKey, getValues, setValue])
-
-  // Keep legacy minAisleWidthFt (main-app informational) = narrower of the two.
-  // The racking width only counts while a pick/drop location IS racking: the
-  // input hides when the context changes, and a hidden 6 ft racking aisle used
-  // to keep winning the min() for a project with no racking at all.
-  useEffect(() => {
-    const d = values.driveAisleWidthFt
-    const r = usesRacking ? values.rackingAisleWidthFt : undefined
-    const nums = [d, r].filter((n): n is number => typeof n === 'number')
-    setValue('minAisleWidthFt', nums.length ? Math.min(...nums) : undefined)
-  }, [setValue, values.driveAisleWidthFt, values.rackingAisleWidthFt, usesRacking])
 
   const exportPdf = useCallback(async (v: PartialProjectFormData) => {
     setBusy(true)
@@ -829,11 +816,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             <QRows>
               <QRow label="Facility size"><UnitInput ariaLabel="Facility size" name="facilitySizeSqFt" control={control} imperialUnit="sq ft" metricUnit="m²" toDisplay={sqftToM2} toStorage={m2ToSqft} placeholder={isMetric ? '4,650' : '50,000'} step="1" isMetric={isMetric} iDec={0} mDec={0} commas /></QRow>
               <QRow label="Dock doors" htmlFor="q-docks"><input id="q-docks" type="number" inputMode="numeric" className="mono" {...register('dockDoors', { setValueAs: emptyToNum })} /></QRow>
-              <QRow label="Drive aisle width"><UnitInput ariaLabel="Drive aisle width" name="driveAisleWidthFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '2.4' : '8'} isMetric={isMetric} iDec={1} mDec={2} /></QRow>
+              <QRow label="Drive aisle width" hint="Narrowest aisle the vehicle only travels through"><UnitInput ariaLabel="Drive aisle width" name="driveAisleWidthFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '2.4' : '8'} isMetric={isMetric} iDec={1} mDec={2} /></QRow>
               {/* Asked only while a pick or drop location is racking — derived, not asked. */}
               {usesRacking && (
-                <QRow follow label="Racking aisle width" hint="A pick or drop location is racking">
-                  <UnitInput ariaLabel="Racking aisle width" name="rackingAisleWidthFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '1.8' : '6'} isMetric={isMetric} iDec={1} mDec={2} />
+                <QRow label="Rack aisle width" hint="Between rack faces, where it turns to pick or place">
+                  <UnitInput ariaLabel="Rack aisle width" name="rackingAisleWidthFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '3.7' : '12'} isMetric={isMetric} iDec={1} mDec={2} />
                 </QRow>
               )}
               <QRow label="Floor condition"><Seg name="floorCondition" options={FLOOR_CONDITIONS.map(c => ({ value: c, label: c }))} /></QRow>
@@ -845,11 +832,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   </div>
                 )} />
               </QRow>
-              <QRow label={<>Temperature <FollowUpMarker /></>}><Seg name="temperatureEnvironment" options={TEMPERATURES} /></QRow>
-              {showTempRange && <>
-                <QRow follow label="Coldest"><UnitInput ariaLabel="Coldest temperature" name="tempMinF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '-20' : '-5'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
-                <QRow follow label="Warmest"><UnitInput ariaLabel="Warmest temperature" name="tempMaxF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '38' : '100'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
-              </>}
+              <QRow label="Temperature"><Seg name="temperatureEnvironment" options={TEMPERATURES} /></QRow>
+              <QRow label="Coldest temperature"><UnitInput ariaLabel="Coldest temperature" name="tempMinF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '2' : '35'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
+              <QRow label="Warmest temperature"><UnitInput ariaLabel="Warmest temperature" name="tempMaxF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '38' : '100'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
               <QRow label="Dust, wash-down or humidity?" hint="Choose any"><Chips name="dustMoisture" options={DUST_MOISTURE_OPTS} /></QRow>
               <QRow label={<>Who else uses the routes? {trafficFollowUps.length > 0 && <FollowUpMarker />}</>} hint="Choose any">
                 <Chips name="sharedTrafficTypes" options={SHARED_TRAFFIC_TYPES} />

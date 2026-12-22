@@ -49,7 +49,6 @@ export function appRequirementsFromProject(p: StoredProject): ApplicationRequire
     maxLiftHeightFt: p.maxLiftHeightFt,
     pickHeightFt: p.pickHeightFt,
     dropHeightFt: p.dropHeightFt,
-    minAisleWidthFt: p.minAisleWidthFt ?? 0,
     certifications: Array.isArray(p.certifications) ? p.certifications : [],
     tempMinF: p.tempMinF,
     tempMaxF: p.tempMaxF,
@@ -73,6 +72,7 @@ export function appRequirementsFromProject(p: StoredProject): ApplicationRequire
     // The load check Pricing scores; the questionnaire's own wrap question sets it (derivedAnswers).
     wrapOverPockets: [p.pricingAnswers?.loadChecks].flat().includes('wrap'),
     bottomBoardsBlock: p.bottomBoardsBlock,
+    driveAisleWidthFt: p.driveAisleWidthFt,
     rackingAisleWidthFt: p.rackingAisleWidthFt,
     cartsPerTrain: p.cartsPerTrain,
     trainWeightLbs: p.trainWeightLbs,

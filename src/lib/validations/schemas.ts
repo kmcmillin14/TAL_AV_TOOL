@@ -164,7 +164,6 @@ export const projectSchema = z.object({
   extraTransfers: z.array(transferSetSchema).max(3).optional(),
 
   // Section 3
-  minAisleWidthFt: z.number().min(0).optional(),
   /** @deprecated Retired from the questionnaire 2026-10-02 — four of the
    *  pick/drop context options ARE racking, so the form could already answer
    *  this. Derived from pickContext/dropContext now. Kept so projects and
@@ -343,7 +342,7 @@ export const projectSchema = z.object({
   chargingStrategyPreference: z.enum(['plug_in', 'opportunity', 'hydrogen', 'floor_contact', 'inductive', 'battery_swap', 'not_sure']).optional(),
   /** @deprecated Asked as the pick-off / drop-off height on a conveyor (2026-12-15); kept so older questionnaires load. */
   topOfRollerHeightFt: z.number().min(0).optional().nullable(),
-  // §05 environment. driveAisle/rackingAisle mirror min()→minAisleWidthFt on save.
+  // §05 environment. An aisle only travelled through, and the aisle at the rack face; both are fit checks.
   driveAisleWidthFt: z.number().min(0).optional().nullable(),
   rackingAisleWidthFt: z.number().min(0).optional().nullable(),
   // The cart train, asked on a tow-cart move (2026-12-22).

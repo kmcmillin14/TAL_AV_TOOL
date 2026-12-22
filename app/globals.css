@@ -1147,12 +1147,6 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
    as a list of failures. Hard vs soft lives in the tooltip, where it is a
    detail rather than an alarm; the verdict belongs on the vehicle cards, which
    already carry it. */
-.req-tag.is-info { color: var(--text-tertiary); }
-.req-info {
-  color: var(--text-tertiary);
-  font-family: var(--tal-font-numeric); font-size: 9px; font-weight: 700;
-  letter-spacing: 0.08em; text-transform: uppercase;
-}
 /* How many gates are live — the strip never said, so there was no way to tell
    a short list from a truncated one. */
 .req-count {
@@ -4341,22 +4335,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   .q-row-answer .seg-btn { flex: 1; min-width: 0; }
 }
 
-/* Intake Part A: answers no gate reads, folded under one disclosure (never deleted). */
-.step1-more { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); }
-.step1-more > summary {
-  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none;
-  font-size: 13px; font-weight: 600; color: var(--text-secondary);
-}
-.step1-more > summary::-webkit-details-marker { display: none; }
-.step1-more > summary::before {
-  content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
-  transform: rotate(-45deg); transition: transform 0.15s ease;
-}
-.step1-more[open] > summary::before { transform: rotate(45deg); }
-.step1-more > summary span { font-weight: 400; font-size: 12px; color: var(--text-tertiary); }
-.step1-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-.step1-more[open] > summary { margin-bottom: 14px; }
-.step1-more .fld-grid-4 { margin-top: 14px; }
 /* The priced-tier control, top corner of a bucket's question pop-up (beside Close): one small
    drop-down per axis, for the whole fleet. */
 .cx-tierctl { display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 10px; font: 400 12px var(--tal-font-family); color: var(--text-tertiary); }

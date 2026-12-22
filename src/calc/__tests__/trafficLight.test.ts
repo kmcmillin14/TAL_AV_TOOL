@@ -51,7 +51,6 @@ const emptyApp: ApplicationRequirements = {
   typicalUnitType: '',
   transferMethod: '',
   deliveryPattern: '',
-  minAisleWidthFt: 0,
 }
 
 // Every HARD gate answered (and passing for the fixture vehicle): weight, dims,

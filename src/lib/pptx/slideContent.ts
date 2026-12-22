@@ -28,7 +28,7 @@ import { cycleDerivation, chargingDerivation, bufferDerivation, type Derivation 
 import { TAL_RED, type TableCell } from './ooxml'
 import { usd, usdRange, pct, plural, priced, NOT_PRICED } from './layout'
 import { VEHICLE_SLIDE, type AppendixKey } from './sections'
-import { transferSets } from '../pickDrop'
+import { narrowestAisleFt, transferSets } from '../pickDrop'
 import { flowMapLayout, flowShares, routeName, type FlowMapLayout } from './flowMap'
 import {
   requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, investmentTitle, complexityTitle, FALLBACK_TITLE,
@@ -179,7 +179,8 @@ export function requirementsSlide(project: StoredProject, model?: FleetModel): S
       env ? (TEMP_LABEL[env] ?? env) : ''].filter(Boolean).join(', '))
   }
   row(where, 'Floor', project.floorCondition?.trim())
-  if ((project.minAisleWidthFt ?? 0) > 0) row(where, 'Narrowest aisle', ft(project.minAisleWidthFt!))
+  const aisle = narrowestAisleFt(project)
+  if (aisle) row(where, 'Narrowest aisle', ft(aisle))
   if ((project.maxRampGrade ?? 0) > 0) row(where, 'Steepest ramp', `${project.maxRampGrade}%`)
   else if (project.rampRequired != null) row(where, 'Ramps', project.rampRequired ? 'Yes' : 'None')
   if (project.certifications?.length) row(where, 'Standards', project.certifications.join(', '))

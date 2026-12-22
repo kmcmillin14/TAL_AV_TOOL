@@ -59,7 +59,6 @@ fields the main-app calc/import reads populated (mirrored in the form on change)
 | Questionnaire input | Legacy field kept in sync | Rule |
 |---|---|---|
 | `unitLoadTypes[]` | `typicalUnitType` | first selection |
-| `driveAisleWidthFt` + `rackingAisleWidthFt` | `minAisleWidthFt` | `min()` of the two |
 
 Ramps (`rampRequired` / `maxRampGrade`) are now collected on the customer form
 (conditional on Outdoor), superseding the earlier "engineer-only" note for those two

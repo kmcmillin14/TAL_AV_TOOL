@@ -38,7 +38,7 @@
       "Milk-run replenishment",
       "Outbound shuttling"
     ],
-    "minAisleWidthFt": 12,
+    "driveAisleWidthFt": 12,
     "floorCondition": "Smooth",
     "outdoorRequired": false,
     "temperatureEnvironment": "ambient",

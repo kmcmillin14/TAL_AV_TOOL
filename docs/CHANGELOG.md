@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 — Drive aisle and rack aisle asked and checked separately
+
+**Saved projects can change result**; prices and fleet counts do not move.
+
+- Intake and the questionnaire ask the same two questions, side by side: **Drive aisle width** (the narrowest aisle
+  the vehicle only travels through) and, once a stop is racking, **Rack aisle width** (where it turns to pick or place).
+- **Now a No:** a drive aisle narrower than the vehicle plus 6 in each side. It was information only.
+- *Min Aisle Width* is retired. A width typed there becomes the drive aisle; the deck's *Narrowest aisle* is worked out.
+- The questionnaire always asks the coldest and warmest temperature, not only for refrigerated and freezer sites.
+
 ## 2026-12-22 — Click a vehicle to review its fit; conflicts in the matrix resolved
 
 **Saved projects can change result**; prices and fleet counts do not move.

@@ -26,7 +26,7 @@ const BADGE: Record<CheckState, string> = { pass: 'Pass', fail: 'Fail', soft: 'R
 /** Gate → the Step 1 section that asks it (FORM_SECTIONS ids). Anything unlisted is a site answer. */
 const SECTION: Record<string, string> = {
   weight: 'section-01', payload_type: 'section-01', load_size: 'section-01', pallet_entry: 'section-01', pallet_stacking: 'section-01',
-  fork_access: 'section-01', transfer_method: 'section-02', lift_height: 'section-02', stop_type: 'section-02', racking_aisle: 'section-02',
+  fork_access: 'section-01', transfer_method: 'section-02', lift_height: 'section-02', stop_type: 'section-02',
   cart_train: 'section-02', certifications: 'section-04',
 }
 

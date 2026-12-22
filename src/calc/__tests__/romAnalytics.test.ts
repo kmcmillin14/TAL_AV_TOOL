@@ -24,10 +24,10 @@ describe('serviceLifeYears default', () => {
 
 describe('appRequirementsFromProject', () => {
   it('maps project fields with safe defaults', () => {
-    const p = { maxLoadWeightLbs: 2000, minAisleWidthFt: 10, certifications: ['UL'] } as unknown as StoredProject
+    const p = { maxLoadWeightLbs: 2000, driveAisleWidthFt: 10, certifications: ['UL'] } as unknown as StoredProject
     const r = appRequirementsFromProject(p)
     expect(r.maxLoadWeightLbs).toBe(2000)
-    expect(r.minAisleWidthFt).toBe(10)
+    expect(r.driveAisleWidthFt).toBe(10)
     expect(r.certifications).toEqual(['UL'])
     expect(r.typicalUnitType).toBe('')
     // Tri-state: unanswered stays undefined so the outdoor gate SKIPS (never a silent 'Indoor').

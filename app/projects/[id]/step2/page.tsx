@@ -40,6 +40,7 @@ const REQ_SHORT: Record<string, string> = {
   special_work: 'Special',
   stop_type: 'Location',
   network: 'Wi-Fi',
+  drive_aisle: 'Drive aisle',
   racking_aisle: 'Rack aisle',
   fork_access: 'Forks',
   cart_train: 'Train',
@@ -235,19 +236,6 @@ export default function Step2Page() {
               <strong>{r.value}</strong>
             </span>
           ))}
-          {/* Aisle width is informational, never a gate (ARCHITECTURE.md §3).
-              It used to sit in this row looking like one. */}
-          {(project.minAisleWidthFt ?? 0) > 0 && (
-            <span className="req-tag is-info" title="Aisle width is informational — it is not a gate and never changes a vehicle's status">
-              <span className="req-k">Aisle</span>
-              <strong>
-                {unitSystem === 'metric'
-                  ? `${((project.minAisleWidthFt ?? 0) * 0.3048).toFixed(1)} m`
-                  : `${project.minAisleWidthFt} ft`}
-              </strong>
-              <span className="req-info">info</span>
-            </span>
-          )}
         </div>}
 
         {narrow ? (

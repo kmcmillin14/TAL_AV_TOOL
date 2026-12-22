@@ -46,7 +46,6 @@ const defaultFields = (): Omit<StoredProject, 'id' | 'createdAt' | 'updatedAt'> 
   maxLiftHeightFt: undefined,
   pickHeightFt: undefined,
   dropHeightFt: undefined,
-  minAisleWidthFt: 0,
   floorCondition: '',
   shiftsPerDay: 1,
   hoursPerShift: 8,
@@ -144,7 +143,7 @@ function readDisk(): StoredProject[] {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     const parsed = raw ? JSON.parse(raw) : []
     // Saved projects are read without a parse, so carry old option selections forward here too.
-    return Array.isArray(parsed) ? parsed.map(p => migrateTierOverrides(migrateRomOptions(p)) as StoredProject) : []
+    return Array.isArray(parsed) ? parsed.map(p => migrateTierOverrides(migrateRomOptions(migrateAisle(p))) as StoredProject) : []
   } catch {
     return []
   }
@@ -277,7 +276,16 @@ export function findOrCreateEntryProject(): StoredProject {
  *  Runs before every parse — the schema has no `bufferPct` key, so an
  *  unmigrated project would otherwise silently fall back to the default. */
 export function migrateLegacyFields(input: PartialProjectFormData): PartialProjectFormData {
-  return migrateTierOverrides(migrateRomOptions(migrateBufferPct(input)))
+  return migrateTierOverrides(migrateRomOptions(migrateBufferPct(migrateAisle(input))))
+}
+
+/** `minAisleWidthFt` (retired 2026-12-22) was typed on the intake, or the narrower of the questionnaire's two
+ *  aisles. A width that matches neither was typed, so it becomes the drive aisle. */
+function migrateAisle(input: PartialProjectFormData): PartialProjectFormData {
+  const { minAisleWidthFt: min, ...rest } = input as Record<string, unknown>
+  if (min === undefined) return input
+  const typed = typeof min === 'number' && min > 0 && min !== rest.driveAisleWidthFt && min !== rest.rackingAisleWidthFt
+  return { ...rest, ...(typed ? { driveAisleWidthFt: min } : {}) } as PartialProjectFormData
 }
 
 function migrateBufferPct(input: PartialProjectFormData): PartialProjectFormData {
