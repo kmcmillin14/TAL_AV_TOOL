@@ -7,7 +7,8 @@ import VehicleSpecSheet from './VehicleSpecSheet'
 import { View3DButton } from './Vehicle3DViewer'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import FitReview from './FitReview'
-import { checkCount, fitChecks } from '@/src/lib/fitChecks'
+import { CHECK_GROUPS } from '@/src/calc/gates'
+import { checkCount, fitChecks, type InPlay } from '@/src/lib/fitChecks'
 import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { TalLogo } from '@/src/components/TalLogo'
@@ -23,7 +24,7 @@ interface VehicleCardProps {
   /** False before Intake is answered: a plain catalogue card — no verdict, no gate bar. */
   showFit?: boolean
   /** The checks this project needs (`checksInPlay`), so every card lists the same rows. */
-  inPlay: ReadonlySet<string>
+  inPlay: InPlay
   unitSystem: UnitSystem
   filterKey: string
 }
@@ -51,7 +52,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, inPlay, u
   // The bar shows every check in play, in the same order on every card (src/lib/fitChecks.ts).
   // Hovering lists them; clicking opens the review panel.
   const checks = showFit ? fitChecks(result, inPlay) : []
-  const { passed: passedCount, of: checkTotal } = checkCount(checks)
+  const { passed: passedCount, of: checkTotal, off, text: countText } = checkCount(checks)
   const byLoad = (result.perLoad?.length ?? 0) > 1 ? result.perLoad! : null
   const byTransfer = result.perTransfer ?? null
   const loadsTaken = byLoad?.filter(l => l.passed).length ?? 0
@@ -123,10 +124,10 @@ export default function VehicleCard({ vehicle, result, showFit = true, inPlay, u
             {checks.length > 0 && (
               <div className="veh-gatebar">
                 <button type="button" className="veh-gatebar-btn" onClick={() => setReviewing(true)}
-                  aria-label={`${passedCount} of ${checkTotal} requirement checks pass. Review ${vehicle.name}'s fit`}>
+                  aria-label={`${passedCount} of ${checkTotal} requirement checks pass${off ? `, ${off} not applicable` : ''}. Review ${vehicle.name}'s fit`}>
                   <span className="veh-gatebar-top">
                     <span className="veh-gatebar-cap">Requirement checks</span>
-                    <span className="veh-gatebar-count mono">{passedCount}/{checkTotal}</span>
+                    <span className="veh-gatebar-count mono">{countText}</span>
                     <span className="veh-gatebar-open">Review fit</span>
                   </span>
                   <span className="veh-gatebar-segs">
@@ -134,21 +135,28 @@ export default function VehicleCard({ vehicle, result, showFit = true, inPlay, u
                   </span>
                 </button>
 
-                {/* Hover/focus tooltip — the same rows, under their group headings. */}
+                {/* Hover/focus tooltip — the same rows under their group headings, each group always in the same column. */}
                 <div className="veh-gatebar-tip" role="tooltip">
-                  {[...new Set(checks.map(c => c.group))].map(group => (
-                    <div key={group} className="vgt-block">
-                      <div className="vgt-group">{group}</div>
-                      {checks.filter(c => c.group === group).map(c => (
-                        <div key={c.key} className={`vgt-row${c.state === 'off' ? ' is-off' : ''}`}>
-                          <span className={`vgt-dot ${c.state}`} aria-hidden />
-                          <div className="vgt-text">
-                            <span className="vgt-name">{c.name}</span>
-                            {c.short && <span className="vgt-reason">{c.short}</span>}
+                  {[CHECK_GROUPS.slice(0, 3), CHECK_GROUPS.slice(3)].map((column, i) => (
+                    <div key={i}>
+                      {column.map(({ title }) => {
+                        const rows = checks.filter(c => c.group === title)
+                        return rows.length > 0 && (
+                          <div key={title} className="vgt-block">
+                            <div className="vgt-group">{title}</div>
+                            {rows.map(c => (
+                              <div key={c.key} className={`vgt-row${c.state === 'off' ? ' is-off' : ''}`}>
+                                <span className={`vgt-dot ${c.state}`} aria-hidden />
+                                <div className="vgt-text">
+                                  <span className="vgt-name">{c.name}</span>
+                                  {c.short && <span className="vgt-reason">{c.short}</span>}
+                                </div>
+                                <span className={`vgt-badge ${c.state}`}>{c.badge}</span>
+                              </div>
+                            ))}
                           </div>
-                          <span className={`vgt-badge ${c.state}`}>{c.badge}</span>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   ))}
                 </div>

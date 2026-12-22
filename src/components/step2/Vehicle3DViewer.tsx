@@ -121,6 +121,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const specOpenRef = useRef(false)
   /** Loading or error text; null once the model is up. */
   const [status, setStatus] = useState<string | null>('Loading the 3D model…')
+  /** Something added to the view didn't load; the rest carries on. */
+  const [notice, setNotice] = useState<string | null>(null)
   const [canLift, setCanLift] = useState(false)
   const [liftIn, setLiftIn] = useState(0)
   /** Where the user put the slider; the thumb stays there until the mast catches up. */
@@ -201,7 +203,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const loadSize: LoadSize | null = loadPick === 'custom' ? custom
     : picked ? { lengthIn: picked.lengthIn!, widthIn: picked.widthIn!, heightIn: picked.heightIn! } : topTote ?? null
   const loadShown = load ? loadSize ?? STANDARD[load] : null
-  useEffect(() => { api.current?.setLoadSize(loadSize) }, [loadSize?.lengthIn, loadSize?.widthIn, loadSize?.heightIn, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The size picked, if any: the scene falls back to each vehicle's own standard load.
+  const pickedSize = loadPick === 'std' ? null : loadSize
+  useEffect(() => { api.current?.setLoadSize(pickedSize) }, [pickedSize?.lengthIn, pickedSize?.widthIn, pickedSize?.heightIn, status]) // eslint-disable-line react-hooks/exhaustive-deps
   const pickLoad = (id: string | null) => {
     if (id) setLoadPick(id)
     if (!!id !== on.setLoad) toggle('setLoad')
@@ -347,6 +351,11 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         onSpin: spin => setOn(s => ({ ...s, setSpin: spin })),
         onReady: lift => { if (live) { setCanLift(lift); setStatus(null); api.current?.setDims(true) } },
         onError: msg => { if (live) setStatus(msg) },
+        onAddFailed: what => {
+          if (!live) return
+          if (what === 'topper') setTopperId(''); else setCmpId('')
+          setNotice(`The ${what === 'topper' ? 'topper' : 'second vehicle'} could not be loaded. Try again.`)
+        },
         onProgress: f => { if (live) setStatus(`Loading the 3D model… ${Math.round(f * 100)}%`) },
       })
     }).catch(() => { if (live) setStatus('The 3D viewer could not start. It needs a browser with WebGL.') })
@@ -369,6 +378,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const cmpVehicle = others.find(o => o.id === cmpId)
   // A pop-up opens above its own button (centred on it, kept inside the window); its button closes it.
   const openPop = (id: Pop, e: React.MouseEvent<HTMLElement>) => {
+    setNotice(null)
     if (pop?.id === id) { setPop(null); return }
     const root = rootRef.current!.getBoundingClientRect(), b = e.currentTarget.getBoundingClientRect()
     const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--root-zoom')) || 1
@@ -393,6 +403,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       {/* A click on the model closes an open pop-up (the drag still turns the view). */}
       <div className="v3d-stage" ref={stageRef} onPointerDown={() => setPop(null)} />
       {status && <div className="v3d-status">{status}</div>}
+      {notice && <p className="v3d-panel v3d-notice" role="alert">{notice}</p>}
 
       <div className="v3d-panel v3d-head">
         <h2>{vehicle.name}<small>Drag to turn · right-drag to pan · scroll or pinch to zoom</small></h2>

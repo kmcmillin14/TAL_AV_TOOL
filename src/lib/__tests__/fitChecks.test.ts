@@ -11,10 +11,14 @@ import { loadVehicleLibrary, type Vehicle } from '../vehicleLibrary'
 const full = { ...EXAMPLE_ANSWERS, ...mirrorFirstLoad(EXAMPLE_ANSWERS) } as StoredProject
 const tote = { loadId: 'tote', unitType: 'Tote', label: 'Tote 1', lengthIn: 24, widthIn: 16, heightIn: 12, weightLbs: 40 }
 const base = appRequirementsFromProject(full)
+/** Both moves carry `loadId`, with a tote and a pallet on site. */
+const allMoves = (loadId: string) => ({ ...base, loads: [tote, base.loads![0]], transfers: base.transfers!.map(t => ({ ...t, loadId })) })
 const SITES = {
   'two pallets, two moves': base,
   'one load': { ...base, loads: base.loads!.slice(0, 1) },
   'a tote and a pallet': { ...base, transfers: [], transferType: null, transferMethod: '', loads: [tote, base.loads![0]] },
+  'every move is the pallet': allMoves(base.loads![0].loadId),
+  'every move is the tote': allMoves('tote'),
   'nothing but a weight': appRequirementsFromProject({ maxLoadWeightLbs: 100 } as unknown as StoredProject),
 }
 
@@ -35,10 +39,12 @@ describe('the fit checks', () => {
     const lists = results.map(r => fitChecks(r, inPlay))
     expect(lists[0].length).toBeGreaterThan(0)
     lists.forEach((rows, i) => {
-      expect(rows.map(c => [c.key, c.name])).toEqual(lists[0].map(c => [c.key, c.name]))
+      const asked = (list: typeof rows) => list.map(c => [c.key, c.name, c.site])
+      expect(asked(rows)).toEqual(asked(lists[0]))
+      expect(rows.every(c => c.site)).toBe(true)
       const has = (s: string) => rows.some(c => c.state === s), { status } = results[i], who = fleet[i].id
       expect(has('fail'), who).toBe(status === 'RED')
-      if (status === 'GREEN') expect(checkCount(rows).passed, who).toBe(checkCount(rows).of)
+      if (status === 'GREEN') expect(checkCount(rows).passed + checkCount(rows).off, who).toBe(checkCount(rows).of)
       if (status === 'YELLOW') expect(has('soft'), who).toBe(true)
       if (status === 'INCOMPLETE') expect(has('skip'), who).toBe(true)
     })

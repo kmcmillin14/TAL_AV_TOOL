@@ -18,6 +18,7 @@ const TALLY: Array<{ tone: string; text: (n: number) => string; has: (c: FitChec
   { tone: 'soft', text: n => `${n} to review`, has: c => c.state === 'soft' && !c.unanswered },
   { tone: 'skip', text: n => `${n} not answered`, has: c => c.state === 'skip' || !!c.unanswered },
   { tone: 'pass', text: n => (n === 1 ? '1 passes' : `${n} pass`), has: c => c.state === 'pass' },
+  { tone: 'off', text: n => `${n} N/A`, has: c => c.state === 'off' },
 ]
 
 export function FitList({ checks, vehicleName }: { checks: FitCheck[]; vehicleName: string }) {

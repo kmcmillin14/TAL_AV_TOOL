@@ -5,8 +5,8 @@ import TrafficLight from '@/src/design-system/components/TrafficLight'
 import Icon from '@/src/design-system/components/Icon'
 import BottomSheet from '@/src/components/mobile/BottomSheet'
 import VehicleSheet from './VehicleSheet'
-import { checkCount, fitChecks } from '@/src/lib/fitChecks'
-import { FIT_FILTERS, type FitCounts, type StatusFilter } from './VehicleFilters'
+import { checkCount, fitChecks, type InPlay } from '@/src/lib/fitChecks'
+import { fitFilters, type FitCounts, type StatusFilter } from './VehicleFilters'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
@@ -17,7 +17,7 @@ interface Props {
   entries: QualifiedEntry[]           // already filtered
   /** False before Intake is answered: no verdicts, no status filter. */
   showFit?: boolean
-  inPlay: ReadonlySet<string>
+  inPlay: InPlay
   unitSystem: UnitSystem
   counts: FitCounts
   categories: string[]
@@ -72,7 +72,7 @@ export default function VehicleListMobile(props: Props) {
       </div>
 
       {showFit && <div className="m-segbar" role="tablist" aria-label="Status filter">
-        {FIT_FILTERS.map(f => ({ ...f, n: f.id === 'ALL' ? null : counts[f.id] })).filter(f => f.id !== 'INCOMPLETE' || f.n).map(f => (
+        {fitFilters(counts).map(f => (
           <button
             key={f.id}
             type="button"
@@ -92,7 +92,7 @@ export default function VehicleListMobile(props: Props) {
       ) : (
         <div className="m-vehrows">
           {entries.map(({ vehicle, result }) => {
-            const { passed, of } = checkCount(fitChecks(result, inPlay))
+            const { text } = checkCount(fitChecks(result, inPlay))
             const wip = result.status !== 'RED' && result.hardGates.some(g => g.skipped)
             return (
               <button key={vehicle.id} type="button" className="m-vrow" onClick={() => setOpenId(vehicle.id)}>
@@ -104,7 +104,7 @@ export default function VehicleListMobile(props: Props) {
                 </span>
                 <span className="m-vrow-main">
                   <span className="m-vrow-name">{vehicle.name}</span>
-                  <span className="m-vrow-sub">{vehicle.display.manufacturer}{showFit && ` · ${passed}/${of} checks`}</span>
+                  <span className="m-vrow-sub">{vehicle.display.manufacturer}{showFit && ` · ${text}`}</span>
                 </span>
                 {compareIds.includes(vehicle.id) && <span className="m-vrow-cmp" aria-label="In comparison">⇄</span>}
                 {showFit && (wip ? <Icon name="warn" size={15} /> : <TrafficLight status={result.status} />)}

@@ -292,7 +292,7 @@ const REGISTRY: readonly GateSpec[] = [
       const loads = (app.loads?.length ? app.loads : [{ loadId: '', unitType: app.typicalUnitType, lengthIn: app.loadLengthIn, widthIn: app.loadWidthIn, heightIn: app.loadHeightIn }])
         .filter(l => (l.lengthIn ?? 0) > 0 || (l.widthIn ?? 0) > 0 || (l.heightIn ?? 0) > 0)
       if (c.maxLoadLengthIn == null && c.maxLoadWidthIn == null && c.maxLoadHeightIn == null) {
-        return skippedGate('load_size', 'Load Size', 'soft', 'Not on file', undefined, 'No load-size limits in the vehicle data')
+        return { ...skippedGate('load_size', 'Load Size', 'soft', 'Not on file', undefined, 'No load-size limits in the vehicle data'), noData: true }
       }
       if (!loads.length) return unansweredGate('load_size', 'Load Size', fmtLim, 'Load size not given')
       const within = (v: number | null | undefined, max: number | null | undefined) => !(v && max != null && v > max)
@@ -521,7 +521,7 @@ const REGISTRY: readonly GateSpec[] = [
           gateId: 'temperature_env', name: 'Temperature', severity: 'soft', passed: cap, skipped: false,
           vehicleValue: cap ? 'Freezer-rated' : `Down to ${min}°F`, requiredValue: `Refrigerated, ${coldest}°F${app.tempMinF == null ? ' (typical)' : ''}`,
           reason: cap ? 'Vehicle rated for cold/refrigerated operation'
-            : tooCold ? `Rated to ${min}°F — confirm with vendor`
+            : tooCold ? `Rated only down to ${min}°F — confirm`
               : 'Confirm condensation with vendor',
         }
       }
@@ -757,7 +757,7 @@ const REGISTRY: readonly GateSpec[] = [
       const need = turn && round1(turn + AISLE_CLEAR_FT)
       const atRack = [app.pickContext, app.dropContext].some(s => !!s && RACKING_LOCATIONS.has(s))
       const vehicleValue = need ? `${need} ft to place` : 'Not on file'
-      if (!aisle || !atRack || !turn || !need) return skippedGate('racking_aisle', 'Rack Aisle', 'soft', vehicleValue, 'ft')
+      if (!aisle || !atRack || !turn || !need) return { ...skippedGate('racking_aisle', 'Rack Aisle', 'soft', vehicleValue, 'ft'), noData: !need }
       const fits = aisle >= need, turns = aisle >= turn, drives = aisle >= vehicle.calc.widthFt + AISLE_CLEAR_FT
       return {
         gateId: 'racking_aisle', name: 'Rack Aisle', severity: turns ? 'soft' : 'hard', passed: fits, skipped: false,
@@ -836,7 +836,9 @@ const REGISTRY: readonly GateSpec[] = [
     } },
 ]
 
-export const GATES: readonly GateSpec[] = CHECK_GROUPS.flatMap(g => g.ids).map(id => REGISTRY.find(g => g.id === id)!)
+// Sorted, not looked up: a check missing from CHECK_GROUPS still runs (and fails the test that compares the two).
+const ORDER = CHECK_GROUPS.flatMap(g => g.ids)
+export const GATES: readonly GateSpec[] = [...REGISTRY].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
 
 /** The requirements that are ACTUALLY GATING this project, derived from the
  *  gate registry itself rather than from a hand-maintained list.

@@ -64,25 +64,20 @@ function transferProjection(app: ApplicationRequirements, t: TransferSpec, i: nu
 }
 
 /** Run a group of coupled gates against one part (a load or a transfer set). */
-function runPart(vehicle: Vehicle, app: ApplicationRequirements, ids: Set<string>, part: { id: string; label: string } | null) {
-  const hard: GateResult[] = []
-  const soft: GateResult[] = []
-  for (const spec of GATES) {
-    if (!ids.has(spec.id)) continue
-    const r = spec.run(vehicle, app)
-    // With several parts, suffix the row so Step 2's breakdown reads per part
-    // ("Payload Type — Tote"); a single part keeps clean names.
-    const named = part ? { ...r, name: `${r.name} — ${part.label}`, part } : r
-    if (r.severity === 'soft') soft.push(named)
-    else hard.push(named)
-  }
+function runPart(vehicle: Vehicle, app: ApplicationRequirements, ids: Set<string>, label: string | null) {
+  const ran = GATES.filter(spec => ids.has(spec.id)).map(spec => spec.run(vehicle, app))
+  const passed = !ran.some(g => g.severity === 'hard' && !g.skipped && !g.passed)
+  // With several parts, suffix the row so Step 2's breakdown reads per part
+  // ("Payload Type — Tote"); a single part keeps clean names.
+  const named = label ? ran.map(r => ({ ...r, name: `${r.name} — ${label}`, part: { label, passed } })) : ran
+  const hard = named.filter(g => g.severity !== 'soft'), soft = named.filter(g => g.severity === 'soft')
   const failed = hard.filter(g => !g.skipped && !g.passed)
   const reviews = soft.filter(g => !g.skipped && !g.passed)
   return {
     hard, soft,
-    passed: failed.length === 0,
+    passed,
     skipped: hard.length > 0 && hard.every(g => g.skipped),
-    review: failed.length === 0 && reviews.length > 0,
+    review: passed && reviews.length > 0,
     failedGates: failed.map(g => g.gateId),
     reason: (failed.length ? failed : reviews).map(g => g.reason).join(' · '),
   }
@@ -122,7 +117,7 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
   let perTransfer: TransferVerdict[] | undefined
   if (useTransfers) {
     perTransfer = transfers.map((t, i) => {
-      const r = runPart(vehicle, transferProjection(app, t, i), TRANSFER_COUPLED_GATES, { id: t.transferId, label: t.label })
+      const r = runPart(vehicle, transferProjection(app, t, i), TRANSFER_COUPLED_GATES, t.label)
       hardGates.push(...r.hard)
       softPreferences.push(...r.soft)
       if (!r.passed) r.soft.forEach(g => ignoredSoft.add(g))
@@ -135,7 +130,7 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
   if (useLoads) {
     perLoad = loads.map(load => {
       const label = load.label || load.unitType || 'Load'
-      const r = runPart(vehicle, loadProjection(app, load), LOAD_COUPLED_GATES, loads.length > 1 ? { id: load.loadId, label } : null)
+      const r = runPart(vehicle, loadProjection(app, load), LOAD_COUPLED_GATES, loads.length > 1 ? label : null)
       hardGates.push(...r.hard)
       softPreferences.push(...r.soft)
       if (!r.passed) r.soft.forEach(g => ignoredSoft.add(g))

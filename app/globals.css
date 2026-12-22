@@ -717,20 +717,20 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vg-seg.soft { background: var(--warn-mark); }
 .vg-seg.skip { opacity: 0.35; }
 /* A load or move this vehicle doesn't take (mixed fleet): neutral, not a fault. */
-.vg-seg.off { background: var(--border-strong); opacity: 0.6; }
+.vg-seg.off { background: transparent; box-shadow: inset 0 0 0 1px var(--text-tertiary); }
 .veh-gatebar:hover .vg-seg, .veh-gatebar-btn:focus-visible .vg-seg { transform: scaleY(1.6); }
 .veh-gatebar-count { font-size: 10px; font-weight: 700; color: var(--text-tertiary); }
 
 /* Gate-bar hover/focus tooltip */
 .veh-gatebar-tip {
   position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 20;
-  display: none; columns: 2 170px; column-gap: 12px;
+  display: none; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px;
   padding: 8px; background: var(--bg-surface-3);
   border: 1px solid var(--border-strong); border-radius: 8px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.45);
 }
 .veh-gatebar:hover .veh-gatebar-tip,
-.veh-gatebar-btn:focus-visible + .veh-gatebar-tip { display: block; }
+.veh-gatebar-btn:focus-visible + .veh-gatebar-tip { display: grid; }
 
 /* Review a vehicle's fit: the same rows in the same order on every vehicle. The dialog on a desktop, a list in the phone sheet. */
 .fit-dialog {
@@ -771,9 +771,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   .fit-v::before { content: attr(data-k) ': '; color: var(--text-tertiary); }
 }
 .vgt-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; }
-.vgt-block { break-inside: avoid; padding-bottom: 6px; }
-/* The second column starts at the same group on every card. */
-.vgt-block:nth-child(4) { break-before: column; }
+.vgt-block { padding-bottom: 6px; }
 .vgt-group {
   padding: 2px 6px;
   font-size: 11px; font-weight: 600; color: var(--text-tertiary);
@@ -782,10 +780,10 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vgt-dot.pass { background: var(--good); }
 .vgt-dot.fail { background: var(--bad); }
 .vgt-dot.soft { background: var(--warn-mark); }
+.vgt-dot.off { background: transparent; box-shadow: inset 0 0 0 1px var(--text-tertiary); }
 .vgt-dot.skip { background: var(--text-disabled); }
 .vgt-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
 .vgt-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
-/* Two lines on the hover; the whole reason is in the review panel. */
 .vgt-reason {
   font-size: 11px; line-height: 1.3; color: var(--text-tertiary);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
@@ -1701,6 +1699,7 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
   font: inherit; font-feature-settings: var(--tal-numeric-features); color: var(--text-primary); background: var(--bg-surface);
 }
 .v3d-size em { font-style: normal; font-size: 12px; color: var(--text-tertiary); }
+.v3d-notice { top: 16px; left: 50%; transform: translateX(-50%); padding: 10px 14px; font-size: 13px; color: var(--text-primary); }
 .v3d-note { margin: 2px 0 0; font-size: 12px; color: var(--warn); }
 .v3d-tool:has(.v3d-tool-text) { display: inline-flex; gap: 6px; }
 .v3d-tool-x { min-width: 28px; padding: 0 4px; margin-left: -2px; }
@@ -4817,8 +4816,8 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .m-search-x { background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 4px; }
 .m-filterbtn { display: flex; align-items: center; gap: 5px; padding: 10px 12px; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); font-family: var(--tal-font-family); font-size: 13px; cursor: pointer; white-space: nowrap; }
 .m-filterbtn.is-on { border-color: var(--accent); color: var(--accent); }
-.m-segbar { display: flex; align-items: center; gap: 4px; padding: 3px; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 10px; }
-.m-seg { flex: 1 0 auto; padding: 8px 4px; white-space: nowrap; border: none; background: none; border-radius: 6px; font-family: var(--tal-font-family); font-size: 12px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.m-segbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 10px; }
+.m-seg { flex: 1 0 auto; padding: 8px 6px; white-space: nowrap; border: none; background: none; border-radius: 6px; font-family: var(--tal-font-family); font-size: 12px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
 .m-seg.is-sel { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
 .m-seg .good { color: var(--good); } .m-seg .warn { color: var(--warn); } .m-seg .bad { color: var(--bad); }
 .m-vehrows { display: flex; flex-direction: column; }

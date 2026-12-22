@@ -289,8 +289,9 @@ export interface TableCell {
 }
 
 export const TAL_RED = 'EB0A1E'
-/** Cell top/bottom margin in a compact table. */
-export const COMPACT_MARGIN_Y = 18000
+/** A table cell's text size (pt) and top/bottom margin (EMU); `tableHeight` estimates from the same figures. */
+export const cellMetrics = (header: boolean, compact = false) =>
+  ({ pt: (header ? 11 : 10) - (compact ? 1 : 0), marY: compact ? 18000 : 45720 })
 const INK = '2B2B2B'         // header + body text (band removed — brand carried by the red rule)
 const GRID_LINE = 'E4E4E7'   // hairline between body rows (matches the dashboard grid token)
 
@@ -302,8 +303,7 @@ const GRID_LINE = 'E4E4E7'   // hairline between body rows (matches the dashboar
  */
 function cellXml(c: TableCell, header: boolean, compact = false): string {
   const color = c.color ?? INK
-  const sz = (header ? 1100 : 1000) - (compact ? 100 : 0)
-  const marY = compact ? COMPACT_MARGIN_Y : 45720
+  const { pt, marY } = cellMetrics(header, compact), sz = pt * 100
   const bold = header || c.bold ? ' b="1"' : ''
   const spc = header ? ' spc="40"' : ''   // header letter-spacing
   const run = c.t

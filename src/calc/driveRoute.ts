@@ -32,7 +32,7 @@ export interface RouteInput {
   rearFt: number
   halfWidthFt: number
   /** The carried load: from the pivot to its far edge, and half its width, ft. */
-  load?: { tipFt: number; halfWidthFt: number; /** How far it reaches the other way (a cart over the vehicle). */ rearFt?: number } | null
+  load?: { tipFt: number; halfWidthFt: number; /** How far it reaches the other way: a load on a deck, or a cart over the vehicle. */ rearFt?: number } | null
   /** A topper's `pick`: `beside` a floor conveyor (no turn), facing one across `gapFt` (`dock`), or `under` a cart
    *  (the load); `sec` is its transfer time. */
   station?: { kind: 'beside' | 'dock' | 'under'; gapFt: number; sec: number } | null

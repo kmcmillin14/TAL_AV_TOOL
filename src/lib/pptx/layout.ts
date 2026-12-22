@@ -7,7 +7,7 @@ import {
   appendShapesToSlide, removeBodyPlaceholder, removeStepLabel, nextShapeId,
   textBox,
   table as tableShape, addImage, containRect, pngSize,
-  setSlideTitle, COMPACT_MARGIN_Y,
+  setSlideTitle, cellMetrics,
   type TableCell, type TableBand,
 } from './ooxml'
 
@@ -50,11 +50,10 @@ export function wrapLines(text: string, pt: number, w: number): number {
  *  its text, so a fixed `rows × rowH` under-counts and a caption placed by it lands on the table. The
  *  estimate is deliberately generous (average glyph ≈ 0.55 em). */
 export function tableHeight(colW: number[], rows: TableCell[][], rowH = ROW_H, compact = false): number {
-  const MARGIN_Y = compact ? 2 * COMPACT_MARGIN_Y : 91440
   return rows.reduce((sum, row, i) => {
-    const sz = ((i === 0 ? 11 : 10) - (compact ? 1 : 0)) * PT
-    const lines = Math.max(1, ...row.map((c, j) => wrapLines(c.t, sz / PT, colW[j] ?? colW[colW.length - 1])))
-    return sum + Math.max(rowH, Math.round(lines * sz * 1.2 + MARGIN_Y))
+    const { pt, marY } = cellMetrics(i === 0, compact)
+    const lines = Math.max(1, ...row.map((c, j) => wrapLines(c.t, pt, colW[j] ?? colW[colW.length - 1])))
+    return sum + Math.max(rowH, Math.round(lines * pt * PT * 1.2 + 2 * marY))
   }, 0)
 }
 

@@ -6,13 +6,17 @@ import type { TrafficLightStatus } from '@/src/calc/types'
 /** One filter, set from the header's tally, the toolbar's *All results* list or the phone's tabs. */
 export type StatusFilter = TrafficLightStatus | 'ALL'
 export type FitCounts = Record<TrafficLightStatus, number>
-export const FIT_FILTERS: ReadonlyArray<{ id: StatusFilter; label: string; tone: string }> = [
+const FIT_FILTERS: ReadonlyArray<{ id: StatusFilter; label: string; tone: string }> = [
   { id: 'ALL', label: 'All', tone: '' },
   { id: 'GREEN', label: 'Compatible', tone: 'good' },
   { id: 'YELLOW', label: 'Review', tone: 'warn' },
   { id: 'RED', label: 'Not Compatible', tone: 'bad' },
   { id: 'INCOMPLETE', label: 'In Progress', tone: 'neutral' },
 ]
+/** The results to filter by, each with its count (null for All); *In Progress* only while there are any. */
+export const fitFilters = (counts: FitCounts) => FIT_FILTERS
+  .filter(f => f.id !== 'INCOMPLETE' || counts.INCOMPLETE > 0)
+  .map(f => ({ ...f, n: f.id === 'ALL' ? null : counts[f.id] }))
 
 export interface CompareOption {
   id: string
@@ -79,7 +83,7 @@ export default function VehicleFilters({
 
       {statusFilter && (
         <select className="vf-select" aria-label="Fit result" value={statusFilter} onChange={e => onStatusFilterChange(e.target.value as StatusFilter)}>
-          {FIT_FILTERS.filter(f => f.id !== 'INCOMPLETE' || counts.INCOMPLETE > 0).map(f => <option key={f.id} value={f.id}>{f.id === 'ALL' ? 'All Results' : f.label}</option>)}
+          {fitFilters(counts).map(f => <option key={f.id} value={f.id}>{f.id === 'ALL' ? 'All Results' : f.label}</option>)}
         </select>
       )}
 

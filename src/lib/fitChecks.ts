@@ -1,8 +1,8 @@
 // One vehicle's fit result as a list of checks — shared by the card's bar and hover, the review panel and the
 // phone sheet, so the three never count, order or word it differently. Pure.
 import type { GateResult, QualificationResult } from '@/src/calc/types'
-import { CHECK_GROUPS } from '@/src/calc/gates'
-import { LOAD_COUPLED_GATES, TRANSFER_COUPLED_GATES } from '@/src/calc/trafficLight'
+import { CHECK_GROUPS, GATES } from '@/src/calc/gates'
+import { LOAD_COUPLED_GATES } from '@/src/calc/trafficLight'
 
 /** 'off' = neutral, never counted: the check doesn't apply to this vehicle, or it only fails on a load or move
  *  the vehicle leaves to another while it takes one. */
@@ -40,10 +40,27 @@ const SECTION: Record<string, string> = {
 /** A soft check that was skipped has nothing to say about this vehicle. */
 const applies = (g: GateResult) => !g.skipped || g.severity === 'hard'
 
+/** One line when every load or move says the same, otherwise a line each, naming it. */
+const lines = (of: GateResult[], used: GateResult[], text: (g: GateResult) => string) => {
+  const said = [...new Set(of.map(text))]
+  return said.length === 1 && of.length === used.length ? said[0] : of.map(g => (g.part && text(g) !== g.part.label ? `${g.part.label}: ` : '') + text(g)).join('\n')
+}
+
+/** Check → what this site asks. */
+export type InPlay = ReadonlyMap<string, string>
 /** The checks this project needs: any that applies to at least one vehicle. Pass it to `fitChecks`, so every
- *  vehicle shows the same rows. */
-export const checksInPlay = (results: QualificationResult[]): ReadonlySet<string> =>
-  new Set(results.flatMap(r => [...r.hardGates, ...r.softPreferences]).filter(applies).map(g => g.gateId))
+ *  vehicle shows the same rows and the same site answers. */
+export function checksInPlay(results: QualificationResult[]): InPlay {
+  const site = new Map<string, string>()
+  for (const r of results) {
+    const used = [...r.hardGates, ...r.softPreferences].filter(applies)
+    for (const id of new Set(used.map(g => g.gateId))) {
+      const of = used.filter(g => g.gateId === id)
+      if (!site.has(id)) site.set(id, lines(of, of, g => (g.skipped ? 'Not answered' : g.requiredValue)))
+    }
+  }
+  return site
+}
 
 const BADGE = { pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set' }
 /** Worst first: a check run on several loads or moves shows its worst result. */
@@ -52,44 +69,37 @@ const WORST: CheckState[] = ['fail', 'soft', 'skip', 'off', 'pass']
 /** One row per check in play, always in CHECK_GROUPS order. */
 export function fitChecks(result: QualificationResult, inPlay = checksInPlay([result])): FitCheck[] {
   const all = [...result.hardGates, ...result.softPreferences]
-  const failed = (g: GateResult) => g.severity === 'hard' && !g.skipped && !g.passed
-
+  // A load it can't take is left to another vehicle only while it has a job left: some load and some move it does.
+  const takesOne = [result.perLoad, result.perTransfer].every(parts => !parts || parts.some(p => p.passed))
   return CHECK_GROUPS.flatMap(({ title, ids }) => ids.filter(id => inPlay.has(id)).map((id): FitCheck => {
     const ran = all.filter(g => g.gateId === id), used = ran.filter(applies)
-    const parts = ran[0]?.part ? (LOAD_COUPLED_GATES.has(id) ? result.perLoad : result.perTransfer) ?? [] : []
-    const scope = LOAD_COUPLED_GATES.has(id) ? LOAD_COUPLED_GATES : TRANSFER_COUPLED_GATES
-    const takesOne = parts.some(p => p.passed)
+    const byLoad = LOAD_COUPLED_GATES.has(id)
     /** On a load or move the vehicle leaves to another, neither a fail nor its reviews count (as in the verdict). */
-    const left = (g: GateResult) => takesOne && all.some(o => scope.has(o.gateId) && o.part?.id === g.part?.id && failed(o))
+    const left = (g: GateResult) => takesOne && g.part?.passed === false
     const stateOf = (g: GateResult): CheckState =>
       g.skipped ? 'skip' : g.passed ? 'pass' : left(g) ? 'off' : g.severity === 'hard' ? 'fail' : 'soft'
 
-    const name = ran[0] ? ran[0].part ? ran[0].name.slice(0, -` — ${ran[0].part.label}`.length) : ran[0].name : id
-    const row = { key: id, name, section: SECTION[id] ?? 'section-03', group: title }
+    const row = { key: id, name: GATES.find(g => g.id === id)!.name, section: SECTION[id] ?? 'section-03', group: title, site: inPlay.get(id)! }
     if (!used.length) {
-      const noData = ran[0]?.vehicleValue === 'Not on file'
-      return { ...row, section: undefined, state: 'off', reason: '', short: '', site: '—', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? 'No data' : 'N/A' }
+      const noData = ran[0]?.noData
+      return { ...row, section: undefined, state: 'off', reason: '', short: '', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? 'No data' : 'N/A' }
     }
     const state = WORST.find(s => used.some(g => stateOf(g) === s))!
     const worst = used.filter(g => stateOf(g) === state)
     const quiet = state === 'pass' || state === 'skip'
-    const lines = (of: GateResult[], text: (g: GateResult) => string) => {
-      const said = [...new Set(of.map(text))]
-      return said.length === 1 && of.length === used.length ? said[0] : of.map(g => (g.part && text(g) !== g.part.label ? `${g.part.label}: ` : '') + text(g)).join('\n')
-    }
     return {
-      ...row, state, partial: state !== 'off' ? undefined : worst.some(failed) ? 'fail' : 'soft',
+      ...row, state, partial: state !== 'off' ? undefined : worst.some(g => g.severity === 'hard') ? 'fail' : 'soft',
       unanswered: state === 'soft' && worst.every(g => g.unanswered),
-      reason: quiet ? '' : lines(worst, g => g.reason),
+      reason: quiet ? '' : lines(worst, used, g => g.reason),
       short: quiet ? '' : worst.reduce((a, b) => ((b.delta ?? 0) < (a.delta ?? 0) ? b : a)).reason,
-      site: lines(used, g => (g.skipped ? 'Not answered' : g.requiredValue)),
-      vehicle: lines(used, g => g.vehicleValue),
-      badge: state === 'off' ? (LOAD_COUPLED_GATES.has(id) ? 'Some loads' : 'Some moves') : BADGE[state],
+      vehicle: lines(used, used, g => g.vehicleValue),
+      badge: state === 'off' ? (byLoad ? 'Some loads' : 'Some moves') : BADGE[state],
     }
   }))
 }
 
-/** Checks passed, over the ones that count for this vehicle. */
-export function checkCount(checks: FitCheck[]): { passed: number; of: number } {
-  return { passed: checks.filter(c => c.state === 'pass').length, of: checks.filter(c => c.state !== 'off').length }
+/** The count on a card: checks passed, of all in play, and how many don't count for this vehicle. */
+export function checkCount(checks: FitCheck[]): { passed: number; of: number; off: number; text: string } {
+  const n = (s: CheckState) => checks.filter(c => c.state === s).length, passed = n('pass'), off = n('off')
+  return { passed, of: checks.length, off, text: `${passed}/${checks.length}${off ? ` · ${off} N/A` : ''}` }
 }

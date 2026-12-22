@@ -10,7 +10,7 @@
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { FleetModel } from '@/src/lib/fleetModel'
-import type { RouteLayout } from '@/src/calc/types'
+import type { RouteLayout, TrafficLightStatus } from '@/src/calc/types'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
 import { fitChecks, type FitCheck } from '@/src/lib/fitChecks'
@@ -225,7 +225,7 @@ const toneOf = (c: FitCheck): PillTone | null => {
   return s === 'pass' || s === 'fail' ? s : s === 'soft' ? 'review' : null
 }
 
-const VERDICT: Record<string, { t: string; color: string }> = {
+const VERDICT: Record<TrafficLightStatus, { t: string; color: string }> = {
   GREEN: { t: 'Fits', color: STATUS_COLOR.GREEN }, YELLOW: { t: 'Review', color: STATUS_COLOR.YELLOW },
   RED: { t: 'Ruled out', color: STATUS_COLOR.RED }, INCOMPLETE: { t: 'To confirm', color: STATUS_COLOR.INCOMPLETE },
 }
@@ -304,9 +304,7 @@ export function compatSlide(project: StoredProject, vehicles: Vehicle[]): SlideC
     rows.push([{ t: spec.name, bold: true }, { t: required(spec.id) }, ...byVeh.map(v => glyphCell(v.tones.get(spec.id)))])
   }
   if (activeGates.length === 0) rows.push([{ t: 'No requirements captured yet (Intake).' }, { t: '' }, ...byVeh.map(() => ({ t: '' }))])
-  rows.push([{ t: 'Verdict', bold: true }, { t: '' }, ...byVeh.map(v => {
-    return { ...(VERDICT[v.q.status] ?? VERDICT.INCOMPLETE), align: 'ctr' as const, bold: true }
-  })])
+  rows.push([{ t: 'Verdict', bold: true }, { t: '' }, ...byVeh.map(v => ({ ...VERDICT[v.q.status], align: 'ctr' as const, bold: true }))])
   const vehColW = Math.round((BODY_W - 2400000 - 2200000) / Math.max(1, byVeh.length))
   const mine = byVeh.filter(v => v.mine).map(v => v.vehicle.name)
   return {
@@ -615,8 +613,7 @@ export function verdictsSlide(project: StoredProject, vehicles: Vehicle[]): Slid
   for (const { vehicle, q } of qualifyAll(project, vehicles)) {
     const checks = fitChecks(q)
     const named = (...tones: PillTone[]) => checks.filter(c => tones.some(t => t === toneOf(c))).map(c => (c.partial ? `${c.name} (${c.badge.toLowerCase()})` : c.name)).join(', ')
-    const status: string = q.status   // widened: INCOMPLETE is tolerated
-    const verdict = VERDICT[status] ?? VERDICT.INCOMPLETE
+    const { status } = q, verdict = VERDICT[status]
     const notes = status === 'RED' ? `Fails: ${named('fail')}`
       : status === 'YELLOW' ? `Review: ${named('review', 'fail')}`
       : status === 'INCOMPLETE' ? 'Screening incomplete — some requirements not yet captured'

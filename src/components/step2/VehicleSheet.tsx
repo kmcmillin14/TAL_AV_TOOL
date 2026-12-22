@@ -7,7 +7,7 @@ import VehicleSpecSheet from './VehicleSpecSheet'
 import { View3DButton } from './Vehicle3DViewer'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { FitList } from './FitReview'
-import { checkCount, fitChecks } from '@/src/lib/fitChecks'
+import { checkCount, fitChecks, type InPlay } from '@/src/lib/fitChecks'
 import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import {
@@ -20,7 +20,7 @@ interface Props {
   result: QualificationResult
   /** False before Intake is answered: specs only, no verdict or checks. */
   showFit?: boolean
-  inPlay: ReadonlySet<string>
+  inPlay: InPlay
   unitSystem: UnitSystem
   compared: boolean
   compareDisabled: boolean
@@ -36,7 +36,7 @@ interface Props {
 export default function VehicleSheet({ vehicle, result, showFit = true, inPlay, unitSystem, compared, compareDisabled, onToggleCompare, onClose }: Props) {
   const { status } = result
   const checks = fitChecks(result, inPlay)
-  const { passed, of } = checkCount(checks)
+  const { passed, of, off } = checkCount(checks)
   const evalInProcess = status !== 'RED' && result.hardGates.some(g => g.skipped)
 
   const specs: [string, string][] = [
@@ -69,7 +69,7 @@ export default function VehicleSheet({ vehicle, result, showFit = true, inPlay, 
             ? <><b className="m-out-wip"><Icon name="warn" size={15} /></b><span>Eval in process</span></>
             : <><b className="m-out-tl"><TrafficLight status={status} /></b><span>{vehicle.display.manufacturer}</span></>}
         </div>
-        <div className="m-outcell"><b>{passed}/{of}</b><span>Checks pass</span></div>
+        <div className="m-outcell"><b>{passed}/{of}</b><span>Checks pass{off > 0 && ` · ${off} N/A`}</span></div>
       </div>}
 
       <div className="m-fs-body">

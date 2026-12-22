@@ -8,7 +8,7 @@ import Link from 'next/link'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
-import VehicleFilters, { FIT_FILTERS, type FitCounts, type StatusFilter } from '@/src/components/step2/VehicleFilters'
+import VehicleFilters, { fitFilters, type FitCounts, type StatusFilter } from '@/src/components/step2/VehicleFilters'
 import VehicleCard from '@/src/components/step2/VehicleCard'
 import VehicleListMobile from '@/src/components/step2/VehicleListMobile'
 import ComparisonModal from '@/src/components/step2/ComparisonModal'
@@ -190,7 +190,7 @@ export default function Step2Page() {
               Colour survives as the status square alone, which is the same
               shape TrafficLight uses on every card below. */}
           {hasRequirements && <div className="status-tally">
-            {FIT_FILTERS.flatMap(f => (f.id === 'ALL' || (f.id === 'INCOMPLETE' && !counts.INCOMPLETE) ? [] : [{ ...f, n: counts[f.id] }])).map(({ id: filter, tone, n, label }) => (
+            {fitFilters(counts).filter(f => f.id !== 'ALL').map(({ id: filter, tone, n, label }) => (
               <button
                 key={label} type="button"
                 className={`tally ${tone}${n === 0 ? ' is-zero' : ''}${statusFilter === filter ? ' is-active' : ''}`}

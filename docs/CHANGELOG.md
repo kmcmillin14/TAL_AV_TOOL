@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-22 — Every check visible on every vehicle; review fixes
+
+- **Same total on every card.** A check that doesn't apply (or has no figure on file) was nearly invisible in the bar and
+  left out of the total, so one site read 18/18 on one vehicle and 10/15 on the next. It is now an outlined segment and
+  counted apart: *10/18 · 3 N/A*. *Review fit* shows the site's answer on those rows too. Verdicts are unchanged.
+- **A red vehicle always names the check.** When every move needs a load the vehicle can't take, that load's checks now
+  show as fails instead of grey *Some loads*.
+- **Phone:** the result tabs wrap instead of running off the screen.
+- **3D toppers:** the floor conveyor no longer rides along on a radius or 180° turn; changing the turn mid-transfer puts the
+  totes back aboard (and the lane figure is right); a compared vehicle keeps its own load size; a topper or second vehicle
+  that fails to load shows a message and leaves the toolbar in place.
+- **Cleanup (no change in behavior):** a check missing from the display order still runs; fit filters, table metrics and
+  verdict labels each have one source; *Requirements* in the vehicle step names each check once; topper models load once.
+
 ## 2026-12-22 — Shorter check explanations; deck slides that fit
 
 - **Explanations are a few words.** "Vehicle rated 440 lbs, need 2,400 lbs (1,960 lbs short)" is now "1,960 lbs short": the
