@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 — Review is amber, clear of the fail red
+
+- In the light theme *Review* was a dark orange (`#b45309`) close to the fail red (`#b91c1c`), hardest to tell apart in the
+  check bar and dots. Marks are now amber (`--warn-mark`, `#f0a800`) and review text a dark gold (`--warn`, `#8f6200`),
+  everywhere the app uses them. The dark theme was already clear and is unchanged; so are the red and the green.
+
 ## 2026-12-22 — Fit checks in one fixed order; filter by result
 
 - Every vehicle card, the phone view and *Review fit* list the **same checks in the same order**: basics first (weight,

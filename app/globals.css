@@ -66,6 +66,7 @@
   --good:           #5eea90;
   --good-soft:      rgba(94, 234, 144, 0.16);
   --warn:           #f5b341;
+  --warn-mark:      #f5b341;
   --warn-soft:      rgba(245, 179, 65, 0.18);
   --bad:            #f56565;
   --bad-soft:       rgba(245, 101, 101, 0.16);
@@ -94,8 +95,11 @@
   --accent-soft:    rgba(235, 10, 30, 0.08);
   --good:           #16a34a;
   --good-soft:      rgba(22, 163, 74, 0.10);
-  --warn:           #b45309;
-  --warn-soft:      rgba(180, 83, 9, 0.10);
+  /* Review is amber, well clear of the fail red (also for colour-blind users): dark gold for text, the bright
+     --warn-mark for dots, bars and icons. */
+  --warn:           #8f6200;
+  --warn-mark:      #f0a800;
+  --warn-soft:      rgba(240, 168, 0, 0.14);
   --bad:            #b91c1c;
   --bad-soft:       rgba(185, 28, 28, 0.10);
   --info:           #2274A5;
@@ -574,7 +578,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   background: var(--text-disabled);
 }
 .section-dot.complete    { background: var(--good); box-shadow: 0 0 6px rgba(94, 234, 144, 0.4); }
-.section-dot.partial { background: var(--warn); }
+.section-dot.partial { background: var(--warn-mark); }
 .section-dot.untouched   { background: var(--text-disabled); }
 .section-dot.optional    { background: var(--border-strong); }
 .section-dot.required { background: var(--tal-red, #c00); box-shadow: 0 0 0 3px rgba(204,0,0,0.18); }
@@ -710,7 +714,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vg-seg { height: 5px; flex: 1; border-radius: 2px; background: var(--bg-surface-3); transition: transform 0.1s ease; }
 .vg-seg.pass { background: var(--good); }
 .vg-seg.fail { background: var(--bad); }
-.vg-seg.soft { background: var(--warn); }
+.vg-seg.soft { background: var(--warn-mark); }
 .vg-seg.skip { opacity: 0.35; }
 /* A load or move this vehicle doesn't take (mixed fleet): neutral, not a fault. */
 .vg-seg.off { background: var(--border-strong); opacity: 0.6; }
@@ -777,7 +781,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vgt-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--bg-surface-3); }
 .vgt-dot.pass { background: var(--good); }
 .vgt-dot.fail { background: var(--bad); }
-.vgt-dot.soft { background: var(--warn); }
+.vgt-dot.soft { background: var(--warn-mark); }
 .vgt-dot.skip { background: var(--text-disabled); }
 .vgt-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
 .vgt-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
@@ -1195,7 +1199,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
    two shapes for one meaning read as two meanings. */
 .tally-dot { width: 7px; height: 7px; flex-shrink: 0; background: currentColor; }
 .status-tally .tally.good .tally-dot { color: var(--good); }
-.status-tally .tally.warn .tally-dot { color: var(--warn); }
+.status-tally .tally.warn .tally-dot { color: var(--warn-mark); }
 .status-tally .tally.bad  .tally-dot { color: var(--bad); }
 .status-tally .tally.neutral .tally-dot { color: var(--text-disabled); }
 /* A zero count is not news. It stays legible and stays clickable, but it does
@@ -1612,11 +1616,11 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 .traffic-light .tl-icon { flex-shrink: 0; stroke-width: 2.4; }
 .tl-label { font-size: 12px; font-weight: 700; letter-spacing: 0.01em; }
 .traffic-light.green  { color: var(--good); }
-.traffic-light.yellow { color: var(--warn); }
+.traffic-light.yellow { color: var(--warn-mark); }
 .traffic-light.red    { color: var(--bad); }
 /* Unanswered hard gate = YELLOW, not a neutral grey: a vehicle nobody has
    finished qualifying needs review, and grey read as "nothing to see here". */
-.traffic-light.incomplete { color: var(--warn); }
+.traffic-light.incomplete { color: var(--warn-mark); }
 .traffic-light.green .tl-label  { color: var(--good); }
 .traffic-light.yellow .tl-label { color: var(--warn); }
 .traffic-light.red .tl-label    { color: var(--bad); }
@@ -3217,7 +3221,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 }
 .cab-travel   { background: var(--info); }
 .cab-transfer { background: var(--text-secondary); }
-.cab-lift     { background: var(--warn); }
+.cab-lift     { background: var(--warn-mark); }
 .cycle-popover {
   position: absolute;
   top: calc(100% + 6px);
@@ -3434,7 +3438,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .hm-vrow { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-primary); }
 .hm-light { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .hm-light.good { background: var(--good); }
-.hm-light.warn { background: var(--warn); }
+.hm-light.warn { background: var(--warn-mark); }
 .hm-light.bad { background: var(--bad); }
 .hm-waterfall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: end; }
 .hm-wf-col {
@@ -4235,7 +4239,7 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .cx-unit { font-size: 11px; color: var(--text-tertiary); }
 .cx-source { font-size: 12px; color: var(--text-tertiary); }
 .cx-note { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cx-row.is-unanswered .cx-note::before, .cx-row.is-review .cx-note::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--warn); vertical-align: 1px; }
+.cx-row.is-unanswered .cx-note::before, .cx-row.is-review .cx-note::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--warn-mark); vertical-align: 1px; }
 .cx-pts {
   justify-self: end; min-width: 36px; height: 22px; padding: 0 7px; border-radius: 11px;
   display: inline-flex; align-items: center; justify-content: center;
