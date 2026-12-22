@@ -126,8 +126,8 @@ describe('cycleSeconds', () => {
     expect(cycleSeconds(100, broken, 'medium', 0, 0)).toBeNull()
   })
 
-  it('returns null when transferMethodIdx is out of range', () => {
-    expect(cycleSeconds(100, cb18, 'medium', 0, 99)).toBeNull()
+  it('uses the last method left when the saved one is no longer on the vehicle', () => {
+    expect(cycleSeconds(100, cb18, 'medium', 0, 99)).toBe(cycleSeconds(100, cb18, 'medium', 0, cb18.transferMethods.length - 1))
   })
 
   it('returns null when speedLoadedFps is 0', () => {
@@ -437,7 +437,6 @@ describe('cycleBreakdown', () => {
   it('returns null for the same edge cases as cycleSeconds', () => {
     expect(cycleBreakdown(-1, cb18 as Vehicle, 'medium', 0, 0)).toBeNull()
     expect(cycleBreakdown(100, cb18 as Vehicle, 'medium', -1, 0)).toBeNull()
-    expect(cycleBreakdown(100, cb18 as Vehicle, 'medium', 0, 99)).toBeNull()
     const noTransfers: Pick<Vehicle, 'calc' | 'transferMethods'> = {
       ...cb18,
       transferMethods: [],

@@ -31,25 +31,13 @@
       "lifts": true
     },
     {
-      "method": "Pin",
-      "loadTimeSec": 5,
-      "unloadTimeSec": 5
-    },
-    {
       "method": "Custom",
       "loadTimeSec": 8,
       "unloadTimeSec": 8
     }
   ],
   "payloadTypes": [
-    "Tote",
-    "Cart"
-  ],
-  "towsCarts": true,
-  "towingRequires": "pin topper",
-  "cartPayloads": [
-    "Tote",
-    "Cart"
+    "Tote"
   ],
   "calc": {
     "maxWeightLbs": 440,

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type DragEvent } from 'react'
+import { methodIndex } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
@@ -106,7 +107,7 @@ export default function FlowRow({
       ? 'flow-cell-warn'
       : ''
 
-  const methodIdx = flow.transferMethodIdx ?? 0
+  const methodIdx = methodIndex(selectedVehicle, flow.transferMethodIdx)
 
   return (
     <tr

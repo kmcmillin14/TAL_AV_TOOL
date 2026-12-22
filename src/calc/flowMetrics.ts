@@ -40,6 +40,11 @@ export function liftSeconds(heightFt: number, transfer: TransferMethod, liftSpee
   return transfer.lifts && liftSpeedFps && liftSpeedFps > 0 ? heightFt / liftSpeedFps : 0
 }
 
+/** A flow's saved transfer method as a position in the vehicle's list today: a method since taken off the
+ *  vehicle (ML2 and E7 towing) falls back to the last one left. */
+export const methodIndex = (vehicle: Pick<Vehicle, 'transferMethods'> | null | undefined, saved: number | undefined) =>
+  Math.max(0, Math.min(saved ?? 0, (vehicle?.transferMethods?.length ?? 1) - 1))
+
 /**
  * Per-component breakdown of a flow's round-trip cycle time. Pure.
  *
@@ -64,7 +69,7 @@ export function cycleBreakdown(
   if (distanceFt < 0) return null
   if (liftHeightFt < 0) return null
   if (!vehicle.transferMethods || vehicle.transferMethods.length === 0) return null
-  const transfer = vehicle.transferMethods[transferMethodIdx]
+  const transfer = vehicle.transferMethods[methodIndex(vehicle, transferMethodIdx)]
   if (!transfer) return null
 
   const sLoaded = vehicle.calc.speedLoadedFps

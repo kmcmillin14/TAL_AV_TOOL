@@ -95,11 +95,10 @@ describe('transfer-type ↔ vehicle library coherence', () => {
     }
   })
 
-  // ── (d) Functional: the three pin-tuggers actually PASS the tow gates ─────
-  // Owner-confirmed 2026-07-19: ML2, M10, and E7 can all pin-tow carts. This
-  // exercises the real gate path (not just data shape): a tow_cart requirement
-  // moving Totes must pass both the transfer and payload gates on all three.
-  describe('(d) ml2 / m10 / ebase7 qualify for a tow-cart tote application', () => {
+  // ── (d) Functional: who tows today ────────────────────────────────────────
+  // The real gate path, not just data shape. ML2 and E7 towing was taken out for now (owner, 2026-12-22):
+  // when it comes back, move them to the list that passes.
+  describe('(d) a tow-cart tote application', () => {
     const towApp = {
       typicalUnitType: 'Tote',
       transferType: 'tow_cart',
@@ -109,7 +108,7 @@ describe('transfer-type ↔ vehicle library coherence', () => {
       maxLoadWeightLbs: 0,
     } as unknown as ApplicationRequirements
 
-    for (const v of [ml2, m10, ebase7]) {
+    for (const v of [m10]) {
       it(`${v.id} passes transfer_method and payload_type via pin-tow`, () => {
         const r = qualifyVehicle(v as unknown as Vehicle, towApp)
         const all = [...r.hardGates, ...r.softPreferences]
@@ -117,6 +116,12 @@ describe('transfer-type ↔ vehicle library coherence', () => {
         const payload = all.find(g => g.gateId === 'payload_type')
         expect(transfer?.passed, `${v.id} transfer gate: ${transfer?.reason}`).toBe(true)
         expect(payload?.passed, `${v.id} payload gate: ${payload?.reason}`).toBe(true)
+      })
+    }
+    for (const v of [ml2, ebase7]) {
+      it(`${v.id} does not tow for now`, () => {
+        const r = qualifyVehicle(v as unknown as Vehicle, towApp)
+        expect([...r.hardGates, ...r.softPreferences].find(g => g.gateId === 'transfer_method')?.passed).toBe(false)
       })
     }
   })

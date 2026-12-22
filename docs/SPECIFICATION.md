@@ -2852,7 +2852,13 @@ The hard `payload_type` gate passes when the vehicle carries the unit type **dir
 (`payloadTypes`) **or** tows carts that carry it (`towsCarts && cartPayloads.includes(unitType)`).
 So a Standard-Pallet project matches a pallet-cart tugger (m10, 8tb50a) — it still fails the
 lift gate if a height transfer is required. The reason reads "Tows carts that carry …";
-a vehicle that tows only with an option (`towingRequires`: the ML2's pin topper) adds "(needs a pin topper)".
+a vehicle that tows only with an option (`towingRequires`, none today) adds "(needs a …)".
+
+**ML2 and E7 do not tow for now (owner, 2026-12-22).** Their files hold no `towsCarts`, `cartPayloads`, `Pin` method
+or `Cart` payload, so a Tow cart project rules them out, and the E7 no longer fits a Tote project (it carried totes
+only on carts). The 8TB50A and M10 tow. To bring it back, restore those fields (ML2 with `towingRequires: "pin
+topper"`); the gates and the 3D viewer's carts read them. A saved flow that used a removed method takes the last
+one the vehicle has left (`methodIndex`).
 
 > **Vehicle data note:** `liftClass` for CB18 (forklift), E7 (lift table), and 8HBC (floor)
 > is confirmed by the user; ML2 (lift table), M10 and 8TB (floor) are inferred from category
@@ -2984,7 +2990,8 @@ a model shows no button — nothing else changes.
     the lowered deck, so it passes under the pallet, raises it clear and drives out. The stand fits the shown
     load; its size is drawn, not a product's. Starting the route shows the load; the lift tools
     leave the route. Display only: nothing is stored.
-- **Carts** (2026-12-22) — the 8TB50A and the ML2 (with its pin topper) tow **1–5 carts**: the toolbar's *Carts*
+- **Carts** (2026-12-22) — the 8TB50A tows **1–5 carts** (the ML2, with its pin
+  topper, once its towing is back): the toolbar's *Carts*
   pop-up sets how many, the steering and the size (length, width, deck height, tow bar, in the header's units).
   Maths: `src/calc/cartTrain.ts` (pure).
   - **2 fixed + 2 swivel** — fixed wheels at the back, swivel casters in front, tow bar rigid with the cart. The
@@ -2998,7 +3005,7 @@ a model shows no button — nothing else changes.
     one cuts across the corner's centre.
   - The carts carry the shown load (the vehicle doesn't). The *Aisle* bands take the cart's width.
   - **Assumed until TAL's cart drawings:** 60 × 48 in deck at 14 in, 24 in tow bar, wheels 6 in in from the ends,
-    a 5 s stop, the ML2's pin (a plain stand-in at its centre). Towing capacity is not checked. Display only.
+    a 5 s stop, a pin topper (a plain stand-in at the vehicle's centre). Towing capacity is not checked. Display only.
 - **Theme** — the scene's background, floor and dimension colour come from the app's theme tokens and
   follow the light / dark switch while the viewer is open.
 - **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or

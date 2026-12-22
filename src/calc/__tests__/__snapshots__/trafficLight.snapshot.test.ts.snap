@@ -2506,7 +2506,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Standard Pallet, Rack, Cart",
+        "vehicleValue": "Standard Pallet, Rack",
       },
       {
         "gateId": "transfer_method",
@@ -2516,7 +2516,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "requiredValue": "Conveyor",
         "severity": "hard",
         "skipped": false,
-        "vehicleValue": "Lift, Conveyor, Pin",
+        "vehicleValue": "Lift, Conveyor",
       },
       {
         "gateId": "lift_height",
@@ -2641,7 +2641,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Standard Pallet, Rack, Cart",
+        "vehicleValue": "Standard Pallet, Rack",
       },
       {
         "gateId": "transfer_method",
@@ -2653,7 +2653,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Lift, Conveyor, Pin",
+        "vehicleValue": "Lift, Conveyor",
       },
       {
         "gateId": "lift_height",
@@ -2780,7 +2780,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Standard Pallet, Rack, Cart",
+        "vehicleValue": "Standard Pallet, Rack",
       },
       {
         "gateId": "transfer_method",
@@ -2792,7 +2792,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Lift, Conveyor, Pin",
+        "vehicleValue": "Lift, Conveyor",
       },
       {
         "gateId": "lift_height",
@@ -2915,17 +2915,17 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "requiredValue": "Standard Pallet",
         "severity": "hard",
         "skipped": false,
-        "vehicleValue": "Standard Pallet, Rack, Cart",
+        "vehicleValue": "Standard Pallet, Rack",
       },
       {
         "gateId": "transfer_method",
         "name": "Transfer Method",
         "passed": false,
-        "reason": "Does not support Fork. Supports: Lift, Conveyor, Pin",
+        "reason": "Does not support Fork. Supports: Lift, Conveyor",
         "requiredValue": "Fork",
         "severity": "hard",
         "skipped": false,
-        "vehicleValue": "Lift, Conveyor, Pin",
+        "vehicleValue": "Lift, Conveyor",
       },
       {
         "gateId": "lift_height",
@@ -3050,7 +3050,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Standard Pallet, Rack, Cart",
+        "vehicleValue": "Standard Pallet, Rack",
       },
       {
         "gateId": "transfer_method",
@@ -3062,7 +3062,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Lift, Conveyor, Pin",
+        "vehicleValue": "Lift, Conveyor",
       },
       {
         "delta": 0,
@@ -3193,7 +3193,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Standard Pallet, Rack, Cart",
+        "vehicleValue": "Standard Pallet, Rack",
       },
       {
         "gateId": "transfer_method",
@@ -3205,7 +3205,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Lift, Conveyor, Pin",
+        "vehicleValue": "Lift, Conveyor",
       },
       {
         "gateId": "lift_height",
@@ -4158,7 +4158,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Tote, Cart",
+        "vehicleValue": "Tote",
       },
       {
         "gateId": "transfer_method",
@@ -4168,7 +4168,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "requiredValue": "Conveyor",
         "severity": "hard",
         "skipped": false,
-        "vehicleValue": "Conveyor, Lift, Pin, Custom",
+        "vehicleValue": "Conveyor, Lift, Custom",
       },
       {
         "gateId": "lift_height",
@@ -4293,7 +4293,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Tote, Cart",
+        "vehicleValue": "Tote",
       },
       {
         "gateId": "transfer_method",
@@ -4305,7 +4305,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Conveyor, Lift, Pin, Custom",
+        "vehicleValue": "Conveyor, Lift, Custom",
       },
       {
         "gateId": "lift_height",
@@ -4432,7 +4432,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Tote, Cart",
+        "vehicleValue": "Tote",
       },
       {
         "gateId": "transfer_method",
@@ -4444,7 +4444,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Conveyor, Lift, Pin, Custom",
+        "vehicleValue": "Conveyor, Lift, Custom",
       },
       {
         "gateId": "lift_height",
@@ -4563,21 +4563,21 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "gateId": "payload_type",
         "name": "Payload Type",
         "passed": false,
-        "reason": "Does not carry Standard Pallet. Carries: Tote, Cart",
+        "reason": "Does not carry Standard Pallet. Carries: Tote",
         "requiredValue": "Standard Pallet",
         "severity": "hard",
         "skipped": false,
-        "vehicleValue": "Tote, Cart",
+        "vehicleValue": "Tote",
       },
       {
         "gateId": "transfer_method",
         "name": "Transfer Method",
         "passed": false,
-        "reason": "Does not support Fork. Supports: Conveyor, Lift, Pin, Custom",
+        "reason": "Does not support Fork. Supports: Conveyor, Lift, Custom",
         "requiredValue": "Fork",
         "severity": "hard",
         "skipped": false,
-        "vehicleValue": "Conveyor, Lift, Pin, Custom",
+        "vehicleValue": "Conveyor, Lift, Custom",
       },
       {
         "gateId": "lift_height",
@@ -4702,7 +4702,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Tote, Cart",
+        "vehicleValue": "Tote",
       },
       {
         "gateId": "transfer_method",
@@ -4714,7 +4714,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Conveyor, Lift, Pin, Custom",
+        "vehicleValue": "Conveyor, Lift, Custom",
       },
       {
         "delta": 0,
@@ -4845,7 +4845,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Tote, Cart",
+        "vehicleValue": "Tote",
       },
       {
         "gateId": "transfer_method",
@@ -4857,7 +4857,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": undefined,
-        "vehicleValue": "Conveyor, Lift, Pin, Custom",
+        "vehicleValue": "Conveyor, Lift, Custom",
       },
       {
         "gateId": "lift_height",

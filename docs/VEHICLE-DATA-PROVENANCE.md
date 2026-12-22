@@ -146,6 +146,8 @@ replaced. Corrected 2026-05-27 from the cutsheets.
 
 ## 2026-07-19 — ML2 + E7 pin-tow additions (owner-confirmed; data [estimate])
 
+> **Taken out for now (owner, 2026-12-22).** Kept here for when it comes back; the ML2 needs a pin topper to tow.
+
 - **ML2** — added `towsCarts: true` and `cartPayloads: ["Tote", "Cart"]`.
   Owner confirmed ML2 can pin-tow carts carrying totes or carts. Cart payload types and
   tow handling times are `[estimate]` pending cutsheet confirmation. Transfer method
@@ -171,9 +173,9 @@ replaced. Corrected 2026-05-27 from the cutsheets.
 
 ## Accessories (transfer methods) — per the engineer, handling times estimated
 - **CB18:** Lift (lifts)
-- **ML2:** Conveyor · Lift (lifts) · Pin · Custom
+- **ML2:** Conveyor · Lift (lifts) · Custom
 - **M10:** Pin
-- **E7:** Lift (lifts) · Conveyor · Pin  ← Pin added 2026-07-19 [estimate]
+- **E7:** Lift (lifts) · Conveyor
 - **8TB50A:** Custom · Powered Conveyor Cart
 - **8HBC40A:** Lift (lifts; 6-in stroke → `maxLiftHeightFt` 0.5 ft)
 

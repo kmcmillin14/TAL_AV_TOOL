@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { methodIndex } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived, RouteLayout } from '@/src/calc/types'
 import { ROUTE_LAYOUT_FACTORS } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -51,7 +52,7 @@ const LAYOUT_LABEL: Record<RouteLayout, string> = { low: 'Low — congested', me
 export default function FlowSheet({ flow, index, vehicles, groups, derived, unitSystem, onChange, onDelete, onClose }: Props) {
   const metric = unitSystem === 'metric'
   const v = flow.vehicleId ? vehicles.find(x => x.id === flow.vehicleId) : undefined
-  const methodIdx = flow.transferMethodIdx ?? 0
+  const methodIdx = methodIndex(v, flow.transferMethodIdx)
   const [transferOpen, setTransferOpen] = useState(false)
 
   // One-way distance (2026-07-22) — display stored value directly; calc doubles it.

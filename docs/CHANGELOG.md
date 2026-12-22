@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — ML2 and E7 towing taken out for now
+
+- Owner: ML2 and E7 towing comes later. Their **Pin** method, **Cart** payload and tow flags are out of the
+  vehicle files, and the ML2 has no *Carts* button in the 3D viewer. The 8TB50A and M10 still tow.
+- **Fit results move:** a *Tow cart* project now rules the ML2 and E7 out; so does a *Cart* load. The **E7 no
+  longer fits a Tote project**: it carried totes only on towed carts.
+- A saved flow set to a removed method uses the last one the vehicle has left, rather than losing its cycle time.
+
 ## 2026-12-22 — 3D viewer: cart trains
 
 - **The 8TB50A and ML2 tow 1–5 carts** (toolbar: *Carts*), with **2 fixed + 2 swivel** or **quad steer** wheels
