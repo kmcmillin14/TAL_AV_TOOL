@@ -2,7 +2,7 @@
 
 ## 2026-12-22 — Fit review follow-up
 
-- **CB18, 8HBC40A** — `Tote` payload removed `[owner]`. `rackingAisleFt` 12 and 13.9 `[derived]`: the 3D viewer's
+- **CB18, 8HBC40A** — `Tote` payload removed `[owner]`. `rackingTurnFt` 11 and 12.9 `[derived]`, before clearance: the 3D viewer's
   right-angle aisle (143.6 in and 167.1 in) with the viewer's default load, 6 in clear each side, and standard forks (84 in on the
   8HBC40A). Not a data-sheet figure; confirm with the manufacturers. Shorter forks need less.
 - **M10** — `drivesUnderCart: true` `[cutsheet]` (tunnel type).

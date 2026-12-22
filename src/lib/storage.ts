@@ -142,8 +142,8 @@ function readDisk(): StoredProject[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     const parsed = raw ? JSON.parse(raw) : []
-    // Saved projects are read without a parse, so carry old option selections forward here too.
-    return Array.isArray(parsed) ? parsed.map(p => migrateTierOverrides(migrateRomOptions(migrateAisle(p))) as StoredProject) : []
+    // Saved projects are read without a parse, so run the same migrations here.
+    return Array.isArray(parsed) ? parsed.map(p => migrateLegacyFields(p) as StoredProject) : []
   } catch {
     return []
   }

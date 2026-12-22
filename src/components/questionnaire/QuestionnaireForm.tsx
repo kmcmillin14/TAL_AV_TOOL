@@ -10,7 +10,7 @@ import Icon from '@/src/design-system/components/Icon'
 import PickDropHeights from '@/src/components/PickDropHeights'
 import LoadTable from '@/src/components/LoadTable'
 import UnitInput from '@/src/components/UnitInput'
-import { pickDropLocations } from '@/src/lib/pickDrop'
+import { hasRackingStop, pickDropLocations } from '@/src/lib/pickDrop'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import VehiclePicker from './VehiclePicker'
 import AddressFields from '@/src/components/AddressFields'
@@ -19,11 +19,11 @@ import {
   partialProjectSchema, projectSchema, type PartialProjectFormData,
 } from '@/src/lib/validations/schemas'
 import {
-  CERTIFICATIONS, FLOOR_CONDITIONS, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES, RACKING_LOCATIONS, BOTTOM_BOARD_ANSWERS,
+  CERTIFICATIONS, FLOOR_CONDITIONS, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
   PROJECT_DRIVERS,
   SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
   REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS, PLC_PROTOCOLS,
-  PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, VEHICLE_TYPES,
+  PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS, VEHICLE_TYPES,
 } from '@/src/lib/constants/enums'
 import { EXAMPLE_ANSWERS } from '@/src/lib/questionnaire/exampleAnswers'
 import { downloadQuestionnairePdf, exportQuestionnairePdf } from '@/src/lib/questionnaire/pdfQuestionnaire'
@@ -338,7 +338,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const hasPallet = loadTypes.has('Standard Pallet')
   const stackLabel = loadTypes.size === 1 && hasPallet ? 'pallets' : 'loads'
   const { picks, drops } = pickDropLocations(values)
-  const usesRacking = [...picks, ...drops].some(l => RACKING_LOCATIONS.has(l))
+  const usesRacking = hasRackingStop(values)
   const submissionType = values.submissionType
   const isVNA = (values.specialtyApplications ?? []).includes('VNA')
   const trailerStop = picks.includes('Trailer') || drops.includes('Trailer')
@@ -666,7 +666,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   <Seg name="palletEntryType" options={PALLET_ENTRIES} />
                 </QRow>
                 <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
-                  <Seg name="bottomBoardsBlock" options={BOTTOM_BOARD_ANSWERS} />
+                  <Seg name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
                 </QRow>
                 <QRow label="Pallet material"><Seg name="palletMaterial" options={PALLET_MATERIALS} /></QRow>
               </QRows>
@@ -681,7 +681,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRow label={<>Must the vehicle stack or unstack {stackLabel}? <FollowUpMarker /></>}>
                 <Controller control={control} name="palletStacking" render={({ field }) => (
                   <div className="seg-toggle">
-                    {PALLET_STACKING_ANSWERS.map(o => (
+                    {YES_NO_UNSURE_ANSWERS.map(o => (
                       <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
                         onClick={() => {
                           const next = field.value === o.value ? undefined : o.value

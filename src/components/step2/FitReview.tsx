@@ -29,12 +29,12 @@ export function FitList({ checks, vehicleName }: { checks: FitCheck[]; vehicleNa
         if (!rows.length) return null
         const head = <>{title} <span>{rows.length}</span></>
         const body = (
-          <div className="fit-rows">
+          <>
             <div className="fit-row fit-cols" aria-hidden="true"><span /><span /><span>This site</span><span>{vehicleName}</span><span /></div>
             {rows.map(c => (
               <div key={c.key} className="fit-row">
                 <span className={`vgt-dot ${c.unanswered ? 'skip' : c.state}`} aria-hidden="true" />
-                <div className="fit-what">
+                <div>
                   <b>{c.name}</b>
                   {c.state !== 'pass' && c.state !== 'skip' && c.reason && <p>{c.reason}</p>}
                 </div>
@@ -43,7 +43,7 @@ export function FitList({ checks, vehicleName }: { checks: FitCheck[]; vehicleNa
                 <Link href={`/projects/${id}/step1#${c.section}`} aria-label={`Change ${c.name} in Intake`}>{c.state === 'skip' || c.unanswered ? 'Answer' : 'Change'}</Link>
               </div>
             ))}
-          </div>
+          </>
         )
         return tone === 'pass'
           ? <details key={title} className="fit-group is-pass"><summary>{head}</summary>{body}</details>

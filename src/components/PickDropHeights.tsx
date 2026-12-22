@@ -73,7 +73,6 @@ export default function PickDropHeights<T extends FieldValues>(props: Props<T>) 
   </>)
 }
 
-const CART_COUNT = { name: 'cartsPerTrain' } as const
 const CART_FIELDS = [
   { name: 'trainWeightLbs', label: 'Total loaded weight', hint: 'The whole train: carts and loads', example: 6000 },
   { name: 'cartLengthIn', label: 'Cart length', hint: 'One cart', example: 60 },
@@ -88,10 +87,10 @@ function CartTrain<T extends FieldValues>({ control, isMetric, rows, hasCartLoad
   const extra = (useWatch({ control, name: 'extraTransfers' as Path<T> }) ?? []) as Array<{ transferType?: string | null }>
   if (![main, ...extra.map(t => t?.transferType)].includes('tow_cart')) return null
   const count = (
-    <Controller control={control} name={CART_COUNT.name as Path<T>} render={({ field }) => (
+    <Controller control={control} name={'cartsPerTrain' as Path<T>} render={({ field }) => (
       <input type="number" min="1" max="20" step="1" inputMode="numeric" className="mono" placeholder="3" aria-label="Carts per train"
         value={field.value ?? ''} ref={field.ref} onBlur={field.onBlur}
-        onChange={e => { const n = Math.round(Number(e.target.value)); field.onChange(e.target.value === '' || !(n >= 1) ? null : n) }} />
+        onChange={e => { const n = Math.round(Number(e.target.value)); field.onChange(e.target.value === '' || !(n >= 1) ? null : Math.min(n, 20)) }} />
     )} />
   )
   const asked = [

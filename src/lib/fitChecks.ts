@@ -1,6 +1,6 @@
 // One vehicle's fit result as a list of checks — shared by the card's bar and hover, the review panel and the
 // phone sheet, so the three never count or word it differently. Pure.
-import type { GateResult, QualificationResult } from '@/src/calc/types'
+import type { GateResult, LoadVerdict, QualificationResult } from '@/src/calc/types'
 import { LOAD_COUPLED_GATES, TRANSFER_COUPLED_GATES } from '@/src/calc/trafficLight'
 
 /** 'off' = a load or move this vehicle doesn't take while it takes another: neutral, not a fault. */
@@ -21,16 +21,18 @@ export interface FitCheck {
   badge: string
 }
 
-const BADGE: Record<CheckState, string> = { pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set', off: 'Not taken' }
+const BADGE: Record<Exclude<CheckState, 'off'>, string> = { pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set' }
 
 /** Gate → the Step 1 section that asks it (FORM_SECTIONS ids). Anything unlisted is a site answer. */
 const SECTION: Record<string, string> = {
   weight: 'section-01', payload_type: 'section-01', load_size: 'section-01', pallet_entry: 'section-01', pallet_stacking: 'section-01',
-  fork_access: 'section-01', transfer_method: 'section-02', lift_height: 'section-02', stop_type: 'section-02',
+  bottom_boards: 'section-01', transfer_method: 'section-02', lift_height: 'section-02', stop_type: 'section-02',
   cart_train: 'section-02', certifications: 'section-04',
+  // One of Pricing's load checks, asked with the installation questions.
+  stretch_wrap: 'section-06',
 }
 
-const stateOf = (g: GateResult): CheckState => (g.skipped ? 'skip' : g.passed ? 'pass' : g.severity === 'hard' ? 'fail' : 'soft')
+const stateOf = (g: GateResult): Exclude<CheckState, 'off'> => (g.skipped ? 'skip' : g.passed ? 'pass' : g.severity === 'hard' ? 'fail' : 'soft')
 
 /** Every hard gate (answered or not), the soft gates in play, and with 2+ loads or moves one row for each. */
 export function fitChecks(result: QualificationResult): FitCheck[] {
@@ -38,7 +40,7 @@ export function fitChecks(result: QualificationResult): FitCheck[] {
   const byMove = result.perTransfer ?? null
   const folded = (g: GateResult) =>
     (byLoad && LOAD_COUPLED_GATES.has(g.gateId)) || (byMove && TRANSFER_COUPLED_GATES.has(g.gateId))
-  const parts = (rows: Array<{ id: string; label: string; passed: boolean; skipped: boolean; review: boolean; failedGates: string[]; reason: string }>, group: string, section: string, off: string): FitCheck[] => {
+  const parts = (rows: Array<Omit<LoadVerdict, 'loadId' | 'unitType'> & { id: string }>, group: string, section: string, off: string): FitCheck[] => {
     const takesOne = rows.some(r => r.passed)
     return rows.map(r => {
       const state: CheckState = !r.passed ? (takesOne ? 'off' : 'fail') : r.skipped ? 'skip' : r.review ? 'soft' : 'pass'
@@ -55,8 +57,7 @@ export function fitChecks(result: QualificationResult): FitCheck[] {
       return {
         key: g.gateId + g.name, name: g.name, state, unanswered: g.unanswered, reason: g.reason,
         site: g.skipped ? 'Not answered' : g.requiredValue, vehicle: g.vehicleValue, badge: BADGE[state],
-        // Wrap is one of Pricing's load checks, asked with the installation questions.
-        section: g.gateId === 'fork_access' && g.requiredValue.startsWith('Wrap') ? 'section-06' : SECTION[g.gateId] ?? 'section-03',
+        section: SECTION[g.gateId] ?? 'section-03',
       }
     }),
     ...parts((byLoad ?? []).map(l => ({ ...l, id: `load-${l.loadId}` })), 'Loads', 'section-01', 'Not carried'),

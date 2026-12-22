@@ -42,7 +42,8 @@ const REQ_SHORT: Record<string, string> = {
   network: 'Wi-Fi',
   drive_aisle: 'Drive aisle',
   racking_aisle: 'Rack aisle',
-  fork_access: 'Forks',
+  stretch_wrap: 'Wrap',
+  bottom_boards: 'Boards',
   cart_train: 'Train',
   certifications: 'Certs',
 }

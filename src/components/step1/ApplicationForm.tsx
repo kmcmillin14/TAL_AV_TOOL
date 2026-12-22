@@ -13,7 +13,7 @@ import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
-import { ASKED_SPECIALTIES, BOTTOM_BOARD_ANSWERS, RACKING_LOCATIONS, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
@@ -21,7 +21,7 @@ import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
 import { newFlowId } from '@/src/lib/ids'
 import QuestionList from '@/src/components/QuestionList'
-import { pickDropLocations } from '@/src/lib/pickDrop'
+import { hasRackingStop, pickDropLocations } from '@/src/lib/pickDrop'
 import PickDropHeights from '@/src/components/PickDropHeights'
 import LoadTable from '@/src/components/LoadTable'
 import AddressFields from '@/src/components/AddressFields'
@@ -392,7 +392,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const rampUnsure = rampRequired == null && (watch('unsureAnswers') ?? []).includes('rampRequired')
   // A Trailer pick-up or drop-off already answers trailer work, so its chip is on and locked.
   const stops = pickDropLocations(formValues)
-  const atRack = [...stops.picks, ...stops.drops].some(l => RACKING_LOCATIONS.has(l))
+  const atRack = hasRackingStop(formValues)
   const aisleProps = { empty: null, control, isMetric: unitSystem === 'metric', imperialUnit: 'ft', metricUnit: 'm', toDisplay: ftToM, toStorage: mToFt, iDec: 1, mDec: 2 } as const
   const trailerStop = [...stops.picks, ...stops.drops].includes('Trailer')
   const trailerOn = trailerStop || (watch('trailerWork') ?? specialties.some(s => s.startsWith('Trailer')))
@@ -462,7 +462,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                     control={control}
                     render={({ field }) => (
                       <div className="seg-toggle">
-                        {BOTTOM_BOARD_ANSWERS.map(o => (
+                        {YES_NO_UNSURE_ANSWERS.map(o => (
                           <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
                             onClick={() => { field.onChange(field.value === o.value ? undefined : o.value); onBlurSave() }}>{o.label}</button>
                         ))}
@@ -485,7 +485,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                     control={control}
                     render={({ field }) => (
                       <div className="seg-toggle">
-                        {PALLET_STACKING_ANSWERS.map(o => (
+                        {YES_NO_UNSURE_ANSWERS.map(o => (
                           <button
                             key={o.value} type="button"
                             className={`seg-btn${field.value === o.value ? ' on' : ''}`}

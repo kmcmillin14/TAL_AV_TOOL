@@ -226,7 +226,8 @@ function gateMap(q: ReturnType<typeof qualifyVehicle>): Map<string, GateCell> {
     const prev = map.get(g.gateId)
     map.set(g.gateId, prev
       ? {
-          passed: prev.passed && g.passed, skipped: prev.skipped && g.skipped, severity: g.severity,
+          passed: prev.passed && g.passed, skipped: prev.skipped && g.skipped,
+          severity: [prev, g].some(r => !r.skipped && !r.passed && r.severity === 'hard') ? 'hard' : 'soft',
           required: prev.skipped ? g.requiredValue : prev.required,
           need: Math.max(prev.need ?? 0, g.skipped ? 0 : g.requiredNumeric ?? 0) || undefined,
         }

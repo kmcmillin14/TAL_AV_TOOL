@@ -84,4 +84,13 @@ describe('site scenarios', () => {
     expect(status({ loads, transfers: swapped, transferType: 'conveyor' }, 'ml2')).toEqual(['RED'])
     expect(run('ml2', { loads, transfers: swapped, transferType: 'conveyor' }).perTransfer![0]).toMatchObject({ passed: false, reason: 'Does not take Standard Pallet' })
   })
+  it('a train is weighed with the load its move is tied to', () => {
+    const train = { cartsPerTrain: 4, transferType: 'tow_cart' as const,
+      loads: [{ loadId: 'a', unitType: 'Tote', weightLbs: 100, ...SIZE }, { loadId: 'b', unitType: 'Standard Pallet', weightLbs: 3500, ...SIZE }],
+      transfers: [{ transferId: '1', label: 'Tow', transferType: 'tow_cart' as const, loadId: 'a' }, { transferId: '2', label: 'Lift', transferType: 'forklift' as const, loadId: 'b' }] }
+    expect(run('m10', train).perTransfer![0].passed).toBe(true)
+  })
+  it('a metric width reads with one decimal', () => {
+    expect(run('cb18', { driveAisleWidthFt: 3.7 / 0.3048 }).hardGates.find(g => g.gateId === 'drive_aisle')!.requiredValue).toBe('12.1 ft aisle')
+  })
 })

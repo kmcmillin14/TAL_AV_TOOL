@@ -48,10 +48,14 @@ export function pickDropHeightLabel(side: 'pick' | 'drop', location?: string | n
   return side === 'pick' ? 'Pick-off height' : 'Drop-off height'
 }
 
+/** Any stop, in any set, is racking. */
+export const hasRackingStop = (p: Parameters<typeof pickDropLocations>[0]): boolean => {
+  const { picks, drops } = pickDropLocations(p)
+  return [...picks, ...drops].some(l => RACKING_LOCATIONS.has(l))
+}
+
 /** The narrowest aisle on the route: the drive aisle, or the rack aisle while a stop is racking. */
 export function narrowestAisleFt(p: Parameters<typeof pickDropLocations>[0] & { driveAisleWidthFt?: number | null; rackingAisleWidthFt?: number | null }): number | null {
-  const { picks, drops } = pickDropLocations(p)
-  const atRack = [...picks, ...drops].some(l => RACKING_LOCATIONS.has(l))
-  const widths = [p.driveAisleWidthFt, atRack ? p.rackingAisleWidthFt : null].filter((n): n is number => !!n)
+  const widths = [p.driveAisleWidthFt, hasRackingStop(p) ? p.rackingAisleWidthFt : null].filter((n): n is number => !!n)
   return widths.length ? Math.min(...widths) : null
 }

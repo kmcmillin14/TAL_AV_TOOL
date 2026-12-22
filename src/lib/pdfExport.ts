@@ -1,7 +1,7 @@
 import { SCHEMA_VERSION, type StoredProject } from './storage'
 import { winAnsiSafe } from './utils/winAnsi'
 import { money } from './vehicleDisplay'
-import { stackingSummary } from './constants/enums'
+import { stackingSummary, YES_NO_UNSURE_LABELS } from './constants/enums'
 import { qualifyVehicle } from '../calc/trafficLight'
 import { appRequirementsFromProject } from './appRequirements'
 import type { Vehicle } from './vehicleLibrary'
@@ -45,6 +45,9 @@ function fmtOpp(p: StoredProject): string {
   const prefix = p.opportunityType === 'lead' ? 'LEAD-' : 'OPP-'
   return `${prefix}${p.opportunityNumber}`
 }
+
+/** One decimal: a metric entry converts to a long fraction. */
+const num1 = (n: number) => String(Math.round(n * 10) / 10)
 
 function joinList(parts: Array<string | null | undefined>): string {
   return parts.filter(Boolean).join(' · ') || '—'
@@ -367,7 +370,7 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     }
 
     row('Stacking', stackingSummary(project))
-    row('Boards across the bottom', project.bottomBoardsBlock ? { yes: 'Yes', no: 'No', not_sure: 'Not sure' }[project.bottomBoardsBlock] : null)
+    row('Boards across the bottom', project.bottomBoardsBlock ? YES_NO_UNSURE_LABELS[project.bottomBoardsBlock] : null)
 
     sec('Section 2 — How is it transferred?')
     row('Transfer method', project.transferMethod)
@@ -382,13 +385,13 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     })
 
     row('Carts per train', project.cartsPerTrain ? String(project.cartsPerTrain) : null)
-    row('Train weight, loaded', project.trainWeightLbs ? `${project.trainWeightLbs.toLocaleString()} lbs` : null)
-    row('Cart (L × W)', joinList([project.cartLengthIn ? `${project.cartLengthIn} in` : null, project.cartWidthIn ? `${project.cartWidthIn} in` : null]))
-    row('Clear space under cart (H × W)', joinList([project.cartClearHeightIn ? `${project.cartClearHeightIn} in` : null, project.cartClearWidthIn ? `${project.cartClearWidthIn} in` : null]))
+    row('Train weight, loaded', project.trainWeightLbs ? `${Math.round(project.trainWeightLbs).toLocaleString()} lbs` : null)
+    row('Cart (L × W)', joinList([project.cartLengthIn ? `${num1(project.cartLengthIn)} in` : null, project.cartWidthIn ? `${num1(project.cartWidthIn)} in` : null]))
+    row('Clear space under cart (H × W)', joinList([project.cartClearHeightIn ? `${num1(project.cartClearHeightIn)} in` : null, project.cartClearWidthIn ? `${num1(project.cartClearWidthIn)} in` : null]))
 
     sec('Section 3 — Where does it operate?')
-    row('Drive aisle width', project.driveAisleWidthFt ? `${project.driveAisleWidthFt} ft` : null)
-    row('Rack aisle width', project.rackingAisleWidthFt ? `${project.rackingAisleWidthFt} ft` : null)
+    row('Drive aisle width', project.driveAisleWidthFt ? `${num1(project.driveAisleWidthFt)} ft` : null)
+    row('Rack aisle width', project.rackingAisleWidthFt ? `${num1(project.rackingAisleWidthFt)} ft` : null)
     row('Floor condition', project.floorCondition)
 
     sec('Section 4 — Operating schedule')

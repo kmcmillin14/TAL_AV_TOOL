@@ -35,7 +35,7 @@ const PROBES: Array<Partial<StoredProject>> = [
     certifications: ['CE'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 60,
     loads: [{ id: 'l', unitType: 'Standard Pallet', weightLbs: 2000, lengthIn: 48, widthIn: 40, heightIn: 60 }],
   },
-  { transferType: 'forklift', dropContext: 'Selective racking', driveAisleWidthFt: 5, rackingAisleWidthFt: 8, bottomBoardsBlock: 'yes' },
+  { typicalUnitType: 'Standard Pallet', transferType: 'forklift', dropContext: 'Selective racking', driveAisleWidthFt: 5, rackingAisleWidthFt: 8, bottomBoardsBlock: 'yes' },
   { transferType: 'tow_cart', cartsPerTrain: 2, trainWeightLbs: 1000, cartLengthIn: 48, cartWidthIn: 40, cartClearHeightIn: 12, cartClearWidthIn: 24 },
   { transferType: 'lift_table', pickHeightFt: 3, dropHeightFt: 3, temperatureEnvironment: 'refrigerated' },
 ]
@@ -64,12 +64,14 @@ function projectReadKeys(): Set<string> {
 /** Trial values for the field → requirement mapping; the first that moves the output wins. */
 const TRIALS: unknown[] = ['yes', 7, true, ['x'], [{ id: 'l', unitType: 'x' }], 'stringer']
 
-/** Which requirement keys a project field feeds: set the field alone and see what moves. */
+/** Which requirement keys a project field feeds: set the field alone, on a pallet project (some questions are
+ *  only read there), and see what moves. */
 function requirementKeysFed(field: string): string[] {
-  const base = appRequirementsFromProject({} as StoredProject) as unknown as Record<string, unknown>
+  const start = { typicalUnitType: 'Standard Pallet' }
+  const base = appRequirementsFromProject(start as StoredProject) as unknown as Record<string, unknown>
   for (const v of TRIALS) {
     let out: Record<string, unknown>
-    try { out = appRequirementsFromProject({ [field]: v } as unknown as StoredProject) as unknown as Record<string, unknown> } catch { continue }
+    try { out = appRequirementsFromProject({ ...start, [field]: v } as unknown as StoredProject) as unknown as Record<string, unknown> } catch { continue }
     const moved = Object.keys(out).filter(k => JSON.stringify(out[k]) !== JSON.stringify(base[k]))
     if (moved.length) return moved
   }

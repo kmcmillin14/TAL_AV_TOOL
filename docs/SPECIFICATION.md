@@ -388,8 +388,7 @@ The 13-section questionnaire was extended with new fields across six sections:
   (`rackingAisleWidthFt`) replace the single aisle input; `minAisleWidthFt` is
   retired (2026-12-22) and converted when an older project is read. `sharedTrafficTypes` (multi-select),
   `guidanceType`, VNA guidance note, ramp fields (`rampRequired` / `maxRampGrade` — now
-  collected from customers, conditional on Outdoor), and a temperature-range visibility gate
-  (temp fields hidden unless refrigerated/freezer environment is selected).
+  collected from customers, conditional on Outdoor), and the temperature range (always asked since 2026-12-22).
 - **§06 — CAD single home.** CAD availability (`cadAvailable`) consolidated to §06; the
   earlier duplicate in §09 removed.
 - **§07 — Per-flow distance type.** `distanceType` (`'one_way' | 'round_trip'`) added to
@@ -2841,17 +2840,17 @@ result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules abov
   the CB18, fail on the rest. A trailer that is a move's own stop is judged on that move only.
 - **Pick / drop location** (`stop_type`, once per move): trailer, drive-in or pushback rack → review on the CB18,
   fail on the rest.
-- **Fork access** (`fork_access`, CB18 and 8HBC40A only): wrap over the pockets, or boards across the pallet bottom
-  (*Yes* or *Not sure*, `bottomBoardsBlock`) → review.
+- **Stretch wrap** and **bottom boards** (`stretch_wrap`, `bottom_boards`; CB18 and 8HBC40A only): wrap over the pockets, or boards across the pallet bottom
+  (*Yes* or *Not sure*, `bottomBoardsBlock`; read only while a load is a Standard Pallet) → review.
 - **Drive aisle** (`drive_aisle`): `driveAisleWidthFt` against the widest of the vehicle, its load and its cart,
   plus 6 in each side; narrower → fail. Vehicle alone: CB18 5.2 ft, 8TB50A 4.3, 8HBC40A and E7 3.7, ML2 3.0, M10 2.2.
   A load may ride either way round, so its shorter side decides a fail; fitting only that way is a review. A towed
   cart's width (`cartWidthIn`, or a *Cart* load's) counts as given and stands in for the load on it. Runs per load.
 - **Rack aisle** (`racking_aisle`, per move with a racking stop): `rackingAisleWidthFt` against
-  `calc.rackingAisleFt` (CB18 12 ft, 8HBC40A 13.9 ft). Wide enough → pass; within 1 ft → review; narrower → fail,
+  `calc.rackingTurnFt` plus 6 in each side (CB18 12 ft, 8HBC40A 13.9 ft). Wide enough → pass; within 1 ft → review; narrower → fail,
   reading *Can drive this aisle, but can't turn to place into the rack*. Other moves are not affected.
-- **Cart train** (`cart_train`, tow-cart moves, towing vehicles): loaded train weight (or carts × heaviest load)
-  over the pull → fail. The M10 drives under the cart: too little clear height or width → fail; a cart outside its
+- **Cart train** (`cart_train`, tow-cart moves, towing vehicles): loaded train weight (or carts × the load the move is tied to, else
+  the heaviest)   over the pull → fail. The M10 drives under the cart: too little clear height or width → fail; a cart outside its
   size limits → review.
 - **Temperature**: a coldest or warmest temperature outside the vehicle's rating → fail.
 - **Load size not answered** → review. **Pallet entry *Not sure*** → review on the 8HBC40A.

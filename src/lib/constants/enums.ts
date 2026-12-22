@@ -161,14 +161,15 @@ export type TypicalUnitType = typeof TYPICAL_UNIT_TYPES[number]
  *  Totes, carts and rolls are handled one at a time by this fleet. */
 export const STACKABLE_UNIT_TYPES: ReadonlySet<string> = new Set(['Standard Pallet', 'Rack', 'Other'])
 
-/** Answers to "AGV required to stack or destack pallets?". Tri-state, not a
- *  Yes/No: "Not sure" is a real answer that must not pass the gate, because
- *  what it stands in for might be an interlocked stack. */
-export const PALLET_STACKING_ANSWERS = [
+/** Tri-state answers ("AGV required to stack or destack pallets?", "Boards across
+ *  the bottom?"). "Not sure" is a real answer that must not pass a gate, because
+ *  what it stands in for might be the case that fails. */
+export const YES_NO_UNSURE_ANSWERS = [
   { value: 'no', label: 'No' },
   { value: 'yes', label: 'Yes' },
   { value: 'not_sure', label: 'Not sure' },
 ] as const
+export const YES_NO_UNSURE_LABELS: Record<string, string> = Object.fromEntries(YES_NO_UNSURE_ANSWERS.map(o => [o.value, o.label]))
 
 /** How a pallet stack interlocks. Severity is a property of the construction,
  *  not of the forklift (the only vehicle that stacks at all): an interlocked stack (pin-and-post, cup-and-cap) cannot
@@ -198,8 +199,3 @@ export function stackingSummary(p: { palletStacking?: 'yes' | 'no' | 'not_sure';
 
 /** The locations that ARE racking — "picking from racking?" is derived from these, not asked. */
 export const RACKING_LOCATIONS: ReadonlySet<string> = new Set(['Selective racking', 'Gravity flow rack', 'Pushback rack', 'Drive-in rack'])
-
-/** Whether bottom boards run across where the forks and wheels go in. */
-export const BOTTOM_BOARD_ANSWERS = [
-  { value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }, { value: 'not_sure', label: 'Not sure' },
-] as const

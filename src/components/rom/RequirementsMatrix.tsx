@@ -18,10 +18,11 @@ export default function RequirementsMatrix({ project, fleet, vehicleById }: Prop
     if (!veh) continue
     const q = qualifyVehicle(veh, req)
     for (const gate of [...q.hardGates, ...q.softPreferences] as GateResult[]) {
+      const skipped = gate.skipped || !!gate.unanswered   // a blank isn't a miss
       const cur = byGate.get(gate.gateId)
-      const met = !gate.skipped && gate.passed
-      if (!cur) byGate.set(gate.gateId, { name: gate.name, severity: gate.severity, met, skipped: gate.skipped })
-      else { cur.met = cur.met && met; cur.skipped = cur.skipped && gate.skipped }
+      const met = !skipped && gate.passed
+      if (!cur) byGate.set(gate.gateId, { name: gate.name, severity: gate.severity, met, skipped })
+      else { cur.met = cur.met && met; cur.skipped = cur.skipped && skipped }
     }
   }
   const rows = [...byGate.values()].filter(r => !r.skipped)

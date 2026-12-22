@@ -4,7 +4,7 @@ import { type PartialProjectFormData } from '@/src/lib/validations/schemas'
 import { buildQuestionnaireEnvelope } from './questionnaireExport'
 import { winAnsiSafe } from '@/src/lib/utils/winAnsi'
 import { effectivePalletEntryType, PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
-import { PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS, TRANSFER_TYPE_OPTIONS } from '@/src/lib/constants/enums'
+import { PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS, TRANSFER_TYPE_OPTIONS, YES_NO_UNSURE_LABELS } from '@/src/lib/constants/enums'
 import { loadCarried, pickDropHeightLabel, transferSets } from '@/src/lib/pickDrop'
 import { storedLabels, TRAFFIC_FOLLOWUPS } from './complexityOptions'
 import { lbsToKg, inToCm, ftToM, sqftToM2, fToC, type QUnitSystem } from './useQUnit'
@@ -221,7 +221,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   // the change still prints here via the shared fallback.
   const palletEntry = effectivePalletEntryType(p)
   if (palletEntry) row('Pallet entry', PALLET_ENTRY_LABELS[palletEntry])
-  if (p.bottomBoardsBlock) row('Boards across the bottom', { yes: 'Yes', no: 'No', not_sure: 'Not sure' }[p.bottomBoardsBlock])
+  if (p.bottomBoardsBlock) row('Boards across the bottom', YES_NO_UNSURE_LABELS[p.bottomBoardsBlock])
   if (p.palletMaterial) {
     const matLabels: Record<string, string> = { wooden: 'Wood', plastic: 'Plastic', metal: 'Metal', cardboard: 'Cardboard' }
     row('Pallet material', matLabels[p.palletMaterial] ?? p.palletMaterial)
@@ -270,8 +270,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   if (p.maxLiftHeightFt != null) row('Max lift height', fmtFt(p.maxLiftHeightFt))
   if (p.topOfRollerHeightFt != null) row('Top of roller height', fmtFt(p.topOfRollerHeightFt))
   if (p.palletStacking != null) {
-    const stackAnswer: Record<string, string> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' }
-    row('AGV must stack / destack', stackAnswer[p.palletStacking] ?? String(p.palletStacking))
+    row('AGV must stack / destack', YES_NO_UNSURE_LABELS[p.palletStacking] ?? String(p.palletStacking))
     if (p.palletStacking === 'yes') {
       row('Stacking type', p.palletStackingType ? PALLET_STACKING_LABELS[p.palletStackingType] ?? p.palletStackingType : '—', true)
       row('How many high', p.palletStackCount != null ? String(p.palletStackCount) : '—', true)
@@ -372,8 +371,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
       rest_api: 'REST API', file: 'File-based', middleware: 'Middleware', other: 'Other',
     }
     row('WMS interface type', p.wmsInterfaceType ? ifaceLabels[p.wmsInterfaceType] ?? p.wmsInterfaceType : '—', true)
-    const apiLabels: Record<string, string> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' }
-    row('REST API available', p.restApiAvailable ? apiLabels[p.restApiAvailable] ?? p.restApiAvailable : '—', true)
+    row('REST API available', p.restApiAvailable ? YES_NO_UNSURE_LABELS[p.restApiAvailable] ?? p.restApiAvailable : '—', true)
     row('Test copy of the WMS', fmtStored(p, 'wmsTestCopy'), true)
   }
 

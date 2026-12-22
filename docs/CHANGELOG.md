@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-22 — Review fixes to the fit checks
+
+**Saved projects can change result** in the cases below; prices and fleet counts do not move.
+
+- With no total train weight, a tugger is judged on the load its move is tied to, not the heaviest on the project.
+- Answers whose question is no longer shown stop counting: the cart's size beside a *Cart* load, and *Boards across
+  the bottom* without a pallet load.
+- More than 20 carts can no longer be typed; it made the questionnaire's saved draft fail to reopen.
+- The deck's check table shows ✗ when any load or move fails outright, not the last one's result.
+- Metric widths show one decimal in feet and inches. A blank Wi-Fi or load size is no longer a cross in the fleet's
+  requirement list.
+- Stretch wrap and bottom boards are two checks again, each linking to its own question.
+- Inside: each gate states whether it runs per load or per move; `rackingTurnFt` stores the bare turning space and the
+  clearance is added by rule; saved projects run the same migrations as imports.
+
 ## 2026-12-22 — Drive aisle check counts the load and the cart
 
 **Saved projects can change result**; prices and fleet counts do not move.

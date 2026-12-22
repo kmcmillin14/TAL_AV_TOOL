@@ -148,11 +148,14 @@ export interface ApplicationRequirements {
   /** Where the (first) move picks up and drops off. */
   pickContext?: string
   dropContext?: string
+  /** With 2+ moves: the load this move is tied to. */
+  transferLoadId?: string | null
   wrapOverPockets?: boolean
   /** Bottom boards run across where the forks and wheels go in. */
   bottomBoardsBlock?: 'yes' | 'no' | 'not_sure'
-  /** The aisle a vehicle turns in to place into racking, ft. Checked only on a move with a racking stop. */
+  /** The narrowest aisle only travelled through, ft. */
   driveAisleWidthFt?: number | null
+  /** The aisle a vehicle turns in to place into racking, ft. Checked only on a move with a racking stop. */
   rackingAisleWidthFt?: number | null
   /** The cart train of a tow-cart move: the whole train's loaded weight, and one cart's size and the clear
    *  space under it (for a vehicle that drives underneath). */

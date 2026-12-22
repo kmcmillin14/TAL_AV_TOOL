@@ -146,9 +146,9 @@ export interface VehicleCalc {
   /** The transfer heights a lift table's deck can be built to (feet above floor). The lift gate reads it;
    *  absent → the height is a review. */
   deckHeightFt?: { min: number; max: number }
-  /** The aisle a fork vehicle needs to turn 90° and place a pallet into racking (feet), 6 in clearance each
-   *  side included. Calculated from the drawn model with a 48 in deep load (the viewer's right-angle aisle). */
-  rackingAisleFt?: number
+  /** The bare space a fork vehicle needs to turn 90° and place a pallet into racking (feet), before the B56.5
+   *  clearance. Calculated from the drawn model (the viewer's right-angle aisle less 6 in each side). */
+  rackingTurnFt?: number
   /** A load larger than this (inches) is ruled out instead of reviewed. */
   maxReviewLoadIn?: { length: number; width: number; height: number }
   maxLoadLengthIn?: number | null

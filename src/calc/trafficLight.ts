@@ -23,10 +23,10 @@ export { deliveryPatternRequiresLift }
 
 /** The gates whose inputs belong to a LOAD (not the application/site). With
  *  multiple loads these run once per load; all other gates run once. */
-export const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type', 'load_size', 'pallet_stacking', 'drive_aisle'])
+export const LOAD_COUPLED_GATES = new Set(GATES.filter(g => g.scope === 'load').map(g => g.id))
 /** The gates whose inputs belong to a pick-up / drop-off set. With 2+ sets
  *  these run once per set. */
-export const TRANSFER_COUPLED_GATES = new Set(['transfer_method', 'lift_height', 'stop_type', 'racking_aisle'])
+export const TRANSFER_COUPLED_GATES = new Set(GATES.filter(g => g.scope === 'move').map(g => g.id))
 
 /** Project one load onto the requirements shape so the existing gate specs run
  *  unchanged. Per-load weight falls back to the project-wide max weight. */
@@ -50,9 +50,10 @@ function loadProjection(app: ApplicationRequirements, load: LoadSpec): Applicati
  *  fallbacks included); later sets carry only the new fields, so the legacy
  *  ones are cleared rather than leaking in from set 1. */
 function transferProjection(app: ApplicationRequirements, t: TransferSpec, i: number): ApplicationRequirements {
-  if (i === 0) return app
+  if (i === 0) return { ...app, transferLoadId: t.loadId }
   return {
     ...app,
+    transferLoadId: t.loadId,
     transferType: t.transferType ?? null,
     pickHeightFt: t.pickHeightFt,
     dropHeightFt: t.dropHeightFt,

@@ -36,6 +36,10 @@ export function effectiveTransfers(p: StoredProject): TransferSpec[] {
 
 /** Map a stored project into the calc engine's ApplicationRequirements shape. */
 export function appRequirementsFromProject(p: StoredProject): ApplicationRequirements {
+  // An answer whose question is hidden doesn't count: bottom boards without a pallet, the cart's size beside a
+  // Cart load (which gives its own).
+  const types = p.loads?.length ? p.loads.map(l => l.unitType) : [p.typicalUnitType]
+  const cartLoad = types.includes('Cart')
   return {
     loads: effectiveLoads(p),
     transfers: effectiveTransfers(p),
@@ -71,13 +75,13 @@ export function appRequirementsFromProject(p: StoredProject): ApplicationRequire
     dropContext: p.dropContext,
     // The load check Pricing scores; the questionnaire's own wrap question sets it (derivedAnswers).
     wrapOverPockets: [p.pricingAnswers?.loadChecks].flat().includes('wrap'),
-    bottomBoardsBlock: p.bottomBoardsBlock,
+    bottomBoardsBlock: types.includes('Standard Pallet') ? p.bottomBoardsBlock : undefined,
     driveAisleWidthFt: p.driveAisleWidthFt,
     rackingAisleWidthFt: p.rackingAisleWidthFt,
     cartsPerTrain: p.cartsPerTrain,
     trainWeightLbs: p.trainWeightLbs,
-    cartLengthIn: p.cartLengthIn,
-    cartWidthIn: p.cartWidthIn,
+    cartLengthIn: cartLoad ? null : p.cartLengthIn,
+    cartWidthIn: cartLoad ? null : p.cartWidthIn,
     cartClearHeightIn: p.cartClearHeightIn,
     cartClearWidthIn: p.cartClearWidthIn,
     unsureAnswers: p.unsureAnswers,

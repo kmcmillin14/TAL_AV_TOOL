@@ -34,7 +34,7 @@ const MIRRORED = Object.entries(mirrorFirstLoad({
  *  `loads.${i}.x`. A key merely listed (e.g. a section's progress fields) doesn't count. */
 function asks(src: string, field: string): boolean {
   const key = field.replace(/^pricingAnswers\./, '')
-  const bound = `(?:register\\(\\s*|setValue\\(\\s*|name[=:]\\s*|k=|key:\\s*)['"\`](?:pricingAnswers\\.)?${key}['"\`]`
+  const bound = `(?:register\\(\\s*|setValue\\(\\s*|name[=:]\\s*\\{?|k=|key:\\s*)['"\`](?:pricingAnswers\\.)?${key}['"\`]`
   return new RegExp(bound).test(src) || src.includes(`.${key}\``)
 }
 
