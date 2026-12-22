@@ -23,6 +23,8 @@ export interface GateResult {
   passed: boolean
   skipped: boolean                // true when requirement absent — gate did not run
   skipReason?: string             // 'No requirement provided'
+  /** A review only because the question is blank (not skipped: the blank counts against the result). */
+  unanswered?: boolean
   vehicleValue: string            // display string
   requiredValue: string           // display string
   vehicleNumeric?: number         // for sorting/ranking
@@ -148,6 +150,18 @@ export interface ApplicationRequirements {
   pickContext?: string
   dropContext?: string
   wrapOverPockets?: boolean
+  /** Bottom boards run across where the forks and wheels go in. */
+  bottomBoardsBlock?: 'yes' | 'no' | 'not_sure'
+  /** The aisle a vehicle turns in to place into racking, ft. Checked only on a move with a racking stop. */
+  rackingAisleWidthFt?: number | null
+  /** The cart train of a tow-cart move: the whole train's loaded weight, and one cart's size and the clear
+   *  space under it (for a vehicle that drives underneath). */
+  cartsPerTrain?: number | null
+  trainWeightLbs?: number | null
+  cartLengthIn?: number | null
+  cartWidthIn?: number | null
+  cartClearHeightIn?: number | null
+  cartClearWidthIn?: number | null
   /** Questions answered "Not sure" (field names). */
   unsureAnswers?: string[]
   loadLengthIn?: number | null

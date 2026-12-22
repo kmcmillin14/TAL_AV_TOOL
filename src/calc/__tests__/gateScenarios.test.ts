@@ -12,7 +12,8 @@ import tb50a from '../../content/vehicles/8tb50a.json'
 import hbc40a from '../../content/vehicles/8hbc40a.json'
 
 const FLEET = { cb18, ml2, e7, m10, tb50a, hbc40a } as unknown as Record<string, Vehicle>
-const SITE = { transferMethod: '', deliveryPattern: '', minAisleWidthFt: 0, maxLoadWeightLbs: 2000, typicalUnitType: 'Standard Pallet', outdoorRequired: false, temperatureEnvironment: 'ambient', rampRequired: false, palletStacking: 'no' } as const
+const SITE = { transferMethod: '', deliveryPattern: '', minAisleWidthFt: 0, maxLoadWeightLbs: 2000, typicalUnitType: 'Standard Pallet', outdoorRequired: false, temperatureEnvironment: 'ambient', rampRequired: false, palletStacking: 'no', networkReady: true, loadLengthIn: 24, loadWidthIn: 16, loadHeightIn: 12 } as const
+const SIZE = { lengthIn: 24, widthIn: 16, heightIn: 12 }
 const run = (id: string, o: Partial<ApplicationRequirements>) => qualifyVehicle(FLEET[id], { ...SITE, ...o })
 const status = (o: Partial<ApplicationRequirements>, ...ids: string[]) => ids.map(id => run(id, o).status)
 
@@ -49,7 +50,7 @@ describe('site scenarios', () => {
     expect(status({ ...flat, transferType: 'tow_cart' }, 'm10', 'tb50a')).toEqual(['RED', 'RED'])
     expect(status({ palletStacking: 'not_sure', transferType: 'pallet_truck' }, 'hbc40a')).toEqual(['YELLOW'])
     // Beside pallets, the totes are not stacked: the ML2 keeps its load.
-    const loads = [{ loadId: 'tote', unitType: 'Tote', weightLbs: 50 }, { loadId: 'pal', unitType: 'Standard Pallet', weightLbs: 2000 }]
+    const loads = [{ loadId: 'tote', unitType: 'Tote', weightLbs: 50, ...SIZE }, { loadId: 'pal', unitType: 'Standard Pallet', weightLbs: 2000, ...SIZE }]
     expect(status({ ...flat, loads, transferType: 'conveyor' }, 'ml2')).toEqual(['GREEN'])
     expect(status({ ...flat, loads: loads.slice(0, 1), transferType: 'conveyor' }, 'ml2')).toEqual(['RED'])
   })
@@ -70,14 +71,14 @@ describe('site scenarios', () => {
     expect(status(app, 'cb18', 'hbc40a')).toEqual(['YELLOW', 'RED'])
   })
   it('a move tied to a load needs a vehicle that takes both', () => {
-    const loads = [{ loadId: 'tote', unitType: 'Tote', weightLbs: 50 }, { loadId: 'pal', unitType: 'Standard Pallet', weightLbs: 2000 }]
+    const loads = [{ loadId: 'tote', unitType: 'Tote', weightLbs: 50, ...SIZE }, { loadId: 'pal', unitType: 'Standard Pallet', weightLbs: 2000, ...SIZE }]
     const moves = (tied: boolean) => [
       { transferId: 'a', label: 'Conveyor line', transferType: 'conveyor' as const, loadId: tied ? 'tote' : null },
       { transferId: 'b', label: 'Racking', transferType: 'forklift' as const, dropHeightFt: 10, loadId: tied ? 'pal' : null },
     ]
     const at = (tied: boolean) => status({ loads, transfers: moves(tied), transferType: 'conveyor' }, 'cb18', 'ml2', 'e7')
-    expect(at(true)).toEqual(['GREEN', 'GREEN', 'GREEN'])   // the CB18 and E7 take the totes too, since 2026-12-22
-    // The 8HBC40A takes both loads but does neither move; an ML2 with only the racking move left can't do it.
+    expect(at(true)).toEqual(['GREEN', 'GREEN', 'GREEN'])   // the E7 takes the totes too; the CB18 only the pallets
+    // The 8HBC40A takes the pallets but does neither move; an ML2 with only the racking move left can't do it.
     expect(status({ loads, transfers: moves(true), transferType: 'conveyor' }, 'hbc40a')).toEqual(['RED'])
     const swapped = moves(true).map((m, i) => ({ ...m, loadId: i ? 'tote' : 'pal' }))
     expect(status({ loads, transfers: swapped, transferType: 'conveyor' }, 'ml2')).toEqual(['RED'])

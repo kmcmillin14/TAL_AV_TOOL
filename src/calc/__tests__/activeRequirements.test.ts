@@ -65,10 +65,12 @@ describe('activeRequirements', () => {
       outdoorRequired: true, temperatureEnvironment: 'freezer',
       rampRequired: true, palletEntryType: 'stringer',
       palletStacking: 'yes', palletStackingType: 'pin_post',
-      networkReady: false, specialtyApplications: ['VNA'], pickContext: 'Floor', wrapOverPockets: true,
+      networkReady: false, specialtyApplications: ['VNA'], pickContext: 'Floor', wrapOverPockets: true, dropContext: 'Selective racking', rackingAisleWidthFt: 8, floorCondition: 'Rough',
       certifications: ['FM Approved'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 48,
     } as ApplicationRequirements
     const ids = new Set(activeRequirements(full, veh).map(r => r.id))
+    // The cart train is checked on a tow-cart move only.
+    for (const r of activeRequirements({ ...full, transferType: 'tow_cart', cartsPerTrain: 3 }, veh)) ids.add(r.id)
     for (const g of GATES) expect(ids.has(g.id), g.id).toBe(true)
   })
 })
@@ -85,8 +87,10 @@ describe('load_size gate (soft, 2026-12-11)', () => {
     expect(r).toMatchObject({ passed: false, skipped: false, severity: 'soft' })
     expect(r.reason).toContain('Crate')
   })
-  it('skips when no size is answered, or the vehicle has no limits on file', () => {
-    expect(run({}, lim).skipped).toBe(true)
+  it('a blank or part-given size is a review; a vehicle with no limits on file skips', () => {
+    expect(run({}, lim)).toMatchObject({ passed: false, skipped: false, severity: 'soft', unanswered: true })
+    expect(run({ loadLengthIn: 40 }, lim)).toMatchObject({ passed: false, unanswered: true })
+    expect(run({ loadLengthIn: 70 }, lim).unanswered).toBeFalsy()   // already too long: a real miss
     expect(run({ loadLengthIn: 48 }, {}).skipped).toBe(true)
   })
 })

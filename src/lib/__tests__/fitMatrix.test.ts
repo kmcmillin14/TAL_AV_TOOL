@@ -13,7 +13,7 @@ type Change = (p: Answers) => Answers
 const pallet = { id: 'l', unitType: 'Standard Pallet', lengthIn: 45, widthIn: 40, heightIn: 50, weightLbs: 400 }
 const tote = { id: 'l', unitType: 'Tote', lengthIn: 24, widthIn: 16, heightIn: 12, weightLbs: 50 }
 const cart = { id: 'l', unitType: 'Cart', lengthIn: 50, widthIn: 40, heightIn: 50, weightLbs: 400 }
-const site = { outdoorRequired: false, temperatureEnvironment: 'ambient', rampRequired: false, palletStacking: 'no', maxRampGrade: 0 }
+const site = { outdoorRequired: false, temperatureEnvironment: 'ambient', rampRequired: false, palletStacking: 'no', maxRampGrade: 0, networkReady: true }
 const JOBS: Array<[id: string, job: Answers]> = [
   ['cb18', { ...site, loads: [pallet], transferType: 'forklift', pickHeightFt: 0, dropHeightFt: 10 }],
   ['8hbc40a', { ...site, loads: [pallet], transferType: 'pallet_truck' }],
@@ -35,7 +35,7 @@ const MATRIX: Record<string, Array<[answer: string, change: Change, results: str
   ],
   'Load type': [
     ['Standard pallet', load({ unitType: 'Standard Pallet' }), 'FFFNFF'],
-    ['Tote', load({ unitType: 'Tote' }), 'FFFFFF'],
+    ['Tote', load({ unitType: 'Tote' }), 'NNFFFF'],
     ['Cart', load({ unitType: 'Cart' }), 'NNNFFF'],
     ['Rack', load({ unitType: 'Rack' }), 'FFFNNN'],
     ['Roll', load({ unitType: 'Roll' }), 'NNNNNN'],
@@ -62,12 +62,13 @@ const MATRIX: Record<string, Array<[answer: string, change: Change, results: str
     ['60 × 48 × 50 in', size(60, 48, 50), 'FRRNFF'],
     ['60 × 48 × 84 in', size(60, 48, 84), 'RRRNFR'],
     ['120 × 60 × 50 in', size(120, 60, 50), 'RRRNFR'],
-    ['Not answered', size(null, null, null), 'FFFFFF'],
+    ['Not answered', size(null, null, null), 'RRRRFR'],
+    ['Height missing', size(24, 16, null), 'RRRRFR'],
   ],
   'Pallet entry': [
     ['Stringer (2-way)', set({ palletEntryType: 'stringer' }), 'FRFFFF'],
     ['Block (4-way)', set({ palletEntryType: 'block' }), 'FRFFFF'],
-    ['Not sure', set({ palletEntryType: 'not_sure' }), 'FFFFFF'],
+    ['Not sure', set({ palletEntryType: 'not_sure' }), 'FRFFFF'],
   ],
   'Stacking': [
     ['No', set({ palletStacking: 'no' }), 'FFFFFF'],
@@ -106,8 +107,10 @@ const MATRIX: Record<string, Array<[answer: string, change: Change, results: str
     ['Refrigerated', set({ temperatureEnvironment: 'refrigerated' }), 'RRRRRR'],
     ['Freezer', set({ temperatureEnvironment: 'freezer' }), 'NNNNNN'],
     ['Not answered', set({ temperatureEnvironment: undefined }), '------'],
-    ['Ambient, up to 100°F', set({ tempMaxF: 100 }), 'FFFFFF'],
-    ['Ambient, up to 115°F', set({ tempMaxF: 115 }), 'FFFFFF'],
+    ['Ambient, up to 100°F', set({ tempMaxF: 100 }), 'FFNFFF'],
+    ['Ambient, up to 115°F', set({ tempMaxF: 115 }), 'NNNNNN'],
+    ['Ambient, down to 35°F', set({ tempMinF: 35 }), 'FFNFFN'],
+    ['Refrigerated, 35°F given', set({ temperatureEnvironment: 'refrigerated', tempMinF: 35 }), 'RRNRRN'],
   ],
   'Ramps': [
     ['None', set({ rampRequired: false }), 'FFFFFF'],
@@ -128,17 +131,33 @@ const MATRIX: Record<string, Array<[answer: string, change: Change, results: str
   ],
   'Site answers': [
     ['Drive aisle 5 ft', set({ driveAisleWidthFt: 5, minAisleWidthFt: 5 }), 'FFFFFF'],
-    ['Racking aisle 8 ft', set({ rackingAisleWidthFt: 8, minAisleWidthFt: 8 }), 'FFFFFF'],
+    ['Racking aisle 8 ft, no racking stop', set({ rackingAisleWidthFt: 8, minAisleWidthFt: 8 }), 'FFFFFF'],
+    ['Racking aisle 14 ft, placing into a rack', set({ rackingAisleWidthFt: 14, dropContext: 'Selective racking' }), 'FFFFFF'],
+    ['Racking aisle 13 ft, placing into a rack', set({ rackingAisleWidthFt: 13, dropContext: 'Selective racking' }), 'FRFFFF'],
+    ['Racking aisle 11.5 ft, placing into a rack', set({ rackingAisleWidthFt: 11.5, dropContext: 'Selective racking' }), 'RNFFFF'],
+    ['Racking aisle 8 ft, placing into a rack', set({ rackingAisleWidthFt: 8, dropContext: 'Selective racking' }), 'NNFFFF'],
     ['Very narrow aisle (VNA)', set({ specialtyApplications: ['VNA'] }), 'NNNNNN'],
-    ['High reach', set({ specialtyApplications: ['High reach'] }), 'NNNNNN'],
+    ['High reach (no longer asked: the lift height decides)', set({ specialtyApplications: ['High reach'] }), 'FFFFFF'],
     ['Trailer loading or unloading', set({ trailerWork: true, pickContext: 'Trailer' }), 'RNNNNN'],
     ['Drive-in or pushback rack', set({ dropContext: 'Drive-in rack' }), 'RNNNNN'],
     ['Floor condition: rough', set({ floorCondition: 'Rough' }), 'RRRRRR'],
     ['Wash-down', set({ dustMoisture: ['Wash-down required'] }), 'NNNNNN'],
     ['Dusty', set({ dustMoisture: ['Dusty environment'] }), 'RRRRRR'],
     ['Forklift or pedestrian traffic', set({ sharedTrafficTypes: ['Manual forklifts', 'Pedestrians'] }), 'FFFFFF'],
-    ['Wrap over the pallet pockets', set({ pricingAnswers: { loadChecks: ['wrap'] } }), 'RRRRRR'],
+    ['Wrap over the pallet pockets', set({ pricingAnswers: { loadChecks: ['wrap'] } }), 'RRFFFF'],
+    ['Boards across the pallet bottom', set({ bottomBoardsBlock: 'yes' }), 'RRFFFF'],
+    ['Boards across the bottom, not sure', set({ bottomBoardsBlock: 'not_sure' }), 'RRFFFF'],
     ['No Wi-Fi on the routes', set({ networkReady: false }), 'NNNNNN'],
+    ['Wi-Fi not answered', set({ networkReady: undefined }), 'RRRRRR'],
+  ],
+  'Cart train': [
+    ['3 carts, 2,000 lb in all', set({ cartsPerTrain: 3, trainWeightLbs: 2000 }), 'FFFFFF'],
+    ['3 carts, 6,000 lb in all', set({ cartsPerTrain: 3, trainWeightLbs: 6000 }), 'FFFFFN'],
+    ['3 carts, 12,000 lb in all', set({ cartsPerTrain: 3, trainWeightLbs: 12000 }), 'FFFFNN'],
+    ['3 carts, total weight not given', set({ cartsPerTrain: 3 }), 'FFFFRR'],
+    ['Under the cart: 10 in high, 24 in wide', set({ cartClearHeightIn: 10, cartClearWidthIn: 24 }), 'FFFFFF'],
+    ['Under the cart: 6 in high', set({ cartClearHeightIn: 6 }), 'FFFFFN'],
+    ['Under the cart: 14 in wide', set({ cartClearWidthIn: 14 }), 'FFFFFN'],
   ],
 }
 

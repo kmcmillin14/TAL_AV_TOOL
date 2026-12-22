@@ -6,7 +6,9 @@ import Icon from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
 import { View3DButton } from './Vehicle3DViewer'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import type { QualificationResult, GateResult } from '@/src/calc/types'
+import { FitList } from './FitReview'
+import { checkCount, fitChecks } from '@/src/lib/fitChecks'
+import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import {
   capacityDisplay, liftValue, speedDisplay as fmtSpeed,
@@ -25,21 +27,15 @@ interface Props {
   onClose: () => void
 }
 
-const GATE_STATUS_LABEL: Record<string, string> = { pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set' }
-function gateStatus(g: GateResult): 'pass' | 'fail' | 'soft' | 'skip' {
-  return g.skipped ? 'skip' : g.passed ? 'pass' : g.severity === 'hard' ? 'fail' : 'soft'
-}
-
 /**
  * Full-screen phone detail for one vehicle: live verdict pinned at top, then the
- * gate-by-gate requirement breakdown (the desktop card's hover tooltip made
- * tappable), quick specs, and the full spec sheet. Mirrors the Step-3 FlowSheet
+ * same review list the desktop card opens, quick specs, and the full spec sheet. Mirrors the Step-3 FlowSheet
  * shell so the two steps feel identical on a phone.
  */
 export default function VehicleSheet({ vehicle, result, showFit = true, unitSystem, compared, compareDisabled, onToggleCompare, onClose }: Props) {
   const { status } = result
-  const barGates = [...result.hardGates, ...result.softPreferences.filter(g => !g.skipped)]
-  const passedCount = barGates.filter(g => !g.skipped && g.passed).length
+  const checks = fitChecks(result)
+  const { passed, of } = checkCount(checks)
   const evalInProcess = status !== 'RED' && result.hardGates.some(g => g.skipped)
 
   const specs: [string, string][] = [
@@ -72,28 +68,14 @@ export default function VehicleSheet({ vehicle, result, showFit = true, unitSyst
             ? <><b className="m-out-wip"><Icon name="warn" size={15} /></b><span>Eval in process</span></>
             : <><b className="m-out-tl"><TrafficLight status={status} /></b><span>{vehicle.display.manufacturer}</span></>}
         </div>
-        <div className="m-outcell"><b>{passedCount}/{barGates.length}</b><span>Checks pass</span></div>
+        <div className="m-outcell"><b>{passed}/{of}</b><span>Checks pass</span></div>
       </div>}
 
       <div className="m-fs-body">
-        {showFit && barGates.length > 0 && (
+        {showFit && checks.length > 0 && (
           <>
             <div className="m-group">Requirement checks</div>
-            <div className="m-gatelist">
-              {barGates.map(g => {
-                const st = gateStatus(g)
-                return (
-                  <div key={g.gateId + g.name} className="m-gaterow">
-                    <span className={`vgt-dot ${st}`} aria-hidden />
-                    <div className="m-gaterow-text">
-                      <span className="m-gaterow-name">{g.name}</span>
-                      {(st === 'fail' || st === 'soft') && <span className="m-gaterow-reason">{g.reason}</span>}
-                    </div>
-                    <span className={`vgt-badge ${st}`}>{GATE_STATUS_LABEL[st]}</span>
-                  </div>
-                )
-              })}
-            </div>
+            <FitList checks={checks} vehicleName={vehicle.name} />
           </>
         )}
 

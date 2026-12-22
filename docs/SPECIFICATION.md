@@ -442,8 +442,8 @@ engineer can see which answers move the Step 2 traffic lights:
 (12 sections, numbered by position):
 
 1. **Part A · Vehicle qualification** — 01 load · 02 transfer · 03 site · 04 certifications: every
-   field the gate engine reads. Site answers no gate reads (aisle width, temperature range, floor,
-   dust/moisture) sit behind a *More site details* disclosure in section 03; ramp grade and length stay
+   field the gate engine reads. Site answers no gate reads (driving-aisle width)
+   sit behind a *More site details* disclosure in section 03; ramp grade and length stay
    under *Ramps on site?*.
 2. **Part B · Software & installation** — 05 *Software* and 06 *Installation*: the questions of
    `src/content/pricing/complexity-questions.json`, asked as a **questionnaire** (owner, 2026-12-15) — no
@@ -2626,7 +2626,8 @@ when its source is answered, so an older draft's own value stands until then:
 | Already work with a Toyota / Raymond dealer? + name | A dealer submitting (yes; its dealership name) |
 | How many pick-up and drop-off points? | Counted from the material flows when given (still editable) |
 
-Still asked: *Very narrow aisles or high lifts?* (VNA, High reach — no other answer states them;
+Still asked: *Very narrow aisles?* (VNA — no other answer states it; *High reach* went on 2026-12-22, as the lift
+height decides it;
 VNA reveals the guidance question). *Any other stop types along the routes?* shows the pick-off and
 drop-off locations ticked and locked (the same union Pricing uses). Budget status moved into *More
 budget detail* under the budget bands, with the exact figures.
@@ -2672,7 +2673,7 @@ AMRs before?* shows under *Any driverless vehicles on site today?* after a No (a
 
 **Under stacking.** *Does product height vary?* (`productHeightVaries`, Yes / No / Not sure).
 
-**Specialty applications** (How it's moved): Very narrow aisles (VNA) · High reach · Trailer loading or
+**Specialty applications** (How it's moved): Very narrow aisles (VNA) · Trailer loading or
 unloading. VNA opens *How are trucks guided in the narrow aisles?*; the trailer option (`trailerWork`) opens
 *Trailer work* — Loading trailers · Unloading trailers, stored as the Trailer loading / unloading specialty
 applications. A Trailer pick-off or drop-off ticks the trailer option and its direction, both locked; a
@@ -2835,18 +2836,38 @@ customer's own answer, 35°F when blank, and Step 1 asks it beside *Refrigerated
 
 **The reviewed fit matrix (owner, 2026-12-22).** The owner reviewed 86 answers across the six vehicles; every
 result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules above and below:
-- **Site conditions** (`site_conditions`): no Wi-Fi or wash-down → fail; rough floor or dust → review.
-- **Special applications** (`special_work`): very narrow aisles or high reach → fail; trailer work → review on
+- **Wi-Fi** (`network`): none → fail; not answered → review.
+- **Site conditions** (`site_conditions`): wash-down → fail; rough floor or dust → review.
+- **Special applications** (`special_work`): very narrow aisles → fail; trailer work → review on
   the CB18, fail on the rest. A trailer that is a move's own stop is judged on that move only.
 - **Pick / drop location** (`stop_type`, once per move): trailer, drive-in or pushback rack → review on the CB18,
   fail on the rest.
-- **Stretch wrap** (`stretch_wrap`): the *wrap* load check → review.
+- **Fork access** (`fork_access`, CB18 and 8HBC40A only): wrap over the pockets, or boards across the pallet bottom
+  (*Yes* or *Not sure*, `bottomBoardsBlock`) → review.
+- **Racking aisle** (`racking_aisle`, per move with a racking stop): `rackingAisleWidthFt` against
+  `calc.rackingAisleFt` (CB18 12 ft, 8HBC40A 13.9 ft). Wide enough → pass; within 1 ft → review; narrower → fail,
+  reading *Can drive this aisle, but can't turn to place into the rack*. Other moves are not affected.
+- **Cart train** (`cart_train`, tow-cart moves, towing vehicles): loaded train weight (or carts × heaviest load)
+  over the pull → fail. The M10 drives under the cart: too little clear height or width → fail; a cart outside its
+  size limits → review.
+- **Temperature**: a coldest or warmest temperature outside the vehicle's rating → fail.
+- **Load size not answered** → review. **Pallet entry *Not sure*** → review on the 8HBC40A.
+- **Totes** are not carried loose by the CB18 or 8HBC40A.
 - **Certifications**: not listed → fail; ISO 3691-4 or ANSI B56.5 not listed → review; VDA 5050 → always a review.
 - **Load type Other** → review. **Ramps *Not sure*** → review. **ML2** fails a load larger than 48 × 40 × 50 in
   (`calc.maxReviewLoadIn`). **8HBC40A** reviews both pallet entry types.
-- Aisle widths, warmest temperature and traffic stay informational.
+- Driving-aisle widths and traffic stay informational.
 
-Step 1 asks each of these in *General Site Info* (Wi-Fi, floor, dust / wash-down, special applications, and
+**Review a vehicle's fit (Step 02; owner, 2026-12-22).** Hovering the requirement checks still lists them; clicking
+(*Review fit*) opens a panel: *Rules it out*, *Needs a review*, *Not answered*, *Left to another vehicle*, and *Passes*
+folded. Each line gives the reason, the site's answer, the vehicle's figure, and a *Change* or *Answer* link to its
+Intake section. A phone's vehicle sheet shows the same list (`src/lib/fitChecks.ts`, `FitReview.tsx`).
+
+**Questions added for it** (Intake and questionnaire): *Boards across the bottom?* for pallets, and for a tow-cart move
+the train: carts, total loaded weight, clear height and width under the cart, and the cart's size unless a *Cart* load
+already gives it. Intake also asks *Racking aisle width* once a stop is racking, and always shows both temperatures.
+
+Step 1 asks each of these in *General Site Info* (Wi-Fi, temperatures, floor, dust / wash-down, special applications, and
 *Not sure* on ramps), so a result can always be traced and changed there. Wi-Fi moves up from Part B; it still
 scores on Pricing.
 

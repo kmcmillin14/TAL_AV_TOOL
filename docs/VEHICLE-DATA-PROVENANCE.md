@@ -1,11 +1,18 @@
 # Vehicle Data Provenance
 
+## 2026-12-22 — Fit review follow-up
+
+- **CB18, 8HBC40A** — `Tote` payload removed `[owner]`. `rackingAisleFt` 12 and 13.9 `[derived]`: the 3D viewer's
+  right-angle aisle (143.6 in and 167.1 in) with the viewer's default load, 6 in clear each side, and standard forks (84 in on the
+  8HBC40A). Not a data-sheet figure; confirm with the manufacturers. Shorter forks need less.
+- **M10** — `drivesUnderCart: true` `[cutsheet]` (tunnel type).
+
 ## 2026-12-22 — Owner's reviewed fit matrix
 
 From the owner's marked-up fit matrix, not from a data sheet:
 
-- **CB18** — `Tote` payload; `Conveyor` method (20 s / 20 s, copied from *Lift*, `[estimate]`); `ISO 3691-4`.
-- **8HBC40A** — `Tote` payload; `palletEntryCompatibility: []` (both entry types are a review).
+- **CB18** — `Tote` payload (removed since); `Conveyor` method (20 s / 20 s, copied from *Lift*, `[estimate]`); `ISO 3691-4`.
+- **8HBC40A** — `Tote` payload (removed since); `palletEntryCompatibility: []` (both entry types are a review).
 - **E7** — `Tote` payload; `deckHeightFt` 1–4 ft `[confirm]`. **Conflicts with Oppent's data sheet Rev.BS**, which
   gives a 100 mm (4 in) lift stroke (`liftStrokeFt`): a 1 ft → 4 ft move needs 3 ft.
 - **ML2** — `Cart` payload; `deckHeightFt` 1–4 ft `[confirm]`; `maxReviewLoadIn` 48 × 40 × 50 in, the largest load

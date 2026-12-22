@@ -66,6 +66,7 @@ const completeApp: ApplicationRequirements = {
   liftTypeNeeded: 'floor',
   outdoorRequired: false,
   temperatureEnvironment: 'ambient',
+  networkReady: true,
 }
 
 describe('qualifyVehicle — status logic', () => {
@@ -73,7 +74,8 @@ describe('qualifyVehicle — status logic', () => {
     const result = qualifyVehicle(fixtureVehicle(), emptyApp)
     expect(result.status).toBe('INCOMPLETE')
     expect(result.hardGates.every(g => g.skipped)).toBe(true)
-    expect(result.softPreferences.every(g => g.skipped)).toBe(true)
+    // The two blanks that count as a review (owner, 2026-12-22); every other soft gate skips.
+    expect(result.softPreferences.filter(g => !g.skipped).map(g => [g.gateId, g.unanswered])).toEqual([['load_size', true], ['network', true]])
   })
 
   it('returns INCOMPLETE while any hard gate is unanswered, even if answered ones pass', () => {
@@ -255,17 +257,19 @@ describe('qualifyVehicle — transfer method gate', () => {
   })
 })
 
-describe('qualifyVehicle — temperature is ONE gate (min/max temp gates retired)', () => {
-  it('temp_min / temp_max no longer exist; numeric temps are informational only', () => {
+describe('qualifyVehicle — temperature is ONE gate (it reads the site temperatures too)', () => {
+  it('a site temperature outside the rating rules the vehicle out; inside, it does not', () => {
     const result = qualifyVehicle(
-      fixtureVehicle(), // rated 14…113°F — would have failed the old temp_min at -10
+      fixtureVehicle(), // rated 14…113°F
       { ...emptyApp, tempMinF: -10, tempMaxF: 100 },
     )
     const all = [...result.hardGates, ...result.softPreferences]
     expect(all.find(g => g.gateId === 'temp_min')).toBeUndefined()
     expect(all.find(g => g.gateId === 'temp_max')).toBeUndefined()
     expect(all.find(g => g.gateId === 'temperature_env')).toBeTruthy()
-    expect(result.status).not.toBe('RED')     // numeric temps can no longer fail a vehicle
+    expect(result.status).toBe('RED')
+    expect(qualifyVehicle(fixtureVehicle(), { ...completeApp, tempMinF: 14, tempMaxF: 113 }).status).toBe('GREEN')
+    expect(qualifyVehicle(fixtureVehicle(), { ...completeApp, tempMaxF: 114 }).status).toBe('RED')
   })
 })
 

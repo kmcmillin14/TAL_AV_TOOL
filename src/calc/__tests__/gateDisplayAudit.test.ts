@@ -29,13 +29,13 @@ const FULL = {
   outdoorRequired: true, temperatureEnvironment: 'freezer',
   rampRequired: true, palletEntryType: 'stringer',
   palletStacking: 'yes', palletStackingType: 'pin_post',
-  networkReady: false, specialtyApplications: ['VNA'], pickContext: 'Floor', wrapOverPockets: true,
+  networkReady: false, specialtyApplications: ['VNA'], pickContext: 'Floor', wrapOverPockets: true, dropContext: 'Selective racking', rackingAisleWidthFt: 8, floorCondition: 'Rough',
   certifications: ['FM Approved'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 48,
 } as ApplicationRequirements
 
 describe('gate display audit', () => {
   it('every gate in the registry is reachable by the strip', () => {
-    const shown = new Set(activeRequirements(FULL, vehicles).map(r => r.id))
+    const shown = new Set([FULL, { ...FULL, transferType: 'tow_cart' as const, cartsPerTrain: 3 }].flatMap(a => activeRequirements(a, vehicles).map(r => r.id)))
     const missing = GATES.filter(g => !shown.has(g.id)).map(g => g.id)
     expect(missing, `gates never shown: ${missing.join(', ')}`).toEqual([])
   })

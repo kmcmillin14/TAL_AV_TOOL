@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-22 — Click a vehicle to review its fit; conflicts in the matrix resolved
+
+**Saved projects can change result**; prices and fleet counts do not move.
+
+- **Review fit**: click a card's requirement checks for a panel of what rules the vehicle out, what needs a review
+  and what isn't answered, each with the site's answer, the vehicle's figure and a link to change it. Phones show the
+  same list. The phone sheet's *Quick specs* box, which had collapsed to nothing, shows again.
+- **Now a Review:** load size or Wi-Fi left blank, and pallet entry *Not sure* on the 8HBC40A.
+- **Now a No:** a site temperature outside the vehicle's rating, and loose totes on the CB18 and 8HBC40A.
+- **Racking aisle** is checked on moves with a racking stop: CB18 needs 12 ft and 8HBC40A 13.9 ft to turn and place.
+  Up to 1 ft less is a review; below that the vehicle can drive the aisle but not place.
+- **New questions**: boards across the pallet bottom, and the cart train (carts, weight, size, space underneath).
+- **High reach** is no longer asked: the lift height decides it. Wrap over the pockets now affects only the CB18 and
+  8HBC40A, the vehicles with forks.
+
 ## 2026-12-22 — Fit check follows the owner's reviewed matrix
 
 86 answers × 6 vehicles, reviewed by the owner and pinned as a test. **Saved projects can change result**; prices

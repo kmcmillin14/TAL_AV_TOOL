@@ -5,6 +5,7 @@ import TrafficLight from '@/src/design-system/components/TrafficLight'
 import Icon from '@/src/design-system/components/Icon'
 import BottomSheet from '@/src/components/mobile/BottomSheet'
 import VehicleSheet from './VehicleSheet'
+import { checkCount, fitChecks } from '@/src/lib/fitChecks'
 import type { StatusFilter } from './VehicleFilters'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { QualificationResult } from '@/src/calc/types'
@@ -99,8 +100,7 @@ export default function VehicleListMobile(props: Props) {
       ) : (
         <div className="m-vehrows">
           {entries.map(({ vehicle, result }) => {
-            const barGates = [...result.hardGates, ...result.softPreferences.filter(g => !g.skipped)]
-            const passed = barGates.filter(g => !g.skipped && g.passed).length
+            const { passed, of } = checkCount(fitChecks(result))
             const wip = result.status !== 'RED' && result.hardGates.some(g => g.skipped)
             return (
               <button key={vehicle.id} type="button" className="m-vrow" onClick={() => setOpenId(vehicle.id)}>
@@ -112,7 +112,7 @@ export default function VehicleListMobile(props: Props) {
                 </span>
                 <span className="m-vrow-main">
                   <span className="m-vrow-name">{vehicle.name}</span>
-                  <span className="m-vrow-sub">{vehicle.display.manufacturer}{showFit && ` · ${passed}/${barGates.length} checks`}</span>
+                  <span className="m-vrow-sub">{vehicle.display.manufacturer}{showFit && ` · ${passed}/${of} checks`}</span>
                 </span>
                 {compareIds.includes(vehicle.id) && <span className="m-vrow-cmp" aria-label="In comparison">⇄</span>}
                 {showFit && (wip ? <Icon name="warn" size={15} /> : <TrafficLight status={result.status} />)}

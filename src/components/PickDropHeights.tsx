@@ -5,7 +5,8 @@
 // dropdown, then its height: a floor location is 0 ft (no box), a conveyor asks
 // top of roller (TOR). Heights store in feet whatever the display unit.
 // A site that moves loads more than one way adds more sets (up to 4): set 1 is
-// the project's own fields, sets 2–4 are `extraTransfers[]` with the same names.
+// the project's own fields, sets 2–4 are `extraTransfers[]` with the same names. A tow-cart move opens the
+// cart train's questions under the sets.
 import { Controller, useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
 import Icon from '@/src/design-system/components/Icon'
 import { newLoadId } from '@/src/lib/questionnaire/derivedAnswers'
@@ -14,6 +15,8 @@ import { PICK_DROP_LOCATIONS, isFloorLocation, pickDropHeightLabel } from '@/src
 import { loadLabel } from '@/src/lib/fitLabels'
 import type { TransferType } from '@/src/calc/types'
 import { QRow } from './QuestionList'
+import UnitInput from './UnitInput'
+import { cmToIn, inToCm, kgToLbs, lbsToKg } from '@/src/lib/questionnaire/useQUnit'
 
 const FT_PER_M = 1 / 0.3048
 const TRANSFER_HINT = 'How the vehicle takes and places the load'
@@ -66,7 +69,52 @@ export default function PickDropHeights<T extends FieldValues>(props: Props<T>) 
         </button>
       </div>
     )}
+    <CartTrain {...props} hasCartLoad={loads.some(l => l.unitType === 'Cart')} />
   </>)
+}
+
+const CART_COUNT = { name: 'cartsPerTrain' } as const
+const CART_FIELDS = [
+  { name: 'trainWeightLbs', label: 'Total loaded weight', hint: 'The whole train: carts and loads', example: 6000 },
+  { name: 'cartLengthIn', label: 'Cart length', hint: 'One cart', example: 60 },
+  { name: 'cartWidthIn', label: 'Cart width', hint: 'One cart', example: 48 },
+  { name: 'cartClearHeightIn', label: 'Clear height under the cart', hint: 'Floor to the lowest point', example: 10 },
+  { name: 'cartClearWidthIn', label: 'Clear width under the cart', hint: 'Between the wheels', example: 24 },
+] as const
+
+/** The train a tow-cart move pulls. A *Cart* load already gives the cart's size, so it isn't asked twice. */
+function CartTrain<T extends FieldValues>({ control, isMetric, rows, hasCartLoad }: Props<T> & { hasCartLoad: boolean }) {
+  const main = useWatch({ control, name: 'transferType' as Path<T> })
+  const extra = (useWatch({ control, name: 'extraTransfers' as Path<T> }) ?? []) as Array<{ transferType?: string | null }>
+  if (![main, ...extra.map(t => t?.transferType)].includes('tow_cart')) return null
+  const count = (
+    <Controller control={control} name={CART_COUNT.name as Path<T>} render={({ field }) => (
+      <input type="number" min="1" max="20" step="1" inputMode="numeric" className="mono" placeholder="3" aria-label="Carts per train"
+        value={field.value ?? ''} ref={field.ref} onBlur={field.onBlur}
+        onChange={e => { const n = Math.round(Number(e.target.value)); field.onChange(e.target.value === '' || !(n >= 1) ? null : n) }} />
+    )} />
+  )
+  const asked = [
+    { label: 'Carts per train', hint: 'The most pulled at once', input: count },
+    ...CART_FIELDS.filter(f => !hasCartLoad || !(f.name === 'cartLengthIn' || f.name === 'cartWidthIn')).map(f => {
+      const lbs = f.name === 'trainWeightLbs'
+      return {
+        label: f.label, hint: f.hint,
+        input: <UnitInput empty={null} ariaLabel={f.label} name={f.name as Path<T>} control={control} isMetric={isMetric}
+          imperialUnit={lbs ? 'lbs' : 'in'} metricUnit={lbs ? 'kg' : 'cm'} toDisplay={lbs ? lbsToKg : inToCm} toStorage={lbs ? kgToLbs : cmToIn}
+          placeholder={String(isMetric ? Math.round(lbs ? lbsToKg(f.example) : inToCm(f.example)) : f.example)} step={lbs ? '1' : '0.1'} iDec={lbs ? 0 : 1} mDec={1} />,
+      }
+    }),
+  ]
+  if (rows) return <>{asked.map(a => <QRow key={a.label} follow label={a.label} hint={a.hint}>{a.input}</QRow>)}</>
+  return (
+    <div className="pd-train">
+      <div className="fld-group-head"><span className="fld-group-title">Cart train</span></div>
+      <div className="fld-grid-3">
+        {asked.map(a => <div className="fld" key={a.label}><label>{a.label}</label>{a.input}<div className="help">{a.hint}</div></div>)}
+      </div>
+    </div>
+  )
 }
 
 /** One set's questions; `prefix` is '' for the project's own fields or `extraTransfers.N.`. */

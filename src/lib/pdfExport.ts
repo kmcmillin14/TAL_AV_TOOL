@@ -367,6 +367,7 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     }
 
     row('Stacking', stackingSummary(project))
+    row('Boards across the bottom', project.bottomBoardsBlock ? { yes: 'Yes', no: 'No', not_sure: 'Not sure' }[project.bottomBoardsBlock] : null)
 
     sec('Section 2 — How is it transferred?')
     row('Transfer method', project.transferMethod)
@@ -379,6 +380,12 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
       row(`Pick height${n}`, t.pickHeightFt != null ? `${t.pickHeightFt} ft` : null)
       row(`Drop height${n}`, t.dropHeightFt != null ? `${t.dropHeightFt} ft` : null)
     })
+
+    row('Racking aisle width', project.rackingAisleWidthFt ? `${project.rackingAisleWidthFt} ft` : null)
+    row('Carts per train', project.cartsPerTrain ? String(project.cartsPerTrain) : null)
+    row('Train weight, loaded', project.trainWeightLbs ? `${project.trainWeightLbs.toLocaleString()} lbs` : null)
+    row('Cart (L × W)', joinList([project.cartLengthIn ? `${project.cartLengthIn} in` : null, project.cartWidthIn ? `${project.cartWidthIn} in` : null]))
+    row('Clear space under cart (H × W)', joinList([project.cartClearHeightIn ? `${project.cartClearHeightIn} in` : null, project.cartClearWidthIn ? `${project.cartClearWidthIn} in` : null]))
 
     sec('Section 3 — Where does it operate?')
     row('Min aisle width', project.minAisleWidthFt ? `${project.minAisleWidthFt} ft` : null)

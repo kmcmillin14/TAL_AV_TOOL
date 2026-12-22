@@ -33,15 +33,18 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   its deck range, never from the floor, and a conveyor needs pick==drop; floor only floor-to-floor); **Ramp steeper than
   the vehicle's rating**; **Stacking required** (any vehicle but a forklift);
   **a certification the vehicle doesn't list** (ISO 3691-4 and ANSI B56.5 are a review); **no Wi-Fi on the
-  routes**; **wash-down**; **very narrow aisles**; **high reach**; **trailer, drive-in or pushback work** (any
+  routes**; **wash-down**; **very narrow aisles**; **trailer, drive-in or pushback work** (any
   vehicle but a forklift); **Operating
   Environment = Outdoor** (vehicle must be outdoor-rated); **Temperature Environment = Freezer**
-  (vehicle must be freezer-rated). *Why:* misqualifying on these has downstream safety/contractual
+  (vehicle must be freezer-rated); **a site temperature outside the vehicle's rating**; **a racking aisle too
+  narrow to turn and place in** (on a move with a racking stop); **a cart train heavier than the vehicle pulls, or
+  carts it can't drive under**. *Why:* misqualifying on these has downstream safety/contractual
   consequences; the light must be conservative.
   > Note (2026-07-11): the numeric min/max temperature gates were retired — the
   > Temperature Environment tier (Ambient / Refrigerated / Freezer) is the single
   > temperature qualifier. Since 2026-12-22 the Refrigerated tier reads the site's coldest
-  > temperature (`tempMinF`, 35°F when blank); `tempMaxF` stays informational.
+  > temperature (`tempMinF`, 35°F when blank), and an entered `tempMinF` or `tempMaxF` outside the
+  > vehicle's rating rules it out in any environment.
 
 - **INCOMPLETE (→ "In Progress", never claims Compatible).** When no hard gate fails but
   ≥ 1 hard gate is still unanswered, the vehicle shows INCOMPLETE instead of GREEN/YELLOW.
@@ -73,12 +76,14 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   not cold-rated; the reason names a site colder than the vehicle's minimum); **a ramp whose slope isn't given** (within the rating passes,
   over it is RED — owner, 2026-12-22); **a lift table's transfer height** until its deck height is on
   file (`calc.deckHeightFt`); **load type Other**; **a Custom transfer**; **ramps "Not sure"**; **rough floor**;
-  **dust**; **stretch wrap over the pockets**; **trailer, drive-in or pushback work** on a forklift; **VDA 5050**
+  **dust**; **wrap over the pockets or boards across the pallet bottom** on a fork vehicle; **a racking aisle within
+  1 ft of what the vehicle needs**; **load size or Wi-Fi left blank**; **trailer, drive-in or pushback work** on a forklift; **VDA 5050**
   (owner, 2026-12-22). *Why:* these are
   "verify / review" concerns, not absolute disqualifiers.
   **Load size (2026-12-11)** is soft too: a load larger than the vehicle's max load
-  L × W × H (turning it 90° allowed) → YELLOW, "TAL to review physical fit". Unanswered
-  dimensions, or a vehicle with no load-size data, skip. The hard L/W/H gates removed
+  L × W × H (turning it 90° allowed) → YELLOW, "TAL to review physical fit". A blank size is a
+  review too (`GateResult.unanswered`: counted, but not an active requirement, so an empty project stays a
+  catalogue); a vehicle with no load-size data skips. The hard L/W/H gates removed
   2026-06-13 stay removed — an oversized load is a review, not a RED, except past a vehicle's own
   `calc.maxReviewLoadIn` (ML2: larger than a standard pallet; owner, 2026-12-22).
   > The agreed result of every gate, one answer at a time, is pinned in `src/lib/__tests__/fitMatrix.test.ts`
@@ -97,7 +102,7 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   > gates were consolidated into one answer-driven gate — all at the product owner's direction.
   > See `docs/CHANGELOG.md`.
 
-- **Aisle width is informational only** — never blocks qualification. *Why:* real-world aisle compatibility depends on turn radius, blind spots, and on-site verification, not a single dimension on a spec sheet.
+- **Driving-aisle width is informational only** — never blocks qualification. The *racking* aisle is checked, on a move with a racking stop only: the vehicle may drive an aisle it can't turn and place in (owner, 2026-12-22). *Why:* real-world aisle compatibility depends on turn radius, blind spots, and on-site verification, not a single dimension on a spec sheet.
 
 - **Step 2 is informational only** — no vehicle selection happens there. *Why:* the qualified vehicle set is an *output* of the flows + calc engine in later steps, not a manual user choice.
 

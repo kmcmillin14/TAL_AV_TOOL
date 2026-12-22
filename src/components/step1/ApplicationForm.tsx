@@ -8,12 +8,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import FormSection from './FormSection'
 import UnitInput from '@/src/components/UnitInput'
-import { cToF, fToC } from '@/src/lib/questionnaire/useQUnit'
+import { cToF, fToC, ftToM, mToFt } from '@/src/lib/questionnaire/useQUnit'
 import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
-import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { ASKED_SPECIALTIES, BOTTOM_BOARD_ANSWERS, RACKING_LOCATIONS, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
@@ -246,7 +246,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const operatingDaysPattern = watch('operatingDaysPattern')
   const operatingDaysCustom = watch('operatingDaysCustom') || []
   const rampRequired = watch('rampRequired')
-  const temperatureEnvironment = watch('temperatureEnvironment')
 
   // ── Part B: Pricing's complexity questions, asked as a questionnaire ─────────────────
   // Answers patch project fields; each goes through setValue so the form's own autosave carries it
@@ -366,9 +365,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     formatImperialForDisplay(ft ?? null, 'ft', unitSystem)
   const dLabel = unitSystem === 'metric' ? 'm' : 'ft'
 
-  // Refrigerated and freezer sites ask the range beside the answer (the fit check reads the coldest);
-  // otherwise it stays with the other site details.
-  const coldSite = temperatureEnvironment === 'refrigerated' || temperatureEnvironment === 'freezer'
+  // Checked against each vehicle's rated range (either end outside it rules the vehicle out).
   const tempProps = { control, imperialUnit: '°F', metricUnit: '°C', toDisplay: fToC, toStorage: cToF, step: '1', isMetric: unitSystem === 'metric', iDec: 0, mDec: 1, empty: null }
   const tempRange = (<>
     <div className="fld">
@@ -396,6 +393,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const rampUnsure = rampRequired == null && (watch('unsureAnswers') ?? []).includes('rampRequired')
   // A Trailer pick-up or drop-off already answers trailer work, so its chip is on and locked.
   const stops = pickDropLocations(formValues)
+  const atRack = [...stops.picks, ...stops.drops].some(l => RACKING_LOCATIONS.has(l))
   const trailerStop = [...stops.picks, ...stops.drops].includes('Trailer')
   const trailerOn = trailerStop || (watch('trailerWork') ?? specialties.some(s => s.startsWith('Trailer')))
 
@@ -449,11 +447,29 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                     })}
                     defaultValue={initialData?.palletEntryType || ''}
                   >
-                    <option value="">Not sure</option>
-                    <option value="stringer">{PALLET_ENTRY_LABELS.stringer}</option>
-                    <option value="block">{PALLET_ENTRY_LABELS.block}</option>
+                    <option value="">Select…</option>
+                    {Object.entries(PALLET_ENTRY_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                   </select>
                   <div className="help">Matched against each vehicle in Step 2.</div>
+                </div>
+              )}
+
+              {hasPalletLoad && (
+                <div className="fld">
+                  <label>Boards across the bottom?</label>
+                  <Controller
+                    name="bottomBoardsBlock"
+                    control={control}
+                    render={({ field }) => (
+                      <div className="seg-toggle">
+                        {BOTTOM_BOARD_ANSWERS.map(o => (
+                          <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
+                            onClick={() => { field.onChange(field.value === o.value ? undefined : o.value); onBlurSave() }}>{o.label}</button>
+                        ))}
+                      </div>
+                    )}
+                  />
+                  <div className="help">Where the forks go in</div>
                 </div>
               )}
 
@@ -532,6 +548,16 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           {/* Shared with the questionnaire — one way to ask transfer type and
               pick-off / drop-off (heights drive the lift gate in Step 2). */}
           <PickDropHeights control={control} isMetric={unitSystem === 'metric'} />
+          {atRack && (
+            <div className="fld-grid-3" style={{ marginTop: 16 }}>
+              <div className="fld">
+                <label>Racking aisle width</label>
+                <UnitInput empty={null} ariaLabel="Racking aisle width" name="rackingAisleWidthFt" control={control} isMetric={unitSystem === 'metric'}
+                  imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={unitSystem === 'metric' ? '3.7' : '12'} iDec={1} mDec={2} />
+                <div className="help">A vehicle may drive a tight aisle but not turn to place there</div>
+              </div>
+            </div>
+          )}
         </FormSection>
 
         {/* ===== Section 03: General Site Info ===== */}
@@ -573,7 +599,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               />
               <div className="help">Refrigerated is a review · Freezer rules a vehicle out unless rated</div>
             </div>
-            {coldSite && tempRange}
+            {tempRange}
             <div className="fld">
               <label>Ramps on Site? <Mark roles={['compat', 'widens']} /></label>
               <Controller
@@ -645,7 +671,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   </div>
                 )}
               />
-              <div className="help">Every vehicle needs it to run</div>
+              <div className="help">Every vehicle needs it · blank is a review</div>
             </div>
             <div className="fld">
               <label>Floor Condition</label>
@@ -711,8 +737,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   <div className="help" style={{ color: 'var(--bad)' }}>{errors.minAisleWidthFt.message}</div>
                 )}
               </div>
-
-              {!coldSite && tempRange}
             </div>
           </details>
         </FormSection>

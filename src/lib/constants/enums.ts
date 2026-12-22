@@ -61,7 +61,7 @@ export const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough'] as const
 export const DUST_MOISTURE_OPTS = ['None', 'Dusty environment', 'Wash-down required', 'High humidity'] as const
 
 /** The specialty applications asked as chips on both forms; trailer work is its own answer (`trailerWork`). */
-export const ASKED_SPECIALTIES = [{ value: 'VNA', label: 'Very narrow aisles (VNA)' }, { value: 'High reach', label: 'High reach' }] as const
+export const ASKED_SPECIALTIES = [{ value: 'VNA', label: 'Very narrow aisles (VNA)' }] as const
 
 /** Why the customer is automating — drives the questionnaire's driver chips. */
 export const PROJECT_DRIVERS = [
@@ -195,3 +195,11 @@ export function stackingSummary(p: { palletStacking?: 'yes' | 'no' | 'not_sure';
     p.palletStackingType ? PALLET_STACKING_LABELS[p.palletStackingType] : null].filter(Boolean)
   return detail.length ? `Yes — ${detail.join(', ')}` : 'Yes'
 }
+
+/** The locations that ARE racking — "picking from racking?" is derived from these, not asked. */
+export const RACKING_LOCATIONS: ReadonlySet<string> = new Set(['Selective racking', 'Gravity flow rack', 'Pushback rack', 'Drive-in rack'])
+
+/** Whether bottom boards run across where the forks and wheels go in. */
+export const BOTTOM_BOARD_ANSWERS = [
+  { value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }, { value: 'not_sure', label: 'Not sure' },
+] as const

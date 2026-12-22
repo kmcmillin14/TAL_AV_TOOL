@@ -5,6 +5,8 @@
 
 import type { GateResult, Severity, ApplicationRequirements, LiftTypeNeeded, TransferType } from './types'
 import type { Vehicle, LiftClass } from '../lib/vehicleLibrary'
+import { RACKING_LOCATIONS } from '../lib/constants/enums'
+import { B56_5_RULE } from './aisleClearance'
 
 const SKIP_REASON = 'No requirement provided'
 
@@ -68,6 +70,10 @@ function skippedGate(
     reason: `Not evaluated — ${skipReason.toLowerCase()}`,
   }
 }
+
+/** A blank answer that is a review, not a skip (owner, 2026-12-22): load size and Wi-Fi. */
+const unansweredGate = (gateId: string, name: string, vehicleValue: string, reason: string): GateResult =>
+  ({ gateId, name, severity: 'soft', passed: false, skipped: false, unanswered: true, vehicleValue, requiredValue: 'Not answered', reason })
 
 // ── Factory helpers for the recurring gate shapes ────────────────────────────
 
@@ -200,6 +206,9 @@ const forkliftOnly = (vehicle: Vehicle, need: string): Need => vehicle.calc.lift
   ? { hard: false, need, why: `${need} — TAL engineering to review` }
   : { hard: true, need, why: `${need} — only a forklift can` }
 
+/** Picks a pallet up on forks: a forklift or a pallet truck, not a deck vehicle or a tugger. */
+const hasForks = (v: Vehicle) => v.calc.liftClass !== 'lift_table' && !v.towsCarts
+
 const FORKLIFT_ONLY_STOPS: ReadonlySet<string> = new Set(['Trailer', 'Drive-in rack', 'Pushback rack'])
 const REVIEW_CERTS: ReadonlySet<string> = new Set(['ISO 3691-4', 'ANSI B56.5'])
 
@@ -258,10 +267,10 @@ export const GATES: readonly GateSpec[] = [
       const fmtLim = `${c.maxLoadLengthIn ?? '—'} × ${c.maxLoadWidthIn ?? '—'} × ${c.maxLoadHeightIn ?? '—'} in`
       const loads = (app.loads?.length ? app.loads : [{ loadId: '', unitType: app.typicalUnitType, lengthIn: app.loadLengthIn, widthIn: app.loadWidthIn, heightIn: app.loadHeightIn }])
         .filter(l => (l.lengthIn ?? 0) > 0 || (l.widthIn ?? 0) > 0 || (l.heightIn ?? 0) > 0)
-      if (!loads.length) return skippedGate('load_size', 'Load Size', 'soft', fmtLim)
       if (c.maxLoadLengthIn == null && c.maxLoadWidthIn == null && c.maxLoadHeightIn == null) {
         return skippedGate('load_size', 'Load Size', 'soft', 'Not on file', undefined, 'No load-size limits in the vehicle data')
       }
+      if (!loads.length) return unansweredGate('load_size', 'Load Size', fmtLim, 'Load size not given')
       const within = (v: number | null | undefined, max: number | null | undefined) => !(v && max != null && v > max)
       const fitsIn = (l: typeof loads[number], L?: number | null, W?: number | null, H?: number | null) => within(l.heightIn, H) && (
         (within(l.lengthIn, L) && within(l.widthIn, W)) || (within(l.widthIn, L) && within(l.lengthIn, W)))
@@ -269,6 +278,9 @@ export const GATES: readonly GateSpec[] = [
       const size = (l: typeof loads[number]) => `${l.lengthIn ?? '—'} × ${l.widthIn ?? '—'} × ${l.heightIn ?? '—'} in`
       const over = loads.filter(l => !fits(l))
       const passed = over.length === 0
+      if (passed && loads.some(l => !l.lengthIn || !l.widthIn || !l.heightIn)) {
+        return { ...unansweredGate('load_size', 'Load Size', fmtLim, 'Load size is incomplete — give length, width and height'), requiredValue: loads.map(size).join(', ') }
+      }
       const cut = c.maxReviewLoadIn
       const tooBig = !!cut && over.some(l => !fitsIn(l, cut.length, cut.width, cut.height))
       return {
@@ -457,6 +469,16 @@ export const GATES: readonly GateSpec[] = [
     run(vehicle, app) {
       const env = app.temperatureEnvironment ?? (app.freezerCapable ? 'freezer' : undefined)
       const cap = vehicle.specs.freezerCapable
+      // A temperature the customer gave outside the vehicle's rating rules it out, whatever the environment.
+      const { tempMinF: min, tempMaxF: max } = vehicle.specs
+      const cold = !cap && app.tempMinF != null && app.tempMinF < min, hot = app.tempMaxF != null && app.tempMaxF > max
+      if (cold || hot) {
+        return {
+          gateId: 'temperature_env', name: 'Temperature', severity: 'hard', passed: false, skipped: false,
+          vehicleValue: `${min} to ${max}°F`, requiredValue: [cold && `down to ${app.tempMinF}°F`, hot && `up to ${app.tempMaxF}°F`].filter(Boolean).join(', '),
+          reason: `Rated ${min} to ${max}°F, site goes ${[cold && `down to ${app.tempMinF}°F`, hot && `up to ${app.tempMaxF}°F`].filter(Boolean).join(' and ')}`,
+        }
+      }
       if (env == null) return skippedGate('temperature_env', 'Temperature', 'hard', cap ? 'Freezer-rated' : 'Ambient')
       if (env === 'ambient') {
         return {
@@ -469,7 +491,6 @@ export const GATES: readonly GateSpec[] = [
         // Always a review unless cold-rated (owner, 2026-12-22); the reason says whether the site is colder
         // than the vehicle's minimum. The customer's own coldest temperature, else a typical cooler.
         const coldest = app.tempMinF ?? TYPICAL_COOLER_F
-        const min = vehicle.specs.tempMinF
         const tooCold = !cap && coldest < min
         return {
           gateId: 'temperature_env', name: 'Temperature', severity: 'soft', passed: cap, skipped: false,
@@ -486,9 +507,6 @@ export const GATES: readonly GateSpec[] = [
         reason: cap ? 'Vehicle rated for freezer operation' : 'Vehicle is not freezer-rated',
       }
     } },
-
-  // tempMinF is read by the Refrigerated tier only; tempMaxF stays informational
-  // (spec sheet, exports).
 
   // ── SITE ──
   // Ramp. Unset → skipped; No → green; Yes → judged on its grade: within the vehicle's rating → green,
@@ -535,6 +553,12 @@ export const GATES: readonly GateSpec[] = [
       // Not on file = any entry. An empty list = none confirmed, so every entry type is a review.
       if (!compat) return skippedGate('pallet_entry', 'Pallet Entry', 'soft', 'Any')
       const entryType = app.palletEntryType
+      if (entryType === 'not_sure' && !compat.length) {
+        return {
+          gateId: 'pallet_entry', name: 'Pallet Entry', severity: 'soft', passed: false, skipped: false,
+          vehicleValue: 'Confirm', requiredValue: 'Not sure', reason: 'Pallet entry not known — confirm the forks suit it',
+        }
+      }
       if (!entryType || entryType === 'not_sure') return skippedGate('pallet_entry', 'Pallet Entry', 'soft', compat.join(', ') || 'Confirm')
       const passed = compat.includes(entryType as 'stringer' | 'block')
       const entryLabel = entryType === 'stringer' ? 'Stringer (2-way)' : 'Block (4-way)'
@@ -621,32 +645,41 @@ export const GATES: readonly GateSpec[] = [
       }
     } },
 
-  // ── SITE CONDITIONS, SPECIAL WORK, STOPS, WRAP (owner, 2026-12-22) ──
+  // ── SITE CONDITIONS, WI-FI, SPECIAL WORK, STOPS, RACKING AISLE, FORK ACCESS, CART TRAIN (owner, 2026-12-22) ──
   // Declared soft so an unanswered one never holds a project at INCOMPLETE; a RED comes per answer.
   { id: 'site_conditions', name: 'Site Conditions', severity: 'soft',
     run(_vehicle, app) {
       const dust = (app.dustMoisture ?? []).filter(Boolean)
-      if (!app.floorCondition && !dust.length && app.networkReady == null) return skippedGate('site_conditions', 'Site Conditions', 'soft', 'Standard site')
+      if (!app.floorCondition && !dust.length) return skippedGate('site_conditions', 'Site Conditions', 'soft', 'Standard site')
       return needsGate('site_conditions', 'Site Conditions', 'Standard site', [
-        app.networkReady === false && { hard: true, need: 'No Wi-Fi on the routes', why: 'Every vehicle needs Wi-Fi along its routes' },
         dust.includes('Wash-down required') && { hard: true, need: 'Wash-down', why: 'Not rated for wash-down' },
         dust.includes('Dusty environment') && { hard: false, need: 'Dusty', why: 'Dust can affect the sensors — confirm on the site walk' },
         app.floorCondition === 'Rough' && { hard: false, need: 'Rough floor', why: 'Rough floor — confirm flatness and joints on the site walk' },
       ])
     } },
 
+  { id: 'network', name: 'Wi-Fi', severity: 'soft',
+    run(_vehicle, app) {
+      const ok = app.networkReady
+      if (ok == null) return unansweredGate('network', 'Wi-Fi', 'Needs Wi-Fi', 'Wi-Fi along the routes not answered — every vehicle needs it')
+      return {
+        gateId: 'network', name: 'Wi-Fi', severity: ok ? 'soft' : 'hard', passed: ok, skipped: false,
+        vehicleValue: 'Needs Wi-Fi', requiredValue: ok ? 'Wi-Fi on the routes' : 'No Wi-Fi on the routes',
+        reason: ok ? 'Wi-Fi along the routes' : 'Every vehicle needs Wi-Fi along its routes',
+      }
+    } },
+
   { id: 'special_work', name: 'Special Applications', severity: 'soft',
     run(vehicle, app) {
       const picked = app.specialtyApplications ?? []
       const trailer = app.trailerWork ?? picked.some(s => s.startsWith('Trailer'))
-      const vna = picked.includes('VNA'), reach = picked.includes('High reach')
-      if (!vna && !reach && !trailer && app.trailerWork == null) return skippedGate('special_work', 'Special Applications', 'soft', 'Standard')
+      const vna = picked.includes('VNA')
+      if (!vna && !trailer && app.trailerWork == null) return skippedGate('special_work', 'Special Applications', 'soft', 'Standard')
       // Trailer work a move already names is judged on that move (stop_type), so a tugger on another move isn't ruled out.
       const moves = app.transfers?.length ? app.transfers : [app]
       const onAMove = moves.some(m => m.pickContext === 'Trailer' || m.dropContext === 'Trailer')
       return needsGate('special_work', 'Special Applications', 'Standard', [
         vna && { hard: true, need: 'Very narrow aisles', why: 'No vehicle in the library works in very narrow aisles' },
-        reach && { hard: true, need: 'High reach', why: 'No vehicle in the library is a high-reach truck' },
         trailer && !onAMove && forkliftOnly(vehicle, 'Trailer loading'),
       ])
     } },
@@ -659,11 +692,69 @@ export const GATES: readonly GateSpec[] = [
         stops.filter(s => FORKLIFT_ONLY_STOPS.has(s)).map(s => forkliftOnly(vehicle, s)), stops.join(' → '))
     } },
 
-  { id: 'stretch_wrap', name: 'Stretch Wrap', severity: 'soft',
-    run(_vehicle, app) {
-      if (!app.wrapOverPockets) return skippedGate('stretch_wrap', 'Stretch Wrap', 'soft', 'Clear pockets')
-      return needsGate('stretch_wrap', 'Stretch Wrap', 'Clear pockets', [
-        { hard: false, need: 'Wrap over the pockets', why: 'Loose film or wrap over the pockets — confirm the load can be picked up' }])
+  // Racking aisle (owner, 2026-12-22): a tight aisle is fine to drive down, but the vehicle can't place a load
+  // into the rack there. So it is checked only on a move that picks from or drops into racking, against the
+  // width it needs to turn (`calc.rackingAisleFt`, B56.5 clearance both sides included): under that but
+  // over the bare turning space → review; tighter → fail.
+  { id: 'racking_aisle', name: 'Racking Aisle', severity: 'soft',
+    run(vehicle, app) {
+      const aisle = app.rackingAisleWidthFt
+      const need = vehicle.calc.rackingAisleFt
+      const atRack = [app.pickContext, app.dropContext].some(s => !!s && RACKING_LOCATIONS.has(s))
+      const vehicleValue = need ? `${need} ft to place` : 'Not on file'
+      if (!aisle || !atRack || !need) return skippedGate('racking_aisle', 'Racking Aisle', 'soft', vehicleValue, 'ft')
+      const clearFt = (2 * B56_5_RULE.lowSpeedIn) / 12
+      const fits = aisle >= need, turns = aisle >= need - clearFt, drives = aisle >= vehicle.calc.widthFt + clearFt
+      return {
+        gateId: 'racking_aisle', name: 'Racking Aisle', severity: turns ? 'soft' : 'hard', passed: fits, skipped: false,
+        vehicleValue, requiredValue: `${aisle} ft aisle`,
+        vehicleNumeric: need, requiredNumeric: aisle, unit: 'ft', delta: aisle - need,
+        reason: fits ? `Room to turn and place — needs ${need} ft`
+          : turns ? `Can drive this aisle, but turning to place is tight — needs ${need} ft with clearance`
+            : drives ? `Can drive this aisle, but can't turn to place into the rack — needs ${need} ft`
+              : `Too narrow to drive — the vehicle is ${vehicle.calc.widthFt} ft wide`,
+      }
+    } },
+
+  // Fork vehicles only: what can stop the forks going in. A deck vehicle or a tugger never enters a pocket.
+  { id: 'fork_access', name: 'Fork Access', severity: 'soft',
+    run(vehicle, app) {
+      const wrap = app.wrapOverPockets, boards = app.bottomBoardsBlock
+      if (!hasForks(vehicle)) return skippedGate('fork_access', 'Fork Access', 'soft', 'No forks', undefined, 'No forks to check')
+      if (!wrap && !boards) return skippedGate('fork_access', 'Fork Access', 'soft', 'Clear pockets')
+      return needsGate('fork_access', 'Fork Access', 'Clear pockets', [
+        !!wrap && { hard: false, need: 'Wrap over the pockets', why: 'Loose film or wrap over the pockets — confirm the load can be picked up' },
+        boards === 'yes' && { hard: false, need: 'Boards across the bottom', why: 'Bottom boards cross the fork path — confirm the forks and wheels clear them' },
+        boards === 'not_sure' && { hard: false, need: 'Bottom boards — not sure', why: 'Bottom boards not known — check a pallet on the site walk' },
+      ], undefined, 'Nothing blocks the forks')
+    } },
+
+  // The cart train (owner, 2026-12-22): the whole train against what the tugger pulls, and for a vehicle that
+  // drives under the cart, whether it fits there. Read only on a tow-cart move, by a vehicle that tows.
+  { id: 'cart_train', name: 'Cart Train', severity: 'soft',
+    run(vehicle, app) {
+      const c = vehicle.calc
+      const { cartsPerTrain: carts, trainWeightLbs: total, cartLengthIn: len, cartWidthIn: wid, cartClearHeightIn: clearH, cartClearWidthIn: clearW } = app
+      const vehicleValue = `Pulls ${c.maxWeightLbs.toLocaleString()} lbs`
+      const tow = app.transferType === 'tow_cart' || !!app.transfers?.some(t => t.transferType === 'tow_cart')
+      if (!vehicle.towsCarts || !tow || ![carts, total, len, wid, clearH, clearW].some(n => n)) {
+        return skippedGate('cart_train', 'Cart Train', 'soft', vehicleValue)
+      }
+      const lbs = (n: number) => `${n.toLocaleString()} lbs`, round = (n: number) => Math.round(n * 10) / 10
+      const heaviest = Math.max(app.maxLoadWeightLbs || 0, ...(app.loads ?? []).map(l => l.weightLbs ?? 0))
+      const loadsOnly = !total && carts && heaviest ? carts * heaviest : 0
+      const weight = total || loadsOnly
+      const under = !!vehicle.drivesUnderCart, highIn = round((c.heightFt ?? 0) * 12), wideIn = round(c.widthFt * 12)
+      const L = c.maxLoadLengthIn, W = c.maxLoadWidthIn
+      const cartOver = (!!len && L != null && len > L) || (!!wid && W != null && wid > W)
+      const need = [carts && `${carts} cart${carts === 1 ? '' : 's'}`, weight && lbs(weight), (len || wid) && `${len || '—'} × ${wid || '—'} in`].filter(Boolean).join(', ')
+      return needsGate('cart_train', 'Cart Train', vehicleValue, [
+        weight > c.maxWeightLbs && { hard: true, need: '', why: `The train weighs ${lbs(weight)}${total ? '' : ' before the carts themselves'}, vehicle pulls ${lbs(c.maxWeightLbs)}` },
+        under && !!clearH && clearH <= highIn && { hard: true, need: '', why: `${clearH} in high under the cart, vehicle is ${highIn} in` },
+        under && !!clearW && clearW <= wideIn && { hard: true, need: '', why: `${clearW} in wide under the cart, vehicle is ${wideIn} in` },
+        !total && !!carts && weight <= c.maxWeightLbs && { hard: false, need: '', why: 'Total loaded weight not given — the carts themselves are not counted' },
+        cartOver && { hard: false, need: '', why: `Cart is larger than ${L} × ${W} in — TAL to review physical fit` },
+      ], need || (under ? 'Space under the cart' : 'Cart details'), 'The train is within the vehicle’s limits')
     } },
 
   // ── COMPLIANCE ──
@@ -704,6 +795,8 @@ export const GATES: readonly GateSpec[] = [
  *  requirement is active if ANY vehicle is being checked against it, so this
  *  unions across the fleet.
  *
+ *  A blank that counts as a review (`unanswered`) is not a requirement, so it is left out here.
+ *
  *  Severity takes the STRICTEST a gate reports. `pallet_stacking` and
  *  `temperature_env` set severity per ANSWER rather than per spec, so a gate
  *  declared soft can legitimately come back hard.
@@ -718,7 +811,7 @@ export function activeRequirements(
     let hit: { id: string; name: string; severity: Severity; value: string } | null = null
     for (const vehicle of fleet) {
       const r = gate.run(vehicle, app)
-      if (r.skipped) continue
+      if (r.skipped || r.unanswered) continue
       if (!hit) hit = { id: r.gateId, name: r.name, severity: r.severity, value: r.requiredValue }
       else if (r.severity === 'hard') hit.severity = 'hard'
     }

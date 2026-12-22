@@ -38,6 +38,7 @@ const completeApp: ApplicationRequirements = {
   liftTypeNeeded: 'floor',
   outdoorRequired: false,
   temperatureEnvironment: 'ambient',
+  networkReady: true,
 } as unknown as ApplicationRequirements
 
 const gateOf = (app: ApplicationRequirements) => {

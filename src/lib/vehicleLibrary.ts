@@ -146,6 +146,9 @@ export interface VehicleCalc {
   /** The transfer heights a lift table's deck can be built to (feet above floor). The lift gate reads it;
    *  absent → the height is a review. */
   deckHeightFt?: { min: number; max: number }
+  /** The aisle a fork vehicle needs to turn 90° and place a pallet into racking (feet), 6 in clearance each
+   *  side included. Calculated from the drawn model with a 48 in deep load (the viewer's right-angle aisle). */
+  rackingAisleFt?: number
   /** A load larger than this (inches) is ruled out instead of reviewed. */
   maxReviewLoadIn?: { length: number; width: number; height: number }
   maxLoadLengthIn?: number | null
@@ -245,6 +248,8 @@ export interface Vehicle {
   palletEntryCompatibility?: ('stringer' | 'block')[]
   /** This vehicle tows carts rather than carrying the load directly (tugger). */
   towsCarts?: boolean
+  /** It drives under the cart to hitch, so the space there has to clear it (M10). */
+  drivesUnderCart?: boolean
   /** The option it needs to tow (ML2: a pin topper). Said in the fit check's reasons; no result depends on it. */
   towingRequires?: string
   /** What the towed carts can carry. Matched in the payload gate (a project whose unit

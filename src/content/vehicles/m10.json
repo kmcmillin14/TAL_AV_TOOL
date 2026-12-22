@@ -28,6 +28,7 @@
     "Cart"
   ],
   "towsCarts": true,
+  "drivesUnderCart": true,
   "cartPayloads": [
     "Standard Pallet",
     "Tote",

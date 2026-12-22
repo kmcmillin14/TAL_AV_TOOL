@@ -6,8 +6,9 @@ import Icon from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
 import { View3DButton } from './Vehicle3DViewer'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import type { GateResult, QualificationResult } from '@/src/calc/types'
-import { LOAD_COUPLED_GATES, TRANSFER_COUPLED_GATES } from '@/src/calc/trafficLight'
+import FitReview from './FitReview'
+import { checkCount, fitChecks } from '@/src/lib/fitChecks'
+import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { TalLogo } from '@/src/components/TalLogo'
 import {
@@ -33,6 +34,7 @@ function isTAL(partnership: string) {
 
 export default function VehicleCard({ vehicle, result, showFit = true, unitSystem, filterKey }: VehicleCardProps) {
   const [face, setFace] = useState<Face>('front')
+  const [reviewing, setReviewing] = useState(false)
   const [imgError, setImgError] = useState(false)
   const { status } = result
   const statusCls = showFit ? status.toLowerCase() as 'green' | 'yellow' | 'red' : 'no-fit'
@@ -44,41 +46,14 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
 
   const isBack = face === 'back'
 
-  // ── Triage derivations (front face) ──────────────────────────────────────
-  // The bar always shows EVERY hard gate (answered or not) so the full set of
-  // hard requirements is visible; soft gates appear only once they're in play.
-  // With 2+ loads (or pick-up/drop-off sets) each one is a single check — its
-  // coupled gates fold into it — listed under its own heading in the hover.
-  // A load or move this vehicle doesn't take is grey ('off'), not a fault, while it takes another one
-  // (a mixed fleet splits them); it is red only when the vehicle takes none.
-  type Check = { key: string; name: string; st: 'pass' | 'fail' | 'soft' | 'skip' | 'off'; reason: string; group?: string; offLabel?: string }
-  const gateStatus = (g: GateResult): Check['st'] =>
-    g.skipped ? 'skip' : g.passed ? 'pass' : g.severity === 'hard' ? 'fail' : 'soft'
+  // The bar shows EVERY hard gate (answered or not), and the soft gates in play (src/lib/fitChecks.ts).
+  // Hovering lists them; clicking opens the review panel.
+  const checks = showFit ? fitChecks(result) : []
+  const { passed: passedCount, of: checkTotal } = checkCount(checks)
   const byLoad = (result.perLoad?.length ?? 0) > 1 ? result.perLoad! : null
   const byTransfer = result.perTransfer ?? null
   const loadsTaken = byLoad?.filter(l => l.passed).length ?? 0
   const movesTaken = byTransfer?.filter(t => t.passed).length ?? 0
-  const folded = (g: GateResult) =>
-    (byLoad && LOAD_COUPLED_GATES.has(g.gateId)) || (byTransfer && TRANSFER_COUPLED_GATES.has(g.gateId))
-  const checks: Check[] = !showFit ? [] : [
-    ...[...result.hardGates, ...result.softPreferences.filter(g => !g.skipped)]
-      .filter(g => !folded(g))
-      .map(g => ({ key: g.gateId + g.name, name: g.name, st: gateStatus(g), reason: g.reason })),
-    ...(byLoad ?? []).map(l => ({
-      key: 'load-' + l.loadId, name: l.label, group: 'Loads', reason: l.reason, offLabel: 'Not carried',
-      st: (!l.passed ? (loadsTaken ? 'off' : 'fail') : l.skipped ? 'skip' : l.review ? 'soft' : 'pass') as Check['st'],
-    })),
-    ...(byTransfer ?? []).map(t => ({
-      key: 'transfer-' + t.transferId, name: t.label, group: 'Pick-ups and drop-offs', reason: t.reason, offLabel: 'Not done',
-      st: (!t.passed ? (movesTaken ? 'off' : 'fail') : t.skipped ? 'skip' : t.review ? 'soft' : 'pass') as Check['st'],
-    })),
-  ]
-  // The count is over what applies to this vehicle: a load it doesn't take isn't a check it failed.
-  const counted = checks.filter(c => c.st !== 'off')
-  const passedCount = counted.filter(c => c.st === 'pass').length
-  const gateStatusLabel: Record<string, string> = {
-    pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set',
-  }
   // Under the verdict: how much of the site this vehicle covers, when it isn't all of it.
   const share = (n: number, of: number, noun: string) => `${n} of ${of} ${noun}${of === 1 ? '' : 's'}`
   const coverage = !showFit || status === 'RED' ? null : [
@@ -98,6 +73,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
 
   return (
     <div className={`veh-card ${statusCls}`}>
+      {reviewing && <FitReview vehicle={vehicle} result={result} checks={checks} inProcess={evalInProcess} onClose={() => setReviewing(false)} />}
       <div className={`veh-card-inner ${isBack ? 'flipped' : ''}`}>
 
         {/* ───────── FRONT ───────── */}
@@ -143,18 +119,18 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
             </div>
 
             {checks.length > 0 && (
-              <div
-                className="veh-gatebar"
-                tabIndex={0}
-                aria-label={`${passedCount} of ${counted.length} requirement checks pass — hover for detail`}
-              >
-                <div className="veh-gatebar-top">
-                  <span className="veh-gatebar-cap">Requirement checks</span>
-                  <span className="veh-gatebar-count mono">{passedCount}/{counted.length}</span>
-                </div>
-                <div className="veh-gatebar-segs">
-                  {checks.map(c => <span key={c.key} className={`vg-seg ${c.st}`} />)}
-                </div>
+              <div className="veh-gatebar">
+                <button type="button" className="veh-gatebar-btn" onClick={() => setReviewing(true)}
+                  aria-label={`${passedCount} of ${checkTotal} requirement checks pass. Review ${vehicle.name}'s fit`}>
+                  <span className="veh-gatebar-top">
+                    <span className="veh-gatebar-cap">Requirement checks</span>
+                    <span className="veh-gatebar-count mono">{passedCount}/{checkTotal}</span>
+                    <span className="veh-gatebar-open">Review fit</span>
+                  </span>
+                  <span className="veh-gatebar-segs">
+                    {checks.map(c => <span key={c.key} className={`vg-seg ${c.state}`} />)}
+                  </span>
+                </button>
 
                 {/* Hover/focus tooltip — every hard gate (answered or not) plus
                     any soft gate in play; unanswered hard gates read "Not set".
@@ -163,15 +139,15 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
                   {checks.map((c, i) => (
                     <Fragment key={c.key}>
                       {c.group && c.group !== checks[i - 1]?.group && <div className="vgt-group">{c.group}</div>}
-                      <div className={`vgt-row${c.st === 'off' ? ' is-off' : ''}`}>
-                        <span className={`vgt-dot ${c.st}`} aria-hidden />
+                      <div className={`vgt-row${c.state === 'off' ? ' is-off' : ''}`}>
+                        <span className={`vgt-dot ${c.state}`} aria-hidden />
                         <div className="vgt-text">
                           <span className="vgt-name">{c.name}</span>
-                          {(c.st === 'fail' || c.st === 'soft' || c.st === 'off') && c.reason && (
+                          {(c.state === 'fail' || c.state === 'soft' || c.state === 'off') && c.reason && (
                             <span className="vgt-reason">{c.reason}</span>
                           )}
                         </div>
-                        <span className={`vgt-badge ${c.st}`}>{c.st === 'off' ? c.offLabel : gateStatusLabel[c.st]}</span>
+                        <span className={`vgt-badge ${c.state}`}>{c.badge}</span>
                       </div>
                     </Fragment>
                   ))}

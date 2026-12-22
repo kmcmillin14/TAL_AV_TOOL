@@ -10,7 +10,8 @@ import Icon from '@/src/design-system/components/Icon'
 import PickDropHeights from '@/src/components/PickDropHeights'
 import LoadTable from '@/src/components/LoadTable'
 import UnitInput from '@/src/components/UnitInput'
-import { RACKING_LOCATIONS, pickDropLocations } from '@/src/lib/pickDrop'
+import { pickDropLocations } from '@/src/lib/pickDrop'
+import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import VehiclePicker from './VehiclePicker'
 import AddressFields from '@/src/components/AddressFields'
 import QuestionnaireNav, { type QSection } from './QuestionnaireNav'
@@ -18,7 +19,7 @@ import {
   partialProjectSchema, projectSchema, type PartialProjectFormData,
 } from '@/src/lib/validations/schemas'
 import {
-  CERTIFICATIONS, FLOOR_CONDITIONS, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
+  CERTIFICATIONS, FLOOR_CONDITIONS, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES, RACKING_LOCATIONS, BOTTOM_BOARD_ANSWERS,
   PROJECT_DRIVERS,
   SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
   REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS, PLC_PROTOCOLS,
@@ -50,7 +51,7 @@ const BUDGET_BANDS: readonly { label: string; min: number; max?: number }[] = [
 // Local display lists — mirror the constants in ApplicationForm (kept local to
 // avoid coupling the standalone questionnaire to Step 1 internals).
 const OPERATING_DAYS = ['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom']
-const PALLET_ENTRIES = [{ value: 'stringer', label: 'Stringer (2-way)' }, { value: 'block', label: 'Block (4-way)' }]
+const PALLET_ENTRIES = Object.entries(PALLET_ENTRY_LABELS).map(([value, label]) => ({ value, label }))
 const PALLET_MATERIALS = [{ value: 'wooden', label: 'Wood' }, { value: 'plastic', label: 'Plastic' }, { value: 'metal', label: 'Metal' }, { value: 'cardboard', label: 'Cardboard' }]
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 const HOUR_CHOICES = [8, 10, 12] as const
@@ -99,9 +100,9 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-why', num: '02', short: 'Why & today', tier: TIER_START,
     fields: ['projectDrivers', 'currentProcess', 'fullyBurdenedRateUsdPerYear', 'operatorsPerShift', 'hasExistingAutomation', 'existingAutomation', 'hasAgvExperience'] },
   { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
-    fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
+    fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'bottomBoardsBlock', 'palletMaterial'] },
   { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'extraTransfers', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'extraTransfers', 'cartsPerTrain', 'trainWeightLbs', 'cartLengthIn', 'cartWidthIn', 'cartClearHeightIn', 'cartClearWidthIn', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
   { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'pickDropLocationCount', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
@@ -676,6 +677,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRows>
                 <QRow label="Pallet entry" hint="Stringer: forks from the ends only. Block: from all four sides.">
                   <Seg name="palletEntryType" options={PALLET_ENTRIES} />
+                </QRow>
+                <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
+                  <Seg name="bottomBoardsBlock" options={BOTTOM_BOARD_ANSWERS} />
                 </QRow>
                 <QRow label="Pallet material"><Seg name="palletMaterial" options={PALLET_MATERIALS} /></QRow>
               </QRows>

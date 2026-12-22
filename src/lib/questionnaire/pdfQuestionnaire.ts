@@ -221,6 +221,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   // the change still prints here via the shared fallback.
   const palletEntry = effectivePalletEntryType(p)
   if (palletEntry) row('Pallet entry', PALLET_ENTRY_LABELS[palletEntry])
+  if (p.bottomBoardsBlock) row('Boards across the bottom', { yes: 'Yes', no: 'No', not_sure: 'Not sure' }[p.bottomBoardsBlock])
   if (p.palletMaterial) {
     const matLabels: Record<string, string> = { wooden: 'Wood', plastic: 'Plastic', metal: 'Metal', cardboard: 'Cardboard' }
     row('Pallet material', matLabels[p.palletMaterial] ?? p.palletMaterial)
@@ -259,6 +260,10 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     row(`Drop-off at${n}`, dropLabel)
     row(pickDropHeightLabel('drop', t.dropContext, t.transferType) + n, fmtFt(t.dropHeightFt))
   })
+  if (p.cartsPerTrain != null) row('Carts per train', String(p.cartsPerTrain))
+  if (p.trainWeightLbs != null) row('Train weight, loaded', fmtLbs(p.trainWeightLbs))
+  if (p.cartLengthIn != null || p.cartWidthIn != null) row('Cart L × W', [p.cartLengthIn, p.cartWidthIn].map(fmtIn).join(' × '))
+  if (p.cartClearHeightIn != null || p.cartClearWidthIn != null) row('Clear space under cart, H × W', [p.cartClearHeightIn, p.cartClearWidthIn].map(fmtIn).join(' × '))
   // Older questionnaires asked these separately — printed only when they carry an answer.
   if (p.transferHeightFt != null) row('Transfer height', fmtFt(p.transferHeightFt))
   if (p.liftTypeNeeded) row('Lift type needed', fmt(p.liftTypeNeeded))

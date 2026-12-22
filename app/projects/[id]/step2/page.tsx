@@ -39,7 +39,10 @@ const REQ_SHORT: Record<string, string> = {
   site_conditions: 'Site',
   special_work: 'Special',
   stop_type: 'Location',
-  stretch_wrap: 'Wrap',
+  network: 'Wi-Fi',
+  racking_aisle: 'Rack aisle',
+  fork_access: 'Forks',
+  cart_train: 'Train',
   certifications: 'Certs',
 }
 import { appRequirementsFromProject } from '@/src/lib/appRequirements'

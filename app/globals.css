@@ -694,9 +694,14 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
    Hover/focus reveals the full pass/fail breakdown tooltip. */
 .veh-gatebar {
   display: flex; flex-direction: column; gap: 5px; margin-top: 8px;
-  position: relative; cursor: help; outline: none;
+  position: relative;
 }
-.veh-gatebar-top { display: flex; align-items: center; justify-content: space-between; }
+.veh-gatebar-btn {
+  display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 0;
+  background: none; border: 0; cursor: pointer; text-align: left; border-radius: 4px;
+}
+.veh-gatebar-top { display: flex; align-items: center; gap: 8px; }
+.veh-gatebar-open { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--accent); }
 .veh-gatebar-cap {
   font-family: var(--tal-font-numeric); font-size: 9px; font-weight: 700;
   letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
@@ -709,7 +714,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vg-seg.skip { opacity: 0.35; }
 /* A load or move this vehicle doesn't take (mixed fleet): neutral, not a fault. */
 .vg-seg.off { background: var(--border-strong); opacity: 0.6; }
-.veh-gatebar:hover .vg-seg, .veh-gatebar:focus-visible .vg-seg { transform: scaleY(1.6); }
+.veh-gatebar:hover .vg-seg, .veh-gatebar-btn:focus-visible .vg-seg { transform: scaleY(1.6); }
 .veh-gatebar-count { font-size: 10px; font-weight: 700; color: var(--text-tertiary); }
 
 /* Gate-bar hover/focus tooltip */
@@ -721,7 +726,44 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   box-shadow: 0 10px 30px rgba(0,0,0,0.45);
 }
 .veh-gatebar:hover .veh-gatebar-tip,
-.veh-gatebar:focus-visible .veh-gatebar-tip { display: flex; }
+.veh-gatebar-btn:focus-visible + .veh-gatebar-tip { display: flex; }
+
+/* Review a vehicle's fit: problems first, passes folded. The dialog on a desktop, a list in the phone sheet. */
+.fit-dialog {
+  margin: auto; padding: 0; width: min(900px, calc(100vw - 48px)); max-height: calc(100dvh - 48px);
+  background: var(--bg-surface); color: var(--text-primary);
+  border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+}
+.fit-dialog::backdrop { background: rgba(0,0,0,0.6); }
+.fit-dialog-in { display: flex; flex-direction: column; max-height: calc(100dvh - 50px); }
+.fit-head { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--border); }
+.fit-head img { width: 84px; height: 60px; object-fit: contain; }
+.fit-head h2 { flex: 1; font-size: 20px; font-weight: 700; }
+.fit-body { overflow: auto; padding: 4px 24px 20px; }
+.pd-train { margin-top: 16px; }
+.fit-list { container-type: inline-size; }
+.fit-group { padding-top: 16px; }
+.fit-group h3, .fit-group summary { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.fit-group summary { cursor: pointer; }
+.fit-group h3 span, .fit-group summary span { font-weight: 400; color: var(--text-tertiary); }
+.fit-group.is-fail h3 { color: var(--bad); }
+.fit-group.is-soft h3 { color: var(--warn); }
+.fit-row {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) minmax(0, 170px) minmax(0, 170px) 56px; gap: 12px;
+  padding: 9px 0; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.4;
+}
+.fit-row .vgt-dot { margin-top: 5px; }
+.fit-row p { margin: 2px 0 0; color: var(--text-secondary); }
+.fit-row a { color: var(--accent); font-weight: 600; text-align: right; }
+.fit-row a:hover { text-decoration: underline; }
+.fit-cols { border-top: 0; padding: 4px 0; font-size: 12px; color: var(--text-tertiary); }
+@container (max-width: 560px) {
+  .fit-cols { display: none; }
+  .fit-row { grid-template-columns: 8px minmax(0, 1fr) auto; row-gap: 3px; }
+  .fit-row a { grid-column: 3; grid-row: 1; padding: 4px 0 4px 8px; }
+  .fit-v { grid-column: 2 / -1; }
+  .fit-v::before { content: attr(data-k) ': '; color: var(--text-tertiary); }
+}
 .vgt-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; }
 /* Heading over the per-load / per-pick-up rows (several loads or pick-up/drop-offs). */
 .vgt-group {
@@ -4813,12 +4855,8 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .m-fs-cmp:disabled { opacity: 0.4; cursor: not-allowed; }
 .m-out-tl { display: flex; align-items: center; }
 .m-out-wip { color: var(--warn); display: flex; align-items: center; }
-.m-gatelist { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
-.m-gaterow { display: flex; align-items: center; gap: 9px; padding: 11px 12px; }
-.m-gaterow + .m-gaterow, .m-specrow + .m-specrow { border-top: 1px solid var(--border); }
-.m-gaterow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.m-gaterow-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
-.m-gaterow-reason { font-size: 11.5px; color: var(--text-secondary); }
+.m-gatelist { display: flex; flex-direction: column; flex-shrink: 0; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+.m-specrow + .m-specrow { border-top: 1px solid var(--border); }
 .m-specrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; }
 .m-specrow-k { font-size: 12.5px; color: var(--text-secondary); }
 .m-specrow-v { font-size: 13px; font-weight: 600; color: var(--text-primary); text-align: right; }

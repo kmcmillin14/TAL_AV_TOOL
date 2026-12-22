@@ -117,6 +117,8 @@ export const projectSchema = z.object({
   palletMaterial: z.string().optional(),
   /** Pallet bottom-board construction — drives the palletEntry soft gate in Step 2. */
   palletEntryType: z.enum(['stringer', 'block', 'not_sure']).optional(),
+  /** Bottom boards run across where the forks and wheels go in (fork vehicles only; 2026-12-22). */
+  bottomBoardsBlock: z.enum(['yes', 'no', 'not_sure']).optional(),
   /** Must the AGV stack or destack pallets itself? Drives the palletStacking
    *  gate. Tri-state rather than a boolean: "not sure" is a real answer here
    *  and cannot pass, because what it stands in for might be an interlocked
@@ -344,6 +346,13 @@ export const projectSchema = z.object({
   // §05 environment. driveAisle/rackingAisle mirror min()→minAisleWidthFt on save.
   driveAisleWidthFt: z.number().min(0).optional().nullable(),
   rackingAisleWidthFt: z.number().min(0).optional().nullable(),
+  // The cart train, asked on a tow-cart move (2026-12-22).
+  cartsPerTrain: z.number().int().min(1).max(20).optional().nullable(),
+  trainWeightLbs: z.number().min(0).optional().nullable(),
+  cartLengthIn: z.number().min(0).optional().nullable(),
+  cartWidthIn: z.number().min(0).optional().nullable(),
+  cartClearHeightIn: z.number().min(0).optional().nullable(),
+  cartClearWidthIn: z.number().min(0).optional().nullable(),
   sharedTrafficTypes: z.array(z.string()).max(10).default([]),
   guidanceType: z.enum(['wire', 'rail']).optional(),
   // §09 certs / controls

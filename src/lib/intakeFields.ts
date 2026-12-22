@@ -35,6 +35,8 @@ const PROBES: Array<Partial<StoredProject>> = [
     certifications: ['CE'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 60,
     loads: [{ id: 'l', unitType: 'Standard Pallet', weightLbs: 2000, lengthIn: 48, widthIn: 40, heightIn: 60 }],
   },
+  { transferType: 'forklift', dropContext: 'Selective racking', rackingAisleWidthFt: 8, bottomBoardsBlock: 'yes' },
+  { transferType: 'tow_cart', cartsPerTrain: 2, trainWeightLbs: 1000, cartLengthIn: 48, cartWidthIn: 40, cartClearHeightIn: 12, cartClearWidthIn: 24 },
   { transferType: 'lift_table', pickHeightFt: 3, dropHeightFt: 3, temperatureEnvironment: 'refrigerated' },
 ]
 

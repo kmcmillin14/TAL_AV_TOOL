@@ -37,9 +37,6 @@ export const PICK_DROP_LOCATIONS = [
   'Conveyor', 'Lift table', 'Trailer', 'Machine', 'Custom',
 ] as const
 
-/** The locations that ARE racking — "picking from racking?" is derived from these, not asked. */
-export const RACKING_LOCATIONS: ReadonlySet<string> = new Set(['Selective racking', 'Gravity flow rack', 'Pushback rack', 'Drive-in rack'])
-
 /** A floor location is 0 ft — no height to ask. */
 export const isFloorLocation = (location?: string | null) => location === 'Floor' || location === 'Floor lane / deep storage'
 

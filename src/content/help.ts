@@ -127,7 +127,7 @@ export const HELP: HelpSection[] = [
     summary:
       'TAL’s vehicles to browse and compare. Before Intake is answered it is a plain catalogue; once it is, each card shows whether it meets those requirements. It’s informational — no vehicle is chosen here. Selection happens later, implicitly, when you assign vehicles to material flows in the Fleet Engine.',
     howTo: [
-      'Read each card’s light: GREEN passes every hard requirement and soft preference; YELLOW passes the hard ones but misses a soft preference; RED fails a hard requirement (weight, lift, temperature) — no override.',
+      'Read each card’s light: GREEN passes every hard requirement and soft preference; YELLOW passes the hard ones but misses a soft preference; RED fails a hard requirement (weight, lift, temperature) — no override. Click a card’s requirement checks to see why, and to change the answer.',
       'Use the filters and search to narrow by status, category, or manufacturer.',
       'Flip a card to see the per-requirement detail and the full spec sheet.',
     ],

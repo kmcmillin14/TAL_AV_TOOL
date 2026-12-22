@@ -34,7 +34,7 @@
   ],
   "payloadTypes": [
     "Standard Pallet",
-    "Rack", "Tote"
+    "Rack"
   ],
   "calc": {
     "maxWeightLbs": 4000,
@@ -42,6 +42,7 @@
     "lengthFt": 6.13,
     "heightFt": 6.91,
     "turningRadiusFt": 4.82,
+    "rackingAisleFt": 12,
     "maxLiftHeightFt": 14.67,
     "freeLiftHeightFt": 5.175,
     "maxLoadLengthIn": 60,

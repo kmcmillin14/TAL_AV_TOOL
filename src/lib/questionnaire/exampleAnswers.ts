@@ -61,7 +61,7 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   facilitySizeSqFt: 120000,
   dockDoors: 12,
   driveAisleWidthFt: 12,
-  rackingAisleWidthFt: 10,
+  rackingAisleWidthFt: 12.5,
   floorCondition: 'Standard',
   dustMoisture: ['Dusty environment'],
   outdoorRequired: false,
