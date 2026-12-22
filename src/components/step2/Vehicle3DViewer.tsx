@@ -12,6 +12,7 @@ import { units } from '@/src/lib/utils/units'
 import { lengthDisplay, loadDims, showIn, sizeDisplay } from '@/src/lib/vehicleDisplay'
 import { aisleClearance, B56_5_RULE, type AisleLanes } from '@/src/calc/aisleClearance'
 import RouteBar, { type RouteClock } from './RouteBar'
+import { MAX_CARTS, trainLengthFt, type CartSteer } from '@/src/calc/cartTrain'
 import type { TurnKind } from '@/src/calc/driveRoute'
 import type { DimText, LoadKind, LoadSize, Motion, RouteInfo, SceneApi, ViewName } from './vehicleScene'
 
@@ -39,7 +40,7 @@ const VIEWS: [ViewName, string, string][] = [
   ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
 ]
 type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
-type Pop = 'lift' | 'load' | 'aisle' | 'compare'
+type Pop = 'lift' | 'load' | 'carts' | 'aisle' | 'compare'
 /** The standard load drawn when no size is chosen (in). */
 const STANDARD: Record<'pallet' | 'tote', LoadSize> = {
   pallet: { lengthIn: 48, widthIn: 40, heightIn: 48 }, tote: { lengthIn: 24, widthIn: 16, heightIn: 12 },
@@ -75,6 +76,16 @@ function loadKind(v: Vehicle): LoadKind {
   return null
 }
 
+/** What its carts carry in the viewer, or undefined for a vehicle the viewer shows without carts: one that only
+ *  tows (8TB50A), or tows with an option fitted (ML2, a pin topper). */
+function cartLoad(v: Vehicle): LoadKind | undefined {
+  if (!v.towsCarts || (loadKind(v) && !v.towingRequires)) return undefined
+  return v.cartPayloads?.includes('Standard Pallet') ? 'pallet' : v.cartPayloads?.includes('Tote') ? 'tote' : null
+}
+/** Cart sizes to start from (in). Assumed: no TAL cart is on file. */
+const CART = { lengthIn: 60, widthIn: 48, deckIn: 14, barIn: 24 }
+const CART_FIELDS = [['lengthIn', 'Length', 24, 180], ['widthIn', 'Width', 18, 120], ['deckIn', 'Deck height', 8, 48], ['barIn', 'Tow bar', 6, 96]] as const
+
 /** How the vehicle drives, for *Drive route*; null without a pivot on its model. */
 function motionOf(v: Vehicle): Motion | null {
   const c = v.calc, m = v.display.model3d
@@ -104,7 +115,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   /** Where the user put the slider; the thumb stays there until the mast catches up. */
   const [aim, setAim] = useState<number | null>(null)
   if (aim !== null && aim === liftIn) setAim(null)
-  const load = loadKind(vehicle)
+  const ownLoad = loadKind(vehicle), towLoad = cartLoad(vehicle), canTow = towLoad !== undefined
+  // Carts (toolbar pop-up): how many, how they steer, and their size. While they show, they carry the load.
+  const [carts, setCarts] = useState(0)
+  const [steer, setSteer] = useState<CartSteer>('fixed')
+  const [cart, setCart] = useState(CART)
+  const towing = canTow && carts > 0
+  const load = towing || !ownLoad ? towLoad ?? ownLoad : ownLoad
   const [on, setOn] = useState<Record<Toggle, boolean>>({ setLoad: false, setDims: true, setSpin: true, setPan: false })
   /** Other vehicles with a 3D model, to park beside this one (*Compare with*); fetched on open. */
   const [others, setOthers] = useState<Vehicle[]>([])
@@ -172,7 +189,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   }
   // Does it fit? Forks: overhang past the tips. A top deck: larger than the vehicle's footprint.
   const forkLenIn = forkIn ?? (c.sim?.forkLengthFt ?? 0) * 12
-  const loadNote = !loadShown ? null
+  const loadNote = !loadShown || (canTow && !towing && !ownLoad) ? null
+    : towing ? (loadShown.lengthIn > cart.lengthIn || loadShown.widthIn > cart.widthIn ? 'Larger than the cart\'s deck.' : null)
     : load === 'pallet' && c.liftClass !== 'floor' && forkLenIn > 0
       ? (loadShown.lengthIn > forkLenIn ? `Overhangs the fork tips by ${inLabel(loadShown.lengthIn - forkLenIn)}.` : null)
       : loadShown.lengthIn > (c.lengthFt ?? Infinity) * 12 || loadShown.widthIn > c.widthFt * 12 ? 'Larger than the vehicle\'s footprint.' : null
@@ -186,7 +204,20 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   // Radius turn: the vehicle file's turning radius; one that spins in place (0) has none, so 4 ft stands in.
   const ownRadius = c.turningRadiusFt || null
   const [radiusFt, setRadiusFt] = useState(ownRadius ?? 4)
-  const spaceName = turn === 'radius' ? 'Lane through the turn' : turn === 'about' ? '180° turn aisle' : 'Right-angle aisle'
+  // A train needs a wider corner than the vehicle alone: 10 ft to start, its own to change.
+  const [trainRadiusFt, setTrainRadiusFt] = useState(10)
+  const cornerFt = towing ? trainRadiusFt : radiusFt
+  const spaceName = turn === 'radius' ? 'Lane through the turn' : turn === 'about' ? (towing ? 'U-turn width' : '180° turn aisle') : towing ? 'Aisle at the stop' : 'Right-angle aisle'
+  useEffect(() => {
+    api.current?.setTrain(towing ? {
+      count: carts, steer, lengthFt: cart.lengthIn / 12, widthFt: cart.widthIn / 12, deckFt: cart.deckIn / 12, barFt: cart.barIn / 12,
+      load: towLoad ?? null, pin: !!vehicle.towingRequires,
+    } : null)
+  }, [towing, carts, steer, cart, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pickCarts = (n: number) => {
+    setCarts(n)
+    if (n && !carts && towLoad && !on.setLoad) toggle('setLoad')
+  }
   const [rate, setRate] = useState(1)
   const clockRef = useRef<RouteClock>(null)
   const canRoute = motionOf(vehicle) !== null
@@ -199,8 +230,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [slow, setSlow] = useState(false)
   const ratedFps = c.speedLoadedFps
   // The envelope is the wider of the vehicle and, when shown, its pallet (40 in across the forks).
-  const loadWider = on.setLoad && !!loadShown && loadShown.widthIn > c.widthFt * 12
-  const envelopeIn = loadWider ? loadShown!.widthIn : c.widthFt * 12
+  const bodyIn = Math.max(c.widthFt * 12, towing ? cart.widthIn : 0)
+  const loadWider = on.setLoad && !!loadShown && (towing || !!ownLoad) && loadShown.widthIn > bodyIn
+  const envelopeIn = loadWider ? loadShown!.widthIn : bodyIn
   // Two-way, the compared vehicle (if any) drives the passing lane; otherwise a second one of these.
   const passer = others.find(o => o.id === cmpId)
   const passEnvelopeIn = passer ? passer.calc.widthFt * 12 : envelopeIn
@@ -219,8 +251,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   }, [aisleOn, routeOn, ac.envelopeIn, ac.passEnvelopeIn, ac.clearanceIn, ac.aisleIn, lanes, unitSystem, status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    api.current?.setRoute(routeOn ? { turn, radiusFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${turn === 'radius' ? 'lane' : 'aisle'}` } : null)
-  }, [routeOn, turn, radiusFt, pickFt, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
+    api.current?.setRoute(routeOn ? { turn, radiusFt: cornerFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${turn === 'radius' ? 'lane' : 'aisle'}` } : null)
+  }, [routeOn, turn, cornerFt, pickFt, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (routeOn && !matchMedia('(prefers-reduced-motion: reduce)').matches) api.current?.playRoute(true)
   }, [routeOn, turn])
@@ -265,7 +297,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     import('./vehicleScene').then(({ createScene }) => {
       if (!live || !stageRef.current) return
       api.current = createScene(stageRef.current, {
-        src: m3.src, forkLengthIn: forkBase, load, maxLiftFt, freeLiftFt, motion: motionOf(vehicle),
+        src: m3.src, forkLengthIn: forkBase, load: ownLoad, maxLiftFt, freeLiftFt, motion: motionOf(vehicle),
         onRoute: setRouteInfo,
         onRouteTime: (sec, leg, pose, playing) => clockRef.current?.tick(sec, leg, pose, playing),
         dims: dimsRef.current,
@@ -330,7 +362,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
 
       {pop && (
         <div id="v3d-pop" className="v3d-panel v3d-pop" style={{ '--pop-x': `${pop.x}px` } as React.CSSProperties}
-          role="group" aria-label={pop.id === 'lift' ? 'Lift and forks' : pop.id === 'load' ? 'Load' : pop.id === 'aisle' ? 'Aisle clearance, ANSI B56.5' : 'Compare with'}>
+          role="group" aria-label={pop.id === 'lift' ? 'Lift and forks' : pop.id === 'load' ? 'Load' : pop.id === 'carts' ? 'Carts' : pop.id === 'aisle' ? 'Aisle clearance, ANSI B56.5' : 'Compare with'}>
           {pop.id === 'lift' && (<>
             {anyLift && (
               <div className="v3d-lift">
@@ -389,6 +421,32 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
               {on.setLoad && loadNote && <p className="v3d-note">{loadNote}</p>}
             </div>
           )}
+          {pop.id === 'carts' && (
+            <div className="v3d-aisle v3d-carts">
+              <span>Carts</span>
+              <Seg opts={Array.from({ length: MAX_CARTS + 1 }, (_, n) => [String(n), n ? String(n) : 'None'] as const)} value={String(carts)} onPick={k => pickCarts(+k)} />
+              {towing && (<>
+                <Seg opts={[['fixed', '2 fixed + 2 swivel'], ['quad', 'Quad steer']] as const} value={steer} onPick={setSteer} />
+                <div className="v3d-cart-size" key={unitSystem}>
+                  {CART_FIELDS.map(([k, label, min, max]) => (
+                    <label key={k}>{label}
+                      <input type="number" inputMode="decimal" defaultValue={showIn(cart[k], unitSystem)}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value), inches = unitSystem === 'metric' ? units.dimension.toImperial(v) : v
+                          if (inches >= min && inches <= max) setCart(s => ({ ...s, [k]: inches }))
+                        }} />
+                      <em>{units.dimension.label(unitSystem)}</em>
+                    </label>
+                  ))}
+                </div>
+                <p>
+                  {carts === 1 ? 'Cart' : 'Train'} length {lengthDisplay(Math.round(trainLengthFt({ count: carts, steer, lengthFt: cart.lengthIn / 12, widthFt: cart.widthIn / 12, barFt: cart.barIn / 12 }) * 10) / 10, unitSystem)} behind the hitch.
+                  {cart === CART && ' Sizes are assumed: enter your cart\'s.'}
+                  {vehicle.towingRequires && ` Tows with a ${vehicle.towingRequires} (drawn as a stand-in).`}
+                </p>
+              </>)}
+            </div>
+          )}
           {pop.id === 'aisle' && (
             <div className="v3d-aisle">
               <span>Aisle clearance · ANSI B56.5</span>
@@ -427,21 +485,27 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         <RouteBar ref={clockRef} info={routeInfo}
           speedText={fps => (unitSystem === 'metric' ? `${mps(fps)} m/s` : `${fps.toFixed(1)} ft/s`)}
           clearanceText={ft => inLabel(ft * 12)}
-          facts={<div><dt>{spaceName}</dt><dd>{inLabel(routeInfo.spaceFt * 12)}</dd></div>}
+          facts={<>
+            <div><dt>{spaceName}</dt><dd>{inLabel(routeInfo.spaceFt * 12)}</dd></div>
+            {routeInfo.train && <div><dt>Last cart cuts in</dt><dd>{inLabel(routeInfo.train.cutInFt * 12)}</dd></div>}
+          </>}
+          warning={routeInfo.train?.touch
+            ? 'Too tight: the vehicle and carts, or two carts, touch in this turn. Use a larger radius or a longer tow bar.'
+            : routeInfo.train?.across ? 'Too tight: the last cart cuts across the inside of the corner. Use a larger radius, fewer carts or quad steer.' : null}
           onPlay={p => api.current?.playRoute(p, rate)} onSeek={s => api.current?.seekRoute(s)}>
-          <Seg opts={[['pick', 'Pick / drop'], ['radius', 'Radius turn'], ['about', '180° turn']] as const} value={turn} onPick={setTurn} />
-          {turn === 'radius' && (
+          <Seg opts={[['pick', towing ? 'Stop' : 'Pick / drop'], ['radius', 'Radius turn'], ['about', '180° turn']] as const} value={turn} onPick={setTurn} />
+          {(turn === 'radius' || (towing && turn === 'about')) && (
             <label className="v3d-route-pick v3d-size">Radius
-              <input key={unitSystem} type="number" inputMode="decimal" min={1} step={0.5}
-                defaultValue={+(unitSystem === 'metric' ? units.distance.toMetric(radiusFt) : radiusFt).toFixed(2)}
+              <input key={`${unitSystem}${towing}`} type="number" inputMode="decimal" min={1} step={0.5}
+                defaultValue={+(unitSystem === 'metric' ? units.distance.toMetric(cornerFt) : cornerFt).toFixed(2)}
                 onChange={e => {
                   const v = parseFloat(e.target.value), ft = unitSystem === 'metric' ? units.distance.toImperial(v) : v
-                  if (ft >= 1 && ft <= 40) setRadiusFt(ft)
+                  if (ft >= 1 && ft <= 60) (towing ? setTrainRadiusFt : setRadiusFt)(ft)
                 }} />
-              <em>{units.distance.label(unitSystem)}{ownRadius ? '' : ' · assumed, it spins in place'}</em>
+              <em>{units.distance.label(unitSystem)}{towing ? '' : ownRadius ? '' : ' · assumed, it spins in place'}</em>
             </label>
           )}
-          {turn === 'pick' && pickHeights.length > 0 && (
+          {turn === 'pick' && !towing && pickHeights.length > 0 && (
             <div className="v3d-route-pick" role="group" aria-label="Pick height">Pick at
               <Seg opts={pickHeights.map(h => [String(h), h ? lengthDisplay(h, unitSystem) : 'Floor'] as const)} value={String(pickFt)} onPick={k => setPickFt(+k)} />
             </div>
@@ -471,7 +535,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             )}
             <span className="v3d-sep" aria-hidden />
           </>)}
-          {load && popBtn('load', 'box', 'Load', on.setLoad)}
+          {load && (ownLoad || towing) && popBtn('load', 'box', 'Load', on.setLoad)}
+          {canTow && popBtn('carts', 'carts', 'Carts', towing)}
           {toggleBtn('setDims', 'ruler', 'Show dimensions')}
           {popBtn('aisle', 'aisle', 'Aisle clearance (B56.5)', aisleOn)}
           {others.length > 0 && (<>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 — 3D viewer: cart trains
+
+- **The 8TB50A and ML2 tow 1–5 carts** (toolbar: *Carts*), with **2 fixed + 2 swivel** or **quad steer** wheels
+  and cart sizes you can type. Each cart follows by its wheels, and the route's swept floor covers the train.
+- Drive route with carts: stop alongside, radius turn (lane width, how far the last cart cuts in) and a U-turn
+  loop, with a warning when carts touch or cut the corner off. Four 60 × 48 in carts round a 10 ft corner need a 138 in lane on fixed
+  wheels, 82 in with quad steer.
+- Cart sizes are assumed until TAL's are on file. Display only: no gate or quote moves.
+
 ## 2026-12-22 — ML2 tows with a pin topper
 
 - The ML2's file records that it tows only with a **pin topper** (`towingRequires`; owner), and the fit check

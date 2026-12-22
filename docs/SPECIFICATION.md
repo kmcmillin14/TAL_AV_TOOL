@@ -2984,6 +2984,21 @@ a model shows no button — nothing else changes.
     the lowered deck, so it passes under the pallet, raises it clear and drives out. The stand fits the shown
     load; its size is drawn, not a product's. Starting the route shows the load; the lift tools
     leave the route. Display only: nothing is stored.
+- **Carts** (2026-12-22) — the 8TB50A and the ML2 (with its pin topper) tow **1–5 carts**: the toolbar's *Carts*
+  pop-up sets how many, the steering and the size (length, width, deck height, tow bar, in the header's units).
+  Maths: `src/calc/cartTrain.ts` (pure).
+  - **2 fixed + 2 swivel** — fixed wheels at the back, swivel casters in front, tow bar rigid with the cart. The
+    fixed axle can only roll straight, so it trails the hitch and each cart cuts inside the one ahead.
+  - **Quad steer** — the tow bar steers the front wheels and the rear ones steer equal and opposite, so front and
+    rear run on the same circle and the cart stays close to the tugger's path.
+  - **In a route** the swept floor and the B56.5 clearance cover the whole train. *Pick / drop* becomes **Stop**
+    (alongside, then on: a train never backs up); **Radius turn** gives the lane the train needs and how far the
+    last cart cuts in; **180° turn** becomes a U-turn loop with its overall width. The corner radius starts at
+    10 ft and can be typed. A warning shows when carts touch in the turn, or when the last
+    one cuts across the corner's centre.
+  - The carts carry the shown load (the vehicle doesn't). The *Aisle* bands take the cart's width.
+  - **Assumed until TAL's cart drawings:** 60 × 48 in deck at 14 in, 24 in tow bar, wheels 6 in in from the ends,
+    a 5 s stop, the ML2's pin (a plain stand-in at its centre). Towing capacity is not checked. Display only.
 - **Theme** — the scene's background, floor and dimension colour come from the app's theme tokens and
   follow the light / dark switch while the viewer is open.
 - **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or

@@ -25,13 +25,17 @@
  * turn or a 180° turn), turning about its pivot: the pivot's path, the floor the vehicle and its load sweep, and the B56.5 clearance around it (wide
  * at speed, 6 in when slow) are drawn on the floor. A compared vehicle drives the same route in the next aisle.
  *
+ * *Carts* (`setTrain`) hangs a train of carts on the hitch: in line behind the vehicle at rest, and following it
+ * round a route by their wheels (`src/calc/cartTrain`).
+ *
  * Renders on demand: a frame is drawn only while something moves (lift, camera, turntable).
  */
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { driveRoute, legAt, PICK_RISE_FT, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
+import { followTrain, sweptBand, trainLengthFt, unitsTouch, WHEEL_INSET_FT, type CartPose, type CartSpec } from '@/src/calc/cartTrain'
+import { cornerAcross, driveRoute, legAt, PICK_RISE_FT, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
 
 export type ViewName = 'iso' | 'side' | 'front' | 'rear' | 'top'
 
@@ -71,10 +75,12 @@ export type Motion = {
   radiusFt: number
   speedFps: number; reverseFps?: number | null; accelFps2?: number | null; decelFps2?: number | null; liftFps?: number | null
 }
+/** The carts to tow: their size and steering, deck height, load, and whether they hang on a pin topper. */
+export type TrainDraw = CartSpec & { deckFt: number; load: LoadKind; pin: boolean }
 /** The route to drive: the turn, its radius, the pick height, and how to write its space on the floor. */
 export type RouteDraw = { turn: TurnKind; radiusFt: number; pickFt: number; spaceText: (ft: number) => string }
 /** What the control bar needs once a route is laid out. */
-export type RouteInfo = { sec: number; spaceFt: number; legs: { kind: LegKind; start: number; sec: number }[] }
+export type RouteInfo = { sec: number; spaceFt: number; train: { cutInFt: number; touch: boolean; across: boolean } | null; legs: { kind: LegKind; start: number; sec: number }[] }
 
 export type LoadSize = { lengthIn: number; widthIn: number; heightIn: number }
 
@@ -104,6 +110,8 @@ export interface SceneApi {
   setCompare: (src: string | null, info?: CompareInfo) => void
   /** Draw the B56.5 aisle around the truck (null hides it). */
   setAisle: (aisle: AisleDraw | null) => void
+  /** Tow carts (null: none). */
+  setTrain: (train: TrainDraw | null) => void
   /** Lay out a route (null puts it away and returns the vehicle to the turntable). */
   setRoute: (route: RouteDraw | null) => void
   playRoute: (on: boolean, rate?: number) => void
@@ -141,7 +149,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const scene = new THREE.Scene()
   scene.background = cssColour(host, '--bg-base', '#14141a')
   const accent = cssColour(host, '--accent', '#eb0a1e')
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 400)
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 900)
   const ctl = new OrbitControls(camera, renderer.domElement)
   ctl.enableDamping = true; ctl.minDistance = 6; ctl.maxDistance = 60; ctl.maxPolarAngle = Math.PI * 0.495
   ctl.target.set(0, 3, 0); ctl.autoRotate = true; ctl.autoRotateSpeed = 0.8
@@ -164,6 +172,18 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const grid = new THREE.GridHelper(40, 40)
   ;(grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = 0.18
   grid.position.y = 0.005; scene.add(grid)
+  /** Floor and 1 ft grid big enough for what stands on it (a layout's diagonal, ft). */
+  function setGround(size: number) {
+    const n = Math.max(40, Math.ceil(size / 10) * 10)
+    floor.scale.setScalar(n / 40)
+    // Shadows over all of it too.
+    const s = Math.max(12, size * 0.55)
+    key.position.setLength(Math.max(24, s * 1.4))
+    Object.assign(key.shadow.camera, { left: -s, right: s, top: s, bottom: -s, far: Math.max(60, s * 3.5) }); key.shadow.camera.updateProjectionMatrix()
+    if (n === ground) return
+    ground = n; grid.geometry.dispose(); grid.geometry = new THREE.GridHelper(n, n).geometry
+  }
+  let ground = 40
 
   // ---- truck (and, when comparing, a second vehicle) on one turntable rig ----
   const rig = new THREE.Group(); scene.add(rig)
@@ -322,6 +342,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const size = b.getSize(new THREE.Vector3()).length()
     aimY = b.max.y * 0.42; reach = size * k
     ctl.minDistance = size * 0.45; ctl.maxDistance = size * 4.5
+    setGround(size * 1.15)
     return size
   }
   let fmidLen = 0                                      // the forks' straight run at the model's length (ft)
@@ -458,7 +479,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       g.position.x = masts ? 0 : main.min.x - cb.min.x
       // Room between them for the first's height line and the second's length (and fork) lines.
       const gap = Math.max(1, (main.max.z - main.min.z) * 0.3, pad * 5)
-      g.position.z = main.min.z - gap - cb.max.z
+      g.position.z = Math.min(main.min.z, train ? -train.widthFt / 2 : 0) - gap - cb.max.z
       cmp = g; cmpBox = cb; cmpPark.copy(g.position); truck.add(g)
       if (info) {
         tag(truck, main, info.main); tag(g, cb, info.other)
@@ -501,7 +522,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const { envelopeFt: e, clearanceFt: c, passEnvelopeFt: e2, lanes, text } = aisle
     // A stretch of aisle: the vehicle plus half its length again each end.
     const run = Math.max(2.5, (box0.max.x - box0.min.x) * 0.5)
-    const x0 = box0.min.x - run, x1 = box0.max.x + run, len = x1 - x0, xm = (x0 + x1) / 2
+    const carts = train ? trainLengthFt(train) : 0, front = o.motion?.loadEnd === '+x'
+    const x0 = box0.min.x - run - (front ? 0 : carts), x1 = box0.max.x + run + (front ? carts : 0), len = x1 - x0, xm = (x0 + x1) / 2
     const band = (z0: number, z1: number, mat: THREE.Material) => {
       const g = new THREE.PlaneGeometry(len, z1 - z0).rotateX(-Math.PI / 2)
       const uv = g.attributes.uv as THREE.BufferAttribute
@@ -556,11 +578,73 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   }
 
   // ---- drive route: each vehicle through the same pick, one clock for both ----
+  type CartObj = { g: THREE.Group; front: THREE.Object3D[]; rear: THREE.Object3D[]; bar: THREE.Group }
+  let train: TrainDraw | null = null
+  const STEP = 0.02                                    // s between stored moments of a route
+  const trainG = new THREE.Group(); let trainObjs: CartObj[] = []
+  const steel = new THREE.MeshStandardMaterial({ color: 0x4a525c, roughness: 0.6, metalness: 0.2 })
+  const tyre = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.8 })
+  /** Vehicle frame (pivot at the origin, driving toward +x): how far behind the pivot the hitch sits, ft. */
+  const hitchFt = () => {
+    const m = o.motion!
+    return train?.pin || !box0 ? 0 : (m.loadEnd === '+x' ? box0.max.x - m.pivotXFt : m.pivotXFt - box0.min.x + forkD) + 0.1
+  }
+  /** One cart, its deck centred on the origin: deck, four wheels (the ones that steer on their own pivots), bar. */
+  function makeCart(c: TrainDraw): CartObj {
+    const g = new THREE.Group(), L = c.lengthFt, W = c.widthFt, r = Math.min(0.33, c.deckFt * 0.42), inset = Math.min(WHEEL_INSET_FT, L / 4)
+    const box = (to: THREE.Object3D, mat: THREE.Material, sx: number, sy: number, sz: number, x: number, y: number, z: number) => {
+      const q = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; to.add(q)
+    }
+    box(g, steel, L, 0.16, W, 0, c.deckFt - 0.08, 0)
+    const wheel = (x: number, z: number, parent: THREE.Object3D) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.18, 20).rotateX(Math.PI / 2), tyre); m.position.y = r; m.castShadow = true
+      const p = new THREE.Group(); p.position.set(x, 0, z); p.add(m); box(p, steel, 0.12, Math.max(0.05, c.deckFt - 0.16 - r), 0.24, 0, (c.deckFt - 0.16 + r) / 2, 0)
+      parent.add(p); return p
+    }
+    const zs = [-(W / 2 - 0.25), W / 2 - 0.25]
+    const front = zs.map(z => wheel(L / 2 - inset, z, g)), rear = zs.map(z => wheel(-(L / 2 - inset), z, g))
+    // Quad: the bar turns about the front axle; fixed: it is rigid with the deck.
+    const bar = new THREE.Group(); bar.position.set(L / 2 - inset, 0, 0); g.add(bar)
+    box(bar, steel, c.barFt + inset, 0.1, 0.14, (c.barFt + inset) / 2, c.deckFt - 0.24, 0)
+    const load = makeLoad(c.load); load.position.y = c.deckFt; load.visible = showLoad; g.add(load); fillLoad(load)
+    return { g, front, rear, bar }
+  }
+  /** The carts and (ML2) the pin topper's stand-in, hung behind the vehicle at rest. */
+  function buildTrain() {
+    trainG.removeFromParent()
+    for (const c of [...trainG.children]) { trainG.remove(c); c.traverse(m => (m as THREE.Mesh).geometry?.dispose()) }
+    pin.removeFromParent(); trainObjs = []
+    if (!train || !box0 || !o.motion) return
+    trainObjs = Array.from({ length: train.count }, () => makeCart(train!))
+    trainG.add(...trainObjs.map(c => c.g))
+    if (train.pin) {
+      const top = box0.max.y; pin.position.set(o.motion.pivotXFt, top, 0); pin.scale.y = Math.max(0.1, train.deckFt - top); truck.add(pin)
+    }
+    parkTrain()
+  }
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 1, 20).translate(0, 0.5, 0), steel)
+  pin.castShadow = true
+  function parkTrain() {
+    if (!train || !o.motion) return
+    truck.add(trainG); trainG.position.set(o.motion.pivotXFt, 0, 0); trainG.rotation.y = o.motion.loadEnd === '+x' ? Math.PI : 0
+    placeCarts(trainObjs, followTrain([{ x: -hitchFt(), z: 0, turn: 0 }], train)[0])
+  }
+  function placeCarts(objs: CartObj[], poses: CartPose[]) {
+    objs.forEach((c, n) => {
+      const p = poses[n]; c.g.position.set(p.x, 0, p.z); c.g.rotation.y = p.turn
+      for (const w of c.front) w.rotation.y = p.steer
+      for (const w of c.rear) w.rotation.y = train?.steer === 'quad' ? -p.steer : 0
+      c.bar.rotation.y = angleTo(p.barTurn, p.turn)
+    })
+  }
+  const angleTo = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
+  /** Whether the vehicle itself carries the load: not while it tows carts (they do). */
+  const showLoads = () => { loadG.visible = showLoad && !train; if (cmpLoad) cmpLoad.visible = showLoad }
   type Run = {
     route: DriveRoute; obj: THREE.Object3D; motion: Motion; lift: Lifter; carried: THREE.Group; waiting: THREE.Group | null
     g: THREE.Group; tip: number; rear: number; half: number; load: { from: number; to: number; half: number } | null
     /** Far edge of its floor: the next aisle starts behind it. */
-    zEnd: number; outline: THREE.LineLoop; pose: RoutePose | null
+    zEnd: number; outlines: THREE.LineLoop[]; carts: CartPose[][] | null; towing?: RouteInfo['train']; pose: RoutePose | null
   }
   let route: RouteDraw | null = null, runs: Run[] = [], cmpMotion: Motion | null = null
   let clock = 0, playing = false, rate = 1, forkD = 0
@@ -570,26 +654,34 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const standMat = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.55 })
   const rackMat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.7 })
   /** Corners on the floor (route frame) of a box from `u0` to `u1` along the vehicle and `v` each side. */
-  const corners = (p: RoutePose, u0: number, u1: number, v: number) => {
+  const corners = (p: { x: number; z: number; turn: number }, u0: number, u1: number, v: number) => {
     const c = Math.cos(p.turn), s = Math.sin(p.turn)
     return [[u0, -v], [u1, -v], [u1, v], [u0, v]].map(([u, w]) => [p.x + u * c + w * s, p.z - u * s + w * c])
   }
-  /** The vehicle and its load, and the clearance around them (both sides; all round while turning). */
-  const footprint = (r: Run, p: RoutePose) => {
+  /** The vehicle and its load (and the carts it tows), and the clearance around each: both sides; all round
+   *  the vehicle while it turns. */
+  const footprint = (r: Run, p: RoutePose, carts: CartPose[] = []) => {
     const boxes: [number, number, number][] = [[-r.tip, r.rear, r.half]]
     if (r.load && p.loaded) boxes.push([-r.load.to, -r.load.from, r.load.half])
     const u0 = Math.min(...boxes.map(x => x[0])), u1 = r.rear, v = Math.max(...boxes.map(x => x[2])), e = p.turning ? p.clearanceFt : 0
-    return { boxes: boxes.map(x => corners(p, ...x)), clear: corners(p, u0 - e, u1 + e, v + p.clearanceFt) }
+    const l = (train?.lengthFt ?? 0) / 2, cv = cartHalf()
+    return {
+      boxes: [...boxes.map(x => corners(p, ...x)), ...carts.map(c => corners(c, -l, l, cv))],
+      clear: [corners(p, u0 - e, u1 + e, v + p.clearanceFt), ...carts.map(c => corners(c, -l, l, cv + p.clearanceFt))],
+    }
   }
+  /** Half a cart's width, or its load's when that is wider. */
+  const cartHalf = () => Math.max(train?.widthFt ?? 0, showLoad && train?.load ? (loadSize?.widthIn ?? (train.load === 'pallet' ? 40 : 16)) / 12 : 0) / 2
   function clearRoute() {
     for (const l of routeLabels) l.el.remove()
     routeLabels.length = 0
+    trainG.removeFromParent()
     for (const g of [...routeG.children]) {
       routeG.remove(g)
       g.traverse(m => {
         const mesh = m as THREE.Mesh, mat = mesh.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined
         mesh.geometry?.dispose()
-        if (mat && mat !== rackMat && mat !== standMat && mat !== pathMat && mat !== edgeMat) { mat.map?.dispose(); mat.dispose() }
+        if (mat && mat !== rackMat && mat !== standMat && mat !== steel && mat !== tyre && mat !== pathMat && mat !== edgeMat) { mat.map?.dispose(); mat.dispose() }
       })
     }
     runs = []
@@ -601,7 +693,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const half = Math.max(Math.abs(b.min.z), Math.abs(b.max.z))
     const { kind, onForks } = carried.userData as { kind: LoadKind; onForks: boolean }
     let load: Run['load'] = null
-    if (showLoad && kind) {
+    const towed = obj === truck ? train : null
+    if (showLoad && kind && !towed) {
       const len = (loadSize?.lengthIn ?? (kind === 'pallet' ? 48 : 24)) / 12, wide = (loadSize?.widthIn ?? (kind === 'pallet' ? 40 : 16)) / 12
       const from = onForks ? px + 0.1 : px - carried.position.x - len / 2
       load = { from, to: from + len, half: wide / 2 }
@@ -609,6 +702,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const r = driveRoute({
       turn: route!.turn, radiusFt: obj === truck ? route!.radiusFt : Math.max(route!.radiusFt, motion.radiusFt),
       tipFt: tip, rearFt: rear, halfWidthFt: half, load: load && { tipFt: load.to, halfWidthFt: load.half },
+      train: towed && { lengthFt: trainLengthFt(towed), halfWidthFt: cartHalf() },
       forkFaceFt: mast ? px : null, stopFt: motion.tows ? 3 : null,
       speedFps: motion.speedFps, reverseFps: motion.reverseFps, accelFps2: motion.accelFps2, decelFps2: motion.decelFps2,
       liftFps: motion.liftFps, maxLiftFt: L.maxFt, pickFt: route!.pickFt,
@@ -617,30 +711,53 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const depth = mast ? (load ? load.to - load.from : tip - px) : motion.tows ? 3 : tip + rear
     const wide = Math.max(half, load?.half ?? 0)
     const g = new THREE.Group(); routeG.add(g)
-    const outline = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)), edgeMat)
-    outline.frustumCulled = false; outline.renderOrder = 3; g.add(outline)
-    const run: Run = { route: r, obj, motion, lift: L, carried, waiting: null, g, tip, rear, half, load, zEnd: 0, outline, pose: null }
+    const outlines = Array.from({ length: 1 + (towed?.count ?? 0) }, () => {
+      const l = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)), edgeMat)
+      l.frustumCulled = false; l.renderOrder = 3; g.add(l); return l
+    })
+    const run: Run = { route: r, obj, motion, lift: L, carried, waiting: null, g, tip, rear, half, load, zEnd: 0, outlines, carts: null, pose: null }
 
     // Swept floor: every moment's footprint painted on one canvas, so overlaps stay one flat tone.
     const poses: RoutePose[] = []
-    for (let t = 0; t < r.sec; t += 0.02) poses.push(poseAt(r, t))
+    for (let t = 0; t < r.sec; t += STEP) poses.push(poseAt(r, t))
     poses.push(poseAt(r, r.sec))
-    const zf = -r.faceFt, zb = zf - depth - 0.1, picks = route!.turn === 'pick'
-    const pts = [...poses.flatMap(p => footprint(run, p).clear), ...r.edges.flat(), ...r.across, ...(picks ? [[0, zb]] : [])]
+    if (towed) {
+      const d = hitchFt(), path = poses.map(p => ({ x: p.x - d * Math.cos(p.turn), z: p.z + d * Math.sin(p.turn), turn: p.turn }))
+      run.carts = followTrain(path, towed)
+      if (route!.turn !== 'pick') {
+        // The lane (or the whole loop's width) the train needs, how far the last cart cuts inside the vehicle's
+        // path, and how sharply it folds. Every fifth moment is plenty to measure by.
+        const R0 = route!.radiusFt, sweep = route!.turn === 'about' ? Math.PI : Math.PI / 2, slow = 0.5
+        const some = poses.flatMap((p, n) => (n % 5 ? [] : [footprint(run, p, run.carts![n]).boxes])), all = some.flat()
+        const last = sweptBand(run.carts.filter((_, n) => n % 5 === 0).map(c => { const q = c[c.length - 1]; return [[q.x, q.z]] }), R0, sweep)
+        const cutInFt = Math.max(0, R0 - last.inner)
+        // Past the corner's own centre there is no lane left to measure: the train cuts the corner off.
+        run.towing = { cutInFt, touch: some.some(unitsTouch), across: route!.turn === 'radius' && cutInFt + cartHalf() + slow >= R0 }
+        if (route!.turn === 'about') {
+          const zs = all.flat().map(q => q[1]), za = Math.min(...zs) - slow, zc = Math.max(...zs) + slow, lx = Math.max(...all.flat().map(q => q[0])) + 1.5
+          r.spaceFt = zc - za; r.across = [[lx, za], [lx, zc]]
+        } else {
+          const band = sweptBand(all, R0, sweep), inn = Math.max(0, band.inner - slow), out = band.outer + slow
+          r.spaceFt = out - inn; r.across = cornerAcross(R0, inn, out)
+        }
+      }
+    }
+    const zf = -r.faceFt, zb = zf - depth - 0.1, picks = route!.turn === 'pick' && !towed
+    const pts = [...poses.flatMap((p, n) => footprint(run, p, run.carts?.[n]).clear.flat()), ...r.edges.flat(), ...r.across, ...(picks ? [[0, zb]] : [])]
     const xs = pts.map(p => p[0]), zs = pts.map(p => p[1])
     const x0 = Math.min(...xs) - 0.5, x1 = Math.max(...xs) + 0.5, z0 = Math.min(...zs) - 0.5, z1 = Math.max(...zs) + 0.5
     g.position.z = zEdge - z1; run.zEnd = g.position.z + z0
     const k = Math.min(36, 2048 / Math.max(x1 - x0, z1 - z0)), cv = document.createElement('canvas')
     cv.width = Math.ceil((x1 - x0) * k); cv.height = Math.ceil((z1 - z0) * k)
     const c2 = cv.getContext('2d')!
-    const fill = (style: string, polys: (p: RoutePose) => number[][][]) => {
+    const fill = (style: string, polys: (p: RoutePose, n: number) => number[][][]) => {
       c2.fillStyle = style
-      for (const p of poses) for (const q of polys(p)) {
+      for (let n = 0; n < poses.length; n++) for (const q of polys(poses[n], n)) {
         c2.beginPath(); q.forEach(([x, z], n) => c2[n ? 'lineTo' : 'moveTo']((x - x0) * k, (z - z0) * k)); c2.closePath(); c2.fill()
       }
     }
-    fill('#f2a900', p => [footprint(run, p).clear])
-    fill('#6f7a88', p => footprint(run, p).boxes)
+    fill('#f2a900', (p, n) => footprint(run, p, run.carts?.[n]).clear)
+    fill('#6f7a88', (p, n) => footprint(run, p, run.carts?.[n]).boxes)
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4
     const sweep = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.42, depthWrite: false }))
@@ -709,12 +826,13 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (!route || !box0 || !mainLift || !o.motion) return
     const a = addRun(truck, box0, o.motion, mainLift, loadG, !!part.car, 0)
     runs = [a]
+    if (train) { a.g.add(trainG); trainG.position.set(0, 0, 0); trainG.rotation.y = 0 }
     if (cmp && cmpBox && cmpLift && cmpLoad && cmpMotion) {
       rig.add(cmp)
       runs.push(addRun(cmp, cmpBox, cmpMotion, cmpLift, cmpLoad, !!cmpLift.parts.car, a.zEnd - 1))
     }
     const main = runs[0].route
-    o.onRoute({ sec: Math.max(...runs.map(r => r.route.sec)), spaceFt: main.spaceFt, legs: main.legs.map(({ kind, start, sec }) => ({ kind, start, sec })) })
+    o.onRoute({ sec: Math.max(...runs.map(r => r.route.sec)), spaceFt: main.spaceFt, train: runs[0].towing ?? null, legs: main.legs.map(({ kind, start, sec }) => ({ kind, start, sec })) })
     driveTo(clock); fitRoute()
   }
   /** Put every vehicle where it is at `t` seconds. */
@@ -730,8 +848,12 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       liftParts(r.lift, p.liftFt)
       const held = !!r.load && p.loaded
       r.carried.visible = held; if (r.waiting) r.waiting.visible = !held
-      const at = r.outline.geometry.attributes.position as THREE.BufferAttribute
-      footprint(r, p).clear.forEach(([x, z], n) => at.setXYZ(n, x, 0.04, z)); at.needsUpdate = true
+      const carts = r.carts?.[Math.min(r.carts.length - 1, Math.round(clock / STEP))]
+      if (carts) placeCarts(trainObjs, carts)
+      footprint(r, p, carts).clear.forEach((poly, k) => {
+        const at = r.outlines[k].geometry.attributes.position as THREE.BufferAttribute
+        poly.forEach(([x, z], n) => at.setXYZ(n, x, 0.04, z)); at.needsUpdate = true
+      })
       r.pose = p
     }
     redraw(true)
@@ -745,8 +867,6 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (!next && !was) return
     if (next && !o.motion) return
     route = next
-    const s = next ? 28 : 12                           // shadows over the whole route
-    Object.assign(key.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); key.shadow.camera.updateProjectionMatrix()
     key.shadow.mapSize.setScalar(next ? 2048 : 1024); key.shadow.map?.dispose(); key.shadow.map = null
     if (next) {
       if (!was) { clock = 0; goal = lift = 0; then = null; stopSpin(); camera.position.set(-7, 14, 15).add(ctl.target) }
@@ -757,7 +877,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     truck.rotation.y = 0
     if (box0) truck.position.set(-(box0.min.x + box0.max.x) / 2, 0, 0)
     if (cmp) truck.add(cmp)
-    loadG.visible = showLoad; if (cmpLoad) cmpLoad.visible = showLoad
+    showLoads(); parkTrain()
     goal = 0; applyLift(0); settle()
     camera.position.copy(viewPos('iso'))
   }
@@ -845,12 +965,13 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     setLift(ft) { then = null; goal = THREE.MathUtils.clamp(ft, 0, maxAll()); stopSpin() },
     runCycle() { goal = maxAll(); then = 0 },
     setLoad(on) {
-      showLoad = on; loadG.visible = on; if (cmpLoad) cmpLoad.visible = on
+      showLoad = on; showLoads(); buildTrain()
       buildRoute(); redraw(true)
     },
     setLoadSize(size) {
       loadSize = size
       for (const g of [loadG, cmpLoad]) if (g?.parent) fillLoad(g)
+      buildTrain()
       buildRoute(); redraw(true)
     },
     setDims(on) {
@@ -883,6 +1004,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       aisle = a; drawAisle()
       if (box0) recentre()                             // the whole aisle (and passing vehicle) in view
     },
+    setTrain(t) {
+      train = t; buildTrain(); showLoads()
+      if (cmp && cmpBox && box0) cmpPark.z = Math.min(box0.min.z, t ? -t.widthFt / 2 : 0) - Math.max(1, (box0.max.z - box0.min.z) * 0.3, pad * 5) - cmpBox.max.z
+      if (box0) { drawAisle(); settle() }
+    },
     setRoute,
     playRoute(on, r) {
       if (r) rate = r
@@ -908,7 +1034,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       for (const set of dimSets) for (const d of set.labels) d.el.remove()
       for (const t of tags) t.el.remove()
       for (const l of aisleLabels) l.el.remove()
-      stripeTex.dispose(); rackMat.dispose(); standMat.dispose()
+      stripeTex.dispose(); rackMat.dispose(); standMat.dispose(); steel.dispose(); tyre.dispose()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
   }

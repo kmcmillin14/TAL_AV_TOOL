@@ -1,7 +1,7 @@
 // src/calc/driveRoute.ts — the short routes shown in the 3D viewer. PURE.
 // Three turns, each between two straight runs: `pick` (turn square on the pivot, back in, pick up, drive
 // out, turn back), `radius` (roll round a corner on an arc) and `about` (turn 180° on the pivot and drive
-// back). The pivot is the point the vehicle turns about: the fixed-axle centre of a steered truck, the
+// back). Towing carts, `pick` stops alongside and `about` loops round. The pivot is the point the vehicle turns about: the fixed-axle centre of a steered truck, the
 // centre of one that spins in place. It follows the path and the vehicle points along it, so the pivot
 // and the footprint give the whole swept path.
 //
@@ -15,6 +15,8 @@ export type TurnKind = 'pick' | 'radius' | 'about'
 export const TURN_SEC = 4
 /** Speed round a radius turn, ft/s (1 m/s). An assumption, as above; below 1.2 m/s, so 6 in clearance. */
 export const CORNER_FPS = 3.28
+/** A train's stop at a pick or drop, s. An assumption; time only. */
+const STOP_SEC = 5
 /** Lift speed when the vehicle file has none, ft/s. */
 const DEFAULT_LIFT_FPS = 0.5
 /** How far the load is raised clear of the pick point, ft. */
@@ -31,6 +33,8 @@ export interface RouteInput {
   halfWidthFt: number
   /** The carried load: from the pivot to its far edge, and half its width, ft. */
   load?: { tipFt: number; halfWidthFt: number } | null
+  /** Carts behind it: `pick` is then a stop alongside, and `about` a 180° loop at `radiusFt`. */
+  train?: { lengthFt: number; halfWidthFt: number } | null
   /** Forks: pivot to the fork face (negative when the pivot is under the forks). Without it the vehicle
    *  drives wholly onto the pick point, or (`stopFt`) stops that far in. */
   forkFaceFt?: number | null
@@ -45,7 +49,7 @@ export interface RouteInput {
   pickFt: number
 }
 
-export type LegKind = 'arrive' | 'turn' | 'raise' | 'in' | 'pick' | 'out' | 'lower' | 'turnBack' | 'leave' | 'corner' | 'about'
+export type LegKind = 'arrive' | 'turn' | 'raise' | 'in' | 'pick' | 'out' | 'lower' | 'turnBack' | 'leave' | 'corner' | 'about' | 'stop' | 'loop'
 export interface RoutePose {
   x: number; z: number; turn: number; speedFps: number; liftFt: number; loaded: boolean
   /** B56.5 clearance at this speed, ft: on both sides when driving straight, all round while turning. */
@@ -63,7 +67,11 @@ export interface DriveRoute {
   /** Lines on the floor, as [x, z] points: the pivot's path, the aisle edges, and where `spaceFt` is measured. */
   path: Pt[][]; edges: Pt[][]; across: [Pt, Pt]
 }
-type Pt = [number, number]
+export type Pt = [number, number]
+
+/** The line a corner's lane width is measured on: 45° round it, from `inn` to `out` off its centre (0, −r). */
+export const cornerAcross = (r: number, inn: number, out: number): [Pt, Pt] =>
+  [[inn * Math.SQRT1_2, -r + inn * Math.SQRT1_2], [out * Math.SQRT1_2, -r + out * Math.SQRT1_2]]
 
 /** Distance and speed along a straight leg from speed `v0` to `v1`: speed up, hold, slow down. */
 function straight(d: number, v: number, a: number, b: number, v0 = 0, v1 = 0) {
@@ -92,25 +100,41 @@ export function driveRoute(i: RouteInput): DriveRoute {
   const add = (kind: LegKind, sec: number, at: Leg['at']) => { legs.push({ kind, start, sec, at }); start += sec }
   const none = { faceFt: 0, inFt: 0, pickFt: 0 }
 
-  if (i.turn === 'radius') {
-    const r = Math.max(0.1, i.radiusFt ?? 0), v = Math.min(CORNER_FPS, i.speedFps)
-    const up1 = straight(runFt, i.speedFps, a, b, 0, v), away = straight(runFt, i.speedFps, a, b, v, 0)
+  // A train can't turn on the spot or back up: it stops alongside, rolls round corners and loops round 180°.
+  const trainFt = i.train?.lengthFt ?? 0, loop = i.turn === 'about' && !!i.train
+  if (i.turn === 'pick' && i.train) {
+    const up1 = straight(runFt, i.speedFps, a, b), off = straight(runFt + trainFt, i.speedFps, a, b)
+    const pass = Math.max(wide, i.train.halfWidthFt) + aisleClearance(0, off.top, 'one').clearanceIn / 12
+    add('arrive', up1.sec, t => { const p = up1.at(t); return { x: p.s - runFt, speedFps: p.v } })
+    add('stop', STOP_SEC, () => ({}))
+    add('leave', off.sec, t => { const p = off.at(t); return { x: p.s, speedFps: p.v } })
+    const x0 = -runFt - trainFt - i.tipFt, x1 = runFt + trainFt + i.rearFt, lx = i.rearFt + 2
+    return {
+      legs, sec: start, runFt, ...none, spaceFt: 2 * pass, path: [[[-runFt, 0], [runFt + trainFt, 0]]],
+      edges: [[[x0, -pass], [x1, -pass]], [[x0, pass], [x1, pass]]], across: [[lx, -pass], [lx, pass]],
+    }
+  }
+
+  if (i.turn === 'radius' || loop) {
+    const r = Math.max(0.1, i.radiusFt ?? 0), v = Math.min(CORNER_FPS, i.speedFps), sweep = loop ? 2 * Q : Q
+    const offFt = runFt + trainFt                      // far enough for the last cart to come round
+    const up1 = straight(runFt, i.speedFps, a, b, 0, v), away = straight(offFt, i.speedFps, a, b, v, 0)
     const held = { loaded: !!i.load, liftFt: i.load ? rise : 0 }
+    const at = (f: number) => ({ x: r * Math.sin(f), z: -r * (1 - Math.cos(f)) })
+    const end = at(sweep), out1 = (d: number) => ({ x: end.x + d * Math.cos(sweep), z: end.z - d * Math.sin(sweep) })
     add('arrive', up1.sec, t => { const p = up1.at(t); return { ...held, x: p.s - runFt, speedFps: p.v } })
-    add('corner', (Q * r) / v, t => {
-      const f = (v * t) / r
-      return { ...held, x: r * Math.sin(f), z: -r * (1 - Math.cos(f)), turn: f, speedFps: v, turning: true }
-    })
-    add('leave', away.sec, t => { const p = away.at(t); return { ...held, x: r, z: -r - p.s, turn: Q, speedFps: p.v } })
+    add(loop ? 'loop' : 'corner', (sweep * r) / v, t => ({ ...held, ...at((v * t) / r), turn: (v * t) / r, speedFps: v, turning: true }))
+    add('leave', away.sec, t => { const p = away.at(t); return { ...held, ...out1(p.s), turn: sweep, speedFps: p.v } })
     // Swept band round the corner's centre (0, −r): out to the furthest outside corner, in to the inside flank.
+    // (The vehicle alone; with a train, measure the whole train with `sweptBand`.)
     const out = Math.max(Math.hypot(r + i.halfWidthFt, i.rearFt), Math.hypot(r + i.halfWidthFt, i.tipFt),
       i.load ? Math.hypot(r + i.load.halfWidthFt, i.load.tipFt) : 0) + slow
     const inn = Math.max(0, r - wide - slow)
-    const arc: Pt[] = Array.from({ length: 25 }, (_, n) => [r * Math.sin((Q * n) / 24), -r * (1 - Math.cos((Q * n) / 24))])
-    const at45 = (q: number): Pt => [q * Math.SQRT1_2, -r + q * Math.SQRT1_2]
+    const arc: Pt[] = Array.from({ length: 49 }, (_, n) => { const p = at((sweep * n) / 48); return [p.x, p.z] })
+    const last = out1(offFt)
     return {
       legs, sec: start, runFt, ...none, spaceFt: out - inn,
-      path: [[[-runFt, 0], ...arc, [r, -r - runFt]]], edges: [], across: [at45(inn), at45(out)],
+      path: [[[-runFt, 0], ...arc, [last.x, last.z]]], edges: [], across: cornerAcross(r, inn, out),
     }
   }
 

@@ -7,7 +7,7 @@ import type { RouteInfo } from './vehicleScene'
 
 const LEG: Record<LegKind, string> = {
   arrive: 'Drive up', turn: 'Turn', raise: 'Raise', in: 'Back in', pick: 'Pick', out: 'Drive out',
-  lower: 'Lower', turnBack: 'Turn', leave: 'Drive away', corner: 'Radius turn', about: 'Turn 180°',
+  lower: 'Lower', turnBack: 'Turn', leave: 'Drive away', corner: 'Radius turn', about: 'Turn 180°', stop: 'Stop', loop: 'U-turn',
 }
 export interface RouteClock { tick: (sec: number, leg: LegKind, pose: RoutePose, playing: boolean) => void }
 
@@ -15,13 +15,15 @@ export interface RouteClock { tick: (sec: number, leg: LegKind, pose: RoutePose,
  * The *Drive route* timeline, above the 3D toolbar: play / pause, a scrubber over the route's legs, and the
  * speed and B56.5 clearance at that moment. The clock lives here, so playing doesn't re-render the viewer.
  */
-export default function RouteBar({ ref, info, speedText, clearanceText, facts, children, onPlay, onSeek }: {
+export default function RouteBar({ ref, info, speedText, clearanceText, facts, warning, children, onPlay, onSeek }: {
   ref: Ref<RouteClock>
   info: RouteInfo
   speedText: (fps: number) => string
   clearanceText: (ft: number) => string
   /** Fixed figures for the route (e.g. the right-angle aisle). */
   facts: React.ReactNode
+  /** Why this route doesn't work, when it doesn't. */
+  warning?: string | null
   /** Choices (the turn, its radius or pick height, playback speed). */
   children?: React.ReactNode
   onPlay: (on: boolean) => void
@@ -45,6 +47,7 @@ export default function RouteBar({ ref, info, speedText, clearanceText, facts, c
           {facts}
         </dl>
       </div>
+      {warning && <p className="v3d-note" role="status">{warning}</p>}
       <div className="v3d-route-line">
         <input type="range" min={0} max={info.sec} step={0.05} value={now.sec} aria-label="Route position"
           aria-valuetext={`${LEG[now.leg]}, ${now.sec.toFixed(1)} of ${info.sec.toFixed(1)} seconds`} onChange={e => onSeek(+e.target.value)} />
