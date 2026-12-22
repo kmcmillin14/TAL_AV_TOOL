@@ -37,7 +37,7 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   vehicle but a forklift); **Operating
   Environment = Outdoor** (vehicle must be outdoor-rated); **Temperature Environment = Freezer**
   (vehicle must be freezer-rated); **a site temperature outside the vehicle's rating**; **a drive aisle
-  narrower than the vehicle plus its clearance**; **a rack aisle too
+  narrower than the vehicle, its load or its cart plus clearance**; **a rack aisle too
   narrow to turn and place in** (on a move with a racking stop); **a cart train heavier than the vehicle pulls, or
   carts it can't drive under**. *Why:* misqualifying on these has downstream safety/contractual
   consequences; the light must be conservative.
@@ -103,7 +103,7 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   > gates were consolidated into one answer-driven gate — all at the product owner's direction.
   > See `docs/CHANGELOG.md`.
 
-- **Two aisles, two checks (owner, 2026-12-22).** *Drive aisle*: narrower than the vehicle plus 6 in each side → RED. *Rack aisle*, only on a move with a racking stop: the vehicle may drive an aisle it can't turn and place in. Blank checks nothing. Neither reads the width of a load or cart, blind spots or two-way traffic; those stay on-site verification.
+- **Two aisles, two checks (owner, 2026-12-22).** *Drive aisle*: the widest of the vehicle, its load and its cart, plus 6 in each side; narrower → RED (a load that fits only with its narrow side across → YELLOW). *Rack aisle*, only on a move with a racking stop: the vehicle may drive an aisle it can't turn and place in. Blank checks nothing. Neither reads blind spots or two-way traffic; those stay on-site verification.
 
 - **Step 2 is informational only** — no vehicle selection happens there. *Why:* the qualified vehicle set is an *output* of the flows + calc engine in later steps, not a manual user choice.
 

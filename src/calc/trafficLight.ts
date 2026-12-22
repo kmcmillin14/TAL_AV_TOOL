@@ -23,7 +23,7 @@ export { deliveryPatternRequiresLift }
 
 /** The gates whose inputs belong to a LOAD (not the application/site). With
  *  multiple loads these run once per load; all other gates run once. */
-export const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type', 'load_size', 'pallet_stacking'])
+export const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type', 'load_size', 'pallet_stacking', 'drive_aisle'])
 /** The gates whose inputs belong to a pick-up / drop-off set. With 2+ sets
  *  these run once per set. */
 export const TRANSFER_COUPLED_GATES = new Set(['transfer_method', 'lift_height', 'stop_type', 'racking_aisle'])

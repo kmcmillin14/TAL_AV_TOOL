@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 — Drive aisle check counts the load and the cart
+
+**Saved projects can change result**; prices and fleet counts do not move.
+
+- The drive aisle is checked against the widest of the vehicle, its load and its cart, plus 6 in each side. An M10
+  pulling a 48 in wide cart needs 5 ft, not 2.2 ft.
+- A load can ride either way round: too narrow for its shorter side is a No; fitting only that way is a Review.
+- With several loads, a vehicle is judged on the ones it can take down the aisle.
+- *Change* on a load or move row in the review panel now opens the section that asks the failing answer.
+
 ## 2026-12-22 — Drive aisle and rack aisle asked and checked separately
 
 **Saved projects can change result**; prices and fleet counts do not move.

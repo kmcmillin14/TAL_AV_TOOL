@@ -27,6 +27,7 @@ const same: Change = p => p
 const set = (o: object): Change => p => ({ ...p, ...o })
 const load = (o: object): Change => p => ({ ...p, loads: p.loads.map(l => ({ ...l, ...o })) })
 const size = (lengthIn: number | null, widthIn: number | null, heightIn: number | null) => load({ lengthIn, widthIn, heightIn })
+const aisle = (driveAisleWidthFt: number, lengthIn: number, widthIn: number): Change => p => ({ ...size(lengthIn, widthIn, 48)(p), driveAisleWidthFt })
 const move = (transferType?: string, pickHeightFt: number | null = null, dropHeightFt: number | null = null) => set({ transferType, pickHeightFt, dropHeightFt })
 
 const MATRIX: Record<string, Array<[answer: string, change: Change, results: string]>> = {
@@ -132,7 +133,11 @@ const MATRIX: Record<string, Array<[answer: string, change: Change, results: str
   'Site answers': [
     ['Drive aisle 5.2 ft', set({ driveAisleWidthFt: 5.2 }), 'FFFFFF'],
     ['Drive aisle 5 ft', set({ driveAisleWidthFt: 5 }), 'NFFFFF'],
-    ['Drive aisle 3.5 ft', set({ driveAisleWidthFt: 3.5 }), 'NNNFNF'],
+    ['Drive aisle 3.5 ft', set({ driveAisleWidthFt: 3.5 }), 'NNNFNN'],
+    ['Drive aisle 4.5 ft, 48 in wide cart', set({ driveAisleWidthFt: 4.5, cartWidthIn: 48 }), 'NRRFNN'],
+    ['Drive aisle 5.2 ft, 48 in wide cart', set({ driveAisleWidthFt: 5.2, cartWidthIn: 48 }), 'FFFFFF'],
+    ['Drive aisle 4.6 ft, 48 × 40 in load', aisle(4.6, 48, 40), 'NRRRFF'],
+    ['Drive aisle 4.2 ft, 48 × 40 in load', aisle(4.2, 48, 40), 'NNNNNN'],
     ['Racking aisle 8 ft, no racking stop', set({ rackingAisleWidthFt: 8 }), 'FFFFFF'],
     ['Racking aisle 14 ft, placing into a rack', set({ rackingAisleWidthFt: 14, dropContext: 'Selective racking' }), 'FFFFFF'],
     ['Racking aisle 13 ft, placing into a rack', set({ rackingAisleWidthFt: 13, dropContext: 'Selective racking' }), 'FRFFFF'],

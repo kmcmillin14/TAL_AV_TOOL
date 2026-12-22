@@ -2843,8 +2843,10 @@ result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules abov
   fail on the rest.
 - **Fork access** (`fork_access`, CB18 and 8HBC40A only): wrap over the pockets, or boards across the pallet bottom
   (*Yes* or *Not sure*, `bottomBoardsBlock`) → review.
-- **Drive aisle** (`drive_aisle`): `driveAisleWidthFt` narrower than the vehicle plus 6 in each side → fail (CB18
-  5.2 ft, 8TB50A 4.3, 8HBC40A and E7 3.7, ML2 3.0, M10 2.2). The width of a load or cart isn't read.
+- **Drive aisle** (`drive_aisle`): `driveAisleWidthFt` against the widest of the vehicle, its load and its cart,
+  plus 6 in each side; narrower → fail. Vehicle alone: CB18 5.2 ft, 8TB50A 4.3, 8HBC40A and E7 3.7, ML2 3.0, M10 2.2.
+  A load may ride either way round, so its shorter side decides a fail; fitting only that way is a review. A towed
+  cart's width (`cartWidthIn`, or a *Cart* load's) counts as given and stands in for the load on it. Runs per load.
 - **Rack aisle** (`racking_aisle`, per move with a racking stop): `rackingAisleWidthFt` against
   `calc.rackingAisleFt` (CB18 12 ft, 8HBC40A 13.9 ft). Wide enough → pass; within 1 ft → review; narrower → fail,
   reading *Can drive this aisle, but can't turn to place into the rack*. Other moves are not affected.

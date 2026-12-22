@@ -215,6 +215,10 @@ const REVIEW_CERTS: ReadonlySet<string> = new Set(['ISO 3691-4', 'ANSI B56.5'])
 // ── The registry. Order = display order in Step 2's matrix bar/tooltip, grouped
 //    by concern: LOAD → TRANSFER → ENVIRONMENT → SITE → COMPLIANCE. ────────────
 
+/** Any of the moves pulls carts. */
+const isTowMove = (app: ApplicationRequirements) =>
+  app.transferType === 'tow_cart' || !!app.transfers?.some(t => t.transferType === 'tow_cart')
+
 /** B56.5 clearance, both sides of the vehicle together. */
 const AISLE_CLEAR_FT = (2 * B56_5_RULE.lowSpeedIn) / 12
 
@@ -695,20 +699,32 @@ export const GATES: readonly GateSpec[] = [
         stops.filter(s => FORKLIFT_ONLY_STOPS.has(s)).map(s => forkliftOnly(vehicle, s)), stops.join(' → '))
     } },
 
-  // Drive aisle (owner, 2026-12-22): an aisle the vehicle only travels through needs its own width plus the
-  // B56.5 clearance on both sides. The load's or cart's width isn't read.
+  // Drive aisle (owner, 2026-12-22): the widest of the vehicle, its load and its cart, plus the B56.5 clearance
+  // on both sides. A load may ride either way round: too narrow for its short side → fail, for its long side
+  // → review. A cart rolls one way, so its width is its width, and it stands in for the load on it.
   { id: 'drive_aisle', name: 'Drive Aisle', severity: 'soft',
     run(vehicle, app) {
       const aisle = app.driveAisleWidthFt
-      const need = Math.round((vehicle.calc.widthFt + AISLE_CLEAR_FT) * 10) / 10
-      const vehicleValue = `${need} ft to drive`
-      if (!aisle) return skippedGate('drive_aisle', 'Drive Aisle', 'soft', vehicleValue, 'ft')
-      const fits = aisle >= need
+      const own = vehicle.calc.widthFt * 12
+      const towed = vehicle.towsCarts && isTowMove(app) ? app.cartWidthIn : null
+      const cart = towed || (app.typicalUnitType === 'Cart' ? app.loadWidthIn : null)
+      const sides = cart ? [cart, cart] : [app.loadLengthIn, app.loadWidthIn]
+      const [a, b] = sides.map(n => n || 0)
+      const short = Math.min(a, b), long = Math.max(a, b)   // one side given: the other may be narrower → review only
+      const needFt = (inches: number) => Math.round((Math.max(own, inches) / 12 + AISLE_CLEAR_FT) * 10) / 10
+      const need = needFt(short), needLong = needFt(long)
+      if (!aisle) return skippedGate('drive_aisle', 'Drive Aisle', 'soft', `${need} ft to drive`, 'ft')
+      const drives = aisle >= need, fits = aisle >= needLong
+      const shown = drives ? needLong : need
+      const inches = drives ? long : short
+      const why = `needs ${shown} ft${inches > own ? ` for the ${inches} in wide ${cart ? 'cart' : 'load'}` : ''} with 6 in each side`
       return {
-        gateId: 'drive_aisle', name: 'Drive Aisle', severity: 'hard', passed: fits, skipped: false,
-        vehicleValue, requiredValue: `${aisle} ft aisle`,
-        vehicleNumeric: need, requiredNumeric: aisle, unit: 'ft', delta: aisle - need,
-        reason: fits ? `Room to drive — needs ${need} ft with 6 in each side` : `Too narrow to drive — needs ${need} ft with 6 in each side`,
+        gateId: 'drive_aisle', name: 'Drive Aisle', severity: drives && !fits ? 'soft' : 'hard', passed: fits, skipped: false,
+        vehicleValue: `${shown} ft to drive`, requiredValue: `${aisle} ft aisle`,
+        vehicleNumeric: shown, requiredNumeric: aisle, unit: 'ft', delta: aisle - shown,
+        reason: fits ? `Room to drive — ${why}`
+          : drives ? `Fits only with the load's narrow side across the aisle — its ${long} in side needs ${needLong} ft`
+            : `Too narrow to drive — ${why}`,
       }
     } },
 
@@ -755,8 +771,7 @@ export const GATES: readonly GateSpec[] = [
       const c = vehicle.calc
       const { cartsPerTrain: carts, trainWeightLbs: total, cartLengthIn: len, cartWidthIn: wid, cartClearHeightIn: clearH, cartClearWidthIn: clearW } = app
       const vehicleValue = `Pulls ${c.maxWeightLbs.toLocaleString()} lbs`
-      const tow = app.transferType === 'tow_cart' || !!app.transfers?.some(t => t.transferType === 'tow_cart')
-      if (!vehicle.towsCarts || !tow || ![carts, total, len, wid, clearH, clearW].some(n => n)) {
+      if (!vehicle.towsCarts || !isTowMove(app) || ![carts, total, len, wid, clearH, clearW].some(n => n)) {
         return skippedGate('cart_train', 'Cart Train', 'soft', vehicleValue)
       }
       const lbs = (n: number) => `${n.toLocaleString()} lbs`, round = (n: number) => Math.round(n * 10) / 10

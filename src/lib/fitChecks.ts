@@ -38,11 +38,15 @@ export function fitChecks(result: QualificationResult): FitCheck[] {
   const byMove = result.perTransfer ?? null
   const folded = (g: GateResult) =>
     (byLoad && LOAD_COUPLED_GATES.has(g.gateId)) || (byMove && TRANSFER_COUPLED_GATES.has(g.gateId))
-  const parts = (rows: Array<{ id: string; label: string; passed: boolean; skipped: boolean; review: boolean; reason: string }>, group: string, section: string, off: string): FitCheck[] => {
+  const parts = (rows: Array<{ id: string; label: string; passed: boolean; skipped: boolean; review: boolean; failedGates: string[]; reason: string }>, group: string, section: string, off: string): FitCheck[] => {
     const takesOne = rows.some(r => r.passed)
     return rows.map(r => {
       const state: CheckState = !r.passed ? (takesOne ? 'off' : 'fail') : r.skipped ? 'skip' : r.review ? 'soft' : 'pass'
-      return { key: r.id, name: r.label, state, reason: r.reason, section, group, badge: state === 'off' ? off : BADGE[state] }
+      return {
+        key: r.id, name: r.label, state, reason: r.reason, group,
+        section: r.failedGates.length ? SECTION[r.failedGates[0]] ?? 'section-03' : section,
+        badge: state === 'off' ? off : BADGE[state],
+      }
     })
   }
   return [
