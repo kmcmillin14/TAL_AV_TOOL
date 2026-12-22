@@ -30,14 +30,15 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
 
 - **Hard gates are absolute (→ RED, no override).** Max load weight; payload type; transfer
   method; **lift / transfer** (by lift class — forklift reach ≥ max(pick,drop); lift table only
-  matched-height pick==drop; floor only floor-to-floor); **Operating
+  matched-height pick==drop, never from the floor; floor only floor-to-floor); **Ramp steeper than
+  the vehicle's rating**; **Refrigerated below the vehicle's minimum temperature**; **Operating
   Environment = Outdoor** (vehicle must be outdoor-rated); **Temperature Environment = Freezer**
   (vehicle must be freezer-rated). *Why:* misqualifying on these has downstream safety/contractual
   consequences; the light must be conservative.
   > Note (2026-07-11): the numeric min/max temperature gates were retired — the
   > Temperature Environment tier (Ambient / Refrigerated / Freezer) is the single
-  > temperature qualifier; `tempMinF`/`tempMaxF` remain informational (spec sheet,
-  > exports), not qualification inputs.
+  > temperature qualifier. Since 2026-12-22 the Refrigerated tier reads the site's coldest
+  > temperature (`tempMinF`, 35°F when blank); `tempMaxF` stays informational.
 
 - **INCOMPLETE (→ "In Progress", never claims Compatible).** When no hard gate fails but
   ≥ 1 hard gate is still unanswered, the vehicle shows INCOMPLETE instead of GREEN/YELLOW.
@@ -64,9 +65,10 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   the HARD verdict is returned per-answer. *Why:* stacking changes the handled
   unit, and an interlocked stack is a different product, not a heavier pallet.
 
-- **Soft gates (→ YELLOW, never block).** **Temperature Environment = Refrigerated** (review if
-  not cold-rated); **Ramps on Site = Yes** (any ramp is a site-walk review regardless of rated
-  grade); **required certifications** (review if any selected cert is missing). *Why:* these are
+- **Soft gates (→ YELLOW, never block).** **Temperature Environment = Refrigerated** (within the
+  vehicle's minimum but not cold-rated); **a ramp whose slope isn't given** (within the rating passes,
+  over it is RED — owner, 2026-12-22); **a lift table's transfer height** until its deck height is on
+  file (`calc.deckHeightFt`); **required certifications** (review if any selected cert is missing). *Why:* these are
   "verify / review" concerns, not absolute disqualifiers.
   **Load size (2026-12-11)** is soft too: a load larger than the vehicle's max load
   L × W × H (turning it 90° allowed) → YELLOW, "TAL to review physical fit". Unanswered
@@ -77,7 +79,7 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   Environment, and Ramps are **tri-state**: unset → SKIPPED ("Not set", nothing pre-selected);
   the permissive answer (Indoor / Ambient / No) → green PASS; the restrictive answer is
   evaluated. **Temperature is ONE gate** (`temperature_env`) whose severity comes from the
-  answer (Refrigerated = soft, Freezer = hard) — so `qualifyVehicle` groups gates by each
+  answer (Refrigerated = soft, or hard below the vehicle's minimum; Freezer = hard) — so `qualifyVehicle` groups gates by each
   **result's** severity, not the spec's. Other unset gates still SKIP per the "no requirement"
   sentinel.
 

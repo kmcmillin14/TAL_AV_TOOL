@@ -46,12 +46,12 @@ beforeAll(async () => {
 })
 
 describe('field jobs are derived', () => {
-  it('qualification is what the gates read — the gate inputs, not aisle width or temperature range', () => {
+  it('qualification is what the gates read — the gate inputs, not aisle width or the warmest temperature', () => {
     for (const f of ['maxLoadWeightLbs', 'transferType', 'pickHeightFt', 'outdoorRequired', 'temperatureEnvironment',
-      'rampRequired', 'palletEntryType', 'palletStacking', 'palletStackingType', 'certifications', 'loads']) {
+      'rampRequired', 'palletEntryType', 'palletStacking', 'palletStackingType', 'certifications', 'loads', 'tempMinF']) {
       expect(qualification, f).toContain(f)
     }
-    for (const f of ['minAisleWidthFt', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt']) expect(qualification, f).not.toContain(f)
+    for (const f of ['minAisleWidthFt', 'tempMaxF', 'facilitySizeSqFt']) expect(qualification, f).not.toContain(f)
   })
 
   it('complexity fields come from the question list, pricingAnswers included', () => {

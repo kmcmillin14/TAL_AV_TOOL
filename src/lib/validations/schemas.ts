@@ -70,6 +70,8 @@ export const transferSetSchema = z.object({
   dropContext: z.string().optional(),
   dropContextCustom: z.string().optional(),
   dropHeightFt: z.number().min(0).optional().nullable(),
+  /** The load (loads[].id) this move carries; unset = any of them. */
+  transferLoadId: z.string().optional().nullable(),
 })
 
 const tierOverrideSchema = z.object({
@@ -154,6 +156,8 @@ export const projectSchema = z.object({
   // Transfer heights above floor (ft). Drive the lift / transfer gate.
   pickHeightFt: z.number().min(0).optional().nullable(),
   dropHeightFt: z.number().min(0).optional().nullable(),
+  /** The load set 1 carries — see transferSetSchema. Read only when there are 2+ sets. */
+  transferLoadId: z.string().optional().nullable(),
   /** Pick-up / drop-off sets 2–4 (set 1 is the fields above). */
   extraTransfers: z.array(transferSetSchema).max(3).optional(),
 

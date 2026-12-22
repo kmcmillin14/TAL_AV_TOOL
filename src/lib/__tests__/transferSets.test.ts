@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { transferSets, pickDropLocations } from '../pickDrop'
+import { loadCarried, transferSets, pickDropLocations } from '../pickDrop'
 import { loadLabel, transferLabel } from '../fitLabels'
 import { effectiveTransfers } from '../appRequirements'
 import { fixedPicks } from '../complexityMatrix'
@@ -23,6 +23,13 @@ describe('pick-up / drop-off sets', () => {
   it('the gates get sets only when there are 2+', () => {
     expect(effectiveTransfers(project as StoredProject).map(t => t.label)).toEqual(['Floor → Selective racking', 'Conveyor → Trailer'])
     expect(effectiveTransfers({ ...project, extraTransfers: [] } as StoredProject)).toEqual([])
+  })
+  it('a move names the load it carries; a deleted load reads as any', () => {
+    const p = { ...project, loads: [{ id: 'a', unitType: 'Tote' }, { id: 'b', unitType: 'Standard Pallet' }], transferLoadId: 'b' } as StoredProject
+    expect(effectiveTransfers(p).map(t => t.loadId)).toEqual(['b', undefined])
+    expect(transferSets(p).map(t => loadCarried(p, t))).toEqual(['Pallet', null])
+    const gone = { ...p, transferLoadId: 'gone' } as StoredProject
+    expect(loadCarried(gone, transferSets(gone)[0])).toBeNull()
   })
   it('every set\'s locations are fixed picks for the Pricing pick/drop style', () => {
     expect(fixedPicks({ union: ['pickContext', 'dropContext'] }, project)).toEqual(['Floor', 'Selective racking', 'Conveyor', 'Trailer'])

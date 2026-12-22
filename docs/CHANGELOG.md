@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22 — Fit check: seven rules that passed vehicles they shouldn't
+
+- **8HBC40A** is limited to **7,054 lb**, its automated rating (was 8,000 lb, the manual one).
+- **Pallet truck** moves need a vehicle that picks from the floor, within reach: the **E7 is ruled out**.
+- **Same-height** moves check that the heights match and are within reach. **Conveyor** moves check the height
+  too. The E7 and ML2 read *Review* on a height until their deck heights are on file (`calc.deckHeightFt`).
+- **Ramp**: within the vehicle's rating is now a pass, no slope given is a review, steeper is a fail. All six
+  vehicles are rated 3%.
+- **Refrigerated** reads the site's coldest temperature (35°F when blank): the **M10** (50°F) and **E7** (41°F)
+  fail; the rest stay a review.
+- **Load carried**: with several loads and several moves, a move can name its load. A vehicle that carries one
+  load but can only do another load's move no longer passes.
+- Step 1 asks the coldest and warmest temperature beside *Refrigerated* / *Freezer*. The questionnaire's example
+  ramp is 3%, so the example still fits a vehicle.
+- Step 1: clearing a saved load size, weight or temperature now clears it; the old number used to come back.
+- **Saved projects can change result**; prices and fleet counts do not move.
+
 ## 2026-12-22 — Sizing starter, blank pricing sheet, tiers explained
 
 - **Sizing** with no flows leads with a large *Add flow*; import and groups are links under it.

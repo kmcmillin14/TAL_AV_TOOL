@@ -29,6 +29,7 @@ export function effectiveTransfers(p: StoredProject): TransferSpec[] {
   return sets.map((t, i) => ({
     transferId: t.id, label: transferLabel(t, i),
     transferType: t.transferType ?? null, pickHeightFt: t.pickHeightFt, dropHeightFt: t.dropHeightFt,
+    ...(t.transferLoadId ? { loadId: t.transferLoadId } : {}),
   }))
 }
 

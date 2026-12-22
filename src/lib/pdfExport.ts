@@ -6,7 +6,7 @@ import { qualifyVehicle } from '../calc/trafficLight'
 import { appRequirementsFromProject } from './appRequirements'
 import type { Vehicle } from './vehicleLibrary'
 import type { QualificationResult } from '../calc/types'
-import { transferSets } from './pickDrop'
+import { loadCarried, transferSets } from './pickDrop'
 import { transferLabel } from './fitLabels'
 
 export interface ProjectExportPayload {
@@ -374,6 +374,8 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     transferSets(project).forEach((t, i) => {
       const n = i === 0 ? '' : ` (${i + 1})`
       if (i > 0) row(`Pick-up and drop-off${n}`, transferLabel(t, i))
+      const load = loadCarried(project, t)
+      if (load) row(`Load carried${n}`, load)
       row(`Pick height${n}`, t.pickHeightFt != null ? `${t.pickHeightFt} ft` : null)
       row(`Drop height${n}`, t.dropHeightFt != null ? `${t.dropHeightFt} ft` : null)
     })

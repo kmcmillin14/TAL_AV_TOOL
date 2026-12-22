@@ -7,6 +7,8 @@ import { useForm, useFieldArray, Controller, type Resolver, type SubmitHandler }
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import FormSection from './FormSection'
+import UnitInput from '@/src/components/UnitInput'
+import { cToF, fToC } from '@/src/lib/questionnaire/useQUnit'
 import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
@@ -246,6 +248,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const operatingDaysPattern = watch('operatingDaysPattern')
   const operatingDaysCustom = watch('operatingDaysCustom') || []
   const rampRequired = watch('rampRequired')
+  const temperatureEnvironment = watch('temperatureEnvironment')
 
   // ── Part B: Pricing's complexity questions, asked as a questionnaire ─────────────────
   // Answers patch project fields; each goes through setValue so the form's own autosave carries it
@@ -363,11 +366,22 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // Display helpers
   const dispFt = (ft?: number | null) =>
     formatImperialForDisplay(ft ?? null, 'ft', unitSystem)
-  const dispF = (f?: number | null) =>
-    formatImperialForDisplay(f ?? null, 'F', unitSystem)
-
   const dLabel = unitSystem === 'metric' ? 'm' : 'ft'
-  const tLabel = unitSystem === 'metric' ? '°C' : '°F'
+
+  // Refrigerated and freezer sites ask the range beside the answer (the fit check reads the coldest);
+  // otherwise it stays with the other site details.
+  const coldSite = temperatureEnvironment === 'refrigerated' || temperatureEnvironment === 'freezer'
+  const tempProps = { control, imperialUnit: '°F', metricUnit: '°C', toDisplay: fToC, toStorage: cToF, step: '1', isMetric: unitSystem === 'metric', iDec: 0, mDec: 1, empty: null }
+  const tempRange = (<>
+    <div className="fld">
+      <label>Coldest temperature</label>
+      <UnitInput {...tempProps} name="tempMinF" ariaLabel="Coldest temperature" placeholder={unitSystem === 'metric' ? '2' : '35'} />
+    </div>
+    <div className="fld">
+      <label>Warmest temperature</label>
+      <UnitInput {...tempProps} name="tempMaxF" ariaLabel="Warmest temperature" placeholder={unitSystem === 'metric' ? '40' : '104'} />
+    </div>
+  </>)
 
   const toggleCertification = (value: string) => {
     const next = certifications.includes(value)
@@ -499,8 +513,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           )}
           {loadFields.length > 1 && (
             <div className="help" style={{ marginTop: 8 }}>
-              Each load is qualified separately in Step 2 — a vehicle compatible with some
-              (not all) loads shows YELLOW with the compatible loads named.
+              Each load is checked separately in Step 2. A vehicle that fits some
+              (not all) loads is judged on the ones it takes.
             </div>
           )}
         </FormSection>
@@ -549,8 +563,9 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   </div>
                 )}
               />
-              <div className="help">Refrigerated = review (yellow) · Freezer = required (red)</div>
+              <div className="help">Refrigerated is checked against each vehicle&rsquo;s coldest rating</div>
             </div>
+            {coldSite && tempRange}
             <div className="fld">
               <label>Ramps on Site? <Mark roles={['compat', 'widens']} /></label>
               <Controller
@@ -563,7 +578,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   </div>
                 )}
               />
-              <div className="help">Any ramp on site is a YELLOW review</div>
+              <div className="help">Checked against each vehicle&rsquo;s slope rating</div>
             </div>
             {rampRequired && (
               <>
@@ -634,40 +649,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 )}
               </div>
 
-              <div className="fld">
-                <label>Min Temperature ({tLabel})</label>
-                <div className="input-with-unit">
-                  <input
-                    type="number"
-                    step="1"
-                    className="mono"
-                    placeholder={unitSystem === 'metric' ? '-20' : '-4'}
-                    defaultValue={dispF(initialData?.tempMinF)}
-                    {...register('tempMinF', {
-                      setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'F', unitSystem),
-                      onBlur: onBlurSave,
-                    })}
-                  />
-                  <div className="unit">{tLabel}</div>
-                </div>
-              </div>
-              <div className="fld">
-                <label>Max Temperature ({tLabel})</label>
-                <div className="input-with-unit">
-                  <input
-                    type="number"
-                    step="1"
-                    className="mono"
-                    placeholder={unitSystem === 'metric' ? '40' : '104'}
-                    defaultValue={dispF(initialData?.tempMaxF)}
-                    {...register('tempMaxF', {
-                      setValueAs: v => v === '' ? null : parseImperialInput(String(v), 'F', unitSystem),
-                      onBlur: onBlurSave,
-                    })}
-                  />
-                  <div className="unit">{tLabel}</div>
-                </div>
-              </div>
+              {!coldSite && tempRange}
             </div>
 
             <div className="fld-grid-4">

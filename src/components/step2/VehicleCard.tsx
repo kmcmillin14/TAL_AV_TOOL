@@ -70,7 +70,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
     })),
     ...(byTransfer ?? []).map(t => ({
       key: 'transfer-' + t.transferId, name: t.label, group: 'Pick-ups and drop-offs', reason: t.reason, offLabel: 'Not done',
-      st: (!t.passed ? (movesTaken ? 'off' : 'fail') : t.skipped ? 'skip' : 'pass') as Check['st'],
+      st: (!t.passed ? (movesTaken ? 'off' : 'fail') : t.skipped ? 'skip' : t.review ? 'soft' : 'pass') as Check['st'],
     })),
   ]
   // The count is over what applies to this vehicle: a load it doesn't take isn't a check it failed.

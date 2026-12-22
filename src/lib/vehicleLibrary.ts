@@ -143,6 +143,9 @@ export interface VehicleCalc {
   /** A lift table's deck travel (feet) — shown in *View in 3D* only; no gate reads it (a lift table
    *  transfers at a matched height). E7: 100 mm max per Oppent's data sheet Rev.BS. */
   liftStrokeFt?: number
+  /** The transfer heights a lift table's deck can be built to (feet above floor). The lift gate reads it;
+   *  absent → the height is a review. */
+  deckHeightFt?: { min: number; max: number }
   maxLoadLengthIn?: number | null
   maxLoadWidthIn?: number | null
   maxLoadHeightIn?: number | null

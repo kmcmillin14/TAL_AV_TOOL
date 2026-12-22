@@ -80,13 +80,13 @@ export default function LoadTable<T extends FieldValues>({ control, isMetric, ma
               {DIMS.map(d => (
                 <div className="fld" key={d.key}>
                   <span className="load-lbl">{d.label}</span>
-                  <UnitInput ariaLabel={`${name} ${d.label.toLowerCase()}`} name={path(`loads.${i}.${d.key}`)} control={control} isMetric={isMetric}
+                  <UnitInput empty={null} ariaLabel={`${name} ${d.label.toLowerCase()}`} name={path(`loads.${i}.${d.key}`)} control={control} isMetric={isMetric}
                     imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={d.placeholder[isMetric ? 1 : 0]} iDec={1} mDec={1} />
                 </div>
               ))}
               <div className="fld">
                 <span className="load-lbl">Weight</span>
-                <UnitInput ariaLabel={`${name} weight`} name={path(`loads.${i}.weightLbs`)} control={control} isMetric={isMetric}
+                <UnitInput empty={null} ariaLabel={`${name} weight`} name={path(`loads.${i}.weightLbs`)} control={control} isMetric={isMetric}
                   imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} />
               </div>
               <button type="button" className="tbtn-icon load-remove" aria-label={`Remove ${name}`} title="Remove this load" onClick={() => remove(i)}>

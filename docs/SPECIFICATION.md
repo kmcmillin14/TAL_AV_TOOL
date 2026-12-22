@@ -1102,7 +1102,8 @@ step ribbon is unchanged.
   into the pick/drop point), reverse → "Reverse" (load end first), both → "Both", unset → "—". Owner,
   2026-12-14: CB18, 8HBC40A and 8TB50A Reverse; M10, ML2 and E7 Both. Back of card (spec sheet) only.
   Every vehicle's *Max ramp grade* (`specs.maxRampGrade`) is 3% (owner, 2026-12-14: one rated grade for
-  the whole current library; was CB18 10%, M10 7%, ML2 5%). The Ramp gate is soft either way.
+  the whole current library; was CB18 10%, M10 7%, ML2 5%). The Ramp gate reads it: within → pass, slope
+  not given → review, steeper → fail.
   The spec sheet's *Navigation* row shows a readable label for `display.navigationType`: lidar_slam →
   "LiDAR SLAM", natural → "LiDAR natural features", camera → "Camera", laser_triangulation → "Laser
   triangulation (reflectors)", qr → "QR / floor codes", magnetic → "Magnetic tape", hybrid → "Hybrid". All six current vehicles are LiDAR natural features, per their cutsheets.
@@ -2820,8 +2821,21 @@ mapped by `TRANSFER_TYPE_SPEC` (calc/gates.ts) to both gates: the **transfer-met
 requires the mapped mechanism (`Lift`/`Conveyor`/`Custom`, or "tows carts" for Tow cart), and
 the **lift** gate uses the mapped need — Forklift → lift-to-height (its `maxLiftHeightFt` must
 cover the higher of the **pick-off and drop-off heights**; a project saved before 2026-12-15
-with neither height falls back to its old single transfer height); Lift table → matched
-height; the rest → no lift constraint (passes).
+with neither height falls back to its old single transfer height); **Lift table, and Conveyor with a
+height given** → same-height transfer: a forklift needs the reach, a lift table needs both heights the same
+(within its stroke), above the floor, and within its deck height (`calc.deckHeightFt`; **review** until that
+is on file); **Pallet truck** → picks from the floor, so a lift table fails and any height given must be
+within reach; Tow cart and Custom → no lift constraint (owner, 2026-12-22).
+
+**Ramp and Refrigerated: green, yellow, red (owner, 2026-12-22).** Ramp: no ramp, or a slope within the
+vehicle's rating → pass; slope not given → review; steeper → fail. Refrigerated: colder than the vehicle's
+minimum → fail; within it → review (condensation); cold-rated → pass. The coldest temperature is the
+customer's own answer, 35°F when blank, and Step 1 asks it beside *Refrigerated* / *Freezer*.
+
+**Load carried (owner, 2026-12-22).** With two or more loads *and* two or more pick-up/drop-off sets, each
+set asks which load it carries (`transferLoadId`; blank = any). A set tied to a load the vehicle doesn't take
+is *Not done*, and a load whose every move the vehicle can't do is *Not carried*, so a vehicle needs at least
+one load it can both carry and move.
 
 **More than one pick-up and drop-off (owner, 2026-12-18).** A site often moves loads more than one way
 (floor → racking at 6 ft *and* conveyor → floor). Under the block, *+ Add another pick-up and drop-off*

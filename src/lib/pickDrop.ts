@@ -1,9 +1,10 @@
 // Pick-off / drop-off — one list and one labelling rule for the intake and the
 // customer questionnaire, so both forms ask the same question the same way.
+import { loadLabel } from './fitLabels'
 import type { TransferType } from '@/src/calc/types'
 import type { PartialProjectFormData } from '@/src/lib/validations/schemas'
 
-type TransferFields = Pick<PartialProjectFormData, 'transferType' | 'pickContext' | 'pickContextCustom' | 'pickHeightFt' | 'dropContext' | 'dropContextCustom' | 'dropHeightFt'>
+type TransferFields = Pick<PartialProjectFormData, 'transferType' | 'pickContext' | 'pickContextCustom' | 'pickHeightFt' | 'dropContext' | 'dropContextCustom' | 'dropHeightFt' | 'transferLoadId'>
 export type TransferSet = TransferFields & { id: string }
 
 /** Every pick-up / drop-off set: the project's own fields (set 1), then `extraTransfers`. */
@@ -11,8 +12,16 @@ export function transferSets(p: TransferFields & { extraTransfers?: TransferSet[
   const first: TransferSet = {
     id: 'main', transferType: p.transferType, pickContext: p.pickContext, pickContextCustom: p.pickContextCustom,
     pickHeightFt: p.pickHeightFt, dropContext: p.dropContext, dropContextCustom: p.dropContextCustom, dropHeightFt: p.dropHeightFt,
+    transferLoadId: p.transferLoadId,
   }
   return [first, ...(p.extraTransfers ?? [])]
+}
+
+/** The name of the load a move is tied to; null when it carries any of them (or there is one move). */
+export function loadCarried(p: Pick<PartialProjectFormData, 'loads' | 'extraTransfers'>, t: TransferSet): string | null {
+  const rows = p.loads ?? []
+  const i = p.extraTransfers?.length ? rows.findIndex(l => l.id === t.transferLoadId) : -1
+  return i < 0 ? null : loadLabel(rows, i)
 }
 
 /** The pick-off and drop-off locations across every set. */

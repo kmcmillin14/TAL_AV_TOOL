@@ -269,22 +269,20 @@ describe('qualifyVehicle — temperature is ONE gate (min/max temp gates retired
   })
 })
 
-describe('qualifyVehicle — ramp grade gate (soft)', () => {
+describe('qualifyVehicle — ramp grade gate', () => {
   it('skips ramp when no ramp grade specified', () => {
     const result = qualifyVehicle(fixtureVehicle(), emptyApp)
     const ramp = result.softPreferences.find(g => g.gateId === 'ramp')!
     expect(ramp.skipped).toBe(true)
   })
 
-  it('auto-yellows whenever a ramp grade > 0 is required (review flag, even if rated to it)', () => {
-    const result = qualifyVehicle(
-      fixtureVehicle({ specs: { ...fixtureVehicle().specs, maxRampGrade: 30 } }), // amply rated
-      { ...completeApp, maxRampGrade: 5 },
-    )
-    expect(result.status).toBe('YELLOW')
-    const ramp = result.softPreferences.find(g => g.gateId === 'ramp')!
-    expect(ramp.passed).toBe(false)
-    expect(ramp.severity).toBe('soft')
+  it('within the rating → pass; slope not given → YELLOW; over the rating → RED', () => {
+    const at = (o: Partial<ApplicationRequirements>) => qualifyVehicle(
+      fixtureVehicle({ specs: { ...fixtureVehicle().specs, maxRampGrade: 3 } }), { ...completeApp, rampRequired: true, ...o }).status
+    expect(at({ maxRampGrade: 3 })).toBe('GREEN')
+    expect(at({ maxRampGrade: 0 })).toBe('YELLOW')
+    expect(at({ maxRampGrade: 3.5 })).toBe('RED')
+    expect(at({ rampRequired: false })).toBe('GREEN')
   })
 })
 

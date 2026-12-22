@@ -71,6 +71,8 @@ export interface TransferSpec {
   transferType?: TransferType | null
   pickHeightFt?: number | null
   dropHeightFt?: number | null
+  /** The load this move carries (a LoadSpec's loadId); absent → any of them. */
+  loadId?: string | null
 }
 
 /** Per-set verdict for the multi-transfer rollup (display detail for Step 2). */
@@ -79,6 +81,8 @@ export interface TransferVerdict {
   label: string
   passed: boolean
   skipped: boolean
+  /** Passed, but something about the move asks for a review. */
+  review: boolean
   failedGates: string[]
   reason: string
 }
@@ -119,8 +123,7 @@ export interface ApplicationRequirements {
   certifications?: string[]
   tempMinF?: number | null
   tempMaxF?: number | null
-  /** Whether the site has any ramp. When true the ramp gate is a YELLOW review
-   *  regardless of grade. Falls back to `maxRampGrade > 0` for legacy projects. */
+  /** Whether the site has any ramp; `maxRampGrade` then decides. Falls back to `maxRampGrade > 0` for legacy projects. */
   rampRequired?: boolean
   maxRampGrade?: number
   outdoorRequired?: boolean

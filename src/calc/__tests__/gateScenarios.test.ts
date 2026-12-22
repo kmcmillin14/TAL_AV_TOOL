@@ -1,0 +1,59 @@
+// Site scenarios against the real vehicle library (owner, 2026-12-22): the cases an integration engineer
+// would try first. Each one passed a vehicle that could not do the job before these rules.
+import { describe, expect, it } from 'vitest'
+import { qualifyVehicle } from '../trafficLight'
+import type { ApplicationRequirements } from '../types'
+import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import cb18 from '../../content/vehicles/cb18.json'
+import ml2 from '../../content/vehicles/ml2.json'
+import e7 from '../../content/vehicles/ebase7.json'
+import m10 from '../../content/vehicles/m10.json'
+import tb50a from '../../content/vehicles/8tb50a.json'
+import hbc40a from '../../content/vehicles/8hbc40a.json'
+
+const FLEET = { cb18, ml2, e7, m10, tb50a, hbc40a } as unknown as Record<string, Vehicle>
+const SITE = { transferMethod: '', deliveryPattern: '', minAisleWidthFt: 0, maxLoadWeightLbs: 2000, typicalUnitType: 'Standard Pallet', outdoorRequired: false, temperatureEnvironment: 'ambient', rampRequired: false, palletStacking: 'no' } as const
+const run = (id: string, o: Partial<ApplicationRequirements>) => qualifyVehicle(FLEET[id], { ...SITE, ...o })
+const status = (o: Partial<ApplicationRequirements>, ...ids: string[]) => ids.map(id => run(id, o).status)
+
+describe('site scenarios', () => {
+  it('8HBC40A is limited to its automated rating', () => {
+    expect(status({ transferType: 'pallet_truck', maxLoadWeightLbs: 7000 }, 'hbc40a')).toEqual(['GREEN'])
+    expect(status({ transferType: 'pallet_truck', maxLoadWeightLbs: 7500 }, 'hbc40a')).toEqual(['RED'])
+  })
+  it('floor pallets need a vehicle that picks from the floor', () => {
+    expect(status({ transferType: 'pallet_truck' }, 'cb18', 'hbc40a', 'e7')).toEqual(['GREEN', 'GREEN', 'RED'])
+    expect(status({ transferType: 'lift_table', pickHeightFt: 0, dropHeightFt: 0 }, 'e7')).toEqual(['RED'])
+  })
+  it('a pallet-truck move still has to reach a height it is given', () => {
+    expect(status({ transferType: 'pallet_truck', pickHeightFt: 0, dropHeightFt: 6 }, 'cb18', 'hbc40a')).toEqual(['GREEN', 'RED'])
+  })
+  it('a same-height transfer checks reach and that the heights match', () => {
+    expect(status({ transferType: 'lift_table', pickHeightFt: 20, dropHeightFt: 20 }, 'cb18')).toEqual(['RED'])
+    expect(status({ transferType: 'lift_table', pickHeightFt: 1, dropHeightFt: 4 }, 'cb18', 'e7')).toEqual(['GREEN', 'RED'])
+  })
+  it('a lift table is a review until its deck height is on file, then passes or fails on it', () => {
+    const app = { transferType: 'conveyor', typicalUnitType: 'Tote', maxLoadWeightLbs: 50, pickHeightFt: 8, dropHeightFt: 8 } as const
+    expect(status(app, 'ml2')).toEqual(['YELLOW'])
+    const withDeck = { ...FLEET.ml2, calc: { ...FLEET.ml2.calc, deckHeightFt: { min: 2, max: 4 } } }
+    expect(qualifyVehicle(withDeck, { ...SITE, ...app }).status).toBe('RED')
+    expect(qualifyVehicle(withDeck, { ...SITE, ...app, pickHeightFt: 3, dropHeightFt: 3 }).status).toBe('GREEN')
+  })
+  it('refrigerated uses the coldest temperature given, else 35°F', () => {
+    const cold = { transferType: 'tow_cart', temperatureEnvironment: 'refrigerated' } as const
+    expect(status(cold, 'm10', 'tb50a')).toEqual(['RED', 'YELLOW'])
+    expect(status({ ...cold, tempMinF: 52 }, 'm10')).toEqual(['YELLOW'])
+  })
+  it('a move tied to a load needs a vehicle that takes both', () => {
+    const loads = [{ loadId: 'tote', unitType: 'Tote', weightLbs: 50 }, { loadId: 'pal', unitType: 'Standard Pallet', weightLbs: 2000 }]
+    const moves = (tied: boolean) => [
+      { transferId: 'a', label: 'Conveyor line', transferType: 'conveyor' as const, loadId: tied ? 'tote' : null },
+      { transferId: 'b', label: 'Racking', transferType: 'forklift' as const, dropHeightFt: 10, loadId: tied ? 'pal' : null },
+    ]
+    const at = (tied: boolean) => status({ loads, transfers: moves(tied), transferType: 'conveyor' }, 'cb18', 'ml2', 'e7')
+    expect(at(false)).toEqual(['GREEN', 'GREEN', 'GREEN'])
+    expect(at(true)).toEqual(['GREEN', 'GREEN', 'RED'])
+    const e = run('e7', { loads, transfers: moves(true), transferType: 'conveyor' })
+    expect(e.perTransfer![0]).toMatchObject({ passed: false, reason: 'Does not take Tote' })
+  })
+})

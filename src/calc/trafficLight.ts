@@ -118,7 +118,7 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
       hardGates.push(...r.hard)
       softPreferences.push(...r.soft)
       if (!r.passed) r.soft.forEach(g => ignoredSoft.add(g))
-      return { transferId: t.transferId, label: t.label, passed: r.passed, skipped: r.skipped, failedGates: r.failedGates, reason: r.reason }
+      return { transferId: t.transferId, label: t.label, passed: r.passed, skipped: r.skipped, review: r.review, failedGates: r.failedGates, reason: r.reason }
     })
   }
 
@@ -132,6 +132,23 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
       softPreferences.push(...r.soft)
       if (!r.passed) r.soft.forEach(g => ignoredSoft.add(g))
       return { loadId: load.loadId, unitType: load.unitType, label, passed: r.passed, skipped: r.skipped, review: r.review, failedGates: r.failedGates, reason: r.reason }
+    })
+  }
+
+  // A move tied to a load needs a vehicle that takes both. Without this, a vehicle that carries only the
+  // pallets and does only the tote conveyor passes one load and one move, and can do neither job.
+  if (perLoad && perTransfer) {
+    const loadOf = (i: number) => perLoad!.find(l => l.loadId === transfers[i].loadId)
+    const moves = perTransfer
+    perTransfer = moves.map((t, i) => {
+      const load = loadOf(i)
+      return !t.passed || !load || load.passed ? t
+        : { ...t, passed: false, skipped: false, review: false, failedGates: load.failedGates, reason: `Does not take ${load.label}` }
+    })
+    perLoad = perLoad.map(l => {
+      const own = moves.filter((_, i) => { const load = loadOf(i); return !load || load.loadId === l.loadId })
+      return !l.passed || !own.length || own.some(t => t.passed) ? l
+        : { ...l, passed: false, skipped: false, review: false, failedGates: own[0].failedGates, reason: `Cannot do its move: ${own[0].reason}` }
     })
   }
 

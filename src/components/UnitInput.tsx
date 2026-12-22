@@ -8,7 +8,7 @@ import { Controller, type Control, type FieldValues, type Path } from 'react-hoo
 // commas: show thousands separators (uses text input so browser formatting is controlled).
 export default function UnitInput<T extends FieldValues>({
   name, control, imperialUnit, metricUnit, toDisplay, toStorage,
-  placeholder, step = '0.1', isMetric, iDec, mDec, commas, ariaLabel,
+  placeholder, step = '0.1', isMetric, iDec, mDec, commas, ariaLabel, empty,
 }: {
   name: Path<T>
   control: Control<T>
@@ -23,6 +23,9 @@ export default function UnitInput<T extends FieldValues>({
   mDec?: number
   commas?: boolean
   ariaLabel?: string
+  /** What a cleared box stores. Pass null on a form with saved defaults: RHF reads undefined as "not set"
+   *  and puts the default back. The field's schema must be nullable. */
+  empty?: null
 }) {
   const stepDec = step.includes('.') ? step.split('.')[1].length : 0
   const imperialDec = iDec ?? stepDec
@@ -38,7 +41,7 @@ export default function UnitInput<T extends FieldValues>({
       const onChange = (raw: string) => {
         const stripped = raw.replace(/,/g, '')
         const n = stripped === '' ? undefined : Number(stripped)
-        field.onChange(n == null || isNaN(n) ? undefined : (isMetric ? toStorage(n) : n))
+        field.onChange(n == null || isNaN(n) ? empty : (isMetric ? toStorage(n) : n))
       }
 
       if (commas) {
@@ -67,10 +70,7 @@ export default function UnitInput<T extends FieldValues>({
             placeholder={placeholder} aria-label={ariaLabel}
             value={numVal ?? ''}
             ref={field.ref}
-            onChange={(e) => {
-              const raw = e.target.value === '' ? undefined : Number(e.target.value)
-              field.onChange(raw == null || isNaN(raw) ? undefined : (isMetric ? toStorage(raw) : raw))
-            }}
+            onChange={(e) => onChange(e.target.value)}
             onBlur={field.onBlur}
           />
           <div className="unit">{isMetric ? metricUnit : imperialUnit}</div>

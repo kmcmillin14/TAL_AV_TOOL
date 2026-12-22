@@ -142,7 +142,7 @@ replaced. Corrected 2026-05-27 from the cutsheets.
 - **8TB50A** (Toyota, TAL 3rd Party) — `tempMin/Max`. `batteryKwh` = [derived] 24 V × 750 Ah = 18.
   `maxWeightLbs` 10000 = [cutsheet] towing capacity.
 - **8HBC40A** (Toyota, TAL 3rd Party) — `liftSpeedFps`, `tempMin/Max`, `maxLoad*In`. `batteryKwh` =
-  [derived] 18. `maxWeightLbs` 8000 = [cutsheet] rated (automated max ~7054 lb).
+  [derived] 18. `maxWeightLbs` 7054 = [cutsheet] automated maximum (8,000 lb is the manual rating).
 
 ## 2026-07-19 — ML2 + E7 pin-tow additions (owner-confirmed; data [estimate])
 

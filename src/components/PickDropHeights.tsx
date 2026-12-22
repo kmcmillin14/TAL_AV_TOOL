@@ -11,6 +11,7 @@ import Icon from '@/src/design-system/components/Icon'
 import { newLoadId } from '@/src/lib/questionnaire/derivedAnswers'
 import { TRANSFER_TYPE_OPTIONS } from '@/src/lib/constants/enums'
 import { PICK_DROP_LOCATIONS, isFloorLocation, pickDropHeightLabel } from '@/src/lib/pickDrop'
+import { loadLabel } from '@/src/lib/fitLabels'
 import type { TransferType } from '@/src/calc/types'
 import { QRow } from './QuestionList'
 
@@ -21,6 +22,7 @@ const FLOOR_HINT = 'On the floor — 0 ft'
 
 // The set's transfer type, then each side's three fields (names relative to the set's prefix).
 const TRANSFER = { name: 'transferType' } as const
+const LOAD = { name: 'transferLoadId' } as const
 // Each side binds three fields: where (location), its free-text when Custom, and the height.
 const SIDES = [
   { side: 'pick', label: 'Pick-off from', location: { name: 'pickContext' }, custom: { name: 'pickContextCustom' }, height: { name: 'pickHeightFt' } },
@@ -34,13 +36,18 @@ type Props<T extends FieldValues> = {
   rows?: boolean
 }
 
+type LoadRow = { id: string; unitType?: string; palletSubtype?: string }
+
 const MAX_SETS = 4
 
 export default function PickDropHeights<T extends FieldValues>(props: Props<T>) {
   const { control, rows } = props
   const { fields, append, remove } = useFieldArray({ control, name: 'extraTransfers' as ArrayPath<T> })
+  // Which load a move carries matters only when there is more than one of each.
+  const loads = (useWatch({ control, name: 'loads' as Path<T> }) ?? []) as LoadRow[]
+  const pick = fields.length > 0 && loads.length > 1 ? loads : []
   return (<>
-    <PickDropSet {...props} prefix="" />
+    <PickDropSet {...props} prefix="" loads={pick} />
     {fields.map((f, i) => (
       <div key={f.id} className={`pd-set${rows ? ' is-rows' : ''}`}>
         <div className="pd-set-head">
@@ -49,7 +56,7 @@ export default function PickDropHeights<T extends FieldValues>(props: Props<T>) 
             <Icon name="x" size={13} />
           </button>
         </div>
-        <PickDropSet {...props} prefix={`extraTransfers.${i}.`} />
+        <PickDropSet {...props} prefix={`extraTransfers.${i}.`} loads={pick} />
       </div>
     ))}
     {fields.length + 1 < MAX_SETS && (
@@ -63,7 +70,7 @@ export default function PickDropHeights<T extends FieldValues>(props: Props<T>) 
 }
 
 /** One set's questions; `prefix` is '' for the project's own fields or `extraTransfers.N.`. */
-function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix }: Props<T> & { prefix: string }) {
+function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, loads }: Props<T> & { prefix: string; loads: LoadRow[] }) {
   const path = (n: string) => `${prefix}${n}` as Path<T>
   const transferType = (useWatch({ control, name: path(TRANSFER.name) }) ?? null) as TransferType | null
 
@@ -73,6 +80,17 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix }:
         onChange={e => field.onChange(e.target.value === '' ? null : e.target.value)}>
         <option value="">Select…</option>
         {TRANSFER_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    )} />
+  )
+
+  const loadSelect = loads.length > 0 && (
+    <Controller control={control} name={path(LOAD.name)} render={({ field }) => (
+      <select aria-label="Load carried" ref={field.ref} onBlur={field.onBlur}
+        value={loads.some(l => l.id === field.value) ? field.value : ''}
+        onChange={e => field.onChange(e.target.value || null)}>
+        <option value="">Any load</option>
+        {loads.map((l, i) => <option key={l.id} value={l.id}>{loadLabel(loads, i)}</option>)}
       </select>
     )} />
   )
@@ -143,6 +161,7 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix }:
 
   if (rows) return (<>
     <QRow label="Transfer type" hint={TRANSFER_HINT}>{transferSelect}</QRow>
+    {loadSelect && <QRow label="Load carried">{loadSelect}</QRow>}
     {sides}
   </>)
   return (
@@ -150,6 +169,10 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix }:
       <div className="fld">
         <label>Transfer type</label>
         {transferSelect}
+        {loadSelect && <>
+          <label className="fld-sublabel">Load carried</label>
+          {loadSelect}
+        </>}
         <div className="help">{TRANSFER_HINT}</div>
       </div>
       {sides}

@@ -55,7 +55,7 @@ const EVERY_ANSWER: PartialProjectFormData = {
   wmsRequired: true, wmsInterfaceType: 'middleware', storageTrackingRequired: true, barcodeScanningRequired: true,
   taggingScanMethod: 'rfid', sharedTrafficTypes: ['Pedestrians', 'Manual forklifts', 'Other AGVs'],
   interlocks: ['PLC Systems', 'Elevators'], pickContext: 'Floor', dropContext: 'Conveyor',
-  palletStacking: 'yes', palletStackingType: 'flat', palletStackCount: 3, rampRequired: true, maxRampGrade: 4,
+  palletStacking: 'yes', palletStackingType: 'flat', palletStackCount: 3, rampRequired: true, maxRampGrade: 3,
   networkReady: false, cadAvailable: true, hasAgvExperience: false, facilitySizeSqFt: 300000,
   pickDropLocationCount: 30, unitLoadTypes: ['Standard Pallet', 'Other'],
   pricingAnswers: {
@@ -155,6 +155,6 @@ const MICHELIN_TIERS = { software: [18, 3], integration: [19, 2] }
 // Floor-to-floor pallet with ramps, a flat stack and every review answer: the pallet movers fit with a
 // review (ramps, stacking → YELLOW); the tote, pin and cart carriers don't carry a pallet (RED).
 const EVERY_VERDICTS: Record<string, string> = {
-  cb18: 'YELLOW', ebase7: 'YELLOW', '8hbc40a': 'YELLOW', ml2: 'RED', m10: 'RED', '8tb50a': 'RED',
+  cb18: 'YELLOW', ebase7: 'RED', '8hbc40a': 'YELLOW', ml2: 'RED', m10: 'RED', '8tb50a': 'RED',
 }
 const EVERY_TIERS = { software: [30, 3], integration: [45, 3] } // 43 → 45: install window recalibrated (2026-12-21)

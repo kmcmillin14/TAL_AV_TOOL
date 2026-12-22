@@ -8,6 +8,9 @@ import type { Vehicle, LiftClass } from '../lib/vehicleLibrary'
 
 const SKIP_REASON = 'No requirement provided'
 
+/** The temperature a refrigerated site is judged at when the customer gives none (°F). */
+export const TYPICAL_COOLER_F = 35
+
 /** Human label for each vertical-transfer class (gate reasons + spec display). */
 export const LIFT_CLASS_LABEL: Record<LiftClass, string> = {
   forklift: 'Forklift (lifts to height)',
@@ -119,6 +122,62 @@ function numericGate(o: {
 
 /** " (needs a pin topper)" for a vehicle that tows only with an option; empty otherwise. */
 const towNote = (v: Vehicle) => (v.towingRequires ? ` (needs a ${v.towingRequires})` : '')
+
+// ── Lift / transfer, by kind of move ─────────────────────────────────────────
+
+/** The higher of the move's two heights (ft); 0 when neither is given or both are the floor. */
+const moveHeight = (app: ApplicationRequirements) => Math.max(app.pickHeightFt ?? 0, app.dropHeightFt ?? 0, 0)
+
+/** A lift-gate result. `review` is a soft miss: a figure still has to be confirmed. */
+function liftResult(vehicle: Vehicle, verdict: 'pass' | 'review' | 'fail', requiredValue: string, reason: string): GateResult {
+  return {
+    gateId: 'lift_height', name: 'Lift / Transfer', severity: verdict === 'review' ? 'soft' : 'hard',
+    passed: verdict === 'pass', skipped: false,
+    vehicleValue: LIFT_CLASS_LABEL[vehicle.calc.liftClass], requiredValue, reason,
+  }
+}
+
+/** Floor-to-floor pallets (a pallet truck's work): the vehicle must get under a pallet on the floor. A
+ *  lift table drives under a stand, so it can't. A height given anyway has to be within reach. */
+function floorMove(vehicle: Vehicle, app: ApplicationRequirements): GateResult {
+  const hi = moveHeight(app)
+  const req = hi > 0 ? `floor pallets, up to ${hi} ft` : 'Floor-to-floor'
+  if (vehicle.calc.liftClass === 'lift_table') {
+    return liftResult(vehicle, 'fail', req, 'Cannot pick a load up from the floor — it needs a stand or conveyor')
+  }
+  const reach = vehicle.calc.maxLiftHeightFt ?? 0
+  return hi <= reach
+    ? liftResult(vehicle, 'pass', req, 'Picks up and sets down on the floor')
+    : liftResult(vehicle, 'fail', req, `Reaches ${reach} ft, need ${hi} ft`)
+}
+
+/** Same-height transfer (lift table or conveyor). A forklift needs the reach. A lift table needs both
+ *  heights the same, above the floor, and at its deck height — a review until that is on file
+ *  (`calc.deckHeightFt`). */
+function matchedHeight(vehicle: Vehicle, app: ApplicationRequirements): GateResult {
+  const { liftClass, maxLiftHeightFt, liftStrokeFt, deckHeightFt } = vehicle.calc
+  const pick = app.pickHeightFt, drop = app.dropHeightFt
+  const hi = pick == null && drop == null ? (app.transferHeightFt ?? 0) : moveHeight(app)
+  const req = hi > 0 ? `transfer at ${hi} ft` : 'Same-height transfer'
+  if (liftClass === 'floor') return liftResult(vehicle, 'fail', req, 'Floor-to-floor only — cannot transfer above the floor')
+  if (liftClass === 'forklift') {
+    const reach = maxLiftHeightFt ?? 0
+    return hi <= reach
+      ? liftResult(vehicle, 'pass', req, hi > 0 ? `Forklift reaches ${reach} ft — covers ${hi} ft` : 'Forklift can transfer at a matched height')
+      : liftResult(vehicle, 'fail', req, `Forklift reaches only ${reach} ft, need ${hi} ft`)
+  }
+  if (pick != null && drop != null) {
+    if (Math.abs(pick - drop) > (liftStrokeFt ?? 0) + 0.01) {
+      return liftResult(vehicle, 'fail', `${pick} ft → ${drop} ft`, `Needs the same pick-off and drop-off height — this move goes ${pick} → ${drop} ft`)
+    }
+    if (hi <= 0) return liftResult(vehicle, 'fail', 'Floor-to-floor', 'Cannot pick a load up from the floor — it needs a stand or conveyor')
+  }
+  if (hi <= 0) return liftResult(vehicle, 'pass', req, 'Lift table can transfer at a matched height')
+  if (!deckHeightFt) return liftResult(vehicle, 'review', req, `Confirm the vehicle's deck can be set to ${hi} ft`)
+  return hi >= deckHeightFt.min && hi <= deckHeightFt.max
+    ? liftResult(vehicle, 'pass', req, `Deck covers ${deckHeightFt.min}–${deckHeightFt.max} ft`)
+    : liftResult(vehicle, 'fail', req, `Deck covers ${deckHeightFt.min}–${deckHeightFt.max} ft, need ${hi} ft`)
+}
 
 // ── The registry. Order = display order in Step 2's matrix bar/tooltip, grouped
 //    by concern: LOAD → TRANSFER → ENVIRONMENT → SITE → COMPLIANCE. ────────────
@@ -251,16 +310,7 @@ export const GATES: readonly GateSpec[] = [
             reason: 'Floor-to-floor — no above-floor transfer needed',
           }
         }
-        if (need === 'matched_height') {
-          const ok = klass === 'forklift' || klass === 'lift_table'
-          return {
-            gateId: 'lift_height', name: 'Lift / Transfer', severity: 'hard', passed: ok, skipped: false,
-            vehicleValue: klassLabel, requiredValue: 'Same-height transfer',
-            reason: ok
-              ? `${klassLabel} can transfer at a matched height`
-              : 'Floor-to-floor only — cannot transfer above the floor',
-          }
-        }
+        if (need === 'matched_height') return matchedHeight(vehicle, app)
         // need === 'to_height' — lift a load up to a height → forklift only.
         const reach = klass === 'forklift' ? (vehicle.calc.maxLiftHeightFt ?? 0) : 0
         const drop = liftDrop
@@ -278,14 +328,13 @@ export const GATES: readonly GateSpec[] = [
         }
       }
 
-      // Transfer type chosen but it imposes no lift requirement (pallet truck /
-      // conveyor / tow cart / custom) → floor-to-floor, every vehicle qualifies.
+      if (tt === 'pallet_truck') return floorMove(vehicle, app)
+      // A conveyor move with a height is a same-height transfer; without one it only needs the method.
+      if (tt === 'conveyor' && moveHeight(app) > 0) return matchedHeight(vehicle, app)
+
+      // The rest (tow cart, custom, a conveyor with no height given) impose no lift need.
       if (tt) {
-        return {
-          gateId: 'lift_height', name: 'Lift / Transfer', severity: 'hard', passed: true, skipped: false,
-          vehicleValue: klassLabel, requiredValue: 'Floor-to-floor',
-          reason: 'No above-floor transfer needed',
-        }
+        return liftResult(vehicle, 'pass', 'Floor-to-floor', 'No above-floor transfer needed')
       }
 
       // Resolve pick/drop heights; fall back to the legacy single "lift to"
@@ -358,8 +407,9 @@ export const GATES: readonly GateSpec[] = [
       }
     } },
   // Temperature environment — ONE gate with answer-driven severity. Unset →
-  // skipped ("Not set"); Ambient → green pass; Refrigerated → SOFT (YELLOW) if
-  // the vehicle isn't cold-rated; Freezer → HARD (RED) if not freezer-rated.
+  // skipped ("Not set"); Ambient → green pass; Refrigerated → HARD (RED) below the
+  // vehicle's minimum temperature, else SOFT (YELLOW) if it isn't cold-rated;
+  // Freezer → HARD (RED) if not freezer-rated.
   // Falls back to the legacy freezerCapable boolean (true ⇒ Freezer).
   { id: 'temperature_env', name: 'Temperature', severity: 'hard',
     run(vehicle, app) {
@@ -374,10 +424,17 @@ export const GATES: readonly GateSpec[] = [
         }
       }
       if (env === 'refrigerated') {
+        // The customer's own coldest temperature, else a typical cooler. Colder than the vehicle's
+        // minimum fails; within it is still a review, since no current vehicle is cleared for condensation.
+        const coldest = app.tempMinF ?? TYPICAL_COOLER_F
+        const min = vehicle.specs.tempMinF
+        const tooCold = !cap && coldest < min
         return {
-          gateId: 'temperature_env', name: 'Temperature', severity: 'soft', passed: cap, skipped: false,
-          vehicleValue: cap ? 'Freezer-rated' : 'Ambient', requiredValue: 'Refrigerated',
-          reason: cap ? 'Vehicle rated for cold/refrigerated operation' : 'Refrigerated rating unconfirmed — verify with vendor',
+          gateId: 'temperature_env', name: 'Temperature', severity: tooCold ? 'hard' : 'soft', passed: cap, skipped: false,
+          vehicleValue: cap ? 'Freezer-rated' : `Down to ${min}°F`, requiredValue: `Refrigerated, ${coldest}°F`,
+          reason: cap ? 'Vehicle rated for cold/refrigerated operation'
+            : tooCold ? `Rated down to ${min}°F, site is ${coldest}°F${app.tempMinF == null ? ' (typical cooler)' : ''}`
+              : `Rated down to ${min}°F — confirm condensation with the vendor`,
         }
       }
       // freezer
@@ -388,14 +445,13 @@ export const GATES: readonly GateSpec[] = [
       }
     } },
 
-  // Min/Max Temperature are NO LONGER gates — the Temperature Environment tier
-  // (Ambient/Refrigerated/Freezer) is the single temperature qualifier. tempMinF/
-  // tempMaxF remain informational (spec sheet, exports), not qualification inputs.
+  // tempMinF is read by the Refrigerated tier only; tempMaxF stays informational
+  // (spec sheet, exports).
 
   // ── SITE ──
-  // Ramp. Tri-state: unset → skipped ("Not set"); No (false) → green pass; Yes
-  // (true, or legacy maxRampGrade > 0) → soft YELLOW site review regardless of
-  // rated grade. Soft — never blocks.
+  // Ramp. Unset → skipped; No → green; Yes → judged on its grade: within the vehicle's rating → green,
+  // grade not given → YELLOW, over the rating → RED (owner, 2026-12-22). Declared soft so an unanswered
+  // ramp doesn't hold a project at INCOMPLETE; the RED comes per answer, as with pallet_stacking.
   { id: 'ramp', name: 'Ramp', severity: 'soft',
     run(vehicle, app) {
       const veh = vehicle.specs.maxRampGrade
@@ -411,13 +467,14 @@ export const GATES: readonly GateSpec[] = [
         }
       }
       const grade = app.maxRampGrade ?? 0
+      const over = grade > veh
       return {
-        gateId: 'ramp', name: 'Ramp', severity: 'soft', passed: false, skipped: false,
+        gateId: 'ramp', name: 'Ramp', severity: over ? 'hard' : 'soft', passed: grade > 0 && !over, skipped: false,
         vehicleValue: `${veh}%`, requiredValue: grade > 0 ? `${grade}%` : 'Ramp on site',
         vehicleNumeric: veh, requiredNumeric: grade, unit: '%', delta: veh - grade,
-        reason: grade > 0
-          ? `Ramp on site (${grade}%) — verify gradeability (rated ${veh}%)`
-          : `Ramp on site — verify gradeability (rated ${veh}%)`,
+        reason: grade <= 0 ? `Ramp on site, slope not given — rated ${veh}%`
+          : over ? `Ramp is ${grade}%, vehicle is rated ${veh}%`
+            : `Ramp of ${grade}% is within the ${veh}% rating`,
       }
     } },
 

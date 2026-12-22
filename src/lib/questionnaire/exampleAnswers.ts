@@ -69,7 +69,7 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   temperatureEnvironment: 'ambient',
   sharedTrafficTypes: ['Pedestrians', 'Manual forklifts', 'Other AGVs'],
   rampRequired: true,
-  maxRampGrade: 5,
+  maxRampGrade: 3,
   rampDistanceFt: 40,
   networkReady: true,
   siteWalkthroughAvailable: true,
