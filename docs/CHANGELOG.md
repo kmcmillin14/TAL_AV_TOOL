@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-22 — 3D viewer: drive route
+
+- **New toolbar tool, *Drive route*:** the vehicle drives a short route on a timeline you can play or drag, with
+  three turns: **pick / drop** (turn on the pivot, back in, pick, drive away), **radius turn** (roll round a
+  corner; radius from the vehicle file, or typed) and **180° turn**. The floor shows the pivot's path, everything the vehicle and
+  load sweep, and the B56.5 clearance (wide at speed, 6 in when slow). CB18 can pick at the floor, 7 ft or 14 ft.
+- **Right-angle aisle** is worked out from the drawn vehicle and load (CB18 with a 48 × 40 pallet: 143.6 in).
+- **Lane through the turn** for a radius turn (CB18 at 4.82 ft with that pallet: 86.4 in).
+- *Compare* drives both vehicles at once, in neighbouring aisles.
+- **Fixed:** on phones *View in 3D* opened behind the vehicle sheet; it now opens over it.
+- Data: `display.model3d.pivotXFt` (and `loadEnd`) for the five vehicles with a model. Display only: no gate or
+  quote moves. Assumed: 4 s per 90° turn, 1 m/s round a corner, and a 4 ft corner for the E7 and ML2 (they spin in place).
+
 ## 2026-12-21 — 3D viewer: payload sizes
 
 - **Load is a toolbar pop-up:** None · Standard pallet / tote · **the project's own loads** (from Intake, by

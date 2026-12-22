@@ -16,7 +16,7 @@
     "safetyNote": "Scanner: Dual LiDAR safety scanners (speed-based field). Count and coverage from the owner, 2026-12-14; cutsheet: dual LIDAR scanners, velocity drive LIDAR safety field; no coverage angle given (2026-12-14).",
     "cutsheet": "/cutsheets/8tb50a.pdf",
     "order": 5,
-    "model3d": { "src": "/models/8tb50a.glb" }
+    "model3d": { "src": "/models/8tb50a.glb", "pivotXFt": 1.9, "loadEnd": "+x" }
   },
   "transferMethods": [
     {

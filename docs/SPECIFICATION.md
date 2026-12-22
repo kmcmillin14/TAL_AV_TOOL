@@ -2948,6 +2948,38 @@ a model shows no button — nothing else changes.
   Turning it on, or changing lanes, re-centres the turntable on everything and refits the camera so the
   whole aisle is in view. Every vehicle with a 3D model, including the ML2, shows it. Display only — the
   quote and the gates do not read it.
+- **Drive route** (2026-12-22) — the toolbar's Motion group has *Drive route* for a vehicle whose
+  `display.model3d` declares `pivotXFt`. The vehicle runs a short route on one timeline, with a choice of turn
+  (owner, 2026-12-22). Maths: `src/calc/driveRoute.ts` (pure).
+  - **Pick / drop** — drive up the aisle, turn 90° on its pivot, (raise), back in, pick, drive out, (lower),
+    turn back, drive away.
+  - **Radius turn** — roll round a 90° corner with the pivot on an arc, carrying the load when shown. The
+    radius starts at the vehicle's `turningRadiusFt` and can be typed; E7 and ML2 (0: spin in place) start at
+    4 ft, marked *assumed*. A compared vehicle takes the same corner, never tighter than its own radius.
+  - **180° turn** — turn round on the pivot and drive back down the same aisle.
+  - **On the floor:** the **pivot's path** (red), everything the **vehicle and load sweep** (grey) and the
+    **B56.5 clearance** (amber): 19.7 in per side while at or above 1.2 m/s, 6 in below it and all round while
+    turning. An outline of the current clearance travels with the vehicle. The static *Aisle* bands are hidden
+    while a route shows.
+  - **Timeline bar** above the toolbar: play / pause, a scrubber, one button per leg (jumps to it), the speed
+    and clearance at that moment, playback at 1× (real time) or 3×, and for a stacking vehicle the pick height
+    (floor, half and full lift; above the floor the load waits on a rack). It starts playing, except with
+    reduced motion.
+  - **Lane through the turn** (radius turn) = from the inside flank to the furthest outside corner of the
+    vehicle or load round the arc, + 6 in each side.
+  - **Right-angle aisle** (and the **180° turn aisle**, the same width) = swing radius of the body end + swing radius of the load end (or load) + 6 in each
+    side, and never less than the straight drive needs at the speed reached. Worked from the drawn model and the
+    shown load, so fork length and load size move it. Informational: no gate or quote reads it.
+  - **Pivot (`pivotXFt`, ft along the model's x):** the point the vehicle turns about. CB18 1.75 (from the
+    cutsheet's 4.82 ft turning radius); 8TB50A 1.90 (its fixed wheels; reproduces the 4.65 ft radius), with its
+    hitch end at +x (`loadEnd: "+x"`); 8HBC40A −5.02 (load-wheel axle; cutsheet wheelbase 105.2 in + 14.65 in
+    bumper to drive tire), moving with the fork length; E7 and ML2 0 (drive wheels at the centre). Drive type
+    needs no field of its own: every vehicle is shown turning about this one point.
+  - **Assumed:** 4 s per 90° turn (no vehicle file has a turn speed; it moves the time, not the path), 1 m/s
+    round a radius turn (so 6 in clearance), and 0.5 ft/s lift where the file has none. Speeds, reverse speed and acceleration come from the vehicle file.
+  - *Compare* runs both vehicles on the same clock, the second in the next aisle. A vehicle without forks
+    drives onto the pick point; the tugger backs up to it. Starting the route shows the load; the lift tools
+    leave the route. Display only: nothing is stored.
 - **Theme** — the scene's background, floor and dimension colour come from the app's theme tokens and
   follow the light / dark switch while the viewer is open.
 - **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or
@@ -2960,8 +2992,8 @@ a model shows no button — nothing else changes.
   reads it. A model with neither `car` nor `deck` turns and zooms but has no lift controls.
 - **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), and **one toolbar along the bottom
   for every control** (2026-12-21: the left panel is gone; only a small name chip with ✕ stays top-left).
-  Four groups, split by rules: **Motion** — *Run a lift cycle* and the *Lift* pop-up (fork-height slider,
-  free-lift note, fork lengths); **Show** — *Load*, *Dimensions*, the *Aisle* pop-up; **Compare** — the
+  Four groups, split by rules: **Motion** — *Run a lift cycle*, the *Lift* pop-up (fork-height slider,
+  free-lift note, fork lengths) and *Drive route*; **Show** — *Load*, *Dimensions*, the *Aisle* pop-up; **Compare** — the
   vehicle picker; **View** — *Turntable*, *Pan*, the camera views and *Specs*. A tool either toggles or
   opens its **pop-up just above it** (kept inside the window); one pop-up at a time; its button, a click on
   the model, or Esc closes it (Esc then folds the spec pane, then closes the viewer). Each icon shows its

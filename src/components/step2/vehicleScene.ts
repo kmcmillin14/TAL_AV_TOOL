@@ -21,12 +21,17 @@
  * drives the passing lane facing the other way: the compared vehicle when there is one (moved out of its
  * parking spot beside the first), otherwise a copy of this one.
  *
+ * *Drive route* (`setRoute`) drives the truck through a short route (`src/calc/driveRoute`: a pick, a radius
+ * turn or a 180° turn), turning about its pivot: the pivot's path, the floor the vehicle and its load sweep, and the B56.5 clearance around it (wide
+ * at speed, 6 in when slow) are drawn on the floor. A compared vehicle drives the same route in the next aisle.
+ *
  * Renders on demand: a frame is drawn only while something moves (lift, camera, turntable).
  */
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { driveRoute, legAt, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
 
 export type ViewName = 'iso' | 'side' | 'front' | 'rear' | 'top'
 
@@ -50,9 +55,26 @@ export interface SceneOptions {
   onError: (message: string) => void
   /** The compared vehicle's lift range in ft (0: none, or nothing compared). */
   onCompareLift?: (maxFt: number) => void
+  motion: Motion | null
+  /** A route was laid out (null: put away). */
+  onRoute: (info: RouteInfo | null) => void
+  /** The route's clock moved: seconds in, the first vehicle's leg and pose, and whether it is playing. */
+  onRouteTime: (sec: number, leg: LegKind, pose: RoutePose, playing: boolean) => void
   /** Download progress, 0–1 (only when the server sends a length). */
   onProgress: (fraction: number) => void
 }
+
+/** How a vehicle drives: where it turns and how fast (from its JSON; the scene measures its size). */
+export type Motion = {
+  pivotXFt: number; loadEnd?: '+x'; tows: boolean
+  /** Its own turning radius (0: spins in place): compared, it never takes a corner tighter than this. */
+  radiusFt: number
+  speedFps: number; reverseFps?: number | null; accelFps2?: number | null; decelFps2?: number | null; liftFps?: number | null
+}
+/** The route to drive: the turn, its radius, the pick height, and how to write its space on the floor. */
+export type RouteDraw = { turn: TurnKind; radiusFt: number; pickFt: number; spaceText: (ft: number) => string }
+/** What the control bar needs once a route is laid out. */
+export type RouteInfo = { sec: number; spaceFt: number; legs: { kind: LegKind; start: number; sec: number }[] }
 
 export type LoadSize = { lengthIn: number; widthIn: number; heightIn: number }
 
@@ -65,7 +87,7 @@ export type AisleDraw = {
   text: { clearance: string; aisle: string }
 }
 /** The compared pair's name tags (name and size) and the second vehicle's dimension labels. */
-export type CompareInfo = { main: string; other: string; dims: DimText; load: LoadKind; maxLiftFt: number; freeLiftFt: number }
+export type CompareInfo = { main: string; other: string; dims: DimText; load: LoadKind; maxLiftFt: number; freeLiftFt: number; motion: Motion | null }
 
 export interface SceneApi {
   setLift: (ft: number) => void
@@ -82,6 +104,11 @@ export interface SceneApi {
   setCompare: (src: string | null, info?: CompareInfo) => void
   /** Draw the B56.5 aisle around the truck (null hides it). */
   setAisle: (aisle: AisleDraw | null) => void
+  /** Lay out a route (null puts it away and returns the vehicle to the turntable). */
+  setRoute: (route: RouteDraw | null) => void
+  playRoute: (on: boolean, rate?: number) => void
+  /** Jump to a moment of the route, s (and pause). */
+  seekRoute: (sec: number) => void
   setSpin: (on: boolean) => void
   /** Pan mode: a one-finger / left-button drag pans instead of turning (right-drag always pans). */
   setPan: (on: boolean) => void
@@ -285,9 +312,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   }
   const relabel = (set: DimSet) => { for (const d of set.labels) { const t = set.text[d.key]; if (t) d.value.textContent = t } }
   /** Frame the camera on a box (world frame); returns its diagonal. */
-  function fit(b: THREE.Box3) {
+  function fit(b: THREE.Box3, k = 1.75) {
     const size = b.getSize(new THREE.Vector3()).length()
-    aimY = b.max.y * 0.42; reach = size * 1.75
+    aimY = b.max.y * 0.42; reach = size * k
     ctl.minDistance = size * 0.45; ctl.maxDistance = size * 4.5
     return size
   }
@@ -366,14 +393,15 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     for (const t of tags) t.el.remove()
     tags.length = 0
     if (cmpDims) { clearDims(cmpDims); dimSets.splice(dimSets.indexOf(cmpDims), 1); cmpDims = null }
-    if (cmp) { truck.remove(cmp); release(cmp); cmp = null; cmpBox = null }
-    cmpLift = null; cmpLoad = null
+    if (cmp) { cmp.removeFromParent(); release(cmp); cmp = null; cmpBox = null }
+    cmpLift = null; cmpLoad = null; cmpMotion = null
     if (goal > maxAll()) { goal = maxAll(); then = null }
     o.onCompareLift?.(0)
   }
   const cmpPark = new THREE.Vector3()                  // where the compared vehicle parks (beside the first)
   /** Centre everything on the turntable (truck, compared vehicle, aisle) and frame the camera on it. */
   function recentre() {
+    if (route) { fitRoute(); return }
     rig.position.set(0, 0, 0)
     const b = new THREE.Box3().setFromObject(rig)
     rig.position.set(-(b.min.x + b.max.x) / 2, 0, -(b.min.z + b.max.z) / 2)
@@ -400,7 +428,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     clearCompare(); cmpSrc = src
     if (!box0) return
     const main = box0
-    if (!src) { placePasser(); recentre(); return }
+    if (!src) { settle(); return }
     const token = cmpToken
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(src, gltf => {
       if (disposed || token !== cmpToken) return
@@ -412,6 +440,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       if (info) {
         // It lifts with the truck (to its own maximum) and carries its own load when loads are shown.
         cmpLift = lifter(cparts, info.maxLiftFt, info.freeLiftFt)
+        cmpMotion = info.motion
         cmpLoad = makeLoad(info.load); cmpLoad.visible = showLoad
         mountLoad(cmpLoad, cparts, g, cb)
         liftParts(cmpLift, Math.min(lift, cmpLift.maxFt))
@@ -432,7 +461,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
         set.g.visible = showDims; g.add(set.g); dimSets.push(set); cmpDims = set
         drawDims(set, cb)
       }
-      placePasser(); recentre()
+      settle()
     }, undefined, () => o.onError('The comparison model could not be loaded.'))
   }
 
@@ -497,6 +526,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   let twin: THREE.Group | null = null
   function placePasser() {
     if (twin) { truck.remove(twin); twin = null }    // a copy shares the truck's geometry: nothing to free
+    if (route) return                                  // the compared vehicle drives its own route
     if (cmp && cmpBox) {
       cmp.position.copy(cmpPark); cmp.rotation.y = 0
       // One-way: park it beyond the aisle's edge (and a foot), not on the clearance band.
@@ -517,6 +547,191 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       g.position.set(xm + (b.min.x + b.max.x) / 2, 0, laneZ + (b.min.z + b.max.z) / 2)
     }
     redraw(true)
+  }
+
+  // ---- drive route: each vehicle through the same pick, one clock for both ----
+  type Run = {
+    route: DriveRoute; obj: THREE.Object3D; motion: Motion; lift: Lifter; carried: THREE.Group; waiting: THREE.Group | null
+    g: THREE.Group; tip: number; rear: number; half: number; load: { from: number; to: number; half: number } | null
+    /** Far edge of its floor: the next aisle starts behind it. */
+    zEnd: number; outline: THREE.LineLoop; pose: RoutePose | null
+  }
+  let route: RouteDraw | null = null, runs: Run[] = [], cmpMotion: Motion | null = null
+  let clock = 0, playing = false, rate = 1, forkD = 0
+  const routeG = new THREE.Group(); rig.add(routeG)
+  const routeLabels: { el: HTMLDivElement; p: THREE.Vector3 }[] = []
+  const pathMat = new THREE.LineBasicMaterial({ color: accent })
+  const rackMat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.7 })
+  /** Corners on the floor (route frame) of a box from `u0` to `u1` along the vehicle and `v` each side. */
+  const corners = (p: RoutePose, u0: number, u1: number, v: number) => {
+    const c = Math.cos(p.turn), s = Math.sin(p.turn)
+    return [[u0, -v], [u1, -v], [u1, v], [u0, v]].map(([u, w]) => [p.x + u * c + w * s, p.z - u * s + w * c])
+  }
+  /** The vehicle and its load, and the clearance around them (both sides; all round while turning). */
+  const footprint = (r: Run, p: RoutePose) => {
+    const boxes: [number, number, number][] = [[-r.tip, r.rear, r.half]]
+    if (r.load && p.loaded) boxes.push([-r.load.to, -r.load.from, r.load.half])
+    const u0 = Math.min(...boxes.map(x => x[0])), u1 = r.rear, v = Math.max(...boxes.map(x => x[2])), e = p.turning ? p.clearanceFt : 0
+    return { boxes: boxes.map(x => corners(p, ...x)), clear: corners(p, u0 - e, u1 + e, v + p.clearanceFt) }
+  }
+  function clearRoute() {
+    for (const l of routeLabels) l.el.remove()
+    routeLabels.length = 0
+    for (const g of [...routeG.children]) {
+      routeG.remove(g)
+      g.traverse(m => {
+        const mesh = m as THREE.Mesh, mat = mesh.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined
+        mesh.geometry?.dispose()
+        if (mat && mat !== rackMat && mat !== pathMat && mat !== edgeMat) { mat.map?.dispose(); mat.dispose() }
+      })
+    }
+    runs = []
+  }
+  function addRun(obj: THREE.Object3D, b: THREE.Box3, motion: Motion, L: Lifter, carried: THREE.Group, mast: boolean, zEdge: number): Run {
+    const px = motion.pivotXFt - (L.parts.lw ? forkD : 0), minX = b.min.x - (obj === truck ? forkD : 0)
+    const back = motion.loadEnd === '+x'
+    const tip = back ? b.max.x - px : px - minX, rear = back ? px - minX : b.max.x - px
+    const half = Math.max(Math.abs(b.min.z), Math.abs(b.max.z))
+    const { kind, onForks } = carried.userData as { kind: LoadKind; onForks: boolean }
+    let load: Run['load'] = null
+    if (showLoad && kind) {
+      const len = (loadSize?.lengthIn ?? (kind === 'pallet' ? 48 : 24)) / 12, wide = (loadSize?.widthIn ?? (kind === 'pallet' ? 40 : 16)) / 12
+      const from = onForks ? px + 0.1 : px - carried.position.x - len / 2
+      load = { from, to: from + len, half: wide / 2 }
+    }
+    const r = driveRoute({
+      turn: route!.turn, radiusFt: obj === truck ? route!.radiusFt : Math.max(route!.radiusFt, motion.radiusFt),
+      tipFt: tip, rearFt: rear, halfWidthFt: half, load: load && { tipFt: load.to, halfWidthFt: load.half },
+      forkFaceFt: mast ? px : null, stopFt: motion.tows ? 3 : null,
+      speedFps: motion.speedFps, reverseFps: motion.reverseFps, accelFps2: motion.accelFps2, decelFps2: motion.decelFps2,
+      liftFps: motion.liftFps, maxLiftFt: L.maxFt, pickFt: route!.pickFt,
+    })
+    // The pick point: as deep as the load (or the forks), or the whole vehicle where it drives on.
+    const depth = mast ? (load ? load.to - load.from : tip - px) : motion.tows ? 3 : tip + rear
+    const wide = Math.max(half, load?.half ?? 0)
+    const g = new THREE.Group(); routeG.add(g)
+    const outline = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)), edgeMat)
+    outline.frustumCulled = false; outline.renderOrder = 3; g.add(outline)
+    const run: Run = { route: r, obj, motion, lift: L, carried, waiting: null, g, tip, rear, half, load, zEnd: 0, outline, pose: null }
+
+    // Swept floor: every moment's footprint painted on one canvas, so overlaps stay one flat tone.
+    const poses: RoutePose[] = []
+    for (let t = 0; t < r.sec; t += 0.02) poses.push(poseAt(r, t))
+    poses.push(poseAt(r, r.sec))
+    const zf = -r.faceFt, zb = zf - depth - 0.1, picks = route!.turn === 'pick'
+    const pts = [...poses.flatMap(p => footprint(run, p).clear), ...r.edges.flat(), ...r.across, ...(picks ? [[0, zb]] : [])]
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1])
+    const x0 = Math.min(...xs) - 0.5, x1 = Math.max(...xs) + 0.5, z0 = Math.min(...zs) - 0.5, z1 = Math.max(...zs) + 0.5
+    g.position.z = zEdge - z1; run.zEnd = g.position.z + z0
+    const k = Math.min(36, 2048 / Math.max(x1 - x0, z1 - z0)), cv = document.createElement('canvas')
+    cv.width = Math.ceil((x1 - x0) * k); cv.height = Math.ceil((z1 - z0) * k)
+    const c2 = cv.getContext('2d')!
+    const fill = (style: string, polys: (p: RoutePose) => number[][][]) => {
+      c2.fillStyle = style
+      for (const p of poses) for (const q of polys(p)) {
+        c2.beginPath(); q.forEach(([x, z], n) => c2[n ? 'lineTo' : 'moveTo']((x - x0) * k, (z - z0) * k)); c2.closePath(); c2.fill()
+      }
+    }
+    fill('#f2a900', p => [footprint(run, p).clear])
+    fill('#6f7a88', p => footprint(run, p).boxes)
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4
+    const sweep = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.42, depthWrite: false }))
+    sweep.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2); sweep.renderOrder = 1; g.add(sweep)
+
+    const line = (pts: number[][], mat: THREE.LineBasicMaterial) => {
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([x, z]) => new THREE.Vector3(x, 0.03, z))), mat)
+      l.renderOrder = 2; g.add(l)
+    }
+    for (const l of r.path) line(l, pathMat)
+    for (const l of [...r.edges, r.across]) line(l, edgeMat)
+    const m = wide + 0.25
+    if (picks) line([[-m, zf], [-m, zb], [m, zb], [m, zf]], edgeMat)
+    const el = document.createElement('div'); el.className = 'v3d-dim v3d-aisle-tag is-total'
+    el.textContent = route!.spaceText(r.spaceFt); host.appendChild(el)
+    const [[ax, az], [bx, bz]] = r.across
+    routeLabels.push({ el, p: new THREE.Vector3((ax + bx) / 2, 0.05, (az + bz) / 2 + g.position.z) })
+
+    // A pick above the floor stands on a simple rack; the load waits there until the forks take it.
+    if (r.pickFt > 0) {
+      const bar = (sx: number, sy: number, sz: number, x: number, y: number, z: number) => {
+        const q = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), rackMat); q.position.set(x, y, z); q.castShadow = true; g.add(q)
+      }
+      const h = r.pickFt + 1.5, w2 = Math.max(half, wide) + 0.4
+      for (const x of [-w2, w2]) for (const z of [zf - 0.2, zb]) bar(0.2, h, 0.2, x, h / 2, z)
+      for (const z of [zf - 0.2, zb]) bar(2 * w2, 0.3, 0.12, 0, r.pickFt + 0.02, z)
+    }
+    if (picks && load && mast) {
+      const w = makeLoad(kind); w.visible = true; w.rotation.y = -Math.PI / 2
+      w.position.set(0, r.pickFt > 0 ? r.pickFt + 0.17 : 0, zf - (load.to - load.from) / 2); g.add(w); fillLoad(w); run.waiting = w
+    }
+    return run
+  }
+  /** Centre and frame the whole route (not the vehicle, which moves along it). */
+  function fitRoute() {
+    rig.position.set(0, 0, 0); rig.updateMatrixWorld(true)
+    const b = new THREE.Box3().setFromObject(routeG)
+    rig.position.set(-(b.min.x + b.max.x) / 2, 0, -(b.min.z + b.max.z) / 2)
+    const size = fit(b.translate(rig.position), 1.3)
+    aimY = -size * 0.11; refit()                       // aim low: the timeline bar covers the bottom of the view
+  }
+  /** Lay the route out again (its turn, the load, the forks or the compared vehicle changed), keeping the clock. */
+  function buildRoute() {
+    clearRoute()
+    if (!route || !box0 || !mainLift || !o.motion) return
+    const a = addRun(truck, box0, o.motion, mainLift, loadG, !!part.car, 0)
+    runs = [a]
+    if (cmp && cmpBox && cmpLift && cmpLoad && cmpMotion) {
+      rig.add(cmp)
+      runs.push(addRun(cmp, cmpBox, cmpMotion, cmpLift, cmpLoad, !!cmpLift.parts.car, a.zEnd - 1))
+    }
+    const main = runs[0].route
+    o.onRoute({ sec: Math.max(...runs.map(r => r.route.sec)), spaceFt: main.spaceFt, legs: main.legs.map(({ kind, start, sec }) => ({ kind, start, sec })) })
+    driveTo(clock); fitRoute()
+  }
+  /** Put every vehicle where it is at `t` seconds. */
+  function driveTo(t: number) {
+    const end = Math.max(0, ...runs.map(r => r.route.sec))
+    clock = THREE.MathUtils.clamp(t, 0, end)
+    if (clock >= end) playing = false
+    for (const r of runs) {
+      const p = poseAt(r.route, clock), back = r.motion.loadEnd === '+x', turn = p.turn + (back ? Math.PI : 0)
+      const px = r.motion.pivotXFt - (r.lift.parts.lw ? forkD : 0)
+      r.obj.rotation.y = turn
+      r.obj.position.set(p.x - px * Math.cos(turn), 0, r.g.position.z + p.z + px * Math.sin(turn))
+      liftParts(r.lift, p.liftFt)
+      const held = !!r.load && p.loaded
+      r.carried.visible = held; if (r.waiting) r.waiting.visible = !held
+      const at = r.outline.geometry.attributes.position as THREE.BufferAttribute
+      footprint(r, p).clear.forEach(([x, z], n) => at.setXYZ(n, x, 0.04, z)); at.needsUpdate = true
+      r.pose = p
+    }
+    redraw(true)
+    if (runs[0]) o.onRouteTime(clock, runs[0].route.legs[legAt(runs[0].route, clock)].kind, runs[0].pose!, playing)
+  }
+  /** After the vehicles or the route change: the route laid out, or everyone back on the turntable. */
+  function settle() { if (route) buildRoute(); else { placePasser(); recentre() } }
+  function setRoute(next: RouteDraw | null) {
+    const was = !!route
+    if (next && route && next.turn !== route.turn) clock = 0
+    if (!next && !was) return
+    if (next && !o.motion) return
+    route = next
+    const s = next ? 28 : 12                           // shadows over the whole route
+    Object.assign(key.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); key.shadow.camera.updateProjectionMatrix()
+    key.shadow.mapSize.setScalar(next ? 2048 : 1024); key.shadow.map?.dispose(); key.shadow.map = null
+    if (next) {
+      if (!was) { clock = 0; goal = lift = 0; then = null; stopSpin(); camera.position.set(-7, 14, 15).add(ctl.target) }
+      if (twin) { truck.remove(twin); twin = null }
+      buildRoute(); return
+    }
+    playing = false; clearRoute(); o.onRoute(null)
+    truck.rotation.y = 0
+    if (box0) truck.position.set(-(box0.min.x + box0.max.x) / 2, 0, 0)
+    if (cmp) truck.add(cmp)
+    loadG.visible = showLoad; if (cmpLoad) cmpLoad.visible = showLoad
+    goal = 0; applyLift(0); settle()
+    camera.position.copy(viewPos('iso'))
   }
 
   // ---- smooth wheel zoom (OrbitControls steps per notch); pinch still uses OrbitControls ----
@@ -557,6 +772,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       l.el.hidden = !(tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1)
       if (!l.el.hidden) l.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
     }
+    for (const l of routeLabels) {
+      tmp.copy(l.p); rig.localToWorld(tmp); tmp.project(camera)
+      l.el.hidden = !(tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1)
+      if (!l.el.hidden) l.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
+    }
     for (const t of tags) {
       tmp.copy(t.p); t.obj.localToWorld(tmp); tmp.project(camera)
       t.el.hidden = !(tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1)
@@ -569,7 +789,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const dt = Math.min(0.1, (now - last) / 1000); last = now
     // A short lift-table stroke still takes ~2 s to rise, so the motion can be seen.
     const liftFps = Math.min(LIFT_FPS, Math.max(0.15, maxAll() / 2))
-    if (Math.abs(goal - lift) > 1e-3) applyLift(lift + Math.sign(goal - lift) * Math.min(Math.abs(goal - lift), dt * liftFps))
+    if (route) { if (playing) driveTo(clock + dt * rate) }
+    else if (Math.abs(goal - lift) > 1e-3) applyLift(lift + Math.sign(goal - lift) * Math.min(Math.abs(goal - lift), dt * liftFps))
     else if (then !== null) { goal = then; then = null }
     if (zoomGoal !== null) {
       const d = camera.position.distanceTo(ctl.target), nd = d + (zoomGoal - d) * (1 - Math.pow(0.88, dt * 60))
@@ -586,7 +807,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (dirty) {
       dirty = false
       renderer.render(scene, camera)
-      if (showDims || tags.length || aisleLabels.length) placeLabels()
+      if (showDims || tags.length || aisleLabels.length || routeLabels.length) placeLabels()
     }
     raf = requestAnimationFrame(frame)
   }
@@ -595,11 +816,14 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   return {
     setLift(ft) { then = null; goal = THREE.MathUtils.clamp(ft, 0, maxAll()); stopSpin() },
     runCycle() { goal = maxAll(); then = 0 },
-    setLoad(on) { showLoad = on; loadG.visible = on; if (cmpLoad) cmpLoad.visible = on; redraw(true) },
+    setLoad(on) {
+      showLoad = on; loadG.visible = on; if (cmpLoad) cmpLoad.visible = on
+      buildRoute(); redraw(true)
+    },
     setLoadSize(size) {
       loadSize = size
       for (const g of [loadG, cmpLoad]) if (g?.parent) fillLoad(g)
-      redraw(true)
+      buildRoute(); redraw(true)
     },
     setDims(on) {
       showDims = on; redraw()
@@ -615,22 +839,29 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
         // Mast truck: the forks stretch from the fork face by the change in length.
         const d = (inches - o.forkLengthIn) / 12
         forkPivot.scale.x = (forkMeshLen + d) / forkMeshLen
-        const b = box0.clone(); b.min.x -= d
-        drawDims(mainDims, b); redraw(true); return
+        const b = box0.clone(); b.min.x -= d; forkD = d
+        drawDims(mainDims, b); buildRoute(); redraw(true); return
       }
       if (!part.fmid || fmidLen <= 0) return
       // Forks run toward -x: the straight run stretches (or shortens) and the tips and load wheels follow.
       const d = Math.max((inches - o.forkLengthIn) / 12, 0.05 - fmidLen)
       part.fmid.scale.x = (fmidLen + d) / fmidLen
       for (const n of ['ftip', 'lw']) if (part[n]) part[n].position.x = slideX0[n] - d
-      const b = box0.clone(); b.min.x -= d
-      drawDims(mainDims, b); redraw(true)
+      const b = box0.clone(); b.min.x -= d; forkD = d
+      drawDims(mainDims, b); buildRoute(); redraw(true)
     },
     setCompare,
     setAisle(a) {
       aisle = a; drawAisle()
       if (box0) recentre()                             // the whole aisle (and passing vehicle) in view
     },
+    setRoute,
+    playRoute(on, r) {
+      if (r) rate = r
+      if (on && runs.length && clock >= Math.max(...runs.map(x => x.route.sec))) clock = 0
+      playing = on && runs.length > 0; driveTo(clock)
+    },
+    seekRoute(sec) { playing = false; driveTo(sec) },
     setSpin(on) { ctl.autoRotate = on },
     setPan(on) {
       ctl.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
@@ -645,7 +876,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       disposed = true
       cancelAnimationFrame(raf); ro.disconnect(); themeWatch.disconnect(); ctl.dispose()
       host.removeEventListener('wheel', onWheel, { capture: true })
-      release(scene)
+      clearRoute(); release(scene)
       for (const set of dimSets) for (const d of set.labels) d.el.remove()
       for (const t of tags) t.el.remove()
       for (const l of aisleLabels) l.el.remove()

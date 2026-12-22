@@ -16,7 +16,7 @@
     "safetyNote": "Scanner: Category 3 safety system. Count and coverage from the owner, 2026-12-14; cutsheet: CAT 3 safety system (optical sensor); no scanner model or coverage angle given (2026-12-14).",
     "cutsheet": "/cutsheets/ml2.pdf",
     "order": 2,
-    "model3d": { "src": "/models/ml2.glb" }
+    "model3d": { "src": "/models/ml2.glb", "pivotXFt": 0 }
   },
   "transferMethods": [
     {

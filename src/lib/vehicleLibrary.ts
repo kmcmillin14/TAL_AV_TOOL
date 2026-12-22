@@ -115,6 +115,12 @@ interface Model3d {
   forkLengthIn?: number
   /** Standard fork lengths to offer in the viewer (in). */
   forkLengthsIn?: number[]
+  /** The point the vehicle turns about, ft along x in the model's frame: a steered truck's fixed axle, or the
+   *  centre of one that spins in place. With it the viewer offers *Drive route*. With `fmid` forks (a pallet
+   *  truck) it moves with the load wheels as the fork length changes. */
+  pivotXFt?: number
+  /** The end that takes the load, when it is not −x (the 8TB50A's hitch end is +x). */
+  loadEnd?: '+x'
 }
 
 /** How a vehicle transfers a load vertically:

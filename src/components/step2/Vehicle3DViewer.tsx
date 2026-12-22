@@ -11,7 +11,9 @@ import type { UnitSystem } from '@/src/lib/utils/units'
 import { units } from '@/src/lib/utils/units'
 import { lengthDisplay, loadDims, showIn, sizeDisplay } from '@/src/lib/vehicleDisplay'
 import { aisleClearance, B56_5_RULE, type AisleLanes } from '@/src/calc/aisleClearance'
-import type { DimText, LoadKind, LoadSize, SceneApi, ViewName } from './vehicleScene'
+import RouteBar, { type RouteClock } from './RouteBar'
+import type { TurnKind } from '@/src/calc/driveRoute'
+import type { DimText, LoadKind, LoadSize, Motion, RouteInfo, SceneApi, ViewName } from './vehicleScene'
 
 /** *View in 3D* button + its viewer. Renders nothing for a vehicle without `display.model3d`. */
 export function View3DButton({ vehicle, unitSystem, className = 'v3d-chip' }: {
@@ -73,6 +75,17 @@ function loadKind(v: Vehicle): LoadKind {
   return null
 }
 
+/** How the vehicle drives, for *Drive route*; null without a pivot on its model. */
+function motionOf(v: Vehicle): Motion | null {
+  const c = v.calc, m = v.display.model3d
+  if (m?.pivotXFt == null) return null
+  return {
+    pivotXFt: m.pivotXFt, loadEnd: m.loadEnd, tows: !!v.towsCarts, radiusFt: c.turningRadiusFt ?? 0,
+    speedFps: c.speedLoadedFps, reverseFps: c.sim?.reverseSpeedFps, accelFps2: c.sim?.accelFps2, decelFps2: c.sim?.decelFps2,
+    liftFps: c.liftSpeedFps,
+  }
+}
+
 /**
  * *View in 3D* for a vehicle with `display.model3d` (spec: Step 2 — View in 3D). It fills the window
  * below the app header and step bar, which stay visible and usable; ✕ or Esc closes it.
@@ -131,7 +144,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     api.current?.setCompare(v?.display.model3d?.src ?? null, v && {
       main: `${vehicle.name}\n${sizeDisplay(c, unitSystem)}`, other: `${v.name}\n${sizeDisplay(v.calc, unitSystem)}`,
       dims: dimText(v, unitSystem), load: loadKind(v),
-      maxLiftFt: v.calc.maxLiftHeightFt ?? v.calc.liftStrokeFt ?? 0, freeLiftFt: v.calc.freeLiftHeightFt ?? 0,
+      maxLiftFt: v.calc.maxLiftHeightFt ?? v.calc.liftStrokeFt ?? 0, freeLiftFt: v.calc.freeLiftHeightFt ?? 0, motion: motionOf(v),
     })
   }
   const pickCompare = (id: string) => { setCmpId(id); showCompare(id) }
@@ -164,6 +177,22 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       ? (loadShown.lengthIn > forkLenIn ? `Overhangs the fork tips by ${inLabel(loadShown.lengthIn - forkLenIn)}.` : null)
       : loadShown.lengthIn > (c.lengthFt ?? Infinity) * 12 || loadShown.widthIn > c.widthFt * 12 ? 'Larger than the vehicle\'s footprint.' : null
 
+  // Drive route (toolbar): a short pick on a timeline. The aisle bands step aside while it shows — the
+  // clearance travels with the vehicle instead.
+  const [routeOn, setRouteOn] = useState(false)
+  const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null)
+  const [pickFt, setPickFt] = useState(0)
+  const [turn, setTurn] = useState<TurnKind>('pick')
+  // Radius turn: the vehicle file's turning radius; one that spins in place (0) has none, so 4 ft stands in.
+  const ownRadius = c.turningRadiusFt || null
+  const [radiusFt, setRadiusFt] = useState(ownRadius ?? 4)
+  const spaceName = turn === 'radius' ? 'Lane through the turn' : turn === 'about' ? '180° turn aisle' : 'Right-angle aisle'
+  const [rate, setRate] = useState(1)
+  const clockRef = useRef<RouteClock>(null)
+  const canRoute = motionOf(vehicle) !== null
+  // Pick heights worth showing: the floor, halfway and the top (a vehicle that stacks).
+  const pickHeights = c.liftClass === 'forklift' && maxLiftFt > 2 ? [0, Math.round(maxLiftFt / 2), Math.floor(maxLiftFt - 0.34)] : []
+
   // B56.5 aisle (toolbar): the clearance the vehicle's speed needs, one- or two-way, on the floor.
   const [aisleMode, setAisleMode] = useState<'off' | AisleLanes>('off')
   const aisleOn = aisleMode !== 'off', lanes: AisleLanes = aisleMode === 'two' ? 'two' : 'one'
@@ -183,11 +212,25 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     ? `${passEnvelopeIn === envelopeIn ? `2 × ${inLabel(envelopeIn)}` : `${inLabel(envelopeIn)} + ${inLabel(passEnvelopeIn)}`} + 3 × ${inLabel(ac.clearanceIn)}`
     : `${inLabel(envelopeIn)} + 2 × ${inLabel(ac.clearanceIn)}`
   useEffect(() => {
-    api.current?.setAisle(aisleOn ? {
+    api.current?.setAisle(aisleOn && !routeOn ? {
       envelopeFt: ac.envelopeIn / 12, passEnvelopeFt: ac.passEnvelopeIn / 12, clearanceFt: ac.clearanceIn / 12, lanes,
       text: { clearance: inLabel(ac.clearanceIn), aisle: `${inLabel(ac.aisleIn)} aisle` },
     } : null)
-  }, [aisleOn, ac.envelopeIn, ac.passEnvelopeIn, ac.clearanceIn, ac.aisleIn, lanes, unitSystem, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aisleOn, routeOn, ac.envelopeIn, ac.passEnvelopeIn, ac.clearanceIn, ac.aisleIn, lanes, unitSystem, status]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    api.current?.setRoute(routeOn ? { turn, radiusFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${turn === 'radius' ? 'lane' : 'aisle'}` } : null)
+  }, [routeOn, turn, radiusFt, pickFt, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (routeOn && !matchMedia('(prefers-reduced-motion: reduce)').matches) api.current?.playRoute(true)
+  }, [routeOn, turn])
+  const startRoute = () => {
+    setPop(null); setAim(null); setRouteOn(r => !r)
+    // A pick needs something to pick: show the load (it can be turned off again).
+    if (!routeOn) { setOn(s => ({ ...s, setSpin: false })); if (load && !on.setLoad) toggle('setLoad') }
+  }
+  /** The lift tools work on the turntable: leave the route first. */
+  const leaveRoute = () => { if (routeOn) { api.current?.setRoute(null); setRouteOn(false) } }
 
   // Sits under the sticky app header + step bar (.hero-bar), which stay in view. Focus moves to ✕ and
   // returns to *View in 3D* on close; Esc closes; the page behind doesn't scroll while it is open.
@@ -222,7 +265,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     import('./vehicleScene').then(({ createScene }) => {
       if (!live || !stageRef.current) return
       api.current = createScene(stageRef.current, {
-        src: m3.src, forkLengthIn: forkBase, load, maxLiftFt, freeLiftFt,
+        src: m3.src, forkLengthIn: forkBase, load, maxLiftFt, freeLiftFt, motion: motionOf(vehicle),
+        onRoute: setRouteInfo,
+        onRouteTime: (sec, leg, pose, playing) => clockRef.current?.tick(sec, leg, pose, playing),
         dims: dimsRef.current,
         onLift: setLiftIn,
         onCompareLift: ft => setCmpMaxFt(ft),
@@ -293,7 +338,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
                 <output>{inLabel(liftIn)}</output>
                 <input
                   id="v3d-h" type="range" min={0} max={sliderMaxIn} step={1} value={aim ?? liftIn}
-                  onChange={e => { setAim(+e.target.value); api.current?.setLift(+e.target.value / 12) }}
+                  onChange={e => { leaveRoute(); setAim(+e.target.value); api.current?.setLift(+e.target.value / 12) }}
                 />
                 {canLift && freeLiftFt > 0 && liftIn <= maxLiftFt * 12 && <p>{stage}</p>}
                 {cmpVehicle && <p>Both vehicles lift together; each stops at its own maximum.</p>}
@@ -378,18 +423,52 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         </div>
       )}
 
+      {routeOn && routeInfo && (
+        <RouteBar ref={clockRef} info={routeInfo}
+          speedText={fps => (unitSystem === 'metric' ? `${mps(fps)} m/s` : `${fps.toFixed(1)} ft/s`)}
+          clearanceText={ft => inLabel(ft * 12)}
+          facts={<div><dt>{spaceName}</dt><dd>{inLabel(routeInfo.spaceFt * 12)}</dd></div>}
+          onPlay={p => api.current?.playRoute(p, rate)} onSeek={s => api.current?.seekRoute(s)}>
+          <Seg opts={[['pick', 'Pick / drop'], ['radius', 'Radius turn'], ['about', '180° turn']] as const} value={turn} onPick={setTurn} />
+          {turn === 'radius' && (
+            <label className="v3d-route-pick v3d-size">Radius
+              <input key={unitSystem} type="number" inputMode="decimal" min={1} step={0.5}
+                defaultValue={+(unitSystem === 'metric' ? units.distance.toMetric(radiusFt) : radiusFt).toFixed(2)}
+                onChange={e => {
+                  const v = parseFloat(e.target.value), ft = unitSystem === 'metric' ? units.distance.toImperial(v) : v
+                  if (ft >= 1 && ft <= 40) setRadiusFt(ft)
+                }} />
+              <em>{units.distance.label(unitSystem)}{ownRadius ? '' : ' · assumed, it spins in place'}</em>
+            </label>
+          )}
+          {turn === 'pick' && pickHeights.length > 0 && (
+            <div className="v3d-route-pick" role="group" aria-label="Pick height">Pick at
+              <Seg opts={pickHeights.map(h => [String(h), h ? lengthDisplay(h, unitSystem) : 'Floor'] as const)} value={String(pickFt)} onPick={k => setPickFt(+k)} />
+            </div>
+          )}
+          <Seg opts={[['1', '1×'], ['3', '3×']] as const} value={String(rate) as '1' | '3'}
+            onPick={k => { setRate(+k); api.current?.playRoute(true, +k) }} />
+        </RouteBar>
+      )}
+
       {/* One toolbar for everything, in four groups — Motion · Show · Compare · View. A tool either toggles
           or opens its pop-up above it. Each button names itself on hover or keyboard focus (data-tip). */}
       {!status && (
         <div className="v3d-panel v3d-toolbar" role="toolbar" aria-label="3D view tools">
-          {(anyLift || forkLengths.length > 1) && (<>
+          {(anyLift || forkLengths.length > 1 || canRoute) && (<>
             {anyLift && (
               <button type="button" className="v3d-tool" aria-label="Run a lift cycle" data-tip="Run a lift cycle"
-                onClick={() => { setAim(null); api.current?.runCycle() }}>
+                onClick={() => { leaveRoute(); setAim(null); api.current?.runCycle() }}>
                 <Icon name="play" size={17} />
               </button>
             )}
-            {popBtn('lift', 'lift', forkLengths.length > 1 ? 'Lift and fork length' : 'Lift')}
+            {(anyLift || forkLengths.length > 1) && popBtn('lift', 'lift', forkLengths.length > 1 ? 'Lift and fork length' : 'Lift')}
+            {canRoute && (
+              <button type="button" className={`v3d-tool${routeOn ? ' is-on' : ''}`} aria-pressed={routeOn}
+                aria-label="Drive route" data-tip="Drive route" onClick={startRoute}>
+                <Icon name="route" size={17} />
+              </button>
+            )}
             <span className="v3d-sep" aria-hidden />
           </>)}
           {load && popBtn('load', 'box', 'Load', on.setLoad)}
