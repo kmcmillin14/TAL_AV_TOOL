@@ -29,6 +29,7 @@ export function effectiveTransfers(p: StoredProject): TransferSpec[] {
   return sets.map((t, i) => ({
     transferId: t.id, label: transferLabel(t, i),
     transferType: t.transferType ?? null, pickHeightFt: t.pickHeightFt, dropHeightFt: t.dropHeightFt,
+    pickContext: t.pickContext, dropContext: t.dropContext,
     ...(t.transferLoadId ? { loadId: t.transferLoadId } : {}),
   }))
 }
@@ -62,6 +63,16 @@ export function appRequirementsFromProject(p: StoredProject): ApplicationRequire
     palletEntryType: effectivePalletEntryType(p),
     palletStacking: p.palletStacking,
     palletStackingType: p.palletStackingType,
+    networkReady: p.networkReady,
+    floorCondition: p.floorCondition,
+    dustMoisture: p.dustMoisture,
+    specialtyApplications: p.specialtyApplications,
+    trailerWork: p.trailerWork,
+    pickContext: p.pickContext,
+    dropContext: p.dropContext,
+    // The load check Pricing scores; the questionnaire's own wrap question sets it (derivedAnswers).
+    wrapOverPockets: [p.pricingAnswers?.loadChecks].flat().includes('wrap'),
+    unsureAnswers: p.unsureAnswers,
     loadLengthIn: p.loadLengthIn,
     loadWidthIn: p.loadWidthIn,
     loadHeightIn: p.loadHeightIn,

@@ -13,7 +13,7 @@ import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
-import { CERTIFICATIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, PALLET_STACKING_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
@@ -21,6 +21,7 @@ import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
 import { newFlowId } from '@/src/lib/ids'
 import QuestionList from '@/src/components/QuestionList'
+import { pickDropLocations } from '@/src/lib/pickDrop'
 import PickDropHeights from '@/src/components/PickDropHeights'
 import LoadTable from '@/src/components/LoadTable'
 import AddressFields from '@/src/components/AddressFields'
@@ -32,9 +33,6 @@ import { useVehicleLibrary } from '@/src/lib/useProjectState'
 import type { StoredProject } from '@/src/lib/storage'
 
 
-
-const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough']
-const DUST_MOISTURE_OPTS = ['None', 'Dusty environment', 'Wash-down required', 'High humidity', 'Outdoor exposure']
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 interface Props {
@@ -259,7 +257,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const partA = qualificationFields(vehicles)
   const cxProject = { ...formValues, id: projectId ?? '' } as StoredProject
   const partBQuestions = (axis: GateAxis) => QUESTIONS[axis].filter(q =>
-    (q.kind === 'yesno' || q.kind === 'any' || q.kind === 'number') && !bindingFields(q.answer).some(f => partA.has(f)))
+    (q.kind === 'yesno' || q.kind === 'any' || q.kind === 'number') && !bindingFields(q.answer).every(f => partA.has(f)))
   const patchComplexity = (patch: Partial<StoredProject>) => {
     // Each setValue fires the form's watch → autosave; no extra save needed.
     for (const [k, v] of Object.entries(patch)) setValue(k as keyof ProjectFormData, v as never, { shouldDirty: true })
@@ -383,13 +381,23 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     </div>
   </>)
 
-  const toggleCertification = (value: string) => {
-    const next = certifications.includes(value)
-      ? certifications.filter(x => x !== value)
-      : [...certifications, value]
-    setValue('certifications', next, { shouldDirty: true })
-    onBlurSave()
-  }
+  const toggled = (list: string[], value: string) => (list.includes(value) ? list.filter(x => x !== value) : [...list, value])
+  const chip = (label: string, on: boolean, onChange: () => void, locked = false) => (
+    <label key={label} className={`chk${on ? ' on' : ''}${locked ? ' is-fixed' : ''}`}>
+      {/* Toggle on the input's change event only — an onClick on the label fires twice per user click
+          (the label forwards a second click to its inner checkbox), which can re-toggle the value. */}
+      <input type="checkbox" checked={on} disabled={locked} onChange={() => { onChange(); onBlurSave() }} />
+      <span className="box">{on && <Icon name="check" size={10} />}</span>
+      <span>{label}</span>
+    </label>
+  )
+  const dustMoisture = watch('dustMoisture') ?? []
+  const specialties = watch('specialtyApplications') ?? []
+  const rampUnsure = rampRequired == null && (watch('unsureAnswers') ?? []).includes('rampRequired')
+  // A Trailer pick-up or drop-off already answers trailer work, so its chip is on and locked.
+  const stops = pickDropLocations(formValues)
+  const trailerStop = [...stops.picks, ...stops.drops].includes('Trailer')
+  const trailerOn = trailerStop || (watch('trailerWork') ?? specialties.some(s => s.startsWith('Trailer')))
 
   const toggleCustomDay = (day: string) => {
     const next = operatingDaysCustom.includes(day)
@@ -573,8 +581,15 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 control={control}
                 render={({ field }) => (
                   <div className="seg-toggle">
-                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => { field.onChange(false); onBlurSave() }}>No</button>
-                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => { field.onChange(true); onBlurSave() }}>Yes</button>
+                    {([[false, 'No'], [true, 'Yes'], [undefined, 'Not sure']] as const).map(([v, label]) => (
+                      <button key={label} type="button" className={`seg-btn${(v === undefined ? rampUnsure : field.value === v) ? ' on' : ''}`}
+                        onClick={() => {
+                          field.onChange(v)
+                          const rest = (getValues('unsureAnswers') ?? []).filter(k => k !== 'rampRequired')
+                          setValue('unsureAnswers', v === undefined ? [...rest, 'rampRequired'] : rest)
+                          onBlurSave()
+                        }}>{label}</button>
+                    ))}
                   </div>
                 )}
               />
@@ -618,6 +633,54 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 </div>
               </>
             )}
+            <div className="fld">
+              <label>Wi-Fi Along the Routes? <Mark roles={['widens']} /></label>
+              <Controller
+                name="networkReady"
+                control={control}
+                render={({ field }) => (
+                  <div className="seg-toggle">
+                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => { field.onChange(field.value === false ? undefined : false); onBlurSave() }}>No</button>
+                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => { field.onChange(field.value === true ? undefined : true); onBlurSave() }}>Yes</button>
+                  </div>
+                )}
+              />
+              <div className="help">Every vehicle needs it to run</div>
+            </div>
+            <div className="fld">
+              <label>Floor Condition</label>
+              <Controller
+                name="floorCondition"
+                control={control}
+                render={({ field }) => (
+                  <div className="seg-toggle">
+                    {FLOOR_CONDITIONS.map(c => (
+                      <button key={c} type="button" className={`seg-btn${field.value === c ? ' on' : ''}`} onClick={() => { field.onChange(field.value === c ? '' : c); onBlurSave() }}>{c}</button>
+                    ))}
+                  </div>
+                )}
+              />
+              <div className="help">Rough is a review</div>
+            </div>
+          </div>
+          <div className="fld-grid-4" style={{ marginTop: 16 }}>
+            <div className="fld span-2">
+              <label>Dust, Wash-down or Humidity?</label>
+              <div className="cert-grid">
+                {DUST_MOISTURE_OPTS.map(o => chip(o, dustMoisture.includes(o), () => setValue('dustMoisture', toggled(dustMoisture, o), { shouldDirty: true })))}
+              </div>
+            </div>
+            <div className="fld span-2">
+              <label>Special Applications</label>
+              <div className="cert-grid">
+                {ASKED_SPECIALTIES.map(o => chip(o.label, specialties.includes(o.value), () => setValue('specialtyApplications', toggled(specialties, o.value), { shouldDirty: true })))}
+                {chip('Trailer loading or unloading', trailerOn, () => {
+                  setValue('trailerWork', !trailerOn, { shouldDirty: true })
+                  // Unticking also drops the directions, as on the questionnaire.
+                  if (trailerOn) setValue('specialtyApplications', specialties.filter(s => !s.startsWith('Trailer')), { shouldDirty: true })
+                }, trailerStop)}
+              </div>
+            </div>
           </div>
           {/* Site answers no gate reads — folded, never deleted (Simplicity rule 1; spec: Step 1). */}
           <details className="step1-more" open={errors.minAisleWidthFt ? true : undefined}>
@@ -651,29 +714,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
               {!coldSite && tempRange}
             </div>
-
-            <div className="fld-grid-4">
-              <div className="fld">
-                <label>Floor Condition</label>
-                <select
-                  {...register('floorCondition', { onBlur: onBlurSave })}
-                  defaultValue={initialData?.floorCondition || ''}
-                >
-                  <option value="" disabled>Select condition…</option>
-                  {FLOOR_CONDITIONS.map(c => <option key={c}>{c}</option>)}
-                </select>
-              </div>
-              <div className="fld">
-                <label>Dust / Moisture</label>
-                <select
-                  {...register('dustMoisture', { onBlur: onBlurSave })}
-                  defaultValue={initialData?.dustMoisture || ''}
-                >
-                  <option value="">None</option>
-                  {DUST_MOISTURE_OPTS.map(o => <option key={o}>{o}</option>)}
-                </select>
-              </div>
-            </div>
           </details>
         </FormSection>
 
@@ -688,31 +728,10 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   by being left alone. */}
               <label>Required Certifications</label>
               <div className="cert-grid">
-                {CERTIFICATIONS.map(cert => {
-                  const on = certifications.includes(cert)
-                  return (
-                    <label
-                      key={cert}
-                      className={`chk${on ? ' on' : ''}`}
-                    >
-                      {/* Toggle on the input's change event only — an onClick on the
-                          label fires twice per user click (the label forwards a second
-                          click to its inner checkbox), which can re-toggle the value. */}
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => toggleCertification(cert)}
-                      />
-                      <span className="box">
-                        {on && <Icon name="check" size={10} />}
-                      </span>
-                      <span>{cert}</span>
-                    </label>
-                  )
-                })}
+                {CERTIFICATIONS.map(cert => chip(cert, certifications.includes(cert), () => setValue('certifications', toggled(certifications, cert), { shouldDirty: true })))}
               </div>
               <div className="help">
-                Selected certifications are matched in Step 2 — vehicles missing them are flagged YELLOW for review
+                A vehicle without a selected certification is ruled out · a missing ISO 3691-4 is a review, and so is VDA 5050
               </div>
             </div>
           </div>

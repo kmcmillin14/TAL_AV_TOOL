@@ -29,6 +29,7 @@ const FULL = {
   outdoorRequired: true, temperatureEnvironment: 'freezer',
   rampRequired: true, palletEntryType: 'stringer',
   palletStacking: 'yes', palletStackingType: 'pin_post',
+  networkReady: false, specialtyApplications: ['VNA'], pickContext: 'Floor', wrapOverPockets: true,
   certifications: ['FM Approved'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 48,
 } as ApplicationRequirements
 

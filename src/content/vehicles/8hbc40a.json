@@ -28,7 +28,7 @@
   ],
   "payloadTypes": [
     "Standard Pallet",
-    "Rack"
+    "Rack", "Tote"
   ],
   "calc": {
     "maxWeightLbs": 7054,
@@ -106,7 +106,5 @@
       "VDA 5050"
     ]
   },
-  "palletEntryCompatibility": [
-    "stringer"
-  ]
+  "palletEntryCompatibility": []
 }

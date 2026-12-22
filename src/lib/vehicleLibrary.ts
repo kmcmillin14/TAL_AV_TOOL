@@ -125,7 +125,7 @@ interface Model3d {
 
 /** How a vehicle transfers a load vertically:
  *  - `forklift`: lifts pick→drop to any height up to `maxLiftHeightFt` (stacking).
- *  - `lift_table`: transfers only at a matched height (pick == drop), e.g. conveyor/roller top.
+ *  - `lift_table`: transfers within its deck range (`calc.deckHeightFt`), e.g. a stand or conveyor.
  *  - `floor`: floor-to-floor only; no above-floor transfer. */
 export type LiftClass = 'forklift' | 'lift_table' | 'floor'
 
@@ -146,6 +146,8 @@ export interface VehicleCalc {
   /** The transfer heights a lift table's deck can be built to (feet above floor). The lift gate reads it;
    *  absent → the height is a review. */
   deckHeightFt?: { min: number; max: number }
+  /** A load larger than this (inches) is ruled out instead of reviewed. */
+  maxReviewLoadIn?: { length: number; width: number; height: number }
   maxLoadLengthIn?: number | null
   maxLoadWidthIn?: number | null
   maxLoadHeightIn?: number | null

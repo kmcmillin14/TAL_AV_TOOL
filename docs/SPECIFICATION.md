@@ -2810,7 +2810,7 @@ module. Comparison is informational only — it never selects a vehicle (ARCHITE
 Each vehicle has a `liftClass` (`src/lib/vehicleLibrary.ts`):
 - **forklift** — lifts a load up to any height up to `maxLiftHeightFt` (e.g. onto racking).
   CB18.
-- **lift_table** — transfers only at a *matched* height (pick == drop), e.g. a conveyor /
+- **lift_table** — transfers within its deck range (`calc.deckHeightFt`), e.g. a stand or a
   roller top. E7/Oppent, ML2.
 - **floor** — floor-to-floor only; no above-floor transfer. 8HBC (pallet truck), 8TB / M10
   (tuggers — they tow carts).
@@ -2822,15 +2822,33 @@ requires the mapped mechanism (`Lift`/`Conveyor`/`Custom`, or "tows carts" for T
 the **lift** gate uses the mapped need — Forklift → lift-to-height (its `maxLiftHeightFt` must
 cover the higher of the **pick-off and drop-off heights**; a project saved before 2026-12-15
 with neither height falls back to its old single transfer height); **Lift table, and Conveyor with a
-height given** → same-height transfer: a forklift needs the reach, a lift table needs both heights the same
-(within its stroke), above the floor, and within its deck height (`calc.deckHeightFt`; **review** until that
-is on file); **Pallet truck** → picks from the floor, so a lift table fails and any height given must be
-within reach; Tow cart and Custom → no lift constraint (owner, 2026-12-22).
+height given** → transfer at deck height: a forklift needs the reach, a lift table needs each height within its
+deck range (`calc.deckHeightFt`, 1–4 ft on the E7 and ML2; **review** if a vehicle has none on file). Its deck
+may move between two heights, but a conveyor needs both the same; **Pallet truck** → picks from the floor, so a lift table fails and any height given must be
+within reach; Tow cart and Custom → no lift constraint; Custom is
+always a **review**, for every vehicle (owner, 2026-12-22).
 
 **Ramp and Refrigerated: green, yellow, red (owner, 2026-12-22).** Ramp: no ramp, or a slope within the
 vehicle's rating → pass; slope not given → review; steeper → fail. Refrigerated: cold-rated → pass, else
 review, and the reason says when the site is colder than the vehicle's minimum. The coldest temperature is the
 customer's own answer, 35°F when blank, and Step 1 asks it beside *Refrigerated* / *Freezer*.
+
+**The reviewed fit matrix (owner, 2026-12-22).** The owner reviewed 86 answers across the six vehicles; every
+result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules above and below:
+- **Site conditions** (`site_conditions`): no Wi-Fi or wash-down → fail; rough floor or dust → review.
+- **Special applications** (`special_work`): very narrow aisles or high reach → fail; trailer work → review on
+  the CB18, fail on the rest. A trailer that is a move's own stop is judged on that move only.
+- **Pick / drop location** (`stop_type`, once per move): trailer, drive-in or pushback rack → review on the CB18,
+  fail on the rest.
+- **Stretch wrap** (`stretch_wrap`): the *wrap* load check → review.
+- **Certifications**: not listed → fail; ISO 3691-4 or ANSI B56.5 not listed → review; VDA 5050 → always a review.
+- **Load type Other** → review. **Ramps *Not sure*** → review. **ML2** fails a load larger than 48 × 40 × 50 in
+  (`calc.maxReviewLoadIn`). **8HBC40A** reviews both pallet entry types.
+- Aisle widths, warmest temperature and traffic stay informational.
+
+Step 1 asks each of these in *General Site Info* (Wi-Fi, floor, dust / wash-down, special applications, and
+*Not sure* on ramps), so a result can always be traced and changed there. Wi-Fi moves up from Part B; it still
+scores on Pricing.
 
 **Stacking (owner, 2026-12-22).** Only a forklift (CB18) stacks or destacks: *Yes* rules out every other
 vehicle; on the CB18 a flat, other or unspecified stack is a review and an interlocked one fails. *Not sure*
@@ -2869,7 +2887,8 @@ Legacy: Step 1 once captured **Pick Height** and **Drop Height** (ft above floor
 default 0 = floor-to-floor). The `lift_height` (hard) gate fallback:
 - Skips when `max(pick, drop) ≤ 0` (no above-floor transfer requested).
 - **forklift**: passes when `maxLiftHeightFt ≥ max(pick, drop)`.
-- **lift_table**: passes when `pick == drop` (matched height); fails any elevation change.
+- **lift_table**: passes when `pick == drop` (matched height); fails any elevation change. (Projects with a
+  transfer type use the deck range above.)
 - **floor**: fails any above-floor transfer.
 
 Back-compat: when pick/drop are unset, the gate falls back to the legacy single

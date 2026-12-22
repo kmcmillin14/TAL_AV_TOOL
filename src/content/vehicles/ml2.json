@@ -37,7 +37,7 @@
     }
   ],
   "payloadTypes": [
-    "Tote"
+    "Tote", "Cart"
   ],
   "calc": {
     "maxWeightLbs": 440,
@@ -63,6 +63,8 @@
       { "label": "Vehicle charging", "inMsrp": true },
       { "label": "Charger", "usd": 1012 }
     ],
+    "deckHeightFt": { "min": 1, "max": 4 },
+    "maxReviewLoadIn": { "length": 48, "width": 40, "height": 50 },
     "liftClass": "lift_table",
     "batteryChemistry": "Li-ion",
     "usableCapacityPct": 80,

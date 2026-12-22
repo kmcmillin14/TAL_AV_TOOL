@@ -15,7 +15,7 @@ export const TRANSFER_METHODS = [
  *  comes from the pick-off / drop-off heights (src/lib/pickDrop.ts). */
 export const TRANSFER_TYPE_OPTIONS: ReadonlyArray<{ value: TransferType; label: string }> = [
   { value: 'forklift', label: 'Forklift — lifts to height' },
-  { value: 'lift_table', label: 'Lift table — same-height transfer' },
+  { value: 'lift_table', label: 'Lift table — transfers at deck height' },
   { value: 'pallet_truck', label: 'Pallet truck — floor-to-floor' },
   { value: 'conveyor', label: 'Conveyor' },
   { value: 'tow_cart', label: 'Tow cart (tugger)' },
@@ -54,6 +54,14 @@ export const SPECIALTY_APPLICATIONS = [
   'Outdoor',
   'Freezer',
 ] as const
+
+/** Floor condition and dust / moisture, on both forms. 'Rough', 'Wash-down required' and 'Dusty environment'
+ *  are fit checks (site_conditions in calc/gates.ts). "Outdoor exposure" isn't offered: Indoor / Outdoor asks it. */
+export const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough'] as const
+export const DUST_MOISTURE_OPTS = ['None', 'Dusty environment', 'Wash-down required', 'High humidity'] as const
+
+/** The specialty applications asked as chips on both forms; trailer work is its own answer (`trailerWork`). */
+export const ASKED_SPECIALTIES = [{ value: 'VNA', label: 'Very narrow aisles (VNA)' }, { value: 'High reach', label: 'High reach' }] as const
 
 /** Why the customer is automating — drives the questionnaire's driver chips. */
 export const PROJECT_DRIVERS = [

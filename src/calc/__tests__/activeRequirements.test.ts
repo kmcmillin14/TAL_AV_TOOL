@@ -50,7 +50,7 @@ describe('activeRequirements', () => {
 
   it('surfaces soft gates too, not just hard ones', () => {
     const soft = activeRequirements(
-      { ...EMPTY, certifications: ['FM Approved'], rampRequired: true } as ApplicationRequirements, veh)
+      { ...EMPTY, certifications: ['ISO 3691-4'], rampRequired: true } as ApplicationRequirements, veh)
     const ids = soft.map(r => r.id)
     expect(ids).toContain('certifications')
     expect(ids).toContain('ramp')
@@ -65,6 +65,7 @@ describe('activeRequirements', () => {
       outdoorRequired: true, temperatureEnvironment: 'freezer',
       rampRequired: true, palletEntryType: 'stringer',
       palletStacking: 'yes', palletStackingType: 'pin_post',
+      networkReady: false, specialtyApplications: ['VNA'], pickContext: 'Floor', wrapOverPockets: true,
       certifications: ['FM Approved'], loadLengthIn: 48, loadWidthIn: 40, loadHeightIn: 48,
     } as ApplicationRequirements
     const ids = new Set(activeRequirements(full, veh).map(r => r.id))

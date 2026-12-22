@@ -71,6 +71,8 @@ export interface TransferSpec {
   transferType?: TransferType | null
   pickHeightFt?: number | null
   dropHeightFt?: number | null
+  pickContext?: string
+  dropContext?: string
   /** The load this move carries (a LoadSpec's loadId); absent → any of them. */
   loadId?: string | null
 }
@@ -136,6 +138,18 @@ export interface ApplicationRequirements {
   palletEntryType?: 'stringer' | 'block' | 'not_sure'
   palletStacking?: 'yes' | 'no' | 'not_sure'
   palletStackingType?: 'pin_post' | 'cup_cap' | 'flat' | 'other'
+  /** Site answers (owner, 2026-12-22): Wi-Fi along the routes, floor, dust / wash-down, special work. */
+  networkReady?: boolean
+  floorCondition?: string
+  dustMoisture?: string[]
+  specialtyApplications?: string[]
+  trailerWork?: boolean
+  /** Where the (first) move picks up and drops off. */
+  pickContext?: string
+  dropContext?: string
+  wrapOverPockets?: boolean
+  /** Questions answered "Not sure" (field names). */
+  unsureAnswers?: string[]
   loadLengthIn?: number | null
   loadWidthIn?: number | null
   loadHeightIn?: number | null

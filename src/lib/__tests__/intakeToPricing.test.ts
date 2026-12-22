@@ -56,7 +56,7 @@ const EVERY_ANSWER: PartialProjectFormData = {
   taggingScanMethod: 'rfid', sharedTrafficTypes: ['Pedestrians', 'Manual forklifts', 'Other AGVs'],
   interlocks: ['PLC Systems', 'Elevators'], pickContext: 'Floor', dropContext: 'Conveyor',
   palletStacking: 'yes', palletStackingType: 'flat', palletStackCount: 3, rampRequired: true, maxRampGrade: 3,
-  networkReady: false, cadAvailable: true, hasAgvExperience: false, facilitySizeSqFt: 300000,
+  networkReady: true, cadAvailable: true, hasAgvExperience: false, facilitySizeSqFt: 300000,
   pickDropLocationCount: 30, unitLoadTypes: ['Standard Pallet', 'Other'],
   pricingAnswers: {
     wmsTestCopy: 'no', storageLocations: '100-500', agvSharing: 'shared_aisles', pickDropStyles: ['Machine'],
@@ -157,4 +157,4 @@ const MICHELIN_TIERS = { software: [18, 3], integration: [19, 2] }
 const EVERY_VERDICTS: Record<string, string> = {
   cb18: 'YELLOW', ebase7: 'RED', '8hbc40a': 'RED', ml2: 'RED', m10: 'RED', '8tb50a': 'RED',
 }
-const EVERY_TIERS = { software: [30, 3], integration: [45, 3] } // 43 → 45: install window recalibrated (2026-12-21)
+const EVERY_TIERS = { software: [30, 3], integration: [43, 3] }

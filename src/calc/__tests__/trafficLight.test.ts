@@ -103,8 +103,8 @@ describe('qualifyVehicle — status logic', () => {
 
   it('returns YELLOW when soft pref (certs) fails and every hard gate is answered', () => {
     const result = qualifyVehicle(
-      fixtureVehicle(),
-      { ...completeApp, certifications: ['Cleanroom'] },
+      fixtureVehicle({ specs: { ...fixtureVehicle().specs, certifications: [] } }),
+      { ...completeApp, certifications: ['ISO 3691-4'] },
     )
     expect(result.status).toBe('YELLOW')
     const certs = result.softPreferences.find(g => g.gateId === 'certifications')!
@@ -327,15 +327,14 @@ describe('qualifyVehicle — temperature environment (one gate, answer-driven se
   })
 })
 
-describe('qualifyVehicle — certifications gate (soft)', () => {
-  it('soft fails when any required cert is missing → YELLOW', () => {
+describe('qualifyVehicle — certifications gate', () => {
+  it('a missing certification rules the vehicle out → RED, unless it is a safety standard', () => {
     const result = qualifyVehicle(
       fixtureVehicle(),
       { ...completeApp, certifications: ['Cleanroom', 'ISO 3691-4'] },
     )
-    expect(result.status).toBe('YELLOW')
-    const certs = result.softPreferences.find(g => g.gateId === 'certifications')!
-    expect(certs.severity).toBe('soft')
+    expect(result.status).toBe('RED')
+    const certs = result.hardGates.find(g => g.gateId === 'certifications')!
     expect(certs.passed).toBe(false)
     expect(certs.reason).toContain('Cleanroom')
   })

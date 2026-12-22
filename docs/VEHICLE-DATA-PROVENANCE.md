@@ -1,5 +1,17 @@
 # Vehicle Data Provenance
 
+## 2026-12-22 — Owner's reviewed fit matrix
+
+From the owner's marked-up fit matrix, not from a data sheet:
+
+- **CB18** — `Tote` payload; `Conveyor` method (20 s / 20 s, copied from *Lift*, `[estimate]`); `ISO 3691-4`.
+- **8HBC40A** — `Tote` payload; `palletEntryCompatibility: []` (both entry types are a review).
+- **E7** — `Tote` payload; `deckHeightFt` 1–4 ft `[confirm]`. **Conflicts with Oppent's data sheet Rev.BS**, which
+  gives a 100 mm (4 in) lift stroke (`liftStrokeFt`): a 1 ft → 4 ft move needs 3 ft.
+- **ML2** — `Cart` payload; `deckHeightFt` 1–4 ft `[confirm]`; `maxReviewLoadIn` 48 × 40 × 50 in, the largest load
+  the owner left at review.
+- **M10** — `maxLoadHeightIn` 72 `[confirm]`: the tallest load the owner marked as fitting.
+
 ## 2026-11-10 — `calc.sim` block (Fleet Simulation)
 
 Every vehicle now carries `calc.sim` — the simulation's kinematic and footprint data

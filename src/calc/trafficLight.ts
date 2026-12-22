@@ -26,7 +26,7 @@ export { deliveryPatternRequiresLift }
 export const LOAD_COUPLED_GATES = new Set(['weight', 'payload_type', 'load_size', 'pallet_stacking'])
 /** The gates whose inputs belong to a pick-up / drop-off set. With 2+ sets
  *  these run once per set. */
-export const TRANSFER_COUPLED_GATES = new Set(['transfer_method', 'lift_height'])
+export const TRANSFER_COUPLED_GATES = new Set(['transfer_method', 'lift_height', 'stop_type'])
 
 /** Project one load onto the requirements shape so the existing gate specs run
  *  unchanged. Per-load weight falls back to the project-wide max weight. */
@@ -56,6 +56,8 @@ function transferProjection(app: ApplicationRequirements, t: TransferSpec, i: nu
     transferType: t.transferType ?? null,
     pickHeightFt: t.pickHeightFt,
     dropHeightFt: t.dropHeightFt,
+    pickContext: t.pickContext,
+    dropContext: t.dropContext,
     transferMethod: '', liftTypeNeeded: null, transferHeightFt: null, maxLiftHeightFt: null,
   }
 }

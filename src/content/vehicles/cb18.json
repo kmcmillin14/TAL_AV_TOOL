@@ -24,11 +24,17 @@
       "loadTimeSec": 20,
       "unloadTimeSec": 20,
       "lifts": true
+    },
+    {
+      "method": "Conveyor",
+      "loadTimeSec": 20,
+      "unloadTimeSec": 20,
+      "lifts": true
     }
   ],
   "payloadTypes": [
     "Standard Pallet",
-    "Rack"
+    "Rack", "Tote"
   ],
   "calc": {
     "maxWeightLbs": 4000,
@@ -104,7 +110,7 @@
     "maxRampGrade": 3,
     "vehicleWeightLbs": 11570,
     "certifications": [
-      "ANSI B56.5",
+      "ANSI B56.5", "ISO 3691-4",
       "VDA 5050"
     ]
   },

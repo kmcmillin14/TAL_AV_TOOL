@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22 — Fit check follows the owner's reviewed matrix
+
+86 answers × 6 vehicles, reviewed by the owner and pinned as a test. **Saved projects can change result**; prices
+and fleet counts do not move.
+
+- **Now a No:** no Wi-Fi on the routes, wash-down, very narrow aisles, high reach, and any certification a vehicle
+  doesn't list (RIA R15.08, Cleanroom, Food Grade, ATEX, IECEx). Trailer, drive-in and pushback work is a No for all
+  but the CB18. The ML2 is a No for loads larger than a standard pallet.
+- **Now a Review:** ramps *Not sure*, rough floor, dust, wrap over the pockets, VDA 5050, load type *Other*, a
+  *Custom* transfer, either pallet entry on the 8HBC40A, and loads over 72 in tall on the M10.
+- **Now a fit:** totes on the CB18, 8HBC40A and E7; carts on the ML2; conveyors on the CB18; ISO 3691-4 on the CB18.
+- **Lift tables**: the E7 and ML2 decks cover 1 to 4 ft and may move between two heights. A conveyor still needs both
+  the same.
+- **Step 1** asks Wi-Fi, floor, dust / wash-down and special applications in *General Site Info*, and ramps can be
+  *Not sure*. The CB18 has a *Conveyor* method in Sizing, at the same 20 s as its *Lift* (estimate).
+- The questionnaire's example no longer ticks very narrow aisles, which rule out every vehicle.
+
 ## 2026-12-22 — Fit check: rules that passed vehicles they shouldn't
 
 - **8HBC40A** is limited to **7,054 lb**, its automated rating (was 8,000 lb, the manual one).

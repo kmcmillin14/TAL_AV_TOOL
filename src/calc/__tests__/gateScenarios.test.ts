@@ -28,13 +28,17 @@ describe('site scenarios', () => {
   it('a pallet-truck move still has to reach a height it is given', () => {
     expect(status({ transferType: 'pallet_truck', pickHeightFt: 0, dropHeightFt: 6 }, 'cb18', 'hbc40a')).toEqual(['GREEN', 'RED'])
   })
-  it('a same-height transfer checks reach and that the heights match', () => {
+  it('a lift table moves within its deck range; a conveyor needs both heights the same', () => {
     expect(status({ transferType: 'lift_table', pickHeightFt: 20, dropHeightFt: 20 }, 'cb18')).toEqual(['RED'])
-    expect(status({ transferType: 'lift_table', pickHeightFt: 1, dropHeightFt: 4 }, 'cb18', 'e7')).toEqual(['GREEN', 'RED'])
+    expect(status({ transferType: 'lift_table', pickHeightFt: 1, dropHeightFt: 4 }, 'cb18', 'e7')).toEqual(['GREEN', 'GREEN'])
+    // Each height counts, not just the higher one.
+    expect(status({ transferType: 'lift_table', pickHeightFt: 0, dropHeightFt: 3 }, 'e7')).toEqual(['RED'])
+    expect(status({ transferType: 'conveyor', pickHeightFt: 2, dropHeightFt: 3 }, 'cb18', 'e7')).toEqual(['GREEN', 'RED'])
   })
   it('a lift table is a review until its deck height is on file, then passes or fails on it', () => {
     const app = { transferType: 'conveyor', typicalUnitType: 'Tote', maxLoadWeightLbs: 50, pickHeightFt: 8, dropHeightFt: 8 } as const
-    expect(status(app, 'ml2')).toEqual(['YELLOW'])
+    const noDeck = { ...FLEET.ml2, calc: { ...FLEET.ml2.calc, deckHeightFt: undefined } }
+    expect(qualifyVehicle(noDeck, { ...SITE, ...app }).status).toBe('YELLOW')
     const withDeck = { ...FLEET.ml2, calc: { ...FLEET.ml2.calc, deckHeightFt: { min: 2, max: 4 } } }
     expect(qualifyVehicle(withDeck, { ...SITE, ...app }).status).toBe('RED')
     expect(qualifyVehicle(withDeck, { ...SITE, ...app, pickHeightFt: 3, dropHeightFt: 3 }).status).toBe('GREEN')
@@ -56,6 +60,15 @@ describe('site scenarios', () => {
     expect(why({})).toContain('site is 35°F')
     expect(why({ tempMinF: 52 })).not.toContain('site is')
   })
+  it('trailer work on one move does not rule out a tugger on another', () => {
+    const transfers = [
+      { transferId: 'a', label: 'Dock', transferType: 'forklift' as const, pickContext: 'Trailer', dropContext: 'Floor' },
+      { transferId: 'b', label: 'Line feed', transferType: 'tow_cart' as const, pickContext: 'Floor', dropContext: 'Machine' },
+    ]
+    const app = { transferType: 'forklift', pickContext: 'Trailer', dropContext: 'Floor', trailerWork: true } as const
+    expect(status({ ...app, transfers }, 'cb18', 'tb50a', 'hbc40a')).toEqual(['YELLOW', 'GREEN', 'RED'])
+    expect(status(app, 'cb18', 'hbc40a')).toEqual(['YELLOW', 'RED'])
+  })
   it('a move tied to a load needs a vehicle that takes both', () => {
     const loads = [{ loadId: 'tote', unitType: 'Tote', weightLbs: 50 }, { loadId: 'pal', unitType: 'Standard Pallet', weightLbs: 2000 }]
     const moves = (tied: boolean) => [
@@ -63,9 +76,11 @@ describe('site scenarios', () => {
       { transferId: 'b', label: 'Racking', transferType: 'forklift' as const, dropHeightFt: 10, loadId: tied ? 'pal' : null },
     ]
     const at = (tied: boolean) => status({ loads, transfers: moves(tied), transferType: 'conveyor' }, 'cb18', 'ml2', 'e7')
-    expect(at(false)).toEqual(['GREEN', 'GREEN', 'GREEN'])
-    expect(at(true)).toEqual(['GREEN', 'GREEN', 'RED'])
-    const e = run('e7', { loads, transfers: moves(true), transferType: 'conveyor' })
-    expect(e.perTransfer![0]).toMatchObject({ passed: false, reason: 'Does not take Tote' })
+    expect(at(true)).toEqual(['GREEN', 'GREEN', 'GREEN'])   // the CB18 and E7 take the totes too, since 2026-12-22
+    // The 8HBC40A takes both loads but does neither move; an ML2 with only the racking move left can't do it.
+    expect(status({ loads, transfers: moves(true), transferType: 'conveyor' }, 'hbc40a')).toEqual(['RED'])
+    const swapped = moves(true).map((m, i) => ({ ...m, loadId: i ? 'tote' : 'pal' }))
+    expect(status({ loads, transfers: swapped, transferType: 'conveyor' }, 'ml2')).toEqual(['RED'])
+    expect(run('ml2', { loads, transfers: swapped, transferType: 'conveyor' }).perTransfer![0]).toMatchObject({ passed: false, reason: 'Does not take Standard Pallet' })
   })
 })

@@ -14,7 +14,7 @@ export const TYPICAL_COOLER_F = 35
 /** Human label for each vertical-transfer class (gate reasons + spec display). */
 export const LIFT_CLASS_LABEL: Record<LiftClass, string> = {
   forklift: 'Forklift (lifts to height)',
-  lift_table: 'Lift table (matched height)',
+  lift_table: 'Lift table (deck height)',
   floor: 'Floor-to-floor',
 }
 
@@ -23,7 +23,7 @@ export const LIFT_CLASS_LABEL: Record<LiftClass, string> = {
  *  and the vertical-handling need (`lift`, null = no lift requirement). */
 export const TRANSFER_TYPE_SPEC: Record<TransferType, { method: string | null; lift: LiftTypeNeeded | null; tow?: boolean; label: string }> = {
   forklift:     { method: 'Lift', lift: 'to_height', label: 'Forklift — lifts to height' },
-  lift_table:   { method: 'Lift', lift: 'matched_height', label: 'Lift table — same-height transfer' },
+  lift_table:   { method: 'Lift', lift: 'matched_height', label: 'Lift table — transfers at deck height' },
   pallet_truck: { method: 'Lift', lift: null, label: 'Pallet truck — floor-to-floor' },
   conveyor:     { method: 'Conveyor', lift: null, label: 'Conveyor' },
   tow_cart:     { method: null, lift: null, tow: true, label: 'Tow cart (tugger)' },
@@ -151,33 +151,57 @@ function floorMove(vehicle: Vehicle, app: ApplicationRequirements): GateResult {
     : liftResult(vehicle, 'fail', req, `Reaches ${reach} ft, need ${hi} ft`)
 }
 
-/** Same-height transfer (lift table or conveyor). A forklift needs the reach. A lift table needs both
- *  heights the same, above the floor, and at its deck height — a review until that is on file
- *  (`calc.deckHeightFt`). */
-function matchedHeight(vehicle: Vehicle, app: ApplicationRequirements): GateResult {
+/** Transfer at deck height (lift table or conveyor). A forklift needs the reach. A lift table needs every
+ *  height given within its deck range (`calc.deckHeightFt`; a review until that is on file). Its deck can
+ *  move between two heights, but a conveyor needs both the same (owner, 2026-12-22). */
+function deckTransfer(vehicle: Vehicle, app: ApplicationRequirements): GateResult {
   const { liftClass, maxLiftHeightFt, liftStrokeFt, deckHeightFt } = vehicle.calc
   const pick = app.pickHeightFt, drop = app.dropHeightFt
   const hi = pick == null && drop == null ? (app.transferHeightFt ?? 0) : moveHeight(app)
-  const req = hi > 0 ? `transfer at ${hi} ft` : 'Same-height transfer'
+  const req = pick != null && drop != null && pick !== drop ? `${pick} ft → ${drop} ft`
+    : hi > 0 ? `transfer at ${hi} ft` : 'Transfer at deck height'
   if (liftClass === 'floor') return liftResult(vehicle, 'fail', req, 'Floor-to-floor only — cannot transfer above the floor')
   if (liftClass === 'forklift') {
     const reach = maxLiftHeightFt ?? 0
     return hi <= reach
-      ? liftResult(vehicle, 'pass', req, hi > 0 ? `Forklift reaches ${reach} ft — covers ${hi} ft` : 'Forklift can transfer at a matched height')
+      ? liftResult(vehicle, 'pass', req, hi > 0 ? `Forklift reaches ${reach} ft — covers ${hi} ft` : 'Forklift can transfer at deck height')
       : liftResult(vehicle, 'fail', req, `Forklift reaches only ${reach} ft, need ${hi} ft`)
   }
   if (pick != null && drop != null) {
-    if (Math.abs(pick - drop) > (liftStrokeFt ?? 0) + 0.01) {
-      return liftResult(vehicle, 'fail', `${pick} ft → ${drop} ft`, `Needs the same pick-off and drop-off height — this move goes ${pick} → ${drop} ft`)
+    if (app.transferType === 'conveyor' && Math.abs(pick - drop) > (liftStrokeFt ?? 0) + 0.01) {
+      return liftResult(vehicle, 'fail', req, `Conveyors need the same pick-off and drop-off height — this move goes ${pick} → ${drop} ft`)
     }
     if (hi <= 0) return liftResult(vehicle, 'fail', 'Floor-to-floor', 'Cannot pick a load up from the floor — it needs a stand or conveyor')
   }
-  if (hi <= 0) return liftResult(vehicle, 'pass', req, 'Lift table can transfer at a matched height')
+  if (hi <= 0) return liftResult(vehicle, 'pass', req, 'Lift table can transfer at deck height')
   if (!deckHeightFt) return liftResult(vehicle, 'review', req, `Confirm the vehicle's deck can be set to ${hi} ft`)
-  return hi >= deckHeightFt.min && hi <= deckHeightFt.max
-    ? liftResult(vehicle, 'pass', req, `Deck covers ${deckHeightFt.min}–${deckHeightFt.max} ft`)
-    : liftResult(vehicle, 'fail', req, `Deck covers ${deckHeightFt.min}–${deckHeightFt.max} ft, need ${hi} ft`)
+  const covers = `Deck covers ${deckHeightFt.min}–${deckHeightFt.max} ft`
+  const heights = [pick, drop].filter((h): h is number => h != null)
+  const miss = (heights.length ? heights : [hi]).find(h => h < deckHeightFt.min || h > deckHeightFt.max)
+  return miss == null ? liftResult(vehicle, 'pass', req, covers) : liftResult(vehicle, 'fail', req, `${covers}, need ${miss} ft`)
 }
+
+// ── Gates made of several needs ──────────────────────────────────────────────
+
+interface Need { hard: boolean; need: string; why: string }
+
+/** One gate over a list of needs: RED if any is hard, YELLOW if any is a review, else a pass. */
+function needsGate(gateId: string, name: string, vehicleValue: string, needs: Array<Need | false>, required?: string, pass = 'Nothing here needs a review'): GateResult {
+  const open = needs.filter((n): n is Need => !!n).sort((a, b) => Number(b.hard) - Number(a.hard))
+  return {
+    gateId, name, severity: open[0]?.hard ? 'hard' : 'soft', passed: open.length === 0, skipped: false,
+    vehicleValue, requiredValue: required ?? (open.map(n => n.need).join(', ') || 'Standard'),
+    reason: open.map(n => n.why).join(' · ') || pass,
+  }
+}
+
+/** Work only a forklift could do, and even then on a review. */
+const forkliftOnly = (vehicle: Vehicle, need: string): Need => vehicle.calc.liftClass === 'forklift'
+  ? { hard: false, need, why: `${need} — TAL engineering to review` }
+  : { hard: true, need, why: `${need} — only a forklift can` }
+
+const FORKLIFT_ONLY_STOPS: ReadonlySet<string> = new Set(['Trailer', 'Drive-in rack', 'Pushback rack'])
+const REVIEW_CERTS: ReadonlySet<string> = new Set(['ISO 3691-4', 'ANSI B56.5'])
 
 // ── The registry. Order = display order in Step 2's matrix bar/tooltip, grouped
 //    by concern: LOAD → TRANSFER → ENVIRONMENT → SITE → COMPLIANCE. ────────────
@@ -200,6 +224,13 @@ export const GATES: readonly GateSpec[] = [
     run(vehicle, app) {
       const unitType = app.typicalUnitType?.trim()
       if (!unitType) return skippedGate('payload_type', 'Payload Type', 'hard', vehicle.payloadTypes.join(', ') || 'None')
+      if (unitType === 'Other') {
+        return {
+          gateId: 'payload_type', name: 'Payload Type', severity: 'soft', passed: false, skipped: false,
+          vehicleValue: vehicle.payloadTypes.join(', ') || 'None', requiredValue: 'Other',
+          reason: 'Load type is Other — confirm what it is and how it is carried',
+        }
+      }
       // A vehicle qualifies if it carries the load directly, OR tows carts that carry it
       // (a tugger pulling pallet-carts can move pallets).
       const directly = vehicle.payloadTypes.includes(unitType)
@@ -219,7 +250,8 @@ export const GATES: readonly GateSpec[] = [
   // Load size (owner, 2026-12-11): SOFT — an oversized load is a YELLOW review, the engineer still judges
   // physical fit (the 2026-06-13 hard L/W/H gates stay retired). Every declared load (or the singular legacy
   // fields) against the vehicle's max load L/W/H; length and width may swap (the load can turn). A vehicle
-  // with no limits on file skips — not ruled in, not ruled out.
+  // with no limits on file skips — not ruled in, not ruled out. A vehicle with `calc.maxReviewLoadIn` fails HARD
+  // past that size: the ML2 is not reviewed for a load bigger than a standard pallet (owner, 2026-12-22).
   { id: 'load_size', name: 'Load Size', severity: 'soft',
     run(vehicle, app) {
       const c = vehicle.calc
@@ -231,18 +263,20 @@ export const GATES: readonly GateSpec[] = [
         return skippedGate('load_size', 'Load Size', 'soft', 'Not on file', undefined, 'No load-size limits in the vehicle data')
       }
       const within = (v: number | null | undefined, max: number | null | undefined) => !(v && max != null && v > max)
-      const fits = (l: typeof loads[number]) => within(l.heightIn, c.maxLoadHeightIn) && (
-        (within(l.lengthIn, c.maxLoadLengthIn) && within(l.widthIn, c.maxLoadWidthIn)) ||
-        (within(l.widthIn, c.maxLoadLengthIn) && within(l.lengthIn, c.maxLoadWidthIn)))
+      const fitsIn = (l: typeof loads[number], L?: number | null, W?: number | null, H?: number | null) => within(l.heightIn, H) && (
+        (within(l.lengthIn, L) && within(l.widthIn, W)) || (within(l.widthIn, L) && within(l.lengthIn, W)))
+      const fits = (l: typeof loads[number]) => fitsIn(l, c.maxLoadLengthIn, c.maxLoadWidthIn, c.maxLoadHeightIn)
       const size = (l: typeof loads[number]) => `${l.lengthIn ?? '—'} × ${l.widthIn ?? '—'} × ${l.heightIn ?? '—'} in`
       const over = loads.filter(l => !fits(l))
       const passed = over.length === 0
+      const cut = c.maxReviewLoadIn
+      const tooBig = !!cut && over.some(l => !fitsIn(l, cut.length, cut.width, cut.height))
       return {
-        gateId: 'load_size', name: 'Load Size', severity: 'soft', passed, skipped: false,
+        gateId: 'load_size', name: 'Load Size', severity: tooBig ? 'hard' : 'soft', passed, skipped: false,
         vehicleValue: fmtLim, requiredValue: loads.map(size).join(', '),
         reason: passed
           ? `Every load fits within ${fmtLim}`
-          : `${over.map(l => `${l.unitType || 'Load'} ${size(l)}`).join(', ')} exceeds the vehicle's ${fmtLim} — TAL to review physical fit`,
+          : `${over.map(l => `${l.unitType || 'Load'} ${size(l)}`).join(', ')} exceeds the vehicle's ${fmtLim}${tooBig ? '' : ' — TAL to review physical fit'}`,
       }
     },
   },
@@ -261,6 +295,14 @@ export const GATES: readonly GateSpec[] = [
             gateId: 'transfer_method', name: 'Transfer Method', severity: 'hard', passed: ok, skipped: false,
             vehicleValue: vehicle.towsCarts ? `Tows carts${towNote(vehicle)}` : (methods.join(', ') || '—'), requiredValue: spec.label,
             reason: ok ? `Tows carts${towNote(vehicle)}` : 'Does not tow carts',
+          }
+        }
+        // Outside the standard options: flagged for TAL, never passed or ruled out (configure-to-order).
+        if (app.transferType === 'custom') {
+          return {
+            gateId: 'transfer_method', name: 'Transfer Method', severity: 'soft', passed: false, skipped: false,
+            vehicleValue: methods.join(', ') || '—', requiredValue: spec.label,
+            reason: 'Custom transfer — TAL engineering to review',
           }
         }
         const ok = methods.some(m => m.toLowerCase() === spec.method!.toLowerCase())
@@ -310,7 +352,7 @@ export const GATES: readonly GateSpec[] = [
             reason: 'Floor-to-floor — no above-floor transfer needed',
           }
         }
-        if (need === 'matched_height') return matchedHeight(vehicle, app)
+        if (need === 'matched_height') return deckTransfer(vehicle, app)
         // need === 'to_height' — lift a load up to a height → forklift only.
         const reach = klass === 'forklift' ? (vehicle.calc.maxLiftHeightFt ?? 0) : 0
         const drop = liftDrop
@@ -329,8 +371,8 @@ export const GATES: readonly GateSpec[] = [
       }
 
       if (tt === 'pallet_truck') return floorMove(vehicle, app)
-      // A conveyor move with a height is a same-height transfer; without one it only needs the method.
-      if (tt === 'conveyor' && moveHeight(app) > 0) return matchedHeight(vehicle, app)
+      // A conveyor move with a height is a deck transfer; without one it only needs the method.
+      if (tt === 'conveyor' && moveHeight(app) > 0) return deckTransfer(vehicle, app)
 
       // The rest (tow cart, custom, a conveyor with no height given) impose no lift need.
       if (tt) {
@@ -451,11 +493,19 @@ export const GATES: readonly GateSpec[] = [
   // ── SITE ──
   // Ramp. Unset → skipped; No → green; Yes → judged on its grade: within the vehicle's rating → green,
   // grade not given → YELLOW, over the rating → RED (owner, 2026-12-22). Declared soft so an unanswered
-  // ramp doesn't hold a project at INCOMPLETE; the RED comes per answer, as with pallet_stacking.
+  // ramp doesn't hold a project at INCOMPLETE; the RED comes per answer, as with pallet_stacking. An explicit
+  // "Not sure" is a review, never a pass.
   { id: 'ramp', name: 'Ramp', severity: 'soft',
     run(vehicle, app) {
       const veh = vehicle.specs.maxRampGrade
       const legacyRamp = (app.maxRampGrade ?? 0) > 0
+      if (app.rampRequired == null && app.unsureAnswers?.includes('rampRequired')) {
+        return {
+          gateId: 'ramp', name: 'Ramp', severity: 'soft', passed: false, skipped: false,
+          vehicleValue: `${veh}%`, requiredValue: 'Ramps — not sure',
+          reason: `Not sure if there are ramps — rated ${veh}%, check on the site walk`,
+        }
+      }
       if (app.rampRequired == null && !legacyRamp) {
         return skippedGate('ramp', 'Ramp', 'soft', `${veh}%`, '%')
       }
@@ -482,12 +532,19 @@ export const GATES: readonly GateSpec[] = [
   { id: 'pallet_entry', name: 'Pallet Entry', severity: 'soft',
     run(vehicle, app) {
       const compat = vehicle.palletEntryCompatibility
-      if (!compat || compat.length === 0) return skippedGate('pallet_entry', 'Pallet Entry', 'soft', 'Any')
+      // Not on file = any entry. An empty list = none confirmed, so every entry type is a review.
+      if (!compat) return skippedGate('pallet_entry', 'Pallet Entry', 'soft', 'Any')
       const entryType = app.palletEntryType
-      if (!entryType || entryType === 'not_sure') return skippedGate('pallet_entry', 'Pallet Entry', 'soft', compat.join(', '))
+      if (!entryType || entryType === 'not_sure') return skippedGate('pallet_entry', 'Pallet Entry', 'soft', compat.join(', ') || 'Confirm')
       const passed = compat.includes(entryType as 'stringer' | 'block')
       const entryLabel = entryType === 'stringer' ? 'Stringer (2-way)' : 'Block (4-way)'
       const compatLabel = compat.map(c => c === 'stringer' ? 'Stringer (2-way)' : 'Block (4-way)').join(', ')
+      if (!compat.length) {
+        return {
+          gateId: 'pallet_entry', name: 'Pallet Entry', severity: 'soft', passed: false, skipped: false,
+          vehicleValue: 'Confirm', requiredValue: entryLabel, reason: `Confirm the forks suit a ${entryLabel} pallet`,
+        }
+      }
       return {
         gateId: 'pallet_entry', name: 'Pallet Entry', severity: 'soft', passed, skipped: false,
         vehicleValue: compatLabel, requiredValue: entryLabel,
@@ -564,23 +621,65 @@ export const GATES: readonly GateSpec[] = [
       }
     } },
 
+  // ── SITE CONDITIONS, SPECIAL WORK, STOPS, WRAP (owner, 2026-12-22) ──
+  // Declared soft so an unanswered one never holds a project at INCOMPLETE; a RED comes per answer.
+  { id: 'site_conditions', name: 'Site Conditions', severity: 'soft',
+    run(_vehicle, app) {
+      const dust = (app.dustMoisture ?? []).filter(Boolean)
+      if (!app.floorCondition && !dust.length && app.networkReady == null) return skippedGate('site_conditions', 'Site Conditions', 'soft', 'Standard site')
+      return needsGate('site_conditions', 'Site Conditions', 'Standard site', [
+        app.networkReady === false && { hard: true, need: 'No Wi-Fi on the routes', why: 'Every vehicle needs Wi-Fi along its routes' },
+        dust.includes('Wash-down required') && { hard: true, need: 'Wash-down', why: 'Not rated for wash-down' },
+        dust.includes('Dusty environment') && { hard: false, need: 'Dusty', why: 'Dust can affect the sensors — confirm on the site walk' },
+        app.floorCondition === 'Rough' && { hard: false, need: 'Rough floor', why: 'Rough floor — confirm flatness and joints on the site walk' },
+      ])
+    } },
+
+  { id: 'special_work', name: 'Special Applications', severity: 'soft',
+    run(vehicle, app) {
+      const picked = app.specialtyApplications ?? []
+      const trailer = app.trailerWork ?? picked.some(s => s.startsWith('Trailer'))
+      const vna = picked.includes('VNA'), reach = picked.includes('High reach')
+      if (!vna && !reach && !trailer && app.trailerWork == null) return skippedGate('special_work', 'Special Applications', 'soft', 'Standard')
+      // Trailer work a move already names is judged on that move (stop_type), so a tugger on another move isn't ruled out.
+      const moves = app.transfers?.length ? app.transfers : [app]
+      const onAMove = moves.some(m => m.pickContext === 'Trailer' || m.dropContext === 'Trailer')
+      return needsGate('special_work', 'Special Applications', 'Standard', [
+        vna && { hard: true, need: 'Very narrow aisles', why: 'No vehicle in the library works in very narrow aisles' },
+        reach && { hard: true, need: 'High reach', why: 'No vehicle in the library is a high-reach truck' },
+        trailer && !onAMove && forkliftOnly(vehicle, 'Trailer loading'),
+      ])
+    } },
+
+  { id: 'stop_type', name: 'Pick / Drop Location', severity: 'soft',
+    run(vehicle, app) {
+      const stops = [...new Set([app.pickContext, app.dropContext].filter((s): s is string => !!s))]
+      if (!stops.length) return skippedGate('stop_type', 'Pick / Drop Location', 'soft', 'Standard')
+      return needsGate('stop_type', 'Pick / Drop Location', 'Standard',
+        stops.filter(s => FORKLIFT_ONLY_STOPS.has(s)).map(s => forkliftOnly(vehicle, s)), stops.join(' → '))
+    } },
+
+  { id: 'stretch_wrap', name: 'Stretch Wrap', severity: 'soft',
+    run(_vehicle, app) {
+      if (!app.wrapOverPockets) return skippedGate('stretch_wrap', 'Stretch Wrap', 'soft', 'Clear pockets')
+      return needsGate('stretch_wrap', 'Stretch Wrap', 'Clear pockets', [
+        { hard: false, need: 'Wrap over the pockets', why: 'Loose film or wrap over the pockets — confirm the load can be picked up' }])
+    } },
+
   // ── COMPLIANCE ──
+  // A certification the vehicle doesn't list rules it out (owner, 2026-12-22), except the two safety
+  // standards, which are a review: TAL checks with the vendor. VDA 5050 is an interface, always confirmed.
   { id: 'certifications', name: 'Certifications', severity: 'soft',
     run(vehicle, app) {
-      const requiredCerts = app.certifications?.filter(c => c && c.length > 0) ?? []
-      if (requiredCerts.length === 0) {
-        return skippedGate('certifications', 'Certifications', 'soft', vehicle.specs.certifications.join(', ') || 'None listed')
-      }
-      const vehicleCertsLower = vehicle.specs.certifications.map(c => c.toLowerCase())
-      const missing = requiredCerts.filter(c => !vehicleCertsLower.includes(c.toLowerCase()))
-      const passed = missing.length === 0
-      return {
-        gateId: 'certifications', name: 'Certifications', severity: 'soft', passed, skipped: false,
-        vehicleValue: vehicle.specs.certifications.join(', ') || 'None listed', requiredValue: requiredCerts.join(', '),
-        reason: passed
-          ? 'All required certifications listed'
-          : `Not listed: ${missing.join(', ')} — verify availability with vendor`,
-      }
+      const listed = vehicle.specs.certifications
+      const required = app.certifications?.filter(c => c && c.length > 0) ?? []
+      if (required.length === 0) return skippedGate('certifications', 'Certifications', 'soft', listed.join(', ') || 'None listed')
+      const has = new Set(listed.map(c => c.toLowerCase()))
+      return needsGate('certifications', 'Certifications', listed.join(', ') || 'None listed', required.map(c =>
+        c === 'VDA 5050' ? { hard: false, need: c, why: 'VDA 5050 — confirm the version with the fleet software' }
+          : !has.has(c.toLowerCase()) && (REVIEW_CERTS.has(c)
+            ? { hard: false, need: c, why: `Not listed: ${c} — verify with the vendor` }
+            : { hard: true, need: c, why: `Not certified: ${c}` })), required.join(', '), 'All required certifications listed')
     } },
 ]
 

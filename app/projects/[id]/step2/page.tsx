@@ -36,6 +36,10 @@ const REQ_SHORT: Record<string, string> = {
   ramp: 'Ramp',
   pallet_entry: 'Pallet',
   pallet_stacking: 'Stacking',
+  site_conditions: 'Site',
+  special_work: 'Special',
+  stop_type: 'Location',
+  stretch_wrap: 'Wrap',
   certifications: 'Certs',
 }
 import { appRequirementsFromProject } from '@/src/lib/appRequirements'

@@ -135,7 +135,7 @@ export const HELP: HelpSection[] = [
       title: 'Example — reading a light',
       lines: [
         'A vehicle rated to 2,000 lb against your 2,500 lb load → RED (hard weight miss).',
-        'A vehicle that fits everything but lacks a requested certification → YELLOW (review).',
+        'A vehicle that lacks a requested certification → RED. A missing ISO 3691-4 is a YELLOW review.',
         'A vehicle that meets all of it → GREEN.',
       ],
     },

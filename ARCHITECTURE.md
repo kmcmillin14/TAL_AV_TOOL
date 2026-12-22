@@ -29,9 +29,12 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
 - **No backend database.** Every user's session is a record in their browser's `localStorage`. Cross-session and cross-device persistence is the user's responsibility via JSON export/import. *Why:* anonymous multi-user, zero hosting cost, no PII to handle.
 
 - **Hard gates are absolute (→ RED, no override).** Max load weight; payload type; transfer
-  method; **lift / transfer** (by lift class — forklift reach ≥ max(pick,drop); lift table only
-  matched-height pick==drop, never from the floor; floor only floor-to-floor); **Ramp steeper than
-  the vehicle's rating**; **Stacking required** (any vehicle but a forklift); **Operating
+  method; **lift / transfer** (by lift class — forklift reach ≥ max(pick,drop); lift table only within
+  its deck range, never from the floor, and a conveyor needs pick==drop; floor only floor-to-floor); **Ramp steeper than
+  the vehicle's rating**; **Stacking required** (any vehicle but a forklift);
+  **a certification the vehicle doesn't list** (ISO 3691-4 and ANSI B56.5 are a review); **no Wi-Fi on the
+  routes**; **wash-down**; **very narrow aisles**; **high reach**; **trailer, drive-in or pushback work** (any
+  vehicle but a forklift); **Operating
   Environment = Outdoor** (vehicle must be outdoor-rated); **Temperature Environment = Freezer**
   (vehicle must be freezer-rated). *Why:* misqualifying on these has downstream safety/contractual
   consequences; the light must be conservative.
@@ -69,12 +72,17 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
 - **Soft gates (→ YELLOW, never block).** **Temperature Environment = Refrigerated** (review if
   not cold-rated; the reason names a site colder than the vehicle's minimum); **a ramp whose slope isn't given** (within the rating passes,
   over it is RED — owner, 2026-12-22); **a lift table's transfer height** until its deck height is on
-  file (`calc.deckHeightFt`); **required certifications** (review if any selected cert is missing). *Why:* these are
+  file (`calc.deckHeightFt`); **load type Other**; **a Custom transfer**; **ramps "Not sure"**; **rough floor**;
+  **dust**; **stretch wrap over the pockets**; **trailer, drive-in or pushback work** on a forklift; **VDA 5050**
+  (owner, 2026-12-22). *Why:* these are
   "verify / review" concerns, not absolute disqualifiers.
   **Load size (2026-12-11)** is soft too: a load larger than the vehicle's max load
   L × W × H (turning it 90° allowed) → YELLOW, "TAL to review physical fit". Unanswered
   dimensions, or a vehicle with no load-size data, skip. The hard L/W/H gates removed
-  2026-06-13 stay removed — an oversized load is a review, never a RED.
+  2026-06-13 stay removed — an oversized load is a review, not a RED, except past a vehicle's own
+  `calc.maxReviewLoadIn` (ML2: larger than a standard pallet; owner, 2026-12-22).
+  > The agreed result of every gate, one answer at a time, is pinned in `src/lib/__tests__/fitMatrix.test.ts`
+  > from the owner's reviewed matrix. Change a row only on the owner's word.
 
 - **Tri-state environment fields & answer-driven severity.** Operating Environment, Temperature
   Environment, and Ramps are **tri-state**: unset → SKIPPED ("Not set", nothing pre-selected);

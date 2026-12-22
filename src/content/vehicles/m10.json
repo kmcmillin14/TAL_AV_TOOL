@@ -42,7 +42,7 @@
     "maxLiftHeightFt": null,
     "maxLoadLengthIn": 118.7,
     "maxLoadWidthIn": 54.6,
-    "maxLoadHeightIn": null,
+    "maxLoadHeightIn": 72,
     "speedLoadedFps": 2.72,
     "speedUnloadedFps": 2.72,
     "ratedAh": 28,

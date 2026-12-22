@@ -48,7 +48,8 @@ beforeAll(async () => {
 describe('field jobs are derived', () => {
   it('qualification is what the gates read — the gate inputs, not aisle width or the warmest temperature', () => {
     for (const f of ['maxLoadWeightLbs', 'transferType', 'pickHeightFt', 'outdoorRequired', 'temperatureEnvironment',
-      'rampRequired', 'palletEntryType', 'palletStacking', 'palletStackingType', 'certifications', 'loads', 'tempMinF']) {
+      'rampRequired', 'palletEntryType', 'palletStacking', 'palletStackingType', 'certifications', 'loads', 'tempMinF',
+      'networkReady', 'floorCondition', 'dustMoisture', 'specialtyApplications', 'trailerWork', 'unsureAnswers', 'pickContext']) {
       expect(qualification, f).toContain(f)
     }
     for (const f of ['minAisleWidthFt', 'tempMaxF', 'facilitySizeSqFt']) expect(qualification, f).not.toContain(f)
@@ -64,7 +65,8 @@ describe('field jobs are derived', () => {
   it('every field gets one job; qualification wins over complexity', () => {
     expect(fieldJob('rampRequired', qualification)).toBe('qualification')
     expect(fieldJob('wmsRequired', qualification)).toBe('software')
-    expect(fieldJob('networkReady', qualification)).toBe('installation')
+    expect(fieldJob('networkReady', qualification)).toBe('qualification')
+    expect(fieldJob('cadAvailable', qualification)).toBe('installation')
     expect(fieldJob('shiftsPerDay', qualification)).toBe('sizing')
     expect(fieldJob('customerName', qualification)).toBe('proposal')
     expect(SIZING_FIELDS).toContain('flows')
@@ -99,7 +101,7 @@ describe('the intake asks every qualification and complexity field', () => {
 
   it('a question Part B leaves out (its answer is a gate input) is asked in Part A — every field of it', () => {
     for (const q of [...QUESTIONS.software, ...QUESTIONS.integration]) {
-      if (!bindingFields(q.answer).some(f => qualification.has(f))) continue
+      if (!bindingFields(q.answer).every(f => qualification.has(f))) continue
       expect(questionFields(q).filter(f => !asks(INTAKE, f)), q.id).toEqual([])
     }
   })

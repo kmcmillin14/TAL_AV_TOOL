@@ -32,7 +32,7 @@
   ],
   "payloadTypes": [
     "Standard Pallet",
-    "Rack"
+    "Rack", "Tote"
   ],
   "calc": {
     "maxWeightLbs": 2645,
@@ -54,6 +54,7 @@
     "chargeTimeMin": 59,
     "chargerType": "opportunity",
     "msrp": 82500,
+    "deckHeightFt": { "min": 1, "max": 4 },
     "liftClass": "lift_table",
     "batteryChemistry": "Li-ion",
     "usableCapacityPct": 70,
