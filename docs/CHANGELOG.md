@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Simpler ML2 topper names
+
+- Conveyor toppers are named by how many loads sit side by side and which way they roll: *Single wide, side to side* ·
+  *Single wide, side to side (narrow)* · *Single wide, front to back* · *Double wide, side to side* · *Double wide, side
+  to side (2 deep)*. Single wides are listed first; each row shows its load count,
+  and the chosen one's roller height is under the list.
+
 ## 2026-12-22 — Two more ML2 conveyors in 3D
 
 - The ML2's **Topper** list adds *Conveyor, one narrow lane* (one 14 × 24 in tote) and *Conveyor, two deep lanes* (four

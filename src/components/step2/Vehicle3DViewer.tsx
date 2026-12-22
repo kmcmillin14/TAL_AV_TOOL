@@ -428,12 +428,12 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
           {pop.id === 'topper' && (
             <div className="v3d-pick">
               <span>Topper</span>
-              {[{ id: '', name: 'None', note: '' }, ...toppers.map(t => ({ id: t.id, name: t.name, note: t.kind === 'conveyor' ? `${t.loadsAtFt.length === 1 ? '1 load' : `${t.loadsAtFt.length} loads`} · ${t.side === '-x' ? 'front' : 'side'} · rollers at ${inLabel(t.loadsAtFt[0][1] * 12)}` : 'Drives under a cart and tows it' }))].map(t => (
+              {[{ id: '', name: 'None', note: '' }, ...toppers.map(t => ({ id: t.id, name: t.name, note: t.kind === 'conveyor' ? t.loadsAtFt.length === 1 ? '1 load' : `${t.loadsAtFt.length} loads` : 'Tows a cart' }))].map(t => (
                 <button key={t.id} type="button" className={`v3d-pick-row${t.id === topperId ? ' on' : ''}`} aria-pressed={t.id === topperId} onClick={() => pickTopper(t.id)}>
                   <b>{t.name}</b>{t.note && <small>{t.note}</small>}
                 </button>
               ))}
-              <p className="v3d-note">For illustration: fit results and prices don&apos;t include a topper.</p>
+              <p className="v3d-note">{topper?.kind === 'conveyor' && `Rollers at ${inLabel(topper.loadsAtFt[0][1] * 12)}. `}For illustration: fit results and prices don&apos;t include a topper.</p>
             </div>
           )}
           {pop.id === 'load' && load && (
