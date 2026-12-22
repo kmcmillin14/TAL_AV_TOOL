@@ -46,6 +46,7 @@
     "Cart"
   ],
   "towsCarts": true,
+  "towingRequires": "pin topper",
   "cartPayloads": [
     "Tote",
     "Cart"

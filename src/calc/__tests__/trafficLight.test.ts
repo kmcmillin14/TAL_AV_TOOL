@@ -581,6 +581,11 @@ describe('transfer gate — Step 1 "Transfer type"', () => {
     expect(tm(qualifyVehicle(forkliftVeh, { ...emptyApp, transferType: 'conveyor' })).passed).toBe(false)
   })
 
+  it('tow_cart → a vehicle that tows only with an option passes and names it (ML2: pin topper)', () => {
+    const g = tm(qualifyVehicle({ ...tuggerVeh, towingRequires: 'pin topper' }, { ...emptyApp, transferType: 'tow_cart' }))
+    expect(g.passed).toBe(true); expect(g.reason).toBe('Tows carts (needs a pin topper)')
+  })
+
   it('tow_cart → requires a cart-towing vehicle (not a specific method)', () => {
     expect(tm(qualifyVehicle(tuggerVeh, { ...emptyApp, transferType: 'tow_cart' })).passed).toBe(true)
     expect(tm(qualifyVehicle(forkliftVeh, { ...emptyApp, transferType: 'tow_cart' })).passed).toBe(false)

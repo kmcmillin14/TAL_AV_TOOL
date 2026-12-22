@@ -240,6 +240,8 @@ export interface Vehicle {
   palletEntryCompatibility?: ('stringer' | 'block')[]
   /** This vehicle tows carts rather than carrying the load directly (tugger). */
   towsCarts?: boolean
+  /** The option it needs to tow (ML2: a pin topper). Said in the fit check's reasons; no result depends on it. */
+  towingRequires?: string
   /** What the towed carts can carry. Matched in the payload gate (a project whose unit
    *  type is here qualifies via the cart) and shown as "Tows carts → …". Entries must be
    *  in TYPICAL_UNIT_TYPES. */

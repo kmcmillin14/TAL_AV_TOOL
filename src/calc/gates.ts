@@ -117,6 +117,9 @@ function numericGate(o: {
 }
 
 
+/** " (needs a pin topper)" for a vehicle that tows only with an option; empty otherwise. */
+const towNote = (v: Vehicle) => (v.towingRequires ? ` (needs a ${v.towingRequires})` : '')
+
 // ── The registry. Order = display order in Step 2's matrix bar/tooltip, grouped
 //    by concern: LOAD → TRANSFER → ENVIRONMENT → SITE → COMPLIANCE. ────────────
 
@@ -149,7 +152,7 @@ export const GATES: readonly GateSpec[] = [
         reason: directly
           ? `Carries ${unitType}`
           : viaCart
-            ? `Tows carts that carry ${unitType}`
+            ? `Tows carts that carry ${unitType}${towNote(vehicle)}`
             : `Does not carry ${unitType}. Carries: ${vehicle.payloadTypes.join(', ') || 'none'}`,
       }
     } },
@@ -197,8 +200,8 @@ export const GATES: readonly GateSpec[] = [
           const ok = !!vehicle.towsCarts
           return {
             gateId: 'transfer_method', name: 'Transfer Method', severity: 'hard', passed: ok, skipped: false,
-            vehicleValue: vehicle.towsCarts ? 'Tows carts' : (methods.join(', ') || '—'), requiredValue: spec.label,
-            reason: ok ? 'Tows carts' : 'Does not tow carts',
+            vehicleValue: vehicle.towsCarts ? `Tows carts${towNote(vehicle)}` : (methods.join(', ') || '—'), requiredValue: spec.label,
+            reason: ok ? `Tows carts${towNote(vehicle)}` : 'Does not tow carts',
           }
         }
         const ok = methods.some(m => m.toLowerCase() === spec.method!.toLowerCase())

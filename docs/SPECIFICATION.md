@@ -2851,7 +2851,8 @@ Back-compat: when pick/drop are unset, the gate falls back to the legacy single
 The hard `payload_type` gate passes when the vehicle carries the unit type **directly**
 (`payloadTypes`) **or** tows carts that carry it (`towsCarts && cartPayloads.includes(unitType)`).
 So a Standard-Pallet project matches a pallet-cart tugger (m10, 8tb50a) — it still fails the
-lift gate if a height transfer is required. The reason reads "Tows carts that carry …".
+lift gate if a height transfer is required. The reason reads "Tows carts that carry …";
+a vehicle that tows only with an option (`towingRequires`: the ML2's pin topper) adds "(needs a pin topper)".
 
 > **Vehicle data note:** `liftClass` for CB18 (forklift), E7 (lift table), and 8HBC (floor)
 > is confirmed by the user; ML2 (lift table), M10 and 8TB (floor) are inferred from category

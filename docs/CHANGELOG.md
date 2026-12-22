@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 — ML2 tows with a pin topper
+
+- The ML2's file records that it tows only with a **pin topper** (`towingRequires`; owner), and the fit check
+  says so: *Tows carts (needs a pin topper)*. Results and prices do not change; the topper's price is still open.
+
 ## 2026-12-22 — 3D viewer: the E7 picks from a stand
 
 - *Drive route*, pick / drop: the E7 drives between the frames of a pallet stand, raises the pallet off the
