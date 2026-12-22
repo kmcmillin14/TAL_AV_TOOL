@@ -3084,6 +3084,23 @@ a model shows no button — nothing else changes.
   - The carts carry the shown load (the vehicle doesn't). The *Aisle* bands take the cart's width.
   - **Assumed until TAL's cart drawings:** 60 × 48 in deck at 14 in, 24 in tow bar, wheels 6 in in from the ends,
     a 5 s stop, a pin topper (a plain stand-in at the vehicle's centre). Towing capacity is not checked. Display only.
+- **Topper** (2026-12-22) — for a vehicle with `display.model3d.toppers` (the ML2): the toolbar's *Topper* pop-up fits
+  one of the listed tops, drawn from TAL's CAD, and plays its work once; *Run a transfer* (▶) plays it again. Display
+  only: no gate, price or saved project reads it.
+  - **Conveyor** (one entry per variant) — a floor conveyor stands on the side the topper hands over (`side`), one per
+    lane (`loadsAtFt`), its rollers level with the topper's. The shown load rolls across and back, each way in the
+    vehicle file's *Conveyor* time. The load pop-up warns when a load is longer than the guides' opening
+    (`openingIn`); `toteIn` replaces the standard tote where that is too long. Size labels, the aisle and routes use the
+    size with the topper on (`sizeFt`).
+  - **Cart pin** — the pin drops, the ML2 backs out from under the cart, drives back in, the pin rises into the cart's
+    plate and it tows the cart away and back. While the pin (drawn red) moves, the cart turns see-through
+    and the camera comes in on it, unless the user has moved the view. The ML2 carries no load of its own meanwhile.
+  - The floor conveyor or cart shows on the turntable only: a route, an aisle or a comparison keeps the topper and puts
+    them away. Fitting a topper turns the size labels off (the ruler brings them back); *None* restores them.
+  - **Assumed:** the floor conveyor (4 ft long, 1½ in gap), the pin's travel (0.22 ft, to just under the deck; the CAD
+    shows it raised only), and the cart sequence's speeds and distances.
+  - **Adding one:** `scripts/topper-from-step.py` turns the STEP file into `public/models/toppers/*.glb` (its CAD's own
+    ML2, sample totes and small screws left out), then one entry in the vehicle's JSON.
 - **Theme** — the scene's background, floor and dimension colour come from the app's theme tokens and
   follow the light / dark switch while the viewer is open.
 - **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or

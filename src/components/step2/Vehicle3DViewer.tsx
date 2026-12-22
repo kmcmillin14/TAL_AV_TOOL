@@ -40,7 +40,7 @@ const VIEWS: [ViewName, string, string][] = [
   ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
 ]
 type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
-type Pop = 'lift' | 'load' | 'carts' | 'aisle' | 'compare'
+type Pop = 'lift' | 'topper' | 'load' | 'carts' | 'aisle' | 'compare'
 /** The standard load drawn when no size is chosen (in). */
 const STANDARD: Record<'pallet' | 'tote', LoadSize> = {
   pallet: { lengthIn: 48, widthIn: 40, heightIn: 48 }, tote: { lengthIn: 24, widthIn: 16, heightIn: 12 },
@@ -57,14 +57,15 @@ function Seg<K extends string | boolean>({ opts, value, onPick }: { opts: readon
   )
 }
 
-/** Dimension labels in the user's units; a pallet truck's forks at `forkIn` (default: as drawn). */
-function dimText(v: Vehicle, unit: UnitSystem, forkIn = v.display.model3d?.forkLengthIn): DimText {
+/** Dimension labels in the user's units; a pallet truck's forks at `forkIn` (default: as drawn). `size`: with a
+ *  topper fitted. */
+function dimText(v: Vehicle, unit: UnitSystem, forkIn = v.display.model3d?.forkLengthIn, size?: { length: number; width: number; height: number }): DimText {
   const c = v.calc, base = v.display.model3d?.forkLengthIn
   const len = (ft: number | null | undefined) => (ft ? lengthDisplay(ft, unit) : undefined)
   // A pallet truck's length runs to its fork tips; a mast truck's stops at the fork face (forks apart).
   const dFt = forkIn && base && c.liftClass !== 'forklift' ? (forkIn - base) / 12 : 0
   return {
-    length: len(c.lengthFt && c.lengthFt + dFt), width: len(c.widthFt), height: len(c.heightFt),
+    length: len(size?.length ?? (c.lengthFt && c.lengthFt + dFt)), width: len(size?.width ?? c.widthFt), height: len(size?.height ?? c.heightFt),
     forks: len(forkIn ? forkIn / 12 : c.sim?.forkLengthFt),
   }
 }
@@ -153,7 +154,15 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const forkLengths = forkBase ? m3.forkLengthsIn ?? [] : []
   const [forkIn, setForkIn] = useState(forkBase)
   // Dimension labels follow the Imperial / Metric switch (and the fork length) without rebuilding the scene.
-  const dims = useMemo(() => dimText(vehicle, unitSystem, forkIn), [vehicle, unitSystem, forkIn])
+  // Topper (toolbar pop-up): a top fitted to the vehicle, working with a floor conveyor or a cart.
+  const toppers = m3.toppers ?? []
+  const [topperId, setTopperId] = useState('')
+  const topper = toppers.find(t => t.id === topperId) ?? null
+  const topSize = topper?.kind === 'conveyor' ? topper.sizeFt : undefined, topTote = topper?.kind === 'conveyor' ? topper.toteIn : undefined
+  const dims = useMemo(() => {
+    const top = vehicle.display.model3d?.toppers?.find(t => t.id === topperId)
+    return dimText(vehicle, unitSystem, forkIn, top?.kind === 'conveyor' ? top.sizeFt : undefined)
+  }, [vehicle, unitSystem, forkIn, topperId])
   const dimsRef = useRef(dims)
   useEffect(() => { dimsRef.current = dims; api.current?.setDimText(dims) }, [dims])
   const showCompare = (id: string) => {
@@ -180,7 +189,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [custom, setCustom] = useState<LoadSize>(STANDARD[load === 'tote' ? 'tote' : 'pallet'])
   const picked = projectLoads.find(l => l.id === loadPick)
   const loadSize: LoadSize | null = loadPick === 'custom' ? custom
-    : picked ? { lengthIn: picked.lengthIn!, widthIn: picked.widthIn!, heightIn: picked.heightIn! } : null
+    : picked ? { lengthIn: picked.lengthIn!, widthIn: picked.widthIn!, heightIn: picked.heightIn! } : topTote ?? null
   const loadShown = load ? loadSize ?? STANDARD[load] : null
   useEffect(() => { api.current?.setLoadSize(loadSize) }, [loadSize?.lengthIn, loadSize?.widthIn, loadSize?.heightIn, status]) // eslint-disable-line react-hooks/exhaustive-deps
   const pickLoad = (id: string | null) => {
@@ -190,6 +199,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   // Does it fit? Forks: overhang past the tips. A top deck: larger than the vehicle's footprint.
   const forkLenIn = forkIn ?? (c.sim?.forkLengthFt ?? 0) * 12
   const loadNote = !loadShown || (canTow && !towing && !ownLoad) ? null
+    : topper?.kind === 'conveyor' && loadShown.lengthIn > topper.openingIn ? `Longer than the ${inLabel(topper.openingIn)} opening between this topper's guides.`
     : towing ? (loadShown.lengthIn > cart.lengthIn || loadShown.widthIn > cart.widthIn ? 'Larger than the cart\'s deck.' : null)
     : load === 'pallet' && c.liftClass !== 'floor' && forkLenIn > 0
       ? (loadShown.lengthIn > forkLenIn ? `Overhangs the fork tips by ${inLabel(loadShown.lengthIn - forkLenIn)}.` : null)
@@ -230,7 +240,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [slow, setSlow] = useState(false)
   const ratedFps = c.speedLoadedFps
   // The envelope is the wider of the vehicle and, when shown, its pallet (40 in across the forks).
-  const bodyIn = Math.max(c.widthFt * 12, towing ? cart.widthIn : 0)
+  const bodyIn = Math.max((topSize?.width ?? c.widthFt) * 12, towing ? cart.widthIn : 0)
   const loadWider = on.setLoad && !!loadShown && (towing || !!ownLoad) && loadShown.widthIn > bodyIn
   const envelopeIn = loadWider ? loadShown!.widthIn : bodyIn
   // Two-way, the compared vehicle (if any) drives the passing lane; otherwise a second one of these.
@@ -249,6 +259,20 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       text: { clearance: inLabel(ac.clearanceIn), aisle: `${inLabel(ac.aisleIn)} aisle` },
     } : null)
   }, [aisleOn, routeOn, ac.envelopeIn, ac.passEnvelopeIn, ac.clearanceIn, ac.aisleIn, lanes, unitSystem, status]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The floor conveyor or cart shows on the turntable only: a route, an aisle or a second vehicle needs its floor.
+  const stationOn = !!topper && !routeOn && !aisleOn && !cmpId
+  useEffect(() => { api.current?.setStation(stationOn) }, [stationOn])
+  const transferSec = vehicle.transferMethods.find(t => t.method === 'Conveyor')?.unloadTimeSec
+  useEffect(() => { api.current?.setTopper(topper, transferSec) }, [topper, transferSec])
+  const dimsBeforeTop = useRef(false)
+  const pickTopper = (id: string) => {
+    leaveRoute(); setPop(null); setTopperId(id)
+    if (id && !topperId) dimsBeforeTop.current = on.setDims
+    if (id ? on.setDims : dimsBeforeTop.current && !on.setDims) toggle('setDims')
+    // A conveyor needs something to hand over.
+    if (toppers.find(t => t.id === id)?.kind === 'conveyor' && !on.setLoad) toggle('setLoad')
+  }
 
   useEffect(() => {
     api.current?.setRoute(routeOn ? { turn, radiusFt: cornerFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${towing && turn !== 'pick' ? 'minimum aisle' : turn === 'radius' ? 'lane' : 'aisle'}` } : null)
@@ -369,7 +393,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
 
       {pop && (
         <div id="v3d-pop" className="v3d-panel v3d-pop" style={{ '--pop-x': `${pop.x}px` } as React.CSSProperties}
-          role="group" aria-label={pop.id === 'lift' ? 'Lift and forks' : pop.id === 'load' ? 'Load' : pop.id === 'carts' ? 'Carts' : pop.id === 'aisle' ? 'Aisle clearance, ANSI B56.5' : 'Compare with'}>
+          role="group" aria-label={pop.id === 'lift' ? 'Lift and forks' : pop.id === 'topper' ? 'Topper' : pop.id === 'load' ? 'Load' : pop.id === 'carts' ? 'Carts' : pop.id === 'aisle' ? 'Aisle clearance, ANSI B56.5' : 'Compare with'}>
           {pop.id === 'lift' && (<>
             {anyLift && (
               <div className="v3d-lift">
@@ -391,13 +415,24 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
               </div>
             )}
           </>)}
+          {pop.id === 'topper' && (
+            <div className="v3d-pick">
+              <span>Topper</span>
+              {[{ id: '', name: 'None', note: '' }, ...toppers.map(t => ({ id: t.id, name: t.name, note: t.kind === 'conveyor' ? `Rollers at ${inLabel(t.loadsAtFt[0][1] * 12)}` : 'Drives under a cart and tows it' }))].map(t => (
+                <button key={t.id} type="button" className={`v3d-pick-row${t.id === topperId ? ' on' : ''}`} aria-pressed={t.id === topperId} onClick={() => pickTopper(t.id)}>
+                  <b>{t.name}</b>{t.note && <small>{t.note}</small>}
+                </button>
+              ))}
+              <p className="v3d-note">For illustration: fit results and prices don&apos;t include a topper.</p>
+            </div>
+          )}
           {pop.id === 'load' && load && (
             <div className="v3d-pick">
               <span>Load</span>
               <button type="button" className={`v3d-pick-row${!on.setLoad ? ' on' : ''}`} aria-pressed={!on.setLoad} onClick={() => pickLoad(null)}>
                 <b>None</b>
               </button>
-              {([['std', `Standard ${loadName}`, STANDARD[load]] as const,
+              {([['std', topTote ? 'Tote for this topper' : `Standard ${loadName}`, topTote ?? STANDARD[load]] as const,
                 ...projectLoads.map(l => [l.id, l.unitType || 'Load', { lengthIn: l.lengthIn!, widthIn: l.widthIn!, heightIn: l.heightIn! }] as const),
               ]).map(([id, name, d]) => (
                 <button key={id} type="button" className={`v3d-pick-row${on.setLoad && loadPick === id ? ' on' : ''}`}
@@ -527,6 +562,11 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       {!status && (
         <div className="v3d-panel v3d-toolbar" role="toolbar" aria-label="3D view tools">
           {(anyLift || forkLengths.length > 1 || canRoute) && (<>
+            {stationOn && (
+              <button type="button" className="v3d-tool" aria-label="Run a transfer" data-tip="Run a transfer" onClick={() => api.current?.runTopper()}>
+                <Icon name="play" size={17} />
+              </button>
+            )}
             {anyLift && (
               <button type="button" className="v3d-tool" aria-label="Run a lift cycle" data-tip="Run a lift cycle"
                 onClick={() => { leaveRoute(); setAim(null); api.current?.runCycle() }}>
@@ -542,7 +582,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             )}
             <span className="v3d-sep" aria-hidden />
           </>)}
-          {load && (ownLoad || towing) && popBtn('load', 'box', 'Load', on.setLoad)}
+          {toppers.length > 0 && popBtn('topper', 'topper', topper ? `Topper: ${topper.name}` : 'Topper', !!topper)}
+          {load && (ownLoad || towing) && topper?.kind !== 'pin' && popBtn('load', 'box', 'Load', on.setLoad)}
           {canTow && popBtn('carts', 'carts', 'Carts', towing)}
           {toggleBtn('setDims', 'ruler', 'Show dimensions')}
           {popBtn('aisle', 'aisle', 'Aisle clearance (B56.5)', aisleOn)}

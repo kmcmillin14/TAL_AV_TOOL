@@ -47,6 +47,7 @@ const paths = {
   route:    <><circle cx="5" cy="19" r="2"/><path d="M7 19h6a5 5 0 0 0 5-5V5"/><path d="M14.5 8.5L18 5l3.5 3.5"/></>,
   aisle:    <><path d="M4 3v18M20 3v18"/><path d="M12 4v3M12 10.5v3M12 17v3"/></>,
   lift:     <><path d="M5 3v18M5 17h14"/><path d="M14 13V4M11 7l3-3 3 3"/></>,
+  topper:   <><path d="M3 12h18v7H3z"/><path d="M9 4h6v5H9z"/><path d="M6 12V9.5h12V12"/></>,
   compare:  <><rect x="3" y="7" width="8" height="12" rx="1.5"/><rect x="13" y="4" width="8" height="15" rx="1.5"/></>,
 } as const
 

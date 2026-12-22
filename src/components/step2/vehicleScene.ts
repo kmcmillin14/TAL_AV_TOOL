@@ -35,6 +35,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { centreOffset, cornerAisle, followTrain, trainLengthFt, unitsTouch, WHEEL_INSET_FT, type CartPose, type CartSpec } from '@/src/calc/cartTrain'
+import type { Topper3d } from '@/src/lib/vehicleLibrary'
 import { driveRoute, legAt, PICK_RISE_FT, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
 
 export type ViewName = 'iso' | 'side' | 'front' | 'rear' | 'top'
@@ -110,6 +111,12 @@ export interface SceneApi {
   setCompare: (src: string | null, info?: CompareInfo) => void
   /** Draw the B56.5 aisle around the truck (null hides it). */
   setAisle: (aisle: AisleDraw | null) => void
+  /** Fit a top (null: none). `sec`: how long it takes to hand a load over. */
+  setTopper: (topper: Topper3d | null, sec?: number) => void
+  /** Show what the top works with: a floor conveyor beside it, or the cart over it. */
+  setStation: (on: boolean) => void
+  /** Play the top's work once: drop off and pick up a load, or leave, collect and tow the cart. */
+  runTopper: () => void
   /** Tow carts (null: none). */
   setTrain: (train: TrainDraw | null) => void
   /** Lay out a route (null puts it away and returns the vehicle to the turntable). */
@@ -232,6 +239,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
         g.add(wall)
       }
     }
+    // A topper with more than one lane: the same load again in each of the others.
+    const lanes = (g.userData.lanes ?? []) as THREE.Vector3[], one = [...g.children]
+    for (const at of lanes) { const copy = new THREE.Group(); copy.position.copy(at); copy.add(...one.map(c => c.clone())); g.add(copy) }
     g.traverse(m => { m.castShadow = true; m.receiveShadow = true })
   }
   /** Put a load on a vehicle: on the forks of a mast or pallet truck, otherwise centred on the top deck. */
@@ -388,7 +398,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     ctl.target.set(0, aimY, 0); camera.position.copy(viewPos('iso'))
     pad = Math.max(0.3, size * 0.06)
     endScale = Math.min(1, size / 12)
-    box0 = b.clone()                                   // measured before centring: the truck's frame
+    box0 = b.clone(); bare = b.clone()                 // measured before centring: the truck's frame
     if (part.fmid) fmidLen = new THREE.Box3().setFromObject(part.fmid).getSize(new THREE.Vector3()).x
     for (const n of ['ftip', 'lw']) if (part[n]) slideX0[n] = part[n].position.x
     mainLift = lifter(part, o.maxLiftFt, o.freeLiftFt)
@@ -405,6 +415,129 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     gltf => { try { onModel(gltf) } catch { fail() } },
     e => { if (e.lengthComputable && e.total > 0) o.onProgress(e.loaded / e.total) },
     fail)
+
+  // ---- toppers: a top fitted to the vehicle, and the station it works with ----
+  type Fitted = { spec: Topper3d; g: THREE.Group; pin: THREE.Object3D | null; station: THREE.Group; cartMats: THREE.Material[]; sec: number }
+  let topper: Fitted | null = null, topperToken = 0, bare: THREE.Box3 | null = null, stationOn = false
+  /** Seconds into the top's work, or null at rest (load aboard / cart coupled). */
+  let work: number | null = null
+  const loadHome = new THREE.Vector3()
+  const pinMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.5 })
+  const loadGltf = (src: string) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src).then(g => { prep(g.scene); return g.scene })
+  const side = () => (topper?.spec.kind === 'conveyor' && topper.spec.side === '-z' ? -1 : 1)
+  const GAP_FT = 0.125, DOCK_FT = 4                    // floor conveyor: gap to the top's rollers, and its length
+  const dockFrom = () => (side() < 0 ? -box0!.min.z : box0!.max.z) + GAP_FT
+  /** A plain roller conveyor standing beside one lane, its rollers level with the lane's. */
+  function makeDock(t: Extract<Topper3d, { kind: 'conveyor' }>, [x, top]: number[]) {
+    const g = new THREE.Group(), W = t.openingIn / 12 + 0.3, r = 0.08
+    const box = (sx: number, sy: number, sz: number, px: number, py: number, pz: number) => {
+      const q = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), rackMat); q.position.set(px, py, pz); g.add(q)
+    }
+    for (const e of [-1, 1]) {
+      box(0.12, 0.35, DOCK_FT, e * (W / 2 + 0.06), top - 0.16, DOCK_FT / 2)
+      for (const z of [0.4, DOCK_FT - 0.4]) box(0.14, top - 0.3, 0.14, e * (W / 2 + 0.06), (top - 0.3) / 2, z)
+    }
+    for (const z of [0.4, DOCK_FT - 0.4]) box(W, 0.12, 0.12, 0, 0.6, z)
+    for (let z = 0.14; z < DOCK_FT; z += 0.25) {
+      const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, W, 16).rotateZ(Math.PI / 2), steel); q.position.set(0, top - r, z); g.add(q)
+    }
+    g.traverse(m => { m.castShadow = m.receiveShadow = true })
+    if (side() < 0) g.rotation.y = Math.PI
+    g.position.set(x, 0, side() * dockFrom())
+    return g
+  }
+  /** Where loads go on the vehicle: its deck, or each lane of the top. */
+  function seatLoad() {
+    if (!loadG.parent || loadG.userData.onForks || !bare) return
+    const seats = topper?.spec.kind === 'conveyor' ? topper.spec.loadsAtFt : [[(bare.min.x + bare.max.x) / 2, bare.max.y, 0]]
+    loadG.position.copy(loadHome.fromArray(seats[0]))
+    loadG.userData.lanes = seats.slice(1).map(s => new THREE.Vector3().fromArray(s).sub(loadHome)); fillLoad(loadG)
+  }
+  function dropTopper() {
+    topperToken++; work = null
+    if (!topper) return
+    for (const g of [topper.g, topper.station]) { g.removeFromParent(); g.traverse(m => (m as THREE.Mesh).geometry?.dispose()) }
+    topper = null
+  }
+  function setTopper(spec: Topper3d | null, sec = 3) {
+    if (!bare) return
+    if (!spec && !topper) { topperToken++; return }
+    restWork(); dropTopper()
+    const token = topperToken
+    const done = () => {
+      box0 = bare!.clone(); if (topper?.spec.kind === 'conveyor') box0.union(new THREE.Box3().setFromObject(topper.g.clone()))
+      aisleG.position.z = (box0.min.z + box0.max.z) / 2
+      if (topper?.spec.kind === 'conveyor') { const t = topper.spec; topper.station.add(...t.loadsAtFt.map(at => makeDock(t, at))) }
+      showStation()
+      seatLoad(); showLoads(); drawDims(mainDims, box0); drawAisle(); settle()
+      if (topper && stationOn && !route) {
+        // Look from the side the work happens on.
+        const d = viewPos('iso'); if (topper.spec.kind === 'conveyor') d.z *= side(); else d.copy(pinView())
+        camGoal.p.copy(d)
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) startWork()
+      }
+    }
+    if (!spec) { done(); return }
+    Promise.all([loadGltf(spec.src), spec.kind === 'pin' ? loadGltf(spec.cartSrc) : null]).then(([g, cart]) => {
+      if (disposed || token !== topperToken) return
+      const station = new THREE.Group(); if (cart) station.add(cart)
+      const cartMats = new Set<THREE.Material>(), pinNode = g.getObjectByName('pin') ?? null
+      cart?.traverse(m => { if ((m as THREE.Mesh).isMesh) cartMats.add((m as THREE.Mesh).material as THREE.Material) })
+      pinNode?.traverse(m => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).material = pinMat })
+      topper = { spec, g, pin: pinNode, station, cartMats: [...cartMats], sec }; truck.add(g)
+      done()
+    }).catch(() => { if (!disposed && token === topperToken) o.onError('The topper model could not be loaded.') })
+  }
+  // The pin's work, all of it starting and ending coupled: pin down, back out, back in, pin up, tow away and back.
+  const OUT_FT = 4.6, TOW_FT = 2.5
+  /** One pass of the top's work: total seconds, and the pose at `t`. */
+  function workSec() {
+    if (!topper) return 0
+    return topper.spec.kind === 'conveyor' ? topper.sec * 2 + 2 : 19.2
+  }
+  function poseWork(t: number) {
+    if (!topper || !box0) return
+    /** 0 → 1 between two moments, eased at both ends. */
+    const ease = (a: number, b: number) => THREE.MathUtils.smoothstep(t, a, b)
+    if (topper.spec.kind === 'conveyor') {
+      const s = topper.sec, far = dockFrom() + Math.max(1, (loadSize?.widthIn ?? 16) / 24 + 0.3)
+      loadG.position.copy(loadHome); loadG.position.z += side() * far * (ease(0.5, 0.5 + s) - ease(1.5 + s, 1.5 + 2 * s))
+    } else {
+      const down = ease(1.2, 2.2) - ease(10.4, 11.4), out = ease(3, 5.6) - ease(6.6, 9.2), tow = ease(12.4, 14.8) - ease(16.2, 18.6)
+      const x = OUT_FT * out - TOW_FT * tow
+      truck.position.x = workX0 + x
+      topper.station.position.x = -OUT_FT * out          // a child of the truck: stays put while it backs out
+      if (topper.pin) topper.pin.position.y = -topper.spec.pinTravelFt * down
+      // While the pin moves the cart turns see-through and the camera comes in on it.
+      const near = t > 0 && (t < 2.6 || (t > 9.2 && t < 11.8)), see = ease(0, 0.6) - ease(2.4, 3) + ease(8.6, 9.2) - ease(11.8, 12.4)
+      for (const m of topper.cartMats) { m.transparent = see > 0; m.opacity = 1 - 0.88 * see; m.depthWrite = see === 0 }
+      if (guide && near !== wasNear) lookAtPin(near)
+      wasNear = near
+    }
+    redraw(true)
+  }
+  // The camera follows the pin until the user moves it.
+  let guide = false, wasNear = false
+  function lookAtPin(near: boolean) {
+    if (!topper?.pin) return
+    if (near) {
+      truck.updateWorldMatrix(true, true)
+      const c = new THREE.Box3().setFromObject(topper.pin).getCenter(new THREE.Vector3()); c.y = bare!.max.y
+      camGoal.t.copy(c); camGoal.p.set(-0.35, 0.55, 1).setLength(Math.max(ctl.minDistance, reach * 0.3)).add(c)
+    } else { camGoal.t.set(0, aimY, 0); camGoal.p.copy(pinView()) }
+    camGoal.on = true
+  }
+  const pinView = () => new THREE.Vector3(-0.35, 0.34, 1).setLength(reach)
+  let workX0 = 0
+  function startWork() { if (!topper || !stationOn || route) return; restWork(); stopSpin(); workX0 = truck.position.x; work = 0; guide = true; wasNear = false }
+  /** Back to rest: load aboard, cart coupled, the vehicle where it was. */
+  function restWork() { if (work !== null) { poseWork(0); work = null } }
+  /** Without its cart the pin rides lowered. */
+  function showStation() {
+    if (!topper) return
+    if (stationOn) truck.add(topper.station); else topper.station.removeFromParent()
+    if (topper.pin && topper.spec.kind === 'pin') topper.pin.position.y = stationOn ? 0 : -topper.spec.pinTravelFt
+  }
 
   // ---- compare: a second model at rest, side by side with the first (toward -z) ----
   let cmpLoad: THREE.Group | null = null, showLoad = false
@@ -431,8 +564,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (route) { fitRoute(); return }
     rig.position.set(0, 0, 0)
     const b = new THREE.Box3().setFromObject(rig)
+    if (topper?.spec.kind === 'pin' && stationOn) { b.max.x += OUT_FT - 0.8; b.min.x -= TOW_FT }   // room for its run
     rig.position.set(-(b.min.x + b.max.x) / 2, 0, -(b.min.z + b.max.z) / 2)
-    fit(b.translate(rig.position)); refit()
+    fit(b.translate(rig.position), topper?.spec.kind === 'pin' && stationOn ? 1.35 : undefined); refit()
   }
   function tag(obj: THREE.Object3D, b: THREE.Box3, text: string) {
     const el = document.createElement('div'); el.className = 'v3d-tag'; el.textContent = text; host.appendChild(el)
@@ -567,7 +701,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       let g = cmp, b = cmpBox
       if (!g || !b) {
         g = new THREE.Group()
-        for (const n of Object.values(part)) if (n.parent === truck) g.add(n.clone())
+        for (const n of [...Object.values(part), ...(topper ? [topper.g] : [])]) if (n.parent === truck) g.add(n.clone())
         b = box0; truck.add(g); twin = g
       }
       // Turned half a turn about y: a local point (x, z) lands at (pos.x − x, pos.z − z).
@@ -638,8 +772,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     })
   }
   const angleTo = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
-  /** Whether the vehicle itself carries the load: not while it tows carts (they do). */
-  const showLoads = () => { loadG.visible = showLoad && !train; if (cmpLoad) cmpLoad.visible = showLoad }
+  /** Whether the vehicle itself carries the load: not while it tows carts (they do) or works a cart by its pin. */
+  const showLoads = () => { loadG.visible = showLoad && !train && topper?.spec.kind !== 'pin'; if (cmpLoad) cmpLoad.visible = showLoad }
   type Run = {
     route: DriveRoute; obj: THREE.Object3D; motion: Motion; lift: Lifter; carried: THREE.Group; waiting: THREE.Group | null
     g: THREE.Group; tip: number; rear: number; half: number; load: { from: number; to: number; half: number } | null
@@ -713,7 +847,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const { kind, onForks } = carried.userData as { kind: LoadKind; onForks: boolean }
     let load: Run['load'] = null
     const towed = obj === truck ? train : null
-    if (showLoad && kind && !towed) {
+    if (showLoad && kind && !towed && !(obj === truck && topper?.spec.kind === 'pin')) {
       const len = (loadSize?.lengthIn ?? (kind === 'pallet' ? 48 : 24)) / 12, wide = (loadSize?.widthIn ?? (kind === 'pallet' ? 40 : 16)) / 12
       const from = onForks ? px + 0.1 : px - carried.position.x - len / 2
       load = { from, to: from + len, half: wide / 2 }
@@ -917,10 +1051,10 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1)
     const from = zoomGoal ?? camera.position.distanceTo(ctl.target)
     zoomGoal = THREE.MathUtils.clamp(from * Math.exp(THREE.MathUtils.clamp(px * 0.0012, -0.25, 0.25)), ctl.minDistance, ctl.maxDistance)
-    camGoal.on = false; stopSpin()
+    camGoal.on = guide = false; stopSpin()
   }
   host.addEventListener('wheel', onWheel, { capture: true, passive: false })
-  ctl.addEventListener('start', () => { camGoal.on = false; zoomGoal = null; stopSpin() })
+  ctl.addEventListener('start', () => { camGoal.on = guide = false; zoomGoal = null; stopSpin() })
 
   let w = 0, h = 0
   const resize = () => {
@@ -964,6 +1098,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     // A short lift-table stroke still takes ~2 s to rise, so the motion can be seen.
     const liftFps = Math.min(LIFT_FPS, Math.max(0.15, maxAll() / 2))
     if (route) { if (playing) driveTo(clock + dt * rate) }
+    else if (work !== null) { work += dt; if (work >= workSec()) restWork(); else poseWork(work) }
     else if (Math.abs(goal - lift) > 1e-3) applyLift(lift + Math.sign(goal - lift) * Math.min(Math.abs(goal - lift), dt * liftFps))
     else if (then !== null) { goal = then; then = null }
     if (zoomGoal !== null) {
@@ -1030,6 +1165,13 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       aisle = a; drawAisle()
       if (box0) recentre()                             // the whole aisle (and passing vehicle) in view
     },
+    setTopper,
+    setStation(on) {
+      if (on === stationOn) return
+      restWork(); stationOn = on; showStation()
+      if (topper && !route) recentre()
+    },
+    runTopper: startWork,
     setTrain(t) {
       train = t; buildTrain(); showLoads()
       if (cmp && cmpBox && box0) cmpPark.z = Math.min(box0.min.z, t ? -t.widthFt / 2 : 0) - Math.max(1, (box0.max.z - box0.min.z) * 0.3, pad * 5) - cmpBox.max.z
@@ -1050,7 +1192,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       if (on) stopSpin()
     },
     view(name) {
-      camGoal.p.copy(viewPos(name)); camGoal.t.set(0, name === 'top' ? 0 : aimY, 0); camGoal.on = true
+      camGoal.p.copy(viewPos(name)); camGoal.t.set(0, name === 'top' ? 0 : aimY, 0); camGoal.on = true; guide = false
       // A route from above: further back and aimed low, so it sits clear of the timeline bar.
       if (route && name === 'top') { camGoal.p.multiplyScalar(1.3); camGoal.p.z += reach * 0.14; camGoal.t.z += reach * 0.14 }
       zoomGoal = null; stopSpin()
@@ -1059,11 +1201,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       disposed = true
       cancelAnimationFrame(raf); ro.disconnect(); themeWatch.disconnect(); ctl.dispose()
       host.removeEventListener('wheel', onWheel, { capture: true })
-      clearRoute(); release(scene)
+      dropTopper(); clearRoute(); release(scene)
       for (const set of dimSets) for (const d of set.labels) d.el.remove()
       for (const t of tags) t.el.remove()
       for (const l of aisleLabels) l.el.remove()
-      stripeTex.dispose(); rackMat.dispose(); standMat.dispose(); steel.dispose(); tyre.dispose(); pathMat.dispose(); lastMat.dispose(); wallMat.dispose()
+      stripeTex.dispose(); pinMat.dispose(); rackMat.dispose(); standMat.dispose(); steel.dispose(); tyre.dispose(); pathMat.dispose(); lastMat.dispose(); wallMat.dispose()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
   }

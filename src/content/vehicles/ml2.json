@@ -16,7 +16,24 @@
     "safetyNote": "Scanner: Category 3 safety system. Count and coverage from the owner, 2026-12-14; cutsheet: CAT 3 safety system (optical sensor); no scanner model or coverage angle given (2026-12-14).",
     "cutsheet": "/cutsheets/ml2.pdf",
     "order": 2,
-    "model3d": { "src": "/models/ml2.glb", "pivotXFt": 0 }
+    "model3d": {
+      "src": "/models/ml2.glb", "pivotXFt": 0,
+      "toppers": [
+        {
+          "id": "conveyor-side", "kind": "conveyor", "name": "Conveyor, one lane", "src": "/models/toppers/conveyor-side.glb",
+          "sizeFt": { "length": 3.78, "width": 2.25, "height": 4.25 }, "loadsAtFt": [[0.2, 2.135, 0]], "side": "-z", "openingIn": 26
+        },
+        {
+          "id": "conveyor-side-2", "kind": "conveyor", "name": "Conveyor, two lanes", "src": "/models/toppers/conveyor-side-2.glb",
+          "sizeFt": { "length": 5.02, "width": 2.54, "height": 4.46 }, "loadsAtFt": [[-1.183, 1.967, 0.125], [1.117, 1.967, 0.125]],
+          "side": "+z", "openingIn": 20.6, "toteIn": { "lengthIn": 20, "widthIn": 16, "heightIn": 12 }
+        },
+        {
+          "id": "pin", "kind": "pin", "name": "Cart pin", "src": "/models/toppers/pin.glb",
+          "cartSrc": "/models/toppers/pin-cart.glb", "pinTravelFt": 0.22
+        }
+      ]
+    }
   },
   "transferMethods": [
     {

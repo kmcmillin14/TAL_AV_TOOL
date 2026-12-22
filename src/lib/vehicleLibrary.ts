@@ -121,7 +121,27 @@ interface Model3d {
   pivotXFt?: number
   /** The end that takes the load, when it is not −x (the 8TB50A's hitch end is +x). */
   loadEnd?: '+x'
+  /** Tops to fit on it in the viewer (display only: no gate or price reads them). One entry per variant. */
+  toppers?: Topper3d[]
 }
+
+/** A top for a vehicle's 3D model, in the vehicle model's own frame (made by scripts/topper-from-step.py). */
+export type Topper3d = { id: string; name: string; src: string } & (
+  | {
+    kind: 'conveyor'
+    /** The vehicle's overall size with it fitted. */
+    sizeFt: { length: number; width: number; height: number }
+    /** Where a load sits in each lane: its bottom centre on the rollers (x, y, z). */
+    loadsAtFt: [number, number, number][]
+    /** The side it hands loads over. */
+    side: '-z' | '+z'
+    /** Between its side guides: the longest load (along the vehicle) that passes. */
+    openingIn: number
+    /** The tote it was drawn for, when the viewer's standard one is too long for a lane. */
+    toteIn?: { lengthIn: number; widthIn: number; heightIn: number }
+  }
+  /** A pin that rises from the deck into a cart; the model has a `pin` node, drawn raised. */
+  | { kind: 'pin'; cartSrc: string; pinTravelFt: number })
 
 /** How a vehicle transfers a load vertically:
  *  - `forklift`: lifts pick→drop to any height up to `maxLiftHeightFt` (stacking).

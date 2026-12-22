@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — ML2 toppers in 3D: conveyors and the cart pin
+
+- The ML2's 3D view has a **Topper** tool: *Conveyor, one lane* · *Conveyor, two lanes* · *Cart pin*, from TAL's CAD.
+- **Conveyors:** the tote rolls off onto a floor conveyor beside the ML2 and back again, at the vehicle file's 3 s each way.
+- **Cart pin:** the pin drops, the ML2 backs out from under its cart, drives back in, raises the pin and tows the cart.
+- **Display only.** Fit results, prices and the ML2's towing (still off) do not change.
+- A new topper is one model file and one entry in `ml2.json`; `scripts/topper-from-step.py` makes the model from STEP.
+
 ## 2026-12-22 — The questionnaire's Example is a full CB18 application
 
 - **Example** on the questionnaire now fills in a CB18 job (Example Beverage Co.): two filling lines to racking at
