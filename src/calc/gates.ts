@@ -227,10 +227,19 @@ const isTowMove = (app: ApplicationRequirements) =>
 /** B56.5 clearance at low speed, both sides of the vehicle together. */
 const AISLE_CLEAR_FT = aisleClearance(0, 0, 'one').aisleIn / 12
 
-// ── The registry. Order = display order in Step 2's matrix bar/tooltip, grouped
-//    by concern: LOAD → TRANSFER → ENVIRONMENT → SITE → COMPLIANCE. ────────────
+// ── The order every list of checks is shown in, on every vehicle (owner, 2026-12-22): the basics first. ──────
 
-export const GATES: readonly GateSpec[] = [
+export const CHECK_GROUPS: ReadonlyArray<{ title: string; ids: readonly string[] }> = [
+  { title: 'Basics', ids: ['weight', 'load_size', 'payload_type', 'transfer_method', 'lift_height'] },
+  { title: 'Space', ids: ['drive_aisle', 'racking_aisle', 'ramp'] },
+  { title: 'Pick and drop', ids: ['stop_type', 'cart_train'] },
+  { title: 'Pallet details', ids: ['pallet_entry', 'bottom_boards', 'pallet_stacking', 'stretch_wrap'] },
+  { title: 'Site', ids: ['outdoor', 'temperature_env', 'site_conditions', 'network', 'special_work', 'certifications'] },
+]
+
+// ── The registry (`GATES`, below, is this list in the order above). ───────────
+
+const REGISTRY: readonly GateSpec[] = [
   // ── LOAD ──
   numericGate({
     gateId: 'weight', name: 'Weight Capacity', unit: 'lbs', scope: 'load',
@@ -826,6 +835,8 @@ export const GATES: readonly GateSpec[] = [
             : { hard: true, need: c, why: `Not certified: ${c}` })), required.join(', '), 'All required certifications listed')
     } },
 ]
+
+export const GATES: readonly GateSpec[] = CHECK_GROUPS.flatMap(g => g.ids).map(id => REGISTRY.find(g => g.id === id)!)
 
 /** The requirements that are ACTUALLY GATING this project, derived from the
  *  gate registry itself rather than from a hand-maintained list.

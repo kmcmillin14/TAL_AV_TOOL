@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-22 — Fit checks in one fixed order; filter by result
+
+- Every vehicle card, the phone view and *Review fit* list the **same checks in the same order**: basics first (weight,
+  size, type, transfer, lift), then space, pick and drop, pallet details and site. A check that doesn't apply stays in place
+  as *N/A*. The panel no longer sorts problems to the top; it counts them there.
+- With several loads or moves each check is one row with its worst result, naming the load or move. The *n/n* count is
+  therefore of checks, not loads. Verdicts are unchanged.
+- The exports and the *Active Requirements* strip list the checks in the same order.
+- **Filter by result:** *All Results* in the toolbar (Compatible · Review · Not Compatible), the same filter as the header's
+  tiles. On a phone the tabs are All · Compatible · Review · Not Compatible with counts; *Fit* showed only the reviews.
+
 ## 2026-12-22 — Simpler ML2 topper names
 
 - Conveyor toppers are named by how many loads sit side by side and which way they roll: *Single wide, side to side* ·

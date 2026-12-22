@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import TrafficLight from '@/src/design-system/components/TrafficLight'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
@@ -22,6 +22,8 @@ interface VehicleCardProps {
   result: QualificationResult
   /** False before Intake is answered: a plain catalogue card — no verdict, no gate bar. */
   showFit?: boolean
+  /** The checks this project needs (`checksInPlay`), so every card lists the same rows. */
+  inPlay: ReadonlySet<string>
   unitSystem: UnitSystem
   filterKey: string
 }
@@ -32,7 +34,7 @@ function isTAL(partnership: string) {
   return partnership === 'TAL Integrated' || partnership === 'TAL 3rd Party'
 }
 
-export default function VehicleCard({ vehicle, result, showFit = true, unitSystem, filterKey }: VehicleCardProps) {
+export default function VehicleCard({ vehicle, result, showFit = true, inPlay, unitSystem, filterKey }: VehicleCardProps) {
   const [face, setFace] = useState<Face>('front')
   const [reviewing, setReviewing] = useState(false)
   const [imgError, setImgError] = useState(false)
@@ -46,9 +48,9 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
 
   const isBack = face === 'back'
 
-  // The bar shows EVERY hard gate (answered or not), and the soft gates in play (src/lib/fitChecks.ts).
+  // The bar shows every check in play, in the same order on every card (src/lib/fitChecks.ts).
   // Hovering lists them; clicking opens the review panel.
-  const checks = showFit ? fitChecks(result) : []
+  const checks = showFit ? fitChecks(result, inPlay) : []
   const { passed: passedCount, of: checkTotal } = checkCount(checks)
   const byLoad = (result.perLoad?.length ?? 0) > 1 ? result.perLoad! : null
   const byTransfer = result.perTransfer ?? null
@@ -132,24 +134,22 @@ export default function VehicleCard({ vehicle, result, showFit = true, unitSyste
                   </span>
                 </button>
 
-                {/* Hover/focus tooltip — every hard gate (answered or not) plus
-                    any soft gate in play; unanswered hard gates read "Not set".
-                    Several loads / pick-up-drop-offs: one row each, under a heading. */}
+                {/* Hover/focus tooltip — the same rows, under their group headings. */}
                 <div className="veh-gatebar-tip" role="tooltip">
-                  {checks.map((c, i) => (
-                    <Fragment key={c.key}>
-                      {c.group && c.group !== checks[i - 1]?.group && <div className="vgt-group">{c.group}</div>}
-                      <div className={`vgt-row${c.state === 'off' ? ' is-off' : ''}`}>
-                        <span className={`vgt-dot ${c.state}`} aria-hidden />
-                        <div className="vgt-text">
-                          <span className="vgt-name">{c.name}</span>
-                          {(c.state === 'fail' || c.state === 'soft' || c.state === 'off') && c.reason && (
-                            <span className="vgt-reason">{c.reason}</span>
-                          )}
+                  {[...new Set(checks.map(c => c.group))].map(group => (
+                    <div key={group} className="vgt-block">
+                      <div className="vgt-group">{group}</div>
+                      {checks.filter(c => c.group === group).map(c => (
+                        <div key={c.key} className={`vgt-row${c.state === 'off' ? ' is-off' : ''}`}>
+                          <span className={`vgt-dot ${c.state}`} aria-hidden />
+                          <div className="vgt-text">
+                            <span className="vgt-name">{c.name}</span>
+                            {c.reason && c.section && <span className="vgt-reason">{c.reason}</span>}
+                          </div>
+                          <span className={`vgt-badge ${c.state}`}>{c.badge}</span>
                         </div>
-                        <span className={`vgt-badge ${c.state}`}>{c.badge}</span>
-                      </div>
-                    </Fragment>
+                      ))}
+                    </div>
                   ))}
                 </div>
               </div>

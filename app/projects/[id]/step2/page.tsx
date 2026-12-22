@@ -8,7 +8,7 @@ import Link from 'next/link'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
-import VehicleFilters, { type StatusFilter } from '@/src/components/step2/VehicleFilters'
+import VehicleFilters, { FIT_FILTERS, type FitCounts, type StatusFilter } from '@/src/components/step2/VehicleFilters'
 import VehicleCard from '@/src/components/step2/VehicleCard'
 import VehicleListMobile from '@/src/components/step2/VehicleListMobile'
 import ComparisonModal from '@/src/components/step2/ComparisonModal'
@@ -16,6 +16,7 @@ import Icon from '@/src/design-system/components/Icon'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { activeRequirements } from '@/src/calc/gates'
+import { checksInPlay } from '@/src/lib/fitChecks'
 
 /** Short labels for the Active Requirements strip. The gate NAMES are written
  *  for the compatibility matrix, where there is room — "Operating Environment"
@@ -99,12 +100,12 @@ export default function Step2Page() {
     [vehicles, appReq]
   )
 
-  const counts = useMemo(() => ({
-    green:      qualifiedVehicles.filter(qv => qv.result.status === 'GREEN').length,
-    yellow:     qualifiedVehicles.filter(qv => qv.result.status === 'YELLOW').length,
-    red:        qualifiedVehicles.filter(qv => qv.result.status === 'RED').length,
-    incomplete: qualifiedVehicles.filter(qv => qv.result.status === 'INCOMPLETE').length,
-  }), [qualifiedVehicles])
+  const counts = useMemo(() => {
+    const n: FitCounts = { GREEN: 0, YELLOW: 0, RED: 0, INCOMPLETE: 0 }
+    for (const { result } of qualifiedVehicles) n[result.status]++
+    return n
+  }, [qualifiedVehicles])
+  const inPlay = useMemo(() => checksInPlay(qualifiedVehicles.map(qv => qv.result)), [qualifiedVehicles])
 
   const categories = useMemo(
     () => [...new Set(vehicles.map(v => v.display.category))].sort(),
@@ -116,10 +117,7 @@ export default function Step2Page() {
   )
 
   const filtered = useMemo(() => qualifiedVehicles.filter(({ vehicle, result }) => {
-    if (statusFilter === 'GREEN' && result.status !== 'GREEN') return false
-    if (statusFilter === 'GREEN+YELLOW' && result.status !== 'YELLOW') return false
-    if (statusFilter === 'RED' && result.status !== 'RED') return false
-    if (statusFilter === 'INCOMPLETE' && result.status !== 'INCOMPLETE') return false
+    if (statusFilter !== 'ALL' && result.status !== statusFilter) return false
     if (search) {
       const q = search.toLowerCase()
       if (
@@ -192,12 +190,7 @@ export default function Step2Page() {
               Colour survives as the status square alone, which is the same
               shape TrafficLight uses on every card below. */}
           {hasRequirements && <div className="status-tally">
-            {([
-              ['GREEN', 'good', counts.green, 'Compatible'],
-              ['GREEN+YELLOW', 'warn', counts.yellow, 'Review'],
-              ['RED', 'bad', counts.red, 'Incompatible'],
-              ...(counts.incomplete > 0 ? [['INCOMPLETE', 'neutral', counts.incomplete, 'In Progress'] as const] : []),
-            ] as const).map(([filter, tone, n, label]) => (
+            {FIT_FILTERS.flatMap(f => (f.id === 'ALL' || (f.id === 'INCOMPLETE' && !counts.INCOMPLETE) ? [] : [{ ...f, n: counts[f.id] }])).map(({ id: filter, tone, n, label }) => (
               <button
                 key={label} type="button"
                 className={`tally ${tone}${n === 0 ? ' is-zero' : ''}${statusFilter === filter ? ' is-active' : ''}`}
@@ -243,6 +236,7 @@ export default function Step2Page() {
           <VehicleListMobile
             entries={filtered}
             showFit={hasRequirements}
+            inPlay={inPlay}
             unitSystem={unitSystem}
             counts={counts}
             categories={categories}
@@ -267,6 +261,9 @@ export default function Step2Page() {
             <VehicleFilters
               search={search}
               onSearchChange={setSearch}
+              statusFilter={hasRequirements ? statusFilter : null}
+              onStatusFilterChange={setStatusFilter}
+              counts={counts}
               categoryFilter={categoryFilter}
               onCategoryFilterChange={setCategoryFilter}
               categories={categories}
@@ -295,6 +292,7 @@ export default function Step2Page() {
                     vehicle={vehicle}
                     result={result}
                     showFit={hasRequirements}
+                    inPlay={inPlay}
                     unitSystem={unitSystem}
                     filterKey={filterKey}
                   />

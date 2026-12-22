@@ -2520,7 +2520,7 @@ appear as soon as one gate is answered. Display only — gates, sizing and price
 deck, PDF and Sizing's fit note use (it previously built its own copy, which left out declared loads and
 pallet entry / stacking).
 
-**Status tally (2026-10-10).** The Compatible / Review / Incompatible counts in
+**Status tally (2026-10-10).** The Compatible / Review / Not Compatible counts in
 the page header double as the status filter — one control that reports and acts
 — and are set as a **numeral rule**: a large tabular figure over a tracked-caps
 label, cells divided by hairlines, speaking the same number language as the hero
@@ -2863,9 +2863,24 @@ result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules abov
 - Traffic stays informational.
 
 **Review a vehicle's fit (Step 02; owner, 2026-12-22).** Hovering the requirement checks still lists them; clicking
-(*Review fit*) opens a panel: *Rules it out*, *Needs a review*, *Not answered*, *Left to another vehicle*, and *Passes*
-folded. Each line gives the reason, the site's answer, the vehicle's figure, and a *Change* or *Answer* link to its
+(*Review fit*) opens a panel with the same rows, under a count (*2 rule it out · 1 to review · 9 pass*). Each line gives the reason, the site's answer, the vehicle's figure, and a *Change* or *Answer* link to its
 Intake section. A phone's vehicle sheet shows the same list (`src/lib/fitChecks.ts`, `FitReview.tsx`).
+
+**One fixed order (owner, 2026-12-22).** Every vehicle lists the same checks in the same order, whatever the result
+(`CHECK_GROUPS` in `src/calc/gates.ts`; `GATES`, the *Active Requirements* strip and the exports follow it):
+1. **Basics** — Weight Capacity · Load Size · Payload Type · Transfer Method · Lift / Transfer
+2. **Space** — Drive Aisle · Rack Aisle · Ramp
+3. **Pick and drop** — Pick / Drop Location · Cart Train
+4. **Pallet details** — Pallet Entry · Bottom Boards · Pallet Stacking · Stretch Wrap
+5. **Site** — Operating Environment · Temperature · Site Conditions · Wi-Fi · Special Applications · Certifications
+
+A check is listed when it applies to at least one vehicle in the library. On a vehicle it doesn't apply to, its row stays,
+grey, as *N/A* (*No data* when the vehicle file has no figure), and isn't counted. With several loads or moves a check is
+still one row: the worst result, naming the load or move. A check that fails only on a load or move the vehicle leaves to
+another reads *Some loads* / *Some moves*, grey and uncounted. The verdict rules are unchanged.
+
+**Filter by result.** *Compatible*, *Review*, *Not Compatible* (and *In Progress* while there are any) filter the vehicles from
+the header's count tiles, from *All Results* in the toolbar, or from the phone's tabs: one filter, set in any of them.
 
 **Questions added for it** (Intake and questionnaire): *Boards across the bottom?* for pallets, and for a tow-cart move
 the train: carts, total loaded weight, clear height and width under the cart, and the cart's size unless a *Cart* load

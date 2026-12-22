@@ -720,15 +720,15 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 /* Gate-bar hover/focus tooltip */
 .veh-gatebar-tip {
   position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 20;
-  display: none; flex-direction: column; gap: 2px;
+  display: none; columns: 2 170px; column-gap: 12px;
   padding: 8px; background: var(--bg-surface-3);
   border: 1px solid var(--border-strong); border-radius: 8px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.45);
 }
 .veh-gatebar:hover .veh-gatebar-tip,
-.veh-gatebar-btn:focus-visible + .veh-gatebar-tip { display: flex; }
+.veh-gatebar-btn:focus-visible + .veh-gatebar-tip { display: block; }
 
-/* Review a vehicle's fit: problems first, passes folded. The dialog on a desktop, a list in the phone sheet. */
+/* Review a vehicle's fit: the same rows in the same order on every vehicle. The dialog on a desktop, a list in the phone sheet. */
 .fit-dialog {
   margin: auto; padding: 0; width: min(900px, calc(100vw - 48px)); max-height: calc(100dvh - 48px);
   background: var(--bg-surface); color: var(--text-primary);
@@ -742,18 +742,20 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .fit-body { overflow: auto; padding: 4px 24px 20px; }
 .pd-train { margin-top: 16px; }
 .fit-list { container-type: inline-size; }
-.fit-group { padding-top: 16px; }
-.fit-group h3, .fit-group summary { font-size: 15px; font-weight: 700; color: var(--text-primary); }
-.fit-group summary { cursor: pointer; }
-.fit-group h3 span, .fit-group summary span { font-weight: 400; color: var(--text-tertiary); }
-.fit-group.is-fail h3 { color: var(--bad); }
-.fit-group.is-soft h3 { color: var(--warn); }
+.fit-tally { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px 0 8px; font-size: 13px; font-weight: 600; }
+.fit-tally > span { display: inline-flex; align-items: center; gap: 7px; }
+.fit-list h3 { padding: 16px 0 6px; font-size: 15px; font-weight: 700; color: var(--text-primary); }
 .fit-row {
   display: grid; grid-template-columns: 8px minmax(0, 1fr) minmax(0, 170px) minmax(0, 170px) 56px; gap: 12px;
   padding: 9px 0; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.4;
 }
 .fit-row .vgt-dot { margin-top: 5px; }
-.fit-row p { margin: 2px 0 0; color: var(--text-secondary); }
+.fit-row p { margin: 2px 0 0; color: var(--text-secondary); white-space: pre-line; }
+.fit-v { white-space: pre-line; }
+.fit-row.is-fail b { color: var(--bad); }
+.fit-row.is-soft b { color: var(--warn); }
+.fit-row.is-off { color: var(--text-tertiary); }
+.fit-row.is-off b { font-weight: 400; }
 .fit-row a { color: var(--accent); font-weight: 600; text-align: right; }
 .fit-row a:hover { text-decoration: underline; }
 .fit-cols { border-top: 0; padding: 4px 0; font-size: 12px; color: var(--text-tertiary); }
@@ -765,9 +767,11 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   .fit-v::before { content: attr(data-k) ': '; color: var(--text-tertiary); }
 }
 .vgt-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; }
-/* Heading over the per-load / per-pick-up rows (several loads or pick-up/drop-offs). */
+.vgt-block { break-inside: avoid; padding-bottom: 6px; }
+/* The second column starts at the same group on every card. */
+.vgt-block:nth-child(4) { break-before: column; }
 .vgt-group {
-  margin-top: 6px; padding: 6px 6px 2px; border-top: 1px solid var(--border);
+  padding: 2px 6px;
   font-size: 11px; font-weight: 600; color: var(--text-tertiary);
 }
 .vgt-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--bg-surface-3); }
@@ -777,7 +781,11 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vgt-dot.skip { background: var(--text-disabled); }
 .vgt-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
 .vgt-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
-.vgt-reason { font-size: 11px; line-height: 1.3; color: var(--text-tertiary); }
+/* Two lines on the hover; the whole reason is in the review panel. */
+.vgt-reason {
+  font-size: 11px; line-height: 1.3; color: var(--text-tertiary);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
 .vgt-badge {
   font-family: var(--tal-font-numeric); font-size: 9px; font-weight: 700;
   letter-spacing: 0.06em; text-transform: uppercase; flex-shrink: 0;
@@ -4806,10 +4814,9 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .m-filterbtn { display: flex; align-items: center; gap: 5px; padding: 10px 12px; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); font-family: var(--tal-font-family); font-size: 13px; cursor: pointer; white-space: nowrap; }
 .m-filterbtn.is-on { border-color: var(--accent); color: var(--accent); }
 .m-segbar { display: flex; align-items: center; gap: 4px; padding: 3px; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 10px; }
-.m-seg { flex: 1; padding: 8px 4px; border: none; background: none; border-radius: 6px; font-family: var(--tal-font-family); font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.m-seg { flex: 1 0 auto; padding: 8px 4px; white-space: nowrap; border: none; background: none; border-radius: 6px; font-family: var(--tal-font-family); font-size: 12px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
 .m-seg.is-sel { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
-.m-segbar-counts { padding: 0 8px; font-size: 12px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.m-segbar-counts .good { color: var(--good); } .m-segbar-counts .warn { color: var(--warn); } .m-segbar-counts .bad { color: var(--bad); }
+.m-seg .good { color: var(--good); } .m-seg .warn { color: var(--warn); } .m-seg .bad { color: var(--bad); }
 .m-vehrows { display: flex; flex-direction: column; }
 .m-vrow { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--border); padding: 11px 2px; cursor: pointer; font-family: var(--tal-font-family); }
 .m-vrow:active { background: var(--bg-hover); }

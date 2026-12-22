@@ -32,6 +32,8 @@ export interface GateResult {
   unit?: string                   // 'lbs' | 'ft' | '°F' | '%' | 'in'
   delta?: number                  // numeric headroom (vehicle - required); negative when failing
   reason: string                  // ALWAYS populated (pass, fail, or skip)
+  /** The load or move it was run for, when there are several (`name` then ends with its label). */
+  part?: { id: string; label: string }
 }
 
 /** One load the application moves — evaluated independently against the

@@ -20,6 +20,7 @@ interface Props {
   result: QualificationResult
   /** False before Intake is answered: specs only, no verdict or checks. */
   showFit?: boolean
+  inPlay: ReadonlySet<string>
   unitSystem: UnitSystem
   compared: boolean
   compareDisabled: boolean
@@ -32,9 +33,9 @@ interface Props {
  * same review list the desktop card opens, quick specs, and the full spec sheet. Mirrors the Step-3 FlowSheet
  * shell so the two steps feel identical on a phone.
  */
-export default function VehicleSheet({ vehicle, result, showFit = true, unitSystem, compared, compareDisabled, onToggleCompare, onClose }: Props) {
+export default function VehicleSheet({ vehicle, result, showFit = true, inPlay, unitSystem, compared, compareDisabled, onToggleCompare, onClose }: Props) {
   const { status } = result
-  const checks = fitChecks(result)
+  const checks = fitChecks(result, inPlay)
   const { passed, of } = checkCount(checks)
   const evalInProcess = status !== 'RED' && result.hardGates.some(g => g.skipped)
 

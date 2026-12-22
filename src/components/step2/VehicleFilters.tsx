@@ -1,11 +1,18 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type { TrafficLightStatus } from '@/src/calc/types'
 
-/** Set by the status pills in the page header — they report the counts and act
- *  as the filter, so the numbers appear once rather than in a pill and again in
- *  a dropdown option. 'GREEN+YELLOW' now means YELLOW only (the pill it sits on). */
-export type StatusFilter = 'GREEN' | 'GREEN+YELLOW' | 'RED' | 'INCOMPLETE' | 'ALL'
+/** One filter, set from the header's tally, the toolbar's *All results* list or the phone's tabs. */
+export type StatusFilter = TrafficLightStatus | 'ALL'
+export type FitCounts = Record<TrafficLightStatus, number>
+export const FIT_FILTERS: ReadonlyArray<{ id: StatusFilter; label: string; tone: string }> = [
+  { id: 'ALL', label: 'All', tone: '' },
+  { id: 'GREEN', label: 'Compatible', tone: 'good' },
+  { id: 'YELLOW', label: 'Review', tone: 'warn' },
+  { id: 'RED', label: 'Not Compatible', tone: 'bad' },
+  { id: 'INCOMPLETE', label: 'In Progress', tone: 'neutral' },
+]
 
 export interface CompareOption {
   id: string
@@ -15,6 +22,10 @@ export interface CompareOption {
 interface VehicleFiltersProps {
   search: string
   onSearchChange: (v: string) => void
+  /** Null before Intake is answered: no verdicts to filter by. */
+  statusFilter: StatusFilter | null
+  onStatusFilterChange: (v: StatusFilter) => void
+  counts: FitCounts
   categoryFilter: string
   onCategoryFilterChange: (v: string) => void
   categories: string[]
@@ -32,6 +43,7 @@ interface VehicleFiltersProps {
 
 export default function VehicleFilters({
   search, onSearchChange,
+  statusFilter, onStatusFilterChange, counts,
   categoryFilter, onCategoryFilterChange,
   categories,
   manufacturers, manufacturerFilter, onManufacturerFilterChange,
@@ -64,6 +76,12 @@ export default function VehicleFilters({
         value={search}
         onChange={e => onSearchChange(e.target.value)}
       />
+
+      {statusFilter && (
+        <select className="vf-select" aria-label="Fit result" value={statusFilter} onChange={e => onStatusFilterChange(e.target.value as StatusFilter)}>
+          {FIT_FILTERS.filter(f => f.id !== 'INCOMPLETE' || counts.INCOMPLETE > 0).map(f => <option key={f.id} value={f.id}>{f.id === 'ALL' ? 'All Results' : f.label}</option>)}
+        </select>
+      )}
 
       <select
         className="vf-select"

@@ -6,7 +6,7 @@ import Icon from '@/src/design-system/components/Icon'
 import BottomSheet from '@/src/components/mobile/BottomSheet'
 import VehicleSheet from './VehicleSheet'
 import { checkCount, fitChecks } from '@/src/lib/fitChecks'
-import type { StatusFilter } from './VehicleFilters'
+import { FIT_FILTERS, type FitCounts, type StatusFilter } from './VehicleFilters'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
@@ -17,8 +17,9 @@ interface Props {
   entries: QualifiedEntry[]           // already filtered
   /** False before Intake is answered: no verdicts, no status filter. */
   showFit?: boolean
+  inPlay: ReadonlySet<string>
   unitSystem: UnitSystem
-  counts: { green: number; yellow: number; red: number; incomplete: number }
+  counts: FitCounts
   categories: string[]
   manufacturers: string[]
   search: string
@@ -36,16 +37,10 @@ interface Props {
   onClearCompare: () => void
 }
 
-const STATUS_TABS: { id: StatusFilter; label: string }[] = [
-  { id: 'ALL', label: 'All' },
-  { id: 'GREEN+YELLOW', label: 'Fit' },
-  { id: 'GREEN', label: 'Best' },
-]
-
 /** Phone-native Step 2: a scannable vehicle list; tapping a row opens VehicleSheet. */
 export default function VehicleListMobile(props: Props) {
   const {
-    entries, showFit = true, unitSystem, counts, categories, manufacturers,
+    entries, showFit = true, inPlay, unitSystem, counts, categories, manufacturers,
     search, onSearch, statusFilter, onStatusFilter,
     categoryFilter, onCategoryFilter, manufacturerFilter, onManufacturerFilter,
     compareIds, maxCompare, onToggleCompare, onOpenCompare, onClearCompare,
@@ -77,21 +72,18 @@ export default function VehicleListMobile(props: Props) {
       </div>
 
       {showFit && <div className="m-segbar" role="tablist" aria-label="Status filter">
-        {STATUS_TABS.map(t => (
+        {FIT_FILTERS.map(f => ({ ...f, n: f.id === 'ALL' ? null : counts[f.id] })).filter(f => f.id !== 'INCOMPLETE' || f.n).map(f => (
           <button
-            key={t.id}
+            key={f.id}
             type="button"
             role="tab"
-            aria-selected={statusFilter === t.id}
-            className={`m-seg${statusFilter === t.id ? ' is-sel' : ''}`}
-            onClick={() => onStatusFilter(t.id)}
+            aria-selected={statusFilter === f.id}
+            className={`m-seg${statusFilter === f.id ? ' is-sel' : ''}`}
+            onClick={() => onStatusFilter(f.id)}
           >
-            {t.label}
+            {f.label}{f.n != null && <span className={`mono ${f.tone}`}> {f.n}</span>}
           </button>
         ))}
-        <span className="m-segbar-counts mono">
-          <span className="good">{counts.green}</span>·<span className="warn">{counts.yellow}</span>·<span className="bad">{counts.red}</span>
-        </span>
       </div>}
 
       {/* List */}
@@ -100,7 +92,7 @@ export default function VehicleListMobile(props: Props) {
       ) : (
         <div className="m-vehrows">
           {entries.map(({ vehicle, result }) => {
-            const { passed, of } = checkCount(fitChecks(result))
+            const { passed, of } = checkCount(fitChecks(result, inPlay))
             const wip = result.status !== 'RED' && result.hardGates.some(g => g.skipped)
             return (
               <button key={vehicle.id} type="button" className="m-vrow" onClick={() => setOpenId(vehicle.id)}>
@@ -162,7 +154,7 @@ export default function VehicleListMobile(props: Props) {
         <VehicleSheet
           vehicle={active.vehicle}
           result={active.result}
-          showFit={showFit}
+          showFit={showFit} inPlay={inPlay}
           unitSystem={unitSystem}
           compared={compareIds.includes(active.vehicle.id)}
           compareDisabled={compareIds.length >= maxCompare}

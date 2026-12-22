@@ -1,9 +1,11 @@
 // One vehicle's fit result as a list of checks — shared by the card's bar and hover, the review panel and the
-// phone sheet, so the three never count or word it differently. Pure.
-import type { GateResult, LoadVerdict, QualificationResult } from '@/src/calc/types'
+// phone sheet, so the three never count, order or word it differently. Pure.
+import type { GateResult, QualificationResult } from '@/src/calc/types'
+import { CHECK_GROUPS } from '@/src/calc/gates'
 import { LOAD_COUPLED_GATES, TRANSFER_COUPLED_GATES } from '@/src/calc/trafficLight'
 
-/** 'off' = a load or move this vehicle doesn't take while it takes another: neutral, not a fault. */
+/** 'off' = neutral, never counted: the check doesn't apply to this vehicle, or it only fails on a load or move
+ *  the vehicle leaves to another while it takes one. */
 export type CheckState = 'pass' | 'fail' | 'soft' | 'skip' | 'off'
 export interface FitCheck {
   key: string
@@ -11,17 +13,16 @@ export interface FitCheck {
   state: CheckState
   /** A review only because the question is blank. */
   unanswered?: boolean
+  /** With several loads or moves, which one and why; empty when there is nothing to explain. */
   reason: string
-  /** What the site asks and what the vehicle offers; absent on a load or move row. */
-  site?: string
-  vehicle?: string
-  /** The Step 1 section that asks it. */
-  section: string
-  group?: string
+  /** What the site asks (a line per load or move when they differ) and what the vehicle offers. */
+  site: string
+  vehicle: string
+  /** The Step 1 section that asks it; absent when the check doesn't apply here. */
+  section?: string
+  group: string
   badge: string
 }
-
-const BADGE: Record<Exclude<CheckState, 'off'>, string> = { pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set' }
 
 /** Gate → the Step 1 section that asks it (FORM_SECTIONS ids). Anything unlisted is a site answer. */
 const SECTION: Record<string, string> = {
@@ -32,40 +33,57 @@ const SECTION: Record<string, string> = {
   stretch_wrap: 'section-06',
 }
 
-const stateOf = (g: GateResult): Exclude<CheckState, 'off'> => (g.skipped ? 'skip' : g.passed ? 'pass' : g.severity === 'hard' ? 'fail' : 'soft')
+/** A soft check that was skipped has nothing to say about this vehicle. */
+const applies = (g: GateResult) => !g.skipped || g.severity === 'hard'
 
-/** Every hard gate (answered or not), the soft gates in play, and with 2+ loads or moves one row for each. */
-export function fitChecks(result: QualificationResult): FitCheck[] {
-  const byLoad = (result.perLoad?.length ?? 0) > 1 ? result.perLoad! : null
-  const byMove = result.perTransfer ?? null
-  const folded = (g: GateResult) =>
-    (byLoad && LOAD_COUPLED_GATES.has(g.gateId)) || (byMove && TRANSFER_COUPLED_GATES.has(g.gateId))
-  const parts = (rows: Array<Omit<LoadVerdict, 'loadId' | 'unitType'> & { id: string }>, group: string, section: string, off: string): FitCheck[] => {
-    const takesOne = rows.some(r => r.passed)
-    return rows.map(r => {
-      const state: CheckState = !r.passed ? (takesOne ? 'off' : 'fail') : r.skipped ? 'skip' : r.review ? 'soft' : 'pass'
-      return {
-        key: r.id, name: r.label, state, reason: r.reason, group,
-        section: r.failedGates.length ? SECTION[r.failedGates[0]] ?? 'section-03' : section,
-        badge: state === 'off' ? off : BADGE[state],
-      }
-    })
-  }
-  return [
-    ...[...result.hardGates, ...result.softPreferences.filter(g => !g.skipped)].filter(g => !folded(g)).map(g => {
-      const state = stateOf(g)
-      return {
-        key: g.gateId + g.name, name: g.name, state, unanswered: g.unanswered, reason: g.reason,
-        site: g.skipped ? 'Not answered' : g.requiredValue, vehicle: g.vehicleValue, badge: BADGE[state],
-        section: SECTION[g.gateId] ?? 'section-03',
-      }
-    }),
-    ...parts((byLoad ?? []).map(l => ({ ...l, id: `load-${l.loadId}` })), 'Loads', 'section-01', 'Not carried'),
-    ...parts((byMove ?? []).map(t => ({ ...t, id: `transfer-${t.transferId}` })), 'Pick-ups and drop-offs', 'section-02', 'Not done'),
-  ]
+/** The checks this project needs: any that applies to at least one vehicle. Pass it to `fitChecks`, so every
+ *  vehicle shows the same rows. */
+export const checksInPlay = (results: QualificationResult[]): ReadonlySet<string> =>
+  new Set(results.flatMap(r => [...r.hardGates, ...r.softPreferences]).filter(applies).map(g => g.gateId))
+
+const BADGE = { pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set' }
+/** Worst first: a check run on several loads or moves shows its worst result. */
+const WORST: CheckState[] = ['fail', 'soft', 'skip', 'off', 'pass']
+
+/** One row per check in play, always in CHECK_GROUPS order. */
+export function fitChecks(result: QualificationResult, inPlay = checksInPlay([result])): FitCheck[] {
+  const all = [...result.hardGates, ...result.softPreferences]
+  const failed = (g: GateResult) => g.severity === 'hard' && !g.skipped && !g.passed
+
+  return CHECK_GROUPS.flatMap(({ title, ids }) => ids.filter(id => inPlay.has(id)).map((id): FitCheck => {
+    const ran = all.filter(g => g.gateId === id), used = ran.filter(applies)
+    const parts = ran[0]?.part ? (LOAD_COUPLED_GATES.has(id) ? result.perLoad : result.perTransfer) ?? [] : []
+    const scope = LOAD_COUPLED_GATES.has(id) ? LOAD_COUPLED_GATES : TRANSFER_COUPLED_GATES
+    const takesOne = parts.some(p => p.passed)
+    /** On a load or move the vehicle leaves to another, neither a fail nor its reviews count (as in the verdict). */
+    const left = (g: GateResult) => takesOne && all.some(o => scope.has(o.gateId) && o.part?.id === g.part?.id && failed(o))
+    const stateOf = (g: GateResult): CheckState =>
+      g.skipped ? 'skip' : g.passed ? 'pass' : left(g) ? 'off' : g.severity === 'hard' ? 'fail' : 'soft'
+
+    const name = ran[0] ? ran[0].part ? ran[0].name.slice(0, -` — ${ran[0].part.label}`.length) : ran[0].name : id
+    const row = { key: id, name, section: SECTION[id] ?? 'section-03', group: title }
+    if (!used.length) {
+      const noData = ran[0]?.vehicleValue === 'Not on file'
+      return { ...row, section: undefined, state: 'off', reason: noData ? 'Not in the vehicle data' : '', site: '—', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? 'No data' : 'N/A' }
+    }
+    const state = WORST.find(s => used.some(g => stateOf(g) === s))!
+    const worst = used.filter(g => stateOf(g) === state)
+    const lines = (of: GateResult[], text: (g: GateResult) => string) => {
+      const said = [...new Set(of.map(text))]
+      return said.length === 1 && of.length === used.length ? said[0] : of.map(g => (g.part && text(g) !== g.part.label ? `${g.part.label}: ` : '') + text(g)).join('\n')
+    }
+    return {
+      ...row, state,
+      unanswered: state === 'soft' && worst.every(g => g.unanswered),
+      reason: state === 'pass' || state === 'skip' ? '' : lines(worst, g => g.reason),
+      site: lines(used, g => (g.skipped ? 'Not answered' : g.requiredValue)),
+      vehicle: lines(used, g => g.vehicleValue),
+      badge: state === 'off' ? (LOAD_COUPLED_GATES.has(id) ? 'Some loads' : 'Some moves') : BADGE[state],
+    }
+  }))
 }
 
-/** Checks passed, over the ones that apply (a load or move it doesn't take isn't a check it failed). */
+/** Checks passed, over the ones that count for this vehicle. */
 export function checkCount(checks: FitCheck[]): { passed: number; of: number } {
   return { passed: checks.filter(c => c.state === 'pass').length, of: checks.filter(c => c.state !== 'off').length }
 }

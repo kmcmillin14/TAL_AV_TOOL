@@ -1,0 +1,53 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { CHECK_GROUPS, GATES } from '@/src/calc/gates'
+import { qualifyVehicle } from '@/src/calc/trafficLight'
+import { appRequirementsFromProject } from '../appRequirements'
+import { checkCount, checksInPlay, fitChecks } from '../fitChecks'
+import { mirrorFirstLoad } from '../mirrorFirstLoad'
+import { EXAMPLE_ANSWERS } from '../questionnaire/exampleAnswers'
+import type { StoredProject } from '../storage'
+import { loadVehicleLibrary, type Vehicle } from '../vehicleLibrary'
+
+const full = { ...EXAMPLE_ANSWERS, ...mirrorFirstLoad(EXAMPLE_ANSWERS) } as StoredProject
+const tote = { loadId: 'tote', unitType: 'Tote', label: 'Tote 1', lengthIn: 24, widthIn: 16, heightIn: 12, weightLbs: 40 }
+const base = appRequirementsFromProject(full)
+const SITES = {
+  'two pallets, two moves': base,
+  'one load': { ...base, loads: base.loads!.slice(0, 1) },
+  'a tote and a pallet': { ...base, transfers: [], transferType: null, transferMethod: '', loads: [tote, base.loads![0]] },
+  'nothing but a weight': appRequirementsFromProject({ maxLoadWeightLbs: 100 } as unknown as StoredProject),
+}
+
+describe('the fit checks', () => {
+  let fleet: Vehicle[]
+  beforeAll(async () => { fleet = await loadVehicleLibrary() })
+
+  it('order every check once', () => {
+    const ids = CHECK_GROUPS.flatMap(g => g.ids)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(GATES.every(Boolean)).toBe(true)
+    expect(GATES.map(g => g.id)).toEqual(ids)
+    expect(ids.slice(0, 3)).toEqual(['weight', 'load_size', 'payload_type'])
+  })
+
+  it.each(Object.entries(SITES))('%s: every vehicle has the same rows, and they agree with its verdict', (_, app) => {
+    const results = fleet.map(v => qualifyVehicle(v, app)), inPlay = checksInPlay(results)
+    const lists = results.map(r => fitChecks(r, inPlay))
+    expect(lists[0].length).toBeGreaterThan(0)
+    lists.forEach((rows, i) => {
+      expect(rows.map(c => [c.key, c.name])).toEqual(lists[0].map(c => [c.key, c.name]))
+      const has = (s: string) => rows.some(c => c.state === s), { status } = results[i], who = fleet[i].id
+      expect(has('fail'), who).toBe(status === 'RED')
+      if (status === 'GREEN') expect(checkCount(rows).passed, who).toBe(checkCount(rows).of)
+      if (status === 'YELLOW') expect(has('soft'), who).toBe(true)
+      if (status === 'INCOMPLETE') expect(has('skip'), who).toBe(true)
+    })
+  })
+
+  it('names the load a check fails on, without counting it when the vehicle takes another', () => {
+    const ml2 = fleet.find(v => v.id === 'ml2')!
+    const weight = fitChecks(qualifyVehicle(ml2, SITES['a tote and a pallet'])).find(c => c.key === 'weight')!
+    expect(weight).toMatchObject({ name: 'Weight Capacity', state: 'off', badge: 'Some loads' })
+    expect(weight.reason).toContain(base.loads![0].label)
+  })
+})

@@ -1,9 +1,9 @@
 'use client'
 
-// *Review this vehicle's fit* (spec: Step 02). Every check behind the verdict, problems first: what the site
-// asks, what the vehicle offers, and a link to the question. The desktop card opens it as a dialog; the phone
+// *Review this vehicle's fit* (spec: Step 02). Every check behind the verdict, in the same order on every
+// vehicle: what the site asks, what the vehicle offers, and a link to the question. The desktop card opens it as a dialog; the phone
 // sheet shows the same list.
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
@@ -12,43 +12,39 @@ import type { FitCheck } from '@/src/lib/fitChecks'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { QualificationResult } from '@/src/calc/types'
 
-const GROUPS: Array<{ title: string; tone: string; has: (c: FitCheck) => boolean }> = [
-  { title: 'Rules it out', tone: 'fail', has: c => c.state === 'fail' },
-  { title: 'Needs a review', tone: 'soft', has: c => c.state === 'soft' && !c.unanswered },
-  { title: 'Not answered', tone: 'skip', has: c => c.state === 'skip' || !!c.unanswered },
-  { title: 'Left to another vehicle', tone: 'off', has: c => c.state === 'off' },
-  { title: 'Passes', tone: 'pass', has: c => c.state === 'pass' },
+/** The count above the list, worst first. */
+const TALLY: Array<{ tone: string; text: (n: number) => string; has: (c: FitCheck) => boolean }> = [
+  { tone: 'fail', text: n => (n === 1 ? '1 rules it out' : `${n} rule it out`), has: c => c.state === 'fail' },
+  { tone: 'soft', text: n => `${n} to review`, has: c => c.state === 'soft' && !c.unanswered },
+  { tone: 'skip', text: n => `${n} not answered`, has: c => c.state === 'skip' || !!c.unanswered },
+  { tone: 'pass', text: n => (n === 1 ? '1 passes' : `${n} pass`), has: c => c.state === 'pass' },
 ]
 
 export function FitList({ checks, vehicleName }: { checks: FitCheck[]; vehicleName: string }) {
   const { id } = useParams<{ id: string }>()
   return (
     <div className="fit-list">
-      {GROUPS.map(({ title, tone, has }) => {
-        const rows = checks.filter(has)
-        if (!rows.length) return null
-        const head = <>{title} <span>{rows.length}</span></>
-        const body = (
-          <>
-            <div className="fit-row fit-cols" aria-hidden="true"><span /><span /><span>This site</span><span>{vehicleName}</span><span /></div>
-            {rows.map(c => (
-              <div key={c.key} className="fit-row">
-                <span className={`vgt-dot ${c.unanswered ? 'skip' : c.state}`} aria-hidden="true" />
-                <div>
-                  <b>{c.name}</b>
-                  {c.state !== 'pass' && c.state !== 'skip' && c.reason && <p>{c.reason}</p>}
-                </div>
-                <span className="fit-v" data-k="This site">{c.site ?? c.group}</span>
-                <span className="fit-v" data-k={vehicleName}>{c.vehicle ?? c.badge}</span>
-                <Link href={`/projects/${id}/step1#${c.section}`} aria-label={`Change ${c.name} in Intake`}>{c.state === 'skip' || c.unanswered ? 'Answer' : 'Change'}</Link>
-              </div>
-            ))}
-          </>
-        )
-        return tone === 'pass'
-          ? <details key={title} className="fit-group is-pass"><summary>{head}</summary>{body}</details>
-          : <section key={title} className={`fit-group is-${tone}`}><h3>{head}</h3>{body}</section>
-      })}
+      <div className="fit-tally">
+        {TALLY.map(t => ({ ...t, n: checks.filter(t.has).length })).filter(t => t.n > 0).map(t => (
+          <span key={t.tone}><span className={`vgt-dot ${t.tone}`} aria-hidden="true" />{t.text(t.n)}</span>
+        ))}
+      </div>
+      <div className="fit-row fit-cols" aria-hidden="true"><span /><span /><span>This site</span><span>{vehicleName}</span><span /></div>
+      {checks.map((c, i) => (
+        <Fragment key={c.key}>
+          {c.group !== checks[i - 1]?.group && <h3>{c.group}</h3>}
+          <div className={`fit-row is-${c.state}`}>
+            <span className={`vgt-dot ${c.unanswered ? 'skip' : c.state}`} role="img" aria-label={c.badge} title={c.badge} />
+            <div>
+              <b>{c.name}</b>
+              {c.reason && <p>{c.reason}</p>}
+            </div>
+            <span className="fit-v" data-k="This site">{c.site}</span>
+            <span className="fit-v" data-k={vehicleName}>{c.vehicle}</span>
+            {c.section && <Link href={`/projects/${id}/step1#${c.section}`} aria-label={`Change ${c.name} in Intake`}>{c.state === 'skip' || c.unanswered ? 'Answer' : 'Change'}</Link>}
+          </div>
+        </Fragment>
+      ))}
     </div>
   )
 }
