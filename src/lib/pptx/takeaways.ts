@@ -43,9 +43,13 @@ export function requirementsTitle(project: StoredProject): string | null {
   return hrPerDay > 0 ? `${claim}, ${hrPerDay} hours a day` : claim
 }
 
-/** S19 — "2 vehicles fit your application" (n = distinct assigned chassis). */
-export function vehiclesTitle(n: number): string | null {
+/** S19 — "2 vehicles fit your application" (n = distinct assigned chassis). Never claims a fit for one a check
+ *  rules out. */
+export function vehiclesTitle(n: number, ruledOut = 0): string | null {
   if (n <= 0) return null
+  const fit = n - ruledOut
+  if (fit <= 0) return `The vehicle${n === 1 ? '' : 's'} to review for your application`
+  if (ruledOut) return `${fit} of ${n} vehicles ${fit === 1 ? 'fits' : 'fit'} your application`
   return n === 1 ? 'One vehicle fits your application' : `${n} vehicles fit your application`
 }
 

@@ -289,6 +289,8 @@ export interface TableCell {
 }
 
 export const TAL_RED = 'EB0A1E'
+/** Cell top/bottom margin in a compact table. */
+export const COMPACT_MARGIN_Y = 18000
 const INK = '2B2B2B'         // header + body text (band removed — brand carried by the red rule)
 const GRID_LINE = 'E4E4E7'   // hairline between body rows (matches the dashboard grid token)
 
@@ -298,9 +300,10 @@ const GRID_LINE = 'E4E4E7'   // hairline between body rows (matches the dashboar
  * table. Body cells: hairline bottom divider, no fill. An explicit `fill` /
  * `color` on the cell (verdicts, TOTAL row) always wins.
  */
-function cellXml(c: TableCell, header: boolean): string {
+function cellXml(c: TableCell, header: boolean, compact = false): string {
   const color = c.color ?? INK
-  const sz = header ? 1100 : 1000
+  const sz = (header ? 1100 : 1000) - (compact ? 100 : 0)
+  const marY = compact ? COMPACT_MARGIN_Y : 45720
   const bold = header || c.bold ? ' b="1"' : ''
   const spc = header ? ' spc="40"' : ''   // header letter-spacing
   const run = c.t
@@ -312,7 +315,7 @@ function cellXml(c: TableCell, header: boolean): string {
     : `<a:lnB w="6350" cap="flat"><a:solidFill><a:srgbClr val="${GRID_LINE}"/></a:solidFill></a:lnB>`
   const fillXml = c.fill ? `<a:solidFill><a:srgbClr val="${c.fill}"/></a:solidFill>` : '<a:noFill/>'
   return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="${c.align ?? 'l'}"/>${run}</a:p></a:txBody>`
-    + `<a:tcPr marL="91440" marR="91440" marT="45720" marB="45720" anchor="ctr">${border}${fillXml}</a:tcPr></a:tc>`
+    + `<a:tcPr marL="91440" marR="91440" marT="${marY}" marB="${marY}" anchor="ctr">${border}${fillXml}</a:tcPr></a:tc>`
 }
 
 /** Optional grouped super-header (e.g. Vehicle · Route Input · Output) spanning
@@ -341,12 +344,14 @@ export function table(opts: {
   rows: TableCell[][]
   rowH?: number
   bands?: TableBand[]
+  /** One point smaller, with tight cells — for a table that wouldn't fit the slide. */
+  compact?: boolean
 }): string {
   const rowH = opts.rowH ?? 400000
   const grid = opts.colW.map(w => `<a:gridCol w="${w}"/>`).join('')
   const bandRow = opts.bands ? `<a:tr h="${rowH}">${opts.bands.map(bandCellsXml).join('')}</a:tr>` : ''
   const rows = bandRow + opts.rows.map((row, i) =>
-    `<a:tr h="${rowH}">${row.map(c => cellXml(c, i === 0)).join('')}</a:tr>`).join('')
+    `<a:tr h="${rowH}">${row.map(c => cellXml(c, i === 0, opts.compact)).join('')}</a:tr>`).join('')
   return `<p:graphicFrame><p:nvGraphicFramePr>`
     + `<p:cNvPr id="${opts.id}" name="ROM Table ${opts.id}"/><p:cNvGraphicFramePr>`
     + `<a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>`

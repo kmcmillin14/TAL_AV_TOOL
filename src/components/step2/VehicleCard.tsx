@@ -144,7 +144,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, inPlay, u
                           <span className={`vgt-dot ${c.state}`} aria-hidden />
                           <div className="vgt-text">
                             <span className="vgt-name">{c.name}</span>
-                            {c.reason && c.section && <span className="vgt-reason">{c.reason}</span>}
+                            {c.short && <span className="vgt-reason">{c.short}</span>}
                           </div>
                           <span className={`vgt-badge ${c.state}`}>{c.badge}</span>
                         </div>

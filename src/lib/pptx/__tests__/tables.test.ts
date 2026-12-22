@@ -64,13 +64,22 @@ describe('slide renderer (end-to-end on the real template)', () => {
   it('The vehicle that fits = one column per assigned chassis, bars and check pills', () => {
     const xml = draw(19, vehiclesSlide(PROJECT, vehicles), { photos: { cb18: PNG } })
     const cb18 = vehicles.find(v => v.id === 'cb18')!, m10 = vehicles.find(v => v.id === 'm10')!
-    expect(xml).toContain('2 vehicles fit your application')
+    expect(xml).toContain('The vehicles to review for your application')   // checks rule both out: no claim that they fit
     expect(xml).toContain(cb18.name)
     expect(xml).not.toContain(m10.name)
     expect(xml).toContain('your heaviest load 2,500 lbs')
     expect(xml).toContain('ROM Pill')
     expect(xml).toContain('Weight Capacity')
     expect(xml).toContain('<p:pic>')                               // the supplied photo
+  })
+
+  it('a table too tall for the slide is set smaller so it still fits', () => {
+    const rows = (n: number) => [[{ t: 'Check' }, { t: 'Your site' }], ...Array.from({ length: n }, (_, i) => [{ t: `Check ${i}` }, { t: 'Yes' }])]
+    const xml = (n: number) => draw(18, { claim: null, fallback: 'x', table: { colW: [5410200, 5410200], rows: rows(n), rowH: 330000 }, caption: 'c' })
+    expect(xml(5)).toContain('<a:tr h="330000">')
+    expect(xml(20)).toContain('<a:tr h="200000">')
+    const [, y, cy] = xml(20).match(/<p:xfrm><a:off x="\d+" y="(\d+)"\/><a:ext cx="\d+" cy="(\d+)"/)!.map(Number)
+    expect(y + cy).toBeLessThan(6858000 - 330000)
   })
 
   it('Every vehicle checked = the gate grid with the site column and verdicts', () => {

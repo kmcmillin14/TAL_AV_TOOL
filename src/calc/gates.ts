@@ -154,12 +154,12 @@ function floorMove(vehicle: Vehicle, app: ApplicationRequirements): GateResult {
   const hi = moveHeight(app)
   const req = hi > 0 ? `floor pallets, up to ${hi} ft` : 'Floor-to-floor'
   if (vehicle.calc.liftClass === 'lift_table') {
-    return liftResult(vehicle, 'fail', req, 'Cannot pick a load up from the floor — it needs a stand or conveyor')
+    return liftResult(vehicle, 'fail', req, 'Needs a stand or conveyor')
   }
   const reach = vehicle.calc.maxLiftHeightFt ?? 0
   return hi <= reach
     ? liftResult(vehicle, 'pass', req, 'Picks up and sets down on the floor')
-    : liftResult(vehicle, 'fail', req, `Reaches ${reach} ft, need ${hi} ft`)
+    : liftResult(vehicle, 'fail', req, `Reaches only ${reach} ft`)
 }
 
 /** Transfer at deck height (lift table or conveyor). A forklift needs the reach. A lift table needs every
@@ -171,25 +171,25 @@ function deckTransfer(vehicle: Vehicle, app: ApplicationRequirements): GateResul
   const hi = pick == null && drop == null ? (app.transferHeightFt ?? 0) : moveHeight(app)
   const req = pick != null && drop != null && pick !== drop ? `${pick} ft → ${drop} ft`
     : hi > 0 ? `transfer at ${hi} ft` : 'Transfer at deck height'
-  if (liftClass === 'floor') return liftResult(vehicle, 'fail', req, 'Floor-to-floor only — cannot transfer above the floor')
+  if (liftClass === 'floor') return liftResult(vehicle, 'fail', req, 'Cannot transfer above the floor')
   if (liftClass === 'forklift') {
     const reach = maxLiftHeightFt ?? 0
     return hi <= reach
       ? liftResult(vehicle, 'pass', req, hi > 0 ? `Forklift reaches ${reach} ft — covers ${hi} ft` : 'Forklift can transfer at deck height')
-      : liftResult(vehicle, 'fail', req, `Forklift reaches only ${reach} ft, need ${hi} ft`)
+      : liftResult(vehicle, 'fail', req, `Reaches only ${reach} ft`)
   }
   if (pick != null && drop != null) {
     if (app.transferType === 'conveyor' && Math.abs(pick - drop) > (liftStrokeFt ?? 0) + 0.01) {
-      return liftResult(vehicle, 'fail', req, `Conveyors need the same pick-off and drop-off height — this move goes ${pick} → ${drop} ft`)
+      return liftResult(vehicle, 'fail', req, 'Pick and drop heights must match')
     }
-    if (hi <= 0) return liftResult(vehicle, 'fail', 'Floor-to-floor', 'Cannot pick a load up from the floor — it needs a stand or conveyor')
+    if (hi <= 0) return liftResult(vehicle, 'fail', 'Floor-to-floor', 'Needs a stand or conveyor')
   }
   if (hi <= 0) return liftResult(vehicle, 'pass', req, 'Lift table can transfer at deck height')
-  if (!deckHeightFt) return liftResult(vehicle, 'review', req, `Confirm the vehicle's deck can be set to ${hi} ft`)
+  if (!deckHeightFt) return liftResult(vehicle, 'review', req, `Confirm the deck reaches ${hi} ft`)
   const covers = `Deck covers ${deckHeightFt.min}–${deckHeightFt.max} ft`
   const heights = [pick, drop].filter((h): h is number => h != null)
   const miss = (heights.length ? heights : [hi]).find(h => h < deckHeightFt.min || h > deckHeightFt.max)
-  return miss == null ? liftResult(vehicle, 'pass', req, covers) : liftResult(vehicle, 'fail', req, `${covers}, need ${miss} ft`)
+  return miss == null ? liftResult(vehicle, 'pass', req, covers) : liftResult(vehicle, 'fail', req, covers)
 }
 
 // ── Gates made of several needs ──────────────────────────────────────────────
@@ -208,8 +208,8 @@ function needsGate(gateId: string, name: string, vehicleValue: string, needs: Ar
 
 /** Work only a forklift could do, and even then on a review. */
 const forkliftOnly = (vehicle: Vehicle, need: string): Need => vehicle.calc.liftClass === 'forklift'
-  ? { hard: false, need, why: `${need} — TAL engineering to review` }
-  : { hard: true, need, why: `${need} — only a forklift can` }
+  ? { hard: false, need, why: `${need} — TAL to review` }
+  : { hard: true, need, why: `${need} — forklifts only` }
 
 /** Picks a pallet up on forks: a forklift or a pallet truck, not a deck vehicle or a tugger. */
 const hasForks = (v: Vehicle) => v.calc.liftClass !== 'lift_table' && !v.towsCarts
@@ -250,7 +250,7 @@ const REGISTRY: readonly GateSpec[] = [
     fmt: n => `${n.toLocaleString()} lbs`,
     reason: (passed, veh, req, delta) => passed
       ? `Rated ${veh.toLocaleString()} lbs vs. ${req.toLocaleString()} lbs required (${delta.toLocaleString()} lbs headroom)`
-      : `Vehicle rated ${veh.toLocaleString()} lbs, need ${req.toLocaleString()} lbs (${Math.abs(delta).toLocaleString()} lbs short)`,
+      : `${Math.abs(delta).toLocaleString()} lbs short`,
   }),
 
 { id: 'payload_type', name: 'Payload Type', severity: 'hard', scope: 'load',
@@ -261,7 +261,7 @@ const REGISTRY: readonly GateSpec[] = [
         return {
           gateId: 'payload_type', name: 'Payload Type', severity: 'soft', passed: false, skipped: false,
           vehicleValue: vehicle.payloadTypes.join(', ') || 'None', requiredValue: 'Other',
-          reason: 'Load type is Other — confirm what it is and how it is carried',
+          reason: 'Load type is Other — confirm it',
         }
       }
       // A vehicle qualifies if it carries the load directly, OR tows carts that carry it
@@ -276,7 +276,7 @@ const REGISTRY: readonly GateSpec[] = [
           ? `Carries ${unitType}`
           : viaCart
             ? `Tows carts that carry ${unitType}${towNote(vehicle)}`
-            : `Does not carry ${unitType}. Carries: ${vehicle.payloadTypes.join(', ') || 'none'}`,
+            : `Does not carry ${unitType}`,
       }
     } },
 
@@ -303,7 +303,7 @@ const REGISTRY: readonly GateSpec[] = [
       const over = loads.filter(l => !fits(l))
       const passed = over.length === 0
       if (passed && loads.some(l => !l.lengthIn || !l.widthIn || !l.heightIn)) {
-        return { ...unansweredGate('load_size', 'Load Size', fmtLim, 'Load size is incomplete — give length, width and height'), requiredValue: loads.map(size).join(', ') }
+        return { ...unansweredGate('load_size', 'Load Size', fmtLim, 'Give length, width and height'), requiredValue: loads.map(size).join(', ') }
       }
       const cut = c.maxReviewLoadIn
       const tooBig = !!cut && over.some(l => !fitsIn(l, cut.length, cut.width, cut.height))
@@ -312,7 +312,7 @@ const REGISTRY: readonly GateSpec[] = [
         vehicleValue: fmtLim, requiredValue: loads.map(size).join(', '),
         reason: passed
           ? `Every load fits within ${fmtLim}`
-          : `${over.map(l => `${l.unitType || 'Load'} ${size(l)}`).join(', ')} exceeds the vehicle's ${fmtLim}${tooBig ? '' : ' — TAL to review physical fit'}`,
+          : `Bigger than ${fmtLim}${tooBig ? '' : ' — check fit'}`,
       }
     },
   },
@@ -338,7 +338,7 @@ const REGISTRY: readonly GateSpec[] = [
           return {
             gateId: 'transfer_method', name: 'Transfer Method', severity: 'soft', passed: false, skipped: false,
             vehicleValue: methods.join(', ') || '—', requiredValue: spec.label,
-            reason: 'Custom transfer — TAL engineering to review',
+            reason: 'Custom — TAL to review',
           }
         }
         const ok = methods.some(m => m.toLowerCase() === spec.method!.toLowerCase())
@@ -347,7 +347,7 @@ const REGISTRY: readonly GateSpec[] = [
           vehicleValue: methods.join(', ') || '—', requiredValue: spec.label,
           reason: ok
             ? `Supports ${spec.method}`
-            : `Does not support ${spec.method}. Supports: ${methods.join(', ') || 'none'}`,
+            : `Does not support ${spec.method}`,
         }
       }
 
@@ -360,7 +360,7 @@ const REGISTRY: readonly GateSpec[] = [
         vehicleValue: methods.join(', ') || '—', requiredValue: transferReq,
         reason: supports
           ? `Supports ${transferReq}`
-          : `Does not support ${transferReq}. Supports: ${methods.join(', ') || 'none'}`,
+          : `Does not support ${transferReq}`,
       }
     } },
 
@@ -401,8 +401,8 @@ const REGISTRY: readonly GateSpec[] = [
           reason: ok
             ? (drop > 0 ? `Forklift reaches ${reach} ft — covers lift to ${drop} ft` : 'Forklift lifts loads to height')
             : klass === 'forklift'
-              ? `Forklift reaches only ${reach} ft, need ${drop} ft`
-              : `${klassLabel} cannot lift a load up to a height`,
+              ? `Reaches only ${reach} ft`
+              : 'Cannot lift to a height',
         }
       }
 
@@ -440,7 +440,7 @@ const REGISTRY: readonly GateSpec[] = [
           vehicleNumeric: reach, requiredNumeric: hi, unit: 'ft', delta: reach - hi,
           reason: passed
             ? `Forklift reaches ${reach} ft — covers ${reqDesc}`
-            : `Forklift reaches only ${reach} ft, need ${hi} ft`,
+            : `Reaches only ${reach} ft`,
         }
       }
       if (klass === 'lift_table') {
@@ -450,7 +450,7 @@ const REGISTRY: readonly GateSpec[] = [
           vehicleNumeric: 0, requiredNumeric: hi, unit: 'ft', delta: 0,
           reason: sameHeight
             ? `Lift table transfers at a matched height (${hi} ft)`
-            : `Lift table needs equal pick/drop — application changes elevation ${pick}→${drop} ft`,
+            : 'Pick and drop heights must match',
         }
       }
       // floor-to-floor: cannot transfer above the ground at all
@@ -458,7 +458,7 @@ const REGISTRY: readonly GateSpec[] = [
         gateId: 'lift_height', name: 'Lift / Transfer', severity: 'hard', passed: false, skipped: false,
         vehicleValue: 'Floor-to-floor', requiredValue: reqDesc,
         vehicleNumeric: 0, requiredNumeric: hi, unit: 'ft', delta: -hi,
-        reason: `Floor-to-floor only — cannot ${reqDesc}`,
+        reason: 'Cannot transfer above the floor',
       }
     } },
 
@@ -481,7 +481,7 @@ const REGISTRY: readonly GateSpec[] = [
       return {
         gateId: 'outdoor', name: 'Operating Environment', severity: 'hard', passed: cap, skipped: false,
         vehicleValue: cap ? 'Outdoor-rated' : 'Indoor only', requiredValue: 'Outdoor',
-        reason: cap ? 'Vehicle rated for outdoor operation' : 'Vehicle is not outdoor-rated',
+        reason: cap ? 'Vehicle rated for outdoor operation' : 'Not outdoor-rated',
       }
     } },
   // Temperature environment — ONE gate with answer-driven severity. Unset →
@@ -501,7 +501,7 @@ const REGISTRY: readonly GateSpec[] = [
         return {
           gateId: 'temperature_env', name: 'Temperature', severity: 'hard', passed: false, skipped: false,
           vehicleValue: `${min} to ${max}°F`, requiredValue: outside.join(', '),
-          reason: `Rated ${min} to ${max}°F, site goes ${outside.join(' and ')}`,
+          reason: `Rated ${min} to ${max}°F`,
         }
       }
       if (env == null) return skippedGate('temperature_env', 'Temperature', 'hard', cap ? 'Freezer-rated' : 'Ambient')
@@ -519,17 +519,17 @@ const REGISTRY: readonly GateSpec[] = [
         const tooCold = !cap && coldest < min
         return {
           gateId: 'temperature_env', name: 'Temperature', severity: 'soft', passed: cap, skipped: false,
-          vehicleValue: cap ? 'Freezer-rated' : `Down to ${min}°F`, requiredValue: `Refrigerated, ${coldest}°F`,
+          vehicleValue: cap ? 'Freezer-rated' : `Down to ${min}°F`, requiredValue: `Refrigerated, ${coldest}°F${app.tempMinF == null ? ' (typical)' : ''}`,
           reason: cap ? 'Vehicle rated for cold/refrigerated operation'
-            : tooCold ? `Rated down to ${min}°F, site is ${coldest}°F${app.tempMinF == null ? ' (typical cooler)' : ''} — confirm with the vendor`
-              : `Rated down to ${min}°F — confirm condensation with the vendor`,
+            : tooCold ? `Rated to ${min}°F — confirm with vendor`
+              : 'Confirm condensation with vendor',
         }
       }
       // freezer
       return {
         gateId: 'temperature_env', name: 'Temperature', severity: 'hard', passed: cap, skipped: false,
         vehicleValue: cap ? 'Freezer-rated' : 'Ambient', requiredValue: 'Freezer',
-        reason: cap ? 'Vehicle rated for freezer operation' : 'Vehicle is not freezer-rated',
+        reason: cap ? 'Vehicle rated for freezer operation' : 'Not freezer-rated',
       }
     } },
 
@@ -546,7 +546,7 @@ const REGISTRY: readonly GateSpec[] = [
         return {
           gateId: 'ramp', name: 'Ramp', severity: 'soft', passed: false, skipped: false,
           vehicleValue: `${veh}%`, requiredValue: 'Ramps — not sure',
-          reason: `Not sure if there are ramps — rated ${veh}%, check on the site walk`,
+          reason: 'Check for ramps on the site walk',
         }
       }
       if (app.rampRequired == null && !legacyRamp) {
@@ -565,8 +565,8 @@ const REGISTRY: readonly GateSpec[] = [
         gateId: 'ramp', name: 'Ramp', severity: over ? 'hard' : 'soft', passed: grade > 0 && !over, skipped: false,
         vehicleValue: `${veh}%`, requiredValue: grade > 0 ? `${grade}%` : 'Ramp on site',
         vehicleNumeric: veh, requiredNumeric: grade, unit: '%', delta: veh - grade,
-        reason: grade <= 0 ? `Ramp on site, slope not given — rated ${veh}%`
-          : over ? `Ramp is ${grade}%, vehicle is rated ${veh}%`
+        reason: grade <= 0 ? 'Slope not given'
+          : over ? `Steeper than ${veh}%`
             : `Ramp of ${grade}% is within the ${veh}% rating`,
       }
     } },
@@ -581,7 +581,7 @@ const REGISTRY: readonly GateSpec[] = [
       if (entryType === 'not_sure' && !compat.length) {
         return {
           gateId: 'pallet_entry', name: 'Pallet Entry', severity: 'soft', passed: false, skipped: false,
-          vehicleValue: 'Confirm', requiredValue: 'Not sure', reason: 'Pallet entry not known — confirm the forks suit it',
+          vehicleValue: 'Confirm', requiredValue: 'Not sure', reason: 'Confirm the pallet entry',
         }
       }
       if (!entryType || entryType === 'not_sure') return skippedGate('pallet_entry', 'Pallet Entry', 'soft', compat.join(', ') || 'Confirm')
@@ -591,7 +591,7 @@ const REGISTRY: readonly GateSpec[] = [
       if (!compat.length) {
         return {
           gateId: 'pallet_entry', name: 'Pallet Entry', severity: 'soft', passed: false, skipped: false,
-          vehicleValue: 'Confirm', requiredValue: entryLabel, reason: `Confirm the forks suit a ${entryLabel} pallet`,
+          vehicleValue: 'Confirm', requiredValue: entryLabel, reason: 'Confirm the forks suit it',
         }
       }
       return {
@@ -599,7 +599,7 @@ const REGISTRY: readonly GateSpec[] = [
         vehicleValue: compatLabel, requiredValue: entryLabel,
         reason: passed
           ? `Vehicle compatible with ${entryLabel} pallets`
-          : `Vehicle entry (${compatLabel}) may not suit ${entryLabel} pallet — verify approach`,
+          : 'May not suit this pallet',
       }
     } },
 
@@ -631,7 +631,7 @@ const REGISTRY: readonly GateSpec[] = [
           gateId: 'pallet_stacking', name: 'Pallet Stacking', severity: 'soft',
           passed: false, skipped: false,
           vehicleValue: 'Single pallets', requiredValue: 'Stacking — not sure',
-          reason: 'Whether the AGV must stack or destack is unconfirmed — settle it before quoting',
+          reason: 'Confirm if stacking is needed',
         }
       }
       const type = app.palletStackingType
@@ -641,7 +641,7 @@ const REGISTRY: readonly GateSpec[] = [
           gateId: 'pallet_stacking', name: 'Pallet Stacking', severity: 'hard',
           passed: false, skipped: false,
           vehicleValue: 'Single pallets', requiredValue: `Stacked — ${label}`,
-          reason: `${label} stacking interlocks the pallets — no vehicle in the library can stack or destack them`,
+          reason: 'Interlocked — no vehicle can stack these',
         }
       }
       if (vehicle.calc.liftClass !== 'forklift') {
@@ -649,7 +649,7 @@ const REGISTRY: readonly GateSpec[] = [
           gateId: 'pallet_stacking', name: 'Pallet Stacking', severity: 'hard',
           passed: false, skipped: false,
           vehicleValue: 'Cannot stack', requiredValue: 'Stacking required',
-          reason: 'Cannot stack or destack — only a forklift can',
+          reason: 'Cannot stack — forklifts only',
         }
       }
       if (type === 'flat' || type === 'other') {
@@ -658,7 +658,7 @@ const REGISTRY: readonly GateSpec[] = [
           gateId: 'pallet_stacking', name: 'Pallet Stacking', severity: 'soft',
           passed: false, skipped: false,
           vehicleValue: 'Single pallets', requiredValue: `Stacked — ${label}`,
-          reason: `${label} stacking — verify stack stability and handling on a site walk`,
+          reason: 'Check stability on the site walk',
         }
       }
       // Stacked, but nobody said how. Review, not a pass.
@@ -666,7 +666,7 @@ const REGISTRY: readonly GateSpec[] = [
         gateId: 'pallet_stacking', name: 'Pallet Stacking', severity: 'soft',
         passed: false, skipped: false,
         vehicleValue: 'Single pallets', requiredValue: 'Stacked — type not specified',
-        reason: 'The AGV must stack or destack, but the stacking type is unanswered — confirm before quoting',
+        reason: 'Stacking type not given',
       }
     } },
 
@@ -678,19 +678,19 @@ const REGISTRY: readonly GateSpec[] = [
       if (!app.floorCondition && !dust.length) return skippedGate('site_conditions', 'Site Conditions', 'soft', 'Standard site')
       return needsGate('site_conditions', 'Site Conditions', 'Standard site', [
         dust.includes('Wash-down required') && { hard: true, need: 'Wash-down', why: 'Not rated for wash-down' },
-        dust.includes('Dusty environment') && { hard: false, need: 'Dusty', why: 'Dust can affect the sensors — confirm on the site walk' },
-        app.floorCondition === 'Rough' && { hard: false, need: 'Rough floor', why: 'Rough floor — confirm flatness and joints on the site walk' },
+        dust.includes('Dusty environment') && { hard: false, need: 'Dusty', why: 'Dusty — check on the site walk' },
+        app.floorCondition === 'Rough' && { hard: false, need: 'Rough floor', why: 'Rough floor — check on the site walk' },
       ])
     } },
 
   { id: 'network', name: 'Wi-Fi', severity: 'soft',
     run(_vehicle, app) {
       const ok = app.networkReady
-      if (ok == null) return unansweredGate('network', 'Wi-Fi', 'Needs Wi-Fi', 'Wi-Fi along the routes not answered — every vehicle needs it')
+      if (ok == null) return unansweredGate('network', 'Wi-Fi', 'Needs Wi-Fi', 'Every vehicle needs Wi-Fi')
       return {
         gateId: 'network', name: 'Wi-Fi', severity: ok ? 'soft' : 'hard', passed: ok, skipped: false,
         vehicleValue: 'Needs Wi-Fi', requiredValue: ok ? 'Wi-Fi on the routes' : 'No Wi-Fi on the routes',
-        reason: ok ? 'Wi-Fi along the routes' : 'Every vehicle needs Wi-Fi along its routes',
+        reason: ok ? 'Wi-Fi along the routes' : 'Every vehicle needs Wi-Fi',
       }
     } },
 
@@ -704,7 +704,7 @@ const REGISTRY: readonly GateSpec[] = [
       const moves = app.transfers?.length ? app.transfers : [app]
       const onAMove = moves.some(m => m.pickContext === 'Trailer' || m.dropContext === 'Trailer')
       return needsGate('special_work', 'Special Applications', 'Standard', [
-        vna && { hard: true, need: 'Very narrow aisles', why: 'No vehicle in the library works in very narrow aisles' },
+        vna && { hard: true, need: 'Very narrow aisles', why: 'No vehicle works in very narrow aisles' },
         trailer && !onAMove && forkliftOnly(vehicle, 'Trailer loading'),
       ])
     } },
@@ -741,8 +741,8 @@ const REGISTRY: readonly GateSpec[] = [
         vehicleValue: `${shown} ft to drive`, requiredValue: `${round1(aisle)} ft aisle`,
         vehicleNumeric: shown, requiredNumeric: aisle, unit: 'ft', delta: aisle - shown,
         reason: fits ? `Room to drive — ${why}`
-          : drives ? `Fits only with the load's narrow side across the aisle — its ${round1(long)} in side needs ${needLong} ft`
-            : `Too narrow to drive — ${why}`,
+          : drives ? 'Fits only narrow side across'
+            : `Needs ${need} ft`,
       }
     } },
 
@@ -764,9 +764,9 @@ const REGISTRY: readonly GateSpec[] = [
         vehicleValue, requiredValue: `${round1(aisle)} ft aisle`,
         vehicleNumeric: need, requiredNumeric: aisle, unit: 'ft', delta: aisle - need,
         reason: fits ? `Room to turn and place — needs ${need} ft`
-          : turns ? `Can drive this aisle, but turning to place is tight — needs ${need} ft with clearance`
-            : drives ? `Can drive this aisle, but can't turn to place into the rack — needs ${need} ft`
-              : `Too narrow to drive — the vehicle is ${vehicle.calc.widthFt} ft wide`,
+          : turns ? `Tight to place — needs ${need} ft`
+            : drives ? `Can't turn to place — needs ${need} ft`
+              : 'Too narrow to drive',
       }
     } },
 
@@ -776,7 +776,7 @@ const REGISTRY: readonly GateSpec[] = [
       if (!hasForks(vehicle)) return skippedGate('stretch_wrap', 'Stretch Wrap', 'soft', 'No forks', undefined, 'No forks to check')
       if (!app.wrapOverPockets) return skippedGate('stretch_wrap', 'Stretch Wrap', 'soft', 'Clear pockets')
       return needsGate('stretch_wrap', 'Stretch Wrap', 'Clear pockets', [
-        { hard: false, need: 'Wrap over the pockets', why: 'Loose film or wrap over the pockets — confirm the load can be picked up' },
+        { hard: false, need: 'Wrap over the pockets', why: 'Confirm the pockets are clear' },
       ])
     } },
   { id: 'bottom_boards', name: 'Bottom Boards', severity: 'soft',
@@ -785,8 +785,8 @@ const REGISTRY: readonly GateSpec[] = [
       if (!hasForks(vehicle)) return skippedGate('bottom_boards', 'Bottom Boards', 'soft', 'No forks', undefined, 'No forks to check')
       if (!boards) return skippedGate('bottom_boards', 'Bottom Boards', 'soft', 'Clear pockets')
       return needsGate('bottom_boards', 'Bottom Boards', 'Clear pockets', [
-        boards === 'yes' && { hard: false, need: 'Boards across the bottom', why: 'Bottom boards cross the fork path — confirm the forks and wheels clear them' },
-        boards === 'not_sure' && { hard: false, need: 'Not sure', why: 'Bottom boards not known — check a pallet on the site walk' },
+        boards === 'yes' && { hard: false, need: 'Boards across the bottom', why: 'Confirm the forks clear the boards' },
+        boards === 'not_sure' && { hard: false, need: 'Not sure', why: 'Check a pallet on the site walk' },
       ], undefined, 'Nothing blocks the forks')
     } },
 
@@ -811,11 +811,11 @@ const REGISTRY: readonly GateSpec[] = [
       const cartOver = (!!len && L != null && len > L) || (!!wid && W != null && wid > W)
       const need = [carts && `${carts} cart${carts === 1 ? '' : 's'}`, weight && lbs(weight), (len || wid) && `${len ? round1(len) : '—'} × ${wid ? round1(wid) : '—'} in`].filter(Boolean).join(', ')
       return needsGate('cart_train', 'Cart Train', vehicleValue, [
-        weight > c.maxWeightLbs && { hard: true, need: '', why: `The train weighs ${lbs(weight)}${total ? '' : ' before the carts themselves'}, vehicle pulls ${lbs(c.maxWeightLbs)}` },
-        under && !!clearH && clearH <= highIn && { hard: true, need: '', why: `${round1(clearH)} in high under the cart, vehicle is ${highIn} in` },
-        under && !!clearW && clearW <= wideIn && { hard: true, need: '', why: `${round1(clearW)} in wide under the cart, vehicle is ${wideIn} in` },
-        !total && !!carts && weight <= c.maxWeightLbs && { hard: false, need: '', why: 'Total loaded weight not given — the carts themselves are not counted' },
-        cartOver && { hard: false, need: '', why: `Cart is larger than ${L} × ${W} in — TAL to review physical fit` },
+        weight > c.maxWeightLbs && { hard: true, need: '', why: `${lbs(weight - c.maxWeightLbs)} too heavy${total ? '' : ', before the carts'}` },
+        under && !!clearH && clearH <= highIn && { hard: true, need: '', why: `Cart too low — vehicle is ${highIn} in high` },
+        under && !!clearW && clearW <= wideIn && { hard: true, need: '', why: `Cart too narrow — vehicle is ${wideIn} in wide` },
+        !total && !!carts && weight <= c.maxWeightLbs && { hard: false, need: '', why: 'Add the weight of the carts' },
+        cartOver && { hard: false, need: '', why: `Bigger than ${L} × ${W} in — check fit` },
       ], need || (under ? 'Space under the cart' : 'Cart details'), 'The train is within the vehicle’s limits')
     } },
 
@@ -829,9 +829,9 @@ const REGISTRY: readonly GateSpec[] = [
       if (required.length === 0) return skippedGate('certifications', 'Certifications', 'soft', listed.join(', ') || 'None listed')
       const has = new Set(listed.map(c => c.toLowerCase()))
       return needsGate('certifications', 'Certifications', listed.join(', ') || 'None listed', required.map(c =>
-        c === 'VDA 5050' ? { hard: false, need: c, why: 'VDA 5050 — confirm the version with the fleet software' }
+        c === 'VDA 5050' ? { hard: false, need: c, why: 'Confirm the VDA 5050 version' }
           : !has.has(c.toLowerCase()) && (REVIEW_CERTS.has(c)
-            ? { hard: false, need: c, why: `Not listed: ${c} — verify with the vendor` }
+            ? { hard: false, need: c, why: `Confirm ${c}` }
             : { hard: true, need: c, why: `Not certified: ${c}` })), required.join(', '), 'All required certifications listed')
     } },
 ]

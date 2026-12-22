@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-22 — Shorter check explanations; deck slides that fit
+
+- **Explanations are a few words.** "Vehicle rated 440 lbs, need 2,400 lbs (1,960 lbs short)" is now "1,960 lbs short": the
+  figures are already in *Review fit*'s two columns. With several loads or moves the hover shows the worst reason only.
+  Verdicts are unchanged.
+- **Customer deck.** *Every vehicle checked* and the vehicle slide ran off the page once most checks were answered. A table
+  too tall for its slide is now set one point smaller in tight rows; with several vehicles, passes are counted ("14 checks
+  pass") and only the rest are named.
+- The vehicle slide no longer says a vehicle fits when a check rules it out ("1 of 2 vehicles fits your application").
+- The appendix verdicts name each check once, in the fixed order, and say *Fits / Review / Ruled out* instead of colours.
+- The deck reads the same `fitChecks` list as the cards (its own copy of that logic is gone).
+
 ## 2026-12-22 — Review is amber, clear of the fail red
 
 - In the light theme *Review* was a dark orange (`#b45309`) close to the fail red (`#b91c1c`), hardest to tell apart in the

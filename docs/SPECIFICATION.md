@@ -2334,13 +2334,16 @@ the new slides), S19, S21, S24, S27. **S20, S22, S23, S25, S26 and S28 are alway
    *runs N of M routes*; **capability bars** — capacity against the heaviest load and lift height
    against the highest pick/drop (black bar = what the vehicle can do, red mark = what the site
    needs); battery; and **one pill per screening check** it passes (green), or amber for one to
-   confirm. One chassis: photo left, details right. Two to four: columns. Footer points to slide 3.
+   confirm, red for one it fails. One chassis: photo left, details right. Two to four: columns, with the passes
+   counted in one pill (*14 checks pass*) and only the rest named. The title counts only vehicles no check
+   rules out (*1 of 2 vehicles fits your application*). Footer points to slide 3.
    No assignment → the slide is dropped (the tool never picks a vehicle).
 3. **Every vehicle checked** (S18 clone, new) — the gate grid moved from the appendix into the story:
    one row per active check with a **Your site** column (the requirement behind it), one column per
    library vehicle (✓ / ✕ / ? to confirm / – not checked; the assigned chassis' columns lead the
    header in bold), and a **Verdict** row (*Fits* / *Review* / *Ruled out*). Everything reviewed is
-   shown; nothing is hidden. Replaces the appendix gate grid.
+   shown; nothing is hidden. Replaces the appendix gate grid. A deck table too tall for its slide is set one
+   point smaller in tight rows.
 4. **Your fleet** (S21) — left: **one photo per chassis with × N** and the recommended fleet in red
    (any fleet size fits; was one picture per unit). Past three chassis types the rest share one
    *N other vehicle types* entry, so the counts always add up to the fleet. Right: **What the N vehicles are doing** — one
@@ -2863,7 +2866,8 @@ result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules abov
 - Traffic stays informational.
 
 **Review a vehicle's fit (Step 02; owner, 2026-12-22).** Hovering the requirement checks still lists them; clicking
-(*Review fit*) opens a panel with the same rows, under a count (*2 rule it out · 1 to review · 9 pass*). Each line gives the reason, the site's answer, the vehicle's figure, and a *Change* or *Answer* link to its
+(*Review fit*) opens a panel with the same rows, under a count (*2 rule it out · 1 to review · 9 pass*). Each line gives the reason in a few words (*1,960 lbs short*; the hover
+shows only the worst), the site's answer, the vehicle's figure, and a *Change* or *Answer* link to its
 Intake section. A phone's vehicle sheet shows the same list (`src/lib/fitChecks.ts`, `FitReview.tsx`).
 
 **One fixed order (owner, 2026-12-22).** Every vehicle lists the same checks in the same order, whatever the result

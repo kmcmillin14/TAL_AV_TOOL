@@ -13,6 +13,7 @@ import type { FleetModel } from '@/src/lib/fleetModel'
 import type { RouteLayout } from '@/src/calc/types'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
+import { fitChecks, type FitCheck } from '@/src/lib/fitChecks'
 import { appRequirementsFromProject } from '@/src/lib/appRequirements'
 import { money } from '@/src/lib/vehicleDisplay'
 import { stackingSummary } from '@/src/lib/constants/enums'
@@ -217,26 +218,17 @@ export function qualifyAll(project: StoredProject, vehicles: Vehicle[]) {
   return ordered.map(v => ({ vehicle: v, q: qualifyVehicle(v, app) }))
 }
 
-interface GateCell { passed: boolean; skipped: boolean; severity: string; required: string; need?: number }
-
-/** A vehicle's results by gate id — a gate that runs per load passes only when every load passes. */
-function gateMap(q: ReturnType<typeof qualifyVehicle>): Map<string, GateCell> {
-  const map = new Map<string, GateCell>()
-  for (const g of [...q.hardGates, ...q.softPreferences]) {
-    const prev = map.get(g.gateId)
-    map.set(g.gateId, prev
-      ? {
-          passed: prev.passed && g.passed, skipped: prev.skipped && g.skipped,
-          severity: [prev, g].some(r => !r.skipped && !r.passed && r.severity === 'hard') ? 'hard' : 'soft',
-          required: prev.skipped ? g.requiredValue : prev.required,
-          need: Math.max(prev.need ?? 0, g.skipped ? 0 : g.requiredNumeric ?? 0) || undefined,
-        }
-      : { passed: g.passed, skipped: g.skipped, severity: g.severity, required: g.requiredValue, need: g.skipped ? undefined : g.requiredNumeric })
-  }
-  return map
+/** A check's mark on the slides; null = it doesn't apply or wasn't answered. A miss on one
+ *  load or move still shows as that miss, even when the vehicle takes the others. */
+const toneOf = (c: FitCheck): PillTone | null => {
+  const s = c.partial ?? c.state
+  return s === 'pass' || s === 'fail' ? s : s === 'soft' ? 'review' : null
 }
 
-const toneOf = (r: GateCell): PillTone => (r.passed ? 'pass' : r.severity === 'soft' ? 'review' : 'fail')
+const VERDICT: Record<string, { t: string; color: string }> = {
+  GREEN: { t: 'Fits', color: STATUS_COLOR.GREEN }, YELLOW: { t: 'Review', color: STATUS_COLOR.YELLOW },
+  RED: { t: 'Ruled out', color: STATUS_COLOR.RED }, INCOMPLETE: { t: 'To confirm', color: STATUS_COLOR.INCOMPLETE },
+}
 
 /** The vehicle that fits — per assigned chassis (4 max): photo, capability bars against the site,
  *  battery and one pill per check. No cards → the exporter drops the slide (the tool never picks). */
@@ -245,11 +237,14 @@ export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): Slid
   const assigned = assignedVehicleIds(project).filter(id => vById.has(id))
   const flowsTotal = (project.flows ?? []).length
   const app = appRequirementsFromProject(project)
+  const results = new Map(assigned.map(id => [id, qualifyVehicle(vById.get(id)!, app)]))
+  const ruledOut = [...results.values()].filter(q => q.status === 'RED').length
   const cards: VehicleCard[] = assigned.slice(0, 4).map(id => {
     const v = vById.get(id)!
-    const gates = gateMap(qualifyVehicle(v, app))
+    const q = results.get(id)!
     // What the site needs, as the screening read it (the lift need may come from the routes).
-    const need = gates.get('lift_height')?.need ?? highestLift(project)
+    const lifts = q.hardGates.filter(g => g.gateId === 'lift_height' && !g.skipped).map(g => g.requiredNumeric ?? 0)
+    const need = Math.max(0, ...lifts) || highestLift(project)
     const served = (project.flows ?? []).filter(fl => fl.vehicleId === id).length
     const bars: FitBar[] = []
     const bar = (b: Omit<FitBar, 'haveFrac' | 'needFrac'>) => {
@@ -268,10 +263,10 @@ export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): Slid
         text: `To ${ft(v.calc.maxLiftHeightFt!)}${need != null ? ` — your highest pick ${ft(need)}` : ''}`,
       })
     }
-    const pills = GATES.flatMap(spec => {
-      const r = gates.get(spec.id)
-      return r && !r.skipped ? [{ t: spec.name, tone: toneOf(r) }] : []
-    })
+    let pills = fitChecks(q).flatMap(c => { const tone = toneOf(c); return tone ? [{ t: c.name, tone }] : [] })
+    // Side by side there isn't room to name every check: count the passes, name the rest.
+    const passed = pills.filter(p => p.tone === 'pass').length
+    if (assigned.length > 1 && passed) pills = [{ t: `${plural(passed, 'check')} pass${passed === 1 ? 'es' : ''}`, tone: 'pass' }, ...pills.filter(p => p.tone !== 'pass')]
     return {
       id, name: v.name, category: v.display.category, img: v.display.heroImage,
       served: `Runs ${served} of ${plural(flowsTotal, 'route')}`,
@@ -285,9 +280,9 @@ export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): Slid
     }
   })
   return {
-    claim: vehiclesTitle(assigned.length), fallback: FALLBACK_TITLE.vehicles,
+    claim: vehiclesTitle(assigned.length, ruledOut), fallback: FALLBACK_TITLE.vehicles,
     cards,
-    caption: `Green: a check it passes for your site. Amber: one to confirm. Every vehicle in the library, checked the same way, follows.`,
+    caption: `Green: a check it passes for your site. Amber: one to confirm. ${ruledOut ? 'Red: one it fails. ' : ''}Every vehicle in the library, checked the same way, follows.`,
   }
 }
 
@@ -297,25 +292,20 @@ export function compatSlide(project: StoredProject, vehicles: Vehicle[]): SlideC
   const assigned = assignedVehicleIds(project)
   const all = qualifyAll(project, vehicles)
   const byVeh = [...all.filter(v => assigned.includes(v.vehicle.id)), ...all.filter(v => !assigned.includes(v.vehicle.id))]
-    .map(({ vehicle, q }) => ({ vehicle, q, map: gateMap(q), mine: assigned.includes(vehicle.id) }))
-  const activeGates = GATES.filter(spec => byVeh.some(v => !(v.map.get(spec.id)?.skipped ?? true)))
+    .map(({ vehicle, q }) => ({ vehicle, q, tones: new Map(fitChecks(q).map(c => [c.key, toneOf(c)])), mine: assigned.includes(vehicle.id) }))
+  const activeGates = GATES.filter(spec => byVeh.some(v => v.tones.get(spec.id)))
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
-  const required = (id: string) => cap(byVeh.map(v => v.map.get(id)).find(r => r && !r.skipped)?.required ?? '—')
+  const required = (id: string) => cap(byVeh.flatMap(v => [...v.q.hardGates, ...v.q.softPreferences]).find(g => g.gateId === id && !g.skipped)?.requiredValue ?? '—')
   const rows: TableCell[][] = [[
     { t: 'Check' }, { t: 'Your site' },
     ...byVeh.map(v => ({ t: shortName(v.vehicle.name), align: 'ctr' as const, ...(v.mine ? { color: TAL_RED } : {}) })),
   ]]
   for (const spec of activeGates) {
-    rows.push([{ t: spec.name, bold: true }, { t: required(spec.id) }, ...byVeh.map(v => glyphCell(v.map.get(spec.id)))])
+    rows.push([{ t: spec.name, bold: true }, { t: required(spec.id) }, ...byVeh.map(v => glyphCell(v.tones.get(spec.id)))])
   }
   if (activeGates.length === 0) rows.push([{ t: 'No requirements captured yet (Intake).' }, { t: '' }, ...byVeh.map(() => ({ t: '' }))])
-  const VERDICT: Record<string, [string, string]> = {
-    GREEN: ['Fits', STATUS_COLOR.GREEN], YELLOW: ['Review', STATUS_COLOR.YELLOW],
-    RED: ['Ruled out', STATUS_COLOR.RED], INCOMPLETE: ['To confirm', STATUS_COLOR.INCOMPLETE],
-  }
   rows.push([{ t: 'Verdict', bold: true }, { t: '' }, ...byVeh.map(v => {
-    const [t, color] = VERDICT[v.q.status as string] ?? VERDICT.INCOMPLETE
-    return { t, align: 'ctr' as const, color, bold: true }
+    return { ...(VERDICT[v.q.status] ?? VERDICT.INCOMPLETE), align: 'ctr' as const, bold: true }
   })])
   const vehColW = Math.round((BODY_W - 2400000 - 2200000) / Math.max(1, byVeh.length))
   const mine = byVeh.filter(v => v.mine).map(v => v.vehicle.name)
@@ -623,16 +613,17 @@ export function investmentDetailSlide(model: FleetModel): SlideContent {
 export function verdictsSlide(project: StoredProject, vehicles: Vehicle[]): SlideContent {
   const rows: TableCell[][] = [[{ t: 'Vehicle' }, { t: 'Verdict', align: 'ctr' }, { t: 'Notes' }]]
   for (const { vehicle, q } of qualifyAll(project, vehicles)) {
-    const hardFails = q.hardGates.filter(g => !g.skipped && !g.passed).map(g => g.name)
-    const softFails = q.softPreferences.filter(g => !g.skipped && !g.passed).map(g => g.name)
+    const checks = fitChecks(q)
+    const named = (...tones: PillTone[]) => checks.filter(c => tones.some(t => t === toneOf(c))).map(c => (c.partial ? `${c.name} (${c.badge.toLowerCase()})` : c.name)).join(', ')
     const status: string = q.status   // widened: INCOMPLETE is tolerated
-    const notes = status === 'RED' ? `Fails: ${dedupe(hardFails).join(', ')}`
-      : status === 'YELLOW' ? `Review: ${dedupe([...softFails, ...partialLoadNote(q)]).join(', ')}`
+    const verdict = VERDICT[status] ?? VERDICT.INCOMPLETE
+    const notes = status === 'RED' ? `Fails: ${named('fail')}`
+      : status === 'YELLOW' ? `Review: ${named('review', 'fail')}`
       : status === 'INCOMPLETE' ? 'Screening incomplete — some requirements not yet captured'
       : 'All checks pass'
     rows.push([
       { t: vehicle.name, bold: true },
-      { t: q.status, align: 'ctr', fill: STATUS_COLOR[q.status], color: 'FFFFFF', bold: true },
+      { t: verdict.t, align: 'ctr', fill: verdict.color, color: 'FFFFFF', bold: true },
       { t: notes },
     ])
   }
@@ -643,21 +634,11 @@ export function verdictsSlide(project: StoredProject, vehicles: Vehicle[]): Slid
   }
 }
 
-function dedupe(xs: string[]): string[] {
-  return [...new Set(xs)].filter(Boolean)
-}
-
-/** When only some declared loads pass, surface it as a review note. */
-function partialLoadNote(q: ReturnType<typeof qualifyVehicle>): string[] {
-  if (!q.perLoad || q.perLoad.every(l => l.passed) || !q.perLoad.some(l => l.passed)) return []
-  return [`${q.perLoad.filter(l => !l.passed).length} load(s) don't fit`]
-}
-
 /** Pass/review/fail/skip glyph for a gate-grid cell. */
-function glyphCell(r?: GateCell): TableCell {
-  if (!r || r.skipped) return { t: '–', align: 'ctr', color: 'BBBBBB' }
-  if (r.passed) return { t: '✓', align: 'ctr', color: STATUS_COLOR.GREEN, bold: true }
-  if (r.severity === 'soft') return { t: '~', align: 'ctr', color: STATUS_COLOR.YELLOW, bold: true }
+function glyphCell(tone?: PillTone | null): TableCell {
+  if (!tone) return { t: '–', align: 'ctr', color: 'BBBBBB' }
+  if (tone === 'pass') return { t: '✓', align: 'ctr', color: STATUS_COLOR.GREEN, bold: true }
+  if (tone === 'review') return { t: '~', align: 'ctr', color: STATUS_COLOR.YELLOW, bold: true }
   return { t: '✗', align: 'ctr', color: STATUS_COLOR.RED, bold: true }
 }
 

@@ -22,6 +22,10 @@ export interface FitCheck {
   section?: string
   group: string
   badge: string
+  /** The worst of those reasons on its own, for the hover list. */
+  short: string
+  /** It takes only some of the loads or moves on this check: what it is on the others. */
+  partial?: 'fail' | 'soft'
 }
 
 /** Gate → the Step 1 section that asks it (FORM_SECTIONS ids). Anything unlisted is a site answer. */
@@ -64,18 +68,20 @@ export function fitChecks(result: QualificationResult, inPlay = checksInPlay([re
     const row = { key: id, name, section: SECTION[id] ?? 'section-03', group: title }
     if (!used.length) {
       const noData = ran[0]?.vehicleValue === 'Not on file'
-      return { ...row, section: undefined, state: 'off', reason: noData ? 'Not in the vehicle data' : '', site: '—', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? 'No data' : 'N/A' }
+      return { ...row, section: undefined, state: 'off', reason: '', short: '', site: '—', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? 'No data' : 'N/A' }
     }
     const state = WORST.find(s => used.some(g => stateOf(g) === s))!
     const worst = used.filter(g => stateOf(g) === state)
+    const quiet = state === 'pass' || state === 'skip'
     const lines = (of: GateResult[], text: (g: GateResult) => string) => {
       const said = [...new Set(of.map(text))]
       return said.length === 1 && of.length === used.length ? said[0] : of.map(g => (g.part && text(g) !== g.part.label ? `${g.part.label}: ` : '') + text(g)).join('\n')
     }
     return {
-      ...row, state,
+      ...row, state, partial: state !== 'off' ? undefined : worst.some(failed) ? 'fail' : 'soft',
       unanswered: state === 'soft' && worst.every(g => g.unanswered),
-      reason: state === 'pass' || state === 'skip' ? '' : lines(worst, g => g.reason),
+      reason: quiet ? '' : lines(worst, g => g.reason),
+      short: quiet ? '' : worst.reduce((a, b) => ((b.delta ?? 0) < (a.delta ?? 0) ? b : a)).reason,
       site: lines(used, g => (g.skipped ? 'Not answered' : g.requiredValue)),
       vehicle: lines(used, g => g.vehicleValue),
       badge: state === 'off' ? (LOAD_COUPLED_GATES.has(id) ? 'Some loads' : 'Some moves') : BADGE[state],

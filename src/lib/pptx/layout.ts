@@ -7,7 +7,7 @@ import {
   appendShapesToSlide, removeBodyPlaceholder, removeStepLabel, nextShapeId,
   textBox,
   table as tableShape, addImage, containRect, pngSize,
-  setSlideTitle,
+  setSlideTitle, COMPACT_MARGIN_Y,
   type TableCell, type TableBand,
 } from './ooxml'
 
@@ -17,6 +17,7 @@ export const GAP = 200000        // shared inter-zone / inter-tile gap
 export const ROW_H = 400000      // default table row height (PowerPoint grows rows to fit text)
 export const GRAY = '8A8A8E'     // muted label / caption ink
 
+const COMPACT_ROW_H = 200000
 const CAPTION_LINE_H = 330000
 const CAPTION_CHARS = 150   // ~characters per caption line at 13 pt across the body
 // Content may run slightly past BODY.cy into the bottom margin (pre-existing
@@ -48,10 +49,10 @@ export function wrapLines(text: string, pt: number, w: number): number {
 /** A table's drawn height: each row as tall as its most-wrapped cell. PowerPoint grows a row to fit
  *  its text, so a fixed `rows × rowH` under-counts and a caption placed by it lands on the table. The
  *  estimate is deliberately generous (average glyph ≈ 0.55 em). */
-export function tableHeight(colW: number[], rows: TableCell[][], rowH = ROW_H): number {
-  const MARGIN_Y = 91440
+export function tableHeight(colW: number[], rows: TableCell[][], rowH = ROW_H, compact = false): number {
+  const MARGIN_Y = compact ? 2 * COMPACT_MARGIN_Y : 91440
   return rows.reduce((sum, row, i) => {
-    const sz = (i === 0 ? 11 : 10) * PT
+    const sz = ((i === 0 ? 11 : 10) - (compact ? 1 : 0)) * PT
     const lines = Math.max(1, ...row.map((c, j) => wrapLines(c.t, sz / PT, colW[j] ?? colW[colW.length - 1])))
     return sum + Math.max(rowH, Math.round(lines * sz * 1.2 + MARGIN_Y))
   }, 0)
@@ -89,13 +90,17 @@ export function frame(zip: PizZip, slide: number): Frame {
       if (addImage(zip, slide, png, box)) advance(box.cy)
     },
     table(colW, rows, opts = {}) {
-      const rowH = opts.rowH ?? ROW_H
-      const cy = tableHeight(colW, rows, rowH) + (opts.bands ? rowH : 0)
+      let rowH = opts.rowH ?? ROW_H
+      const height = (h: number, small?: boolean) => tableHeight(colW, rows, h, small) + (opts.bands ? h : 0)
+      // A table too tall for the slide (with a caption under it) is set a size smaller, in tight rows.
+      const compact = y + height(rowH) + GAP + CAPTION_LINE_H > MAX_Y
+      if (compact) rowH = COMPACT_ROW_H
+      const cy = height(rowH, compact)
       // `center` balances a sole table in the space remaining below the cursor.
       const ty = opts.center ? y + Math.max(0, (BODY.y + BODY.cy - y - cy) / 2) : y
       const ok = appendShapesToSlide(zip, slide, tableShape({
         id: nextShapeId(zip, slide), x: BODY.x, y: ty, cx: BODY.cx, cy,
-        colW, rows, rowH, bands: opts.bands,
+        colW, rows, rowH, bands: opts.bands, compact,
       }))
       if (ok) { y = ty + cy; advance(0) }
     },

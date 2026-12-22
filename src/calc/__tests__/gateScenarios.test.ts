@@ -58,8 +58,8 @@ describe('site scenarios', () => {
     const cold = { transferType: 'tow_cart', temperatureEnvironment: 'refrigerated' } as const
     expect(status(cold, 'm10', 'tb50a')).toEqual(['YELLOW', 'YELLOW'])
     const why = (o: object) => run('m10', { ...cold, ...o }).softPreferences.find(g => g.gateId === 'temperature_env')!.reason
-    expect(why({})).toContain('site is 35°F')
-    expect(why({ tempMinF: 52 })).not.toContain('site is')
+    expect(why({})).toBe('Rated to 50°F — confirm with vendor')
+    expect(why({ tempMinF: 52 })).toBe('Confirm condensation with vendor')
   })
   it('trailer work on one move does not rule out a tugger on another', () => {
     const transfers = [

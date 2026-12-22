@@ -79,6 +79,8 @@ describe('slide title claims', () => {
     expect(flowTitle(e)).toBeNull()
     expect(investmentTitle(e)).toBeNull()
     expect(vehiclesTitle(0)).toBeNull()
+    expect(vehiclesTitle(3, 1)).toBe('2 of 3 vehicles fit your application')
+    expect(vehiclesTitle(1, 1)).toBe('The vehicle to review for your application')
   })
 
   it('a withheld price never reaches a title', () => {

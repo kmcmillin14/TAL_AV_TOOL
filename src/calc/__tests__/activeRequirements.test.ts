@@ -84,7 +84,7 @@ describe('load_size gate (soft, 2026-12-11)', () => {
   it('fails (soft) a load over any limit — every declared load is checked', () => {
     const r = run({ loads: [{ loadId: 'a', unitType: 'Pallet', lengthIn: 48, widthIn: 40, heightIn: 48 }, { loadId: 'b', unitType: 'Crate', lengthIn: 60, widthIn: 40, heightIn: 20 }] }, lim)
     expect(r).toMatchObject({ passed: false, skipped: false, severity: 'soft' })
-    expect(r.reason).toContain('Crate')
+    expect(r.reason).toContain('Bigger than')
   })
   it('a blank or part-given size is a review; a vehicle with no limits on file skips', () => {
     expect(run({}, lim)).toMatchObject({ passed: false, skipped: false, severity: 'soft', unanswered: true })
