@@ -2978,7 +2978,10 @@ a model shows no button — nothing else changes.
   - **Assumed:** 4 s per 90° turn (no vehicle file has a turn speed; it moves the time, not the path), 1 m/s
     round a radius turn (so 6 in clearance), and 0.5 ft/s lift where the file has none. Speeds, reverse speed and acceleration come from the vehicle file.
   - *Compare* runs both vehicles on the same clock, the second in the next aisle. A vehicle without forks
-    drives onto the pick point; the tugger backs up to it. Starting the route shows the load; the lift tools
+    drives onto the pick point; one that only tows (8TB50A) backs up to it. The **E7** picks from a **pallet
+    stand** (owner, 2026-12-22): two side frames it drives between, their ledges half the deck's rise above
+    the lowered deck, so it passes under the pallet, raises it clear and drives out. The stand fits the shown
+    load; its size is drawn, not a product's. Starting the route shows the load; the lift tools
     leave the route. Display only: nothing is stored.
 - **Theme** — the scene's background, floor and dimension colour come from the app's theme tokens and
   follow the light / dark switch while the viewer is open.

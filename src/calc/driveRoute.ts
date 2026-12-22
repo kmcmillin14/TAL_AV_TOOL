@@ -18,7 +18,7 @@ export const CORNER_FPS = 3.28
 /** Lift speed when the vehicle file has none, ft/s. */
 const DEFAULT_LIFT_FPS = 0.5
 /** How far the load is raised clear of the pick point, ft. */
-const PICK_RISE_FT = 0.33
+export const PICK_RISE_FT = 0.33
 
 export interface RouteInput {
   turn: TurnKind

@@ -80,7 +80,7 @@ function motionOf(v: Vehicle): Motion | null {
   const c = v.calc, m = v.display.model3d
   if (m?.pivotXFt == null) return null
   return {
-    pivotXFt: m.pivotXFt, loadEnd: m.loadEnd, tows: !!v.towsCarts, radiusFt: c.turningRadiusFt ?? 0,
+    pivotXFt: m.pivotXFt, loadEnd: m.loadEnd, tows: !!v.towsCarts && !loadKind(v), radiusFt: c.turningRadiusFt ?? 0,
     speedFps: c.speedLoadedFps, reverseFps: c.sim?.reverseSpeedFps, accelFps2: c.sim?.accelFps2, decelFps2: c.sim?.decelFps2,
     liftFps: c.liftSpeedFps,
   }

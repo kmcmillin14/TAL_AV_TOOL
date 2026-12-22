@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — 3D viewer: the E7 picks from a stand
+
+- *Drive route*, pick / drop: the E7 drives between the frames of a pallet stand, raises the pallet off the
+  ledges and drives out with it. The stand is sized to the shown load.
+- Pallets are drawn as real stringer pallets (boards and fork openings), on every vehicle.
+- **Fixed:** the E7 and ML2 stopped 3 ft into the pick point, as if towing; they now drive fully onto it.
+
 ## 2026-12-22 — 3D viewer: drive route
 
 - **New toolbar tool, *Drive route*:** the vehicle drives a short route on a timeline you can play or drag, with

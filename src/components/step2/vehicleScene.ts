@@ -31,7 +31,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { driveRoute, legAt, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
+import { driveRoute, legAt, PICK_RISE_FT, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
 
 export type ViewName = 'iso' | 'side' | 'front' | 'rear' | 'top'
 
@@ -188,12 +188,18 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (kind === 'pallet') {
       const L = (loadSize?.lengthIn ?? 48) / 12, W = (loadSize?.widthIn ?? 40) / 12
       const H = (loadSize?.heightIn ?? 47.4) / 12, deck = Math.min(0.45, H * 0.4), x = onForks ? -(L / 2 + 0.1) : 0
-      const pallet = new THREE.Mesh(new THREE.BoxGeometry(L, deck, W), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 }))
-      pallet.position.set(x, deck / 2, 0)
+      // A stringer pallet: three stringers along the forks, boards across the top and bottom.
+      const wood = new THREE.MeshStandardMaterial({ color: 0xd2ab74, roughness: 0.9 }), t = Math.min(0.06, deck / 5)
+      const board = (sx: number, sy: number, sz: number, px: number, py: number, pz: number) => {
+        const q = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wood); q.position.set(x + px, py, pz); g.add(q)
+      }
+      for (const z of [-0.5, 0, 0.5]) board(L, deck - 2 * t, 0.12, 0, deck / 2, z * (W - 0.12))
+      const row = (n: number, y: number, bw: number) => { for (let k = 0; k < n; k++) board(bw, t, W, (k / (n - 1) - 0.5) * (L - bw), y, 0) }
+      row(7, deck - t / 2, L / 9); row(4, t / 2, L / 9)
       const box = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.1, L - 0.15), Math.max(0.05, H - deck), Math.max(0.1, W - 0.18)),
         new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 0.85 }))
       box.position.set(x, deck + (H - deck) / 2, 0)
-      g.add(pallet, box)
+      g.add(box)
     } else if (kind === 'tote') {
       const mat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.75 })
       const L = (loadSize?.lengthIn ?? 24) / 12, W = (loadSize?.widthIn ?? 16) / 12, H = (loadSize?.heightIn ?? 12) / 12, t = 0.04
@@ -561,6 +567,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const routeG = new THREE.Group(); rig.add(routeG)
   const routeLabels: { el: HTMLDivElement; p: THREE.Vector3 }[] = []
   const pathMat = new THREE.LineBasicMaterial({ color: accent })
+  const standMat = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.55 })
   const rackMat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.7 })
   /** Corners on the floor (route frame) of a box from `u0` to `u1` along the vehicle and `v` each side. */
   const corners = (p: RoutePose, u0: number, u1: number, v: number) => {
@@ -582,7 +589,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       g.traverse(m => {
         const mesh = m as THREE.Mesh, mat = mesh.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined
         mesh.geometry?.dispose()
-        if (mat && mat !== rackMat && mat !== pathMat && mat !== edgeMat) { mat.map?.dispose(); mat.dispose() }
+        if (mat && mat !== rackMat && mat !== standMat && mat !== pathMat && mat !== edgeMat) { mat.map?.dispose(); mat.dispose() }
       })
     }
     runs = []
@@ -664,6 +671,27 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (picks && load && mast) {
       const w = makeLoad(kind); w.visible = true; w.rotation.y = -Math.PI / 2
       w.position.set(0, r.pickFt > 0 ? r.pickFt + 0.17 : 0, zf - (load.to - load.from) / 2); g.add(w); fillLoad(w); run.waiting = w
+    }
+    // A lift-table vehicle drives under a pallet stand and raises the pallet off it: the ledges sit half the
+    // deck's rise above the lowered deck, so it clears them going in and lifts the pallet free coming out.
+    if (picks && load && kind === 'pallet' && L.parts.deck) {
+      const y = carried.position.y + Math.min(PICK_RISE_FT, L.maxFt) / 2, len = load.to - load.from
+      const s = new THREE.Group(); s.position.z = -r.inFt - (load.from + load.to) / 2; g.add(s)
+      const bar = (sx: number, sy: number, sz: number, x: number, h: number, z: number) => {
+        const q = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), standMat); q.position.set(x, h, z)
+        q.castShadow = q.receiveShadow = true; s.add(q)
+      }
+      // One frame each side: floor plate, four uprights, a panel between them, a ledge and its outer lip.
+      const inner = Math.max(half + 0.08, load.half - 0.15), post = Math.max(0.2, load.half + 0.04 - inner)
+      for (const e of [-1, 1]) {
+        const x = e * (inner + post / 2)
+        bar(post + 0.12, 0.04, len + 0.1, e * (inner + post / 2 + 0.06), 0.02, 0)
+        for (const f of [-0.5, -1 / 6, 1 / 6, 0.5]) bar(post, y - 0.04, 0.3, x, y / 2, f * (len - 0.3))
+        bar(0.06, y * 0.4, len - 0.3, x, y * 0.52, 0)
+        bar(post, 0.04, len + 0.1, x, y - 0.02, 0); bar(0.04, 0.12, len + 0.1, e * (inner + post + 0.02), y + 0.04, 0)
+      }
+      const w = makeLoad(kind); w.visible = true; w.rotation.y = -Math.PI / 2; w.position.set(0, y, s.position.z)
+      g.add(w); fillLoad(w); run.waiting = w
     }
     return run
   }
@@ -880,7 +908,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       for (const set of dimSets) for (const d of set.labels) d.el.remove()
       for (const t of tags) t.el.remove()
       for (const l of aisleLabels) l.el.remove()
-      stripeTex.dispose()
+      stripeTex.dispose(); rackMat.dispose(); standMat.dispose()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
   }
