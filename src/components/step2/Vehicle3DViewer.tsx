@@ -256,13 +256,20 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => {
     if (routeOn && !matchMedia('(prefers-reduced-motion: reduce)').matches) api.current?.playRoute(true)
   }, [routeOn, turn])
+  // A route starts without the vehicle's size labels, which would ride along over the path; the ruler brings
+  // them up, and leaving the route puts them back as they were.
+  const dimsBefore = useRef(false)
+  const endRoute = () => { setRouteOn(false); if (dimsBefore.current && !on.setDims) toggle('setDims') }
   const startRoute = () => {
-    setPop(null); setAim(null); setRouteOn(r => !r)
+    setPop(null); setAim(null)
+    if (routeOn) { endRoute(); return }
+    setRouteOn(true); dimsBefore.current = on.setDims
+    if (on.setDims) toggle('setDims')
     // A pick needs something to pick: show the load (it can be turned off again).
-    if (!routeOn) { setOn(s => ({ ...s, setSpin: false })); if (load && !on.setLoad) toggle('setLoad') }
+    setOn(s => ({ ...s, setSpin: false })); if (load && !on.setLoad) toggle('setLoad')
   }
   /** The lift tools work on the turntable: leave the route first. */
-  const leaveRoute = () => { if (routeOn) { api.current?.setRoute(null); setRouteOn(false) } }
+  const leaveRoute = () => { if (routeOn) { api.current?.setRoute(null); endRoute() } }
 
   // Sits under the sticky app header + step bar (.hero-bar), which stay in view. Focus moves to ✕ and
   // returns to *View in 3D* on close; Esc closes; the page behind doesn't scroll while it is open.

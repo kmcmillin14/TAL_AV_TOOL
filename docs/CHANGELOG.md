@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 — Sizing starter, blank pricing sheet, tiers explained
+
+- **Sizing** with no flows leads with a large *Add flow*; import and groups are links under it.
+- **Pricing** shows the same sheet before any vehicle is chosen, not filled in, with *Add a vehicle* as the
+  first step. It used to be one line of text.
+- **How scores and tiers work**: a fold-out in *What drives complexity*, with the most points each question can
+  add. A scale no longer marks Tier 1 before its questions are answered. No price moves.
+- **3D viewer:** the vehicle's dimensions no longer show on their own while a route runs.
+
 ## 2026-12-22 — 3D viewer: a train's center lines and minimum aisle
 
 - With carts, *Radius turn* and *180° turn* now draw the **tugger's and the last cart's center lines** and the

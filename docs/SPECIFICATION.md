@@ -828,6 +828,8 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
   Triggers live in each tier's table (Flows / Charging / Buffer) via the shared `DerivTrigger`;
   values come from the engine outputs so they stay live. Disabled when the figure is undefined.
 - **Drag to reorder.** A grip handle in the `#` gutter drags a flow to a new position (insertion line shows where it lands). Dropping onto another group's rows — or onto a group header — moves the flow into that group, so drag doubles as the regroup gesture.
+- **First flow (2026-12-22)** — with no flows or groups, the table and its toolbar give way to one starter:
+  *Start with your first flow*, a large red **Add flow**, and links to import from a spreadsheet or set up a group.
 - **Import flows** — an inline paste panel (no modal) above the flow table, under the flow toolbar: paste spreadsheet rows (TSV/CSV, header auto-detect: `origin`/`from` · `destination`/`to` · `distance` [(m) converts to ft] · `moves`/`thru`/`rate` · `lift`/`height`; headerless input assumes origin, destination, distance, thru[, lift] order) → preview + skipped-row reasons → "Add N flows". Parser is pure (`src/lib/flowImport.ts`).
 - **Undo delete** — deleting a flow shows a 5 s "Flow deleted — Undo" toast (`aria-live polite`) that restores it at its original index.
 - **Keyboard reorder** — the drag handle is a focusable button; ArrowUp/ArrowDown moves the flow (crossing a boundary adopts the neighbor's group).
@@ -1693,6 +1695,15 @@ range, compact: *$1.81M – $1.88M*), or *After … is configured* while a bucke
 priced, a **cost bar** under the header shows where the money goes: one segment per bucket sized by its
 midpoint, Software and Professional services hatched (the only parts with a ± range), with a legend
 of each bucket's figure. The old table-foot recap (each subtotal again, then the total) is gone.
+
+**Blank sheet (2026-12-22).** With no vehicle on a flow the same sheet shows, not filled in: every bucket and
+its scope lines, *—* for amounts, *Add a vehicle to start* for the total, and **Add a vehicle** (to Sizing) as
+the one red button. Inputs for pricing and options can already be answered.
+
+**How scores and tiers work (2026-12-22).** A fold-out under the tier scales says it in four lines (answers add
+points, points set the tier, the tier sets the price, Review) and lists the most points each question can add,
+read from the question list (`maxScore`). Until an axis has its required answers its scale marks no tier and
+its score reads *N so far*.
 
 **What drives complexity (2026-12-21).** A separate card under the quote (its own section, not part of
 the quote) lists every scoring answer
@@ -2955,7 +2966,8 @@ a model shows no button — nothing else changes.
   Turning it on, or changing lanes, re-centres the turntable on everything and refits the camera so the
   whole aisle is in view. Every vehicle with a 3D model, including the ML2, shows it. Display only — the
   quote and the gates do not read it.
-- **Drive route** (2026-12-22) — the toolbar's Motion group has *Drive route* for a vehicle whose
+- **Drive route** (2026-12-22) — starts with the vehicle's dimensions hidden (the ruler brings them back; leaving
+  the route restores them). the toolbar's Motion group has *Drive route* for a vehicle whose
   `display.model3d` declares `pivotXFt`. The vehicle runs a short route on one timeline, with a choice of turn
   (owner, 2026-12-22). Maths: `src/calc/driveRoute.ts` (pure).
   - **Pick / drop** — drive up the aisle, turn 90° on its pivot, (raise), back in, pick, drive out, (lower),

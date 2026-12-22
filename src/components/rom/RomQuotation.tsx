@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import type { FleetSellPriceTotal, PriceRange } from '@/src/calc/fleetSellPrice'
 import { additionalVehicleId, type PricedLine } from '@/src/calc/romOptions'
 import type { RomSellPriceLine, FleetComplexityBaseline, FleetTiers, RomOptionMenu } from '@/src/lib/romSellPriceLine'
@@ -12,6 +13,8 @@ import ConfigureDialog, { AXIS_NAME, AxisTier } from './ComplexityAxis'
 import { TierScale } from './ComplexityMatrix'
 import { fullUsd } from './RomSellPriceParts'
 import { money } from '@/src/lib/vehicleDisplay'
+import { maxScore } from '@/src/calc/complexityInputs'
+import { QUESTIONS } from '@/src/lib/complexityMatrix'
 import { complexityDrivers } from '@/src/lib/complexityDrivers'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import type { TierResult } from '@/src/calc/scoreTier'
@@ -209,11 +212,53 @@ function CostBar({ fleetTotal: t }: { fleetTotal: FleetSellPriceTotal }) {
   )
 }
 
+/** How a score becomes a price, and the most each question can add: opt-in, under the tier scales. Read
+ *  from the question list and the assumptions, so it can't drift from the scoring. */
+function HowTiersWork() {
+  const labels = [...new Set([...QUESTIONS.software, ...QUESTIONS.integration].map(q => q.label))]
+  const most = (axis: GateAxis, label: string) => maxScore(QUESTIONS[axis].filter(q => q.label === label))
+  const rows = labels.map(label => ({ label, software: most('software', label), integration: most('integration', label) }))
+    .sort((a, b) => b.software + b.integration - (a.software + a.integration))
+  const times = (axis: GateAxis) => [1, 2, 3].map(t => `${multiplierFor(axis, t)}×`).join(' · ')
+  return (
+    <details className="inv-how">
+      <summary>How scores and tiers work</summary>
+      <ol>
+        <li><b>Answers add points.</b> The more work an answer means for TAL, the more points it adds.</li>
+        <li><b>Points set the tier.</b> Software and Professional services are scored separately, each on its own scale above.</li>
+        <li><b>The tier sets the price.</b> Each is a base price times its tier: Software {times('software')}, Professional services {times('integration')} for Tiers 1 · 2 · 3. The quote shows it as a range.</li>
+        <li><b>Review</b> means the score is past the Tier 3 range: the quote flags it for TAL engineering to review.</li>
+      </ol>
+      <p>Hardware, licenses and options are set prices; the tier never changes them.</p>
+      <table className="inv-table">
+        <colgroup><col /><col className="inv-col-pts" /><col className="inv-col-pts" /></colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Most points a question can add</th>
+            <th scope="col" className="inv-c-num">Software</th>
+            <th scope="col" className="inv-c-num">Professional services</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => (
+            <tr key={r.label} className="inv-row">
+              <td className="inv-c-item">{r.label}</td>
+              <td className="inv-c-num">{r.software || ''}</td>
+              <td className="inv-c-num">{r.integration || ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  )
+}
+
 /** What drives complexity: the scored answers behind the two tiers, one row per question, with the
  *  points each adds to Software and to Professional services. */
-function DriversTable({ results }: { results: Record<GateAxis, TierResult> }) {
+function DriversTable({ results, ready }: { results: Record<GateAxis, TierResult>; ready: Record<GateAxis, boolean> }) {
   const rows = complexityDrivers(results)
   const pts = (n: number) => (n > 0 ? `+${n}` : '')
+  const total = (axis: GateAxis) => ready[axis] ? `${results[axis].score} · ${tierName(results[axis].tier)}` : `${results[axis].score} so far`
   return (
     <section className="inv inv-drivers" aria-labelledby="inv-drivers-h">
       <h2 id="inv-drivers-h">What drives complexity</h2>
@@ -223,10 +268,11 @@ function DriversTable({ results }: { results: Record<GateAxis, TierResult> }) {
         {(['software', 'integration'] as const).map(axis => (
           <div key={axis}>
             <h3>{AXIS_NAME[axis]}</h3>
-            <TierScale axis={axis} result={results[axis]} />
+            <TierScale axis={axis} result={results[axis]} pending={!ready[axis]} />
           </div>
         ))}
       </div>
+      <HowTiersWork />
       {rows.length > 0 && <table className="inv-table">
         <colgroup><col /><col className="inv-col-pts" /><col className="inv-col-pts" /></colgroup>
         <thead>
@@ -248,8 +294,8 @@ function DriversTable({ results }: { results: Record<GateAxis, TierResult> }) {
         <tfoot>
           <tr>
             <th scope="row">Score</th>
-            <td className="inv-c-num">{results.software.score} · {tierName(results.software.tier)}</td>
-            <td className="inv-c-num">{results.integration.score} · {tierName(results.integration.tier)}</td>
+            <td className="inv-c-num">{total('software')}</td>
+            <td className="inv-c-num">{total('integration')}</td>
           </tr>
         </tfoot>
       </table>}
@@ -264,6 +310,9 @@ export default function RomQuotation({
 }: Props) {
   const [choosing, setChoosing] = useState(false)
   const ready: Record<GateAxis, boolean> = { software: gate.softwareReady, integration: gate.integrationReady }
+  // No vehicle yet: the same sheet, not filled in. Adding one is the first step, so only its button is red.
+  const blank = lines.length === 0
+  const adder = `btn sm ${blank ? 'ghost' : 'primary'} inv-adder`
   const pending = (['software', 'integration'] as const).filter(a => !ready[a])
   const axisRange: Record<GateAxis, PriceRange> = { software: fleetTotal.softwareRange, integration: fleetTotal.integrationRange }
   const missing: Record<GateAxis, string[]> = { software: gate.missingSoftware, integration: gate.missingIntegration }
@@ -271,8 +320,8 @@ export default function RomQuotation({
 
   /** A configured bucket's range; until then the *+ Inputs for pricing* button sits in the Amount
    *  column, where its price will appear (owner, 2026-12-10). */
-  const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? range(r) : (
-    <button type="button" className="btn sm primary inv-adder"
+  const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? (blank ? '—' : range(r)) : (
+    <button type="button" className={adder}
       onClick={() => onConfigure(axis)} aria-haspopup="dialog">
       <Icon name="plus" size={13} /> Inputs for pricing
     </button>
@@ -316,12 +365,12 @@ export default function RomQuotation({
         </div>
         <div className="inv-total">
           <span className="inv-total-label">Total investment</span>
-          {pending.length > 0
+          {blank ? <span className="inv-total-wait">Add a vehicle to start</span> : pending.length > 0
             ? <span className="inv-total-wait">After {pending.map(a => AXIS_NAME[a]).join(' and ')} {pending.length > 1 ? 'are' : 'is'} configured</span>
             : <b>{money(fleetTotal.band.lowTotal)} – {money(fleetTotal.band.highTotal)}</b>}
         </div>
       </header>
-      {pending.length === 0 && <CostBar fleetTotal={fleetTotal} />}
+      {!blank && pending.length === 0 && <CostBar fleetTotal={fleetTotal} />}
 
       <table className="inv-table">
         <colgroup>
@@ -337,7 +386,11 @@ export default function RomQuotation({
           </tr>
         </thead>
 
-        <Bucket name="Hardware" amount={fullUsd(fleetTotal.hardwareTotal)}>
+        <Bucket name="Hardware"
+          amount={blank
+            ? <Link href={`/projects/${project.id}/step3`} className="btn sm primary inv-adder"><Icon name="plus" size={13} /> Add a vehicle</Link>
+            : fullUsd(fleetTotal.hardwareTotal)}
+          sub={blank && <span className="inv-group-sub inv-needs">Needs: a vehicle on a flow, in Sizing</span>}>
           <Rows rows={asRows(hardwareItems(lines), i => i.amount != null && i.qty > 0 ? fullUsd(i.amount / i.qty) : undefined)} />
         </Bucket>
 
@@ -349,8 +402,8 @@ export default function RomQuotation({
           <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />
         </Bucket>
 
-        {licenseRows.length > 0 && (
-          <Bucket name="Licenses" amount={fullUsd(fleetTotal.licensesTotal)}>
+        {(blank || licenseRows.length > 0) && (
+          <Bucket name="Licenses" amount={blank ? '—' : fullUsd(fleetTotal.licensesTotal)}>
             <Rows rows={licenseRows} />
           </Bucket>
         )}
@@ -360,7 +413,7 @@ export default function RomQuotation({
         <Bucket
           name="Options"
           amount={optionRows.length > 0 ? fullUsd(fleetTotal.optionsTotal) : (
-            <button type="button" className="btn sm primary inv-adder" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+            <button type="button" className={adder} aria-haspopup="dialog" onClick={() => setChoosing(true)}>
               <Icon name="plus" size={13} /> Add option
             </button>
           )}
@@ -390,7 +443,7 @@ export default function RomQuotation({
       ))}
     </article>
     {/* Its own section (owner, 2026-12-21): the quote is what is priced; this is why. */}
-    <DriversTable results={tiers} />
+    <DriversTable results={tiers} ready={ready} />
     </>
   )
 }

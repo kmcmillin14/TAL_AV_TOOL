@@ -64,7 +64,7 @@ export function softwareItems(lines: RomSellPriceLine[], project: StoredProject)
  *  the *Additional training* option is sessions on top of it. */
 export function serviceItems(totalQty: number): QuoteItem[] {
   return [
-    { label: 'Integration and commissioning', detail: `All ${totalQty} vehicle${totalQty === 1 ? '' : 's'}`, qty: 1 },
+    { label: 'Integration and commissioning', detail: totalQty > 0 ? `All ${totalQty} vehicle${totalQty === 1 ? '' : 's'}` : undefined, qty: 1 },
     { label: 'Project management', qty: 1 },
     { label: 'Start-up support', qty: 1 },
     { label: 'Operator training', qty: 1 },

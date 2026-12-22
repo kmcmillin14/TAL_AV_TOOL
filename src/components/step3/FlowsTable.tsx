@@ -334,38 +334,46 @@ export default function FlowsTable({
 
   return (
     <div className="flows-table-wrap">
-      <div className="flows-table-head">
-        <span className="flows-count">
-          <strong>{flows.length}</strong> {flows.length === 1 ? 'flow' : 'flows'}
-          {hasGroups && (
-            <>
-              <span className="flows-count-sep">·</span>
-              {effGroups.length} {effGroups.length === 1 ? 'group' : 'groups'}
-            </>
-          )}
-        </span>
-        <div className="flows-actions">
-          <button
-            type="button" className="btn ghost"
-            onClick={() => setImportOpen(o => !o)} aria-expanded={importOpen}
-          >
-            <Icon name="download" size={13} /> Import flows
-          </button>
-          <button type="button" className="btn ghost" onClick={addGroup}>
-            <Icon name="plus" size={13} /> Group
-          </button>
+      {(flows.length > 0 || hasGroups) && (
+        <div className="flows-table-head">
+          <span className="flows-count">
+            <strong>{flows.length}</strong> {flows.length === 1 ? 'flow' : 'flows'}
+            {hasGroups && (
+              <>
+                <span className="flows-count-sep">·</span>
+                {effGroups.length} {effGroups.length === 1 ? 'group' : 'groups'}
+              </>
+            )}
+          </span>
+          <div className="flows-actions">
+            <button
+              type="button" className="btn ghost"
+              onClick={() => setImportOpen(o => !o)} aria-expanded={importOpen}
+            >
+              <Icon name="download" size={13} /> Import flows
+            </button>
+            <button type="button" className="btn ghost" onClick={addGroup}>
+              <Icon name="plus" size={13} /> Group
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <FlowImportPanel onAdd={addImported} open={importOpen} onClose={() => setImportOpen(false)} />
 
       {flows.length === 0 && !hasGroups ? (
         <div className="flows-empty">
-          <h3>No material flows yet</h3>
-          <p>Click <strong>+ Add material flow</strong> below to model an origin → destination route, or <strong>+ Group</strong> to set up a zone first — or add material flows in Step 1&apos;s Throughput &amp; distance section; they appear here. Cycle time and demand recompute as you type. You can also paste rows from a spreadsheet with <strong>Import material flows</strong> above.</p>
-          <button type="button" className="flows-add-bottom" onClick={() => add()}>
-            <Icon name="plus" size={12} /> Add flow
+          <h3>Start with your first flow</h3>
+          <p>One flow is a load moving from one place to another: a vehicle, a distance and how often. The fleet sizes itself from there.</p>
+          <button type="button" className="btn primary flows-start" onClick={() => add()}>
+            <Icon name="plus" size={16} /> Add flow
           </button>
+          <div className="flows-start-more">
+            <span>or</span>
+            <button type="button" className="inv-link" onClick={() => setImportOpen(true)}>import flows from a spreadsheet</button>
+            <span>or</span>
+            <button type="button" className="inv-link" onClick={addGroup}>set up a group first</button>
+          </div>
         </div>
       ) : narrow ? (
         <FlowListMobile

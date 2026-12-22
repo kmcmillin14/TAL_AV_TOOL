@@ -49,18 +49,10 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
     onPatch({ romOptions: qty > 0 ? { ...rest, [id]: qty } : rest })
   }
 
-  if (assignedCount === 0) {
-    return (
-      <p className="rom-sp-empty">
-        No vehicles assigned to any flow yet — ROM configuration appears once the engineer
-        assigns a vehicle in the Fleet Engine.
-      </p>
-    )
-  }
-
   return (
     <div className="rom-sp">
-      {lines.length === 0 ? (
+      {/* No vehicle yet: the same sheet, waiting to be filled in. */}
+      {assignedCount > 0 && lines.length === 0 ? (
         <p className="rom-sp-empty">
           None of the {assignedCount} assigned vehicle{assignedCount === 1 ? '' : 's'} has
           pricing configured — no MSRP on file.

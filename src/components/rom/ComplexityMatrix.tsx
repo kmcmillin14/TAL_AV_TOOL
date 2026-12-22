@@ -44,20 +44,24 @@ const kUsd = (n: number) => `$${+(n / 1000).toFixed(1)}K`
 /** The tier scale: Tier 1 · 2 · 3 (and the review zone when the axis has one), each with what it
  *  costs and the points it spans; the score's step is outlined and carries the score. Equal widths:
  *  the scale reads as steps of price, not as a share of some maximum score. */
-export function TierScale({ axis, result }: { axis: GateAxis; result: TierResult }) {
+export function TierScale({ axis, result, pending }: {
+  axis: GateAxis; result: TierResult
+  /** Still missing answers: show the scale without a tier picked out. */
+  pending?: boolean
+}) {
   const { tier2: t2, tier3: t3, review } = SCORING[axis].thresholds
   const base = axis === 'software' ? PRICING_ASSUMPTIONS.softwareBasePrice : PRICING_ASSUMPTIONS.integrationBasePrice
   const mult = axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers
   const tierStep = (t: 1 | 2 | 3, pts: string) =>
-    ({ key: String(t), name: tierName(t), price: kUsd(base * mult[String(t) as '1' | '2' | '3']), pts, here: result.tier === t && !result.needsReview })
+    ({ key: String(t), name: tierName(t), price: kUsd(base * mult[String(t) as '1' | '2' | '3']), pts, here: !pending && result.tier === t && !result.needsReview })
   const steps = [
     tierStep(1, `0–${t2 - 1} pts`),
     tierStep(2, `${t2}–${t3 - 1}`),
     tierStep(3, review != null ? `${t3}–${review - 1}` : `${t3}+`),
-    ...(review != null ? [{ key: 'review', name: 'Review', price: 'TAL engineering', pts: `${review}+`, here: result.needsReview }] : []),
+    ...(review != null ? [{ key: 'review', name: 'Review', price: 'TAL engineering', pts: `${review}+`, here: !pending && result.needsReview }] : []),
   ]
   return (
-    <ol className="cx-scale" aria-label={`Score ${result.score}: ${tierName(result.tier)}${result.needsReview ? ', engineering review' : ''}`}>
+    <ol className="cx-scale" aria-label={pending ? 'Tiers: not scored yet' : `Score ${result.score}: ${tierName(result.tier)}${result.needsReview ? ', engineering review' : ''}`}>
       {steps.map(s => (
         <li key={s.key} className={[s.here && 'is-here', s.key === 'review' && 'is-review'].filter(Boolean).join(' ') || undefined}>
           {s.here && <span className="cx-scale-pin mono">{result.score}</span>}

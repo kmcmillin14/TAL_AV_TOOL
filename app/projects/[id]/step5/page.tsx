@@ -51,7 +51,7 @@ export default function RomConfigurationPage() {
           <div className="row">
             <span className="hint">
               {fleet.groups.length === 0
-                ? 'Assign a vehicle in the Fleet Engine to configure ROM pricing'
+                ? 'Assign a vehicle in Sizing to price this project'
                 : `${fleet.groups.length} vehicle ${fleet.groups.length === 1 ? 'type' : 'types'} configured`}
             </span>
             <Link href={`/projects/${id}/step6`} className="btn primary">
