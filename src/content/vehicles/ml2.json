@@ -29,6 +29,12 @@
           "side": "+z", "openingIn": 20.6, "toteIn": { "lengthIn": 20, "widthIn": 16, "heightIn": 12 }
         },
         {
+          "id": "conveyor-end", "kind": "conveyor", "name": "Conveyor, end transfer", "src": "/models/toppers/conveyor-end.glb",
+          "sizeFt": { "length": 5.89, "width": 2.42, "height": 4.68 },
+          "loadsAtFt": [[-1.642, 1.642, 0], [0.138, 1.642, 0], [1.917, 1.642, 0]],
+          "side": "-x", "openingIn": 14.8, "toteIn": { "lengthIn": 20, "widthIn": 13, "heightIn": 12 }
+        },
+        {
           "id": "pin", "kind": "pin", "name": "Cart pin", "src": "/models/toppers/pin.glb",
           "cartSrc": "/models/toppers/pin-cart.glb", "pinTravelFt": 0.22
         }

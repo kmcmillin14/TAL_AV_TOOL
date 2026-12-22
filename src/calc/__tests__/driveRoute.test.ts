@@ -72,4 +72,23 @@ describe('driveRoute', () => {
     expect(end.x).toBeCloseTo(-r.runFt); expect(Math.abs(end.turn)).toBeCloseTo(Math.PI)
     expect(r.spaceFt).toBeCloseTo(driveRoute(CB18).spaceFt)
   })
+
+  const ML2 = { turn: 'pick' as const, tipFt: 1.68, rearFt: 1.68, halfWidthFt: 1, speedFps: 5.9, maxLiftFt: 0, pickFt: 0 }
+  it('stops beside a side-transfer conveyor without turning, and leaves loaded after the transfer', () => {
+    const r = driveRoute({ ...ML2, load: { tipFt: 1, halfWidthFt: 0.7 }, station: { kind: 'beside', gapFt: 0.125, sec: 3 } })
+    expect(r.legs.map(l => l.kind)).toEqual(['arrive', 'stop', 'leave'])
+    expect(r.legs[1].sec).toBe(3)
+    expect(poseAt(r, r.legs[1].start + 1)).toMatchObject({ x: 0, z: 0, turn: 0, loaded: false })
+    expect(poseAt(r, r.legs[2].start + 0.1).loaded).toBe(true)
+  })
+  it('stops a gap short of an end-transfer conveyor at the aisle\'s edge', () => {
+    const r = driveRoute({ ...ML2, station: { kind: 'dock', gapFt: 0.125, sec: 9 } })
+    expect(r.inFt + ML2.tipFt + 0.125).toBeCloseTo(Math.max(r.faceFt, 0.5 + ML2.tipFt + 0.125))
+  })
+  it('drives under a cart that stands clear of the aisle, and widens the aisle to turn with it', () => {
+    const cart = { tipFt: 1.1, halfWidthFt: 1.58, rearFt: 2.62 }, station = { kind: 'under' as const, gapFt: 0, sec: 2 }
+    const r = driveRoute({ ...ML2, load: cart, station })
+    expect(r.inFt - cart.rearFt).toBeGreaterThanOrEqual(r.faceFt - 1e-9)
+    expect(r.spaceFt).toBeGreaterThanOrEqual(r.faceFt + Math.hypot(cart.rearFt, cart.halfWidthFt) + 0.5 - 1e-9)
+  })
 })

@@ -131,11 +131,11 @@ export type Topper3d = { id: string; name: string; src: string } & (
     kind: 'conveyor'
     /** The vehicle's overall size with it fitted. */
     sizeFt: { length: number; width: number; height: number }
-    /** Where a load sits in each lane: its bottom centre on the rollers (x, y, z). */
+    /** Where each load sits: its bottom centre on the rollers (x, y, z). */
     loadsAtFt: [number, number, number][]
-    /** The side it hands loads over. */
-    side: '-z' | '+z'
-    /** Between its side guides: the longest load (along the vehicle) that passes. */
+    /** Where it hands loads over: a side (each load across its own lane), or the front (`-x`, all in one line). */
+    side: '-z' | '+z' | '-x'
+    /** Between its guides: the longest load that passes sideways, or the widest over the front. */
     openingIn: number
     /** The tote it was drawn for, when the viewer's standard one is too long for a lane. */
     toteIn?: { lengthIn: number; widthIn: number; heightIn: number }

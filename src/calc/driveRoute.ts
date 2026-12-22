@@ -1,7 +1,7 @@
 // src/calc/driveRoute.ts — the short routes shown in the 3D viewer. PURE.
 // Three turns, each between two straight runs: `pick` (turn square on the pivot, back in, pick up, drive
 // out, turn back), `radius` (roll round a corner on an arc) and `about` (turn 180° on the pivot and drive
-// back). Towing carts, `pick` stops alongside and `about` loops round. The pivot is the point the vehicle turns about: the fixed-axle centre of a steered truck, the
+// back). With a topper (`station`), `pick` stops where that works: beside a conveyor, facing one, or under a cart. Towing carts, `pick` stops alongside and `about` loops round. The pivot is the point the vehicle turns about: the fixed-axle centre of a steered truck, the
 // centre of one that spins in place. It follows the path and the vehicle points along it, so the pivot
 // and the footprint give the whole swept path.
 //
@@ -32,7 +32,10 @@ export interface RouteInput {
   rearFt: number
   halfWidthFt: number
   /** The carried load: from the pivot to its far edge, and half its width, ft. */
-  load?: { tipFt: number; halfWidthFt: number } | null
+  load?: { tipFt: number; halfWidthFt: number; /** How far it reaches the other way (a cart over the vehicle). */ rearFt?: number } | null
+  /** A topper's `pick`: `beside` a floor conveyor (no turn), facing one across `gapFt` (`dock`), or `under` a cart
+   *  (the load); `sec` is its transfer time. */
+  station?: { kind: 'beside' | 'dock' | 'under'; gapFt: number; sec: number } | null
   /** Carts behind it: `pick` is then a stop alongside, and `about` a 180° loop at `radiusFt`. */
   train?: { lengthFt: number; halfWidthFt: number } | null
   /** Forks: pivot to the fork face (negative when the pivot is under the forks). Without it the vehicle
@@ -115,6 +118,18 @@ export function driveRoute(i: RouteInput): DriveRoute {
     }
   }
 
+  if (i.turn === 'pick' && i.station?.kind === 'beside') {
+    const off = straight(runFt, i.speedFps, a, b), sec = i.station.sec
+    const pass = wide + aisleClearance(0, off.top, 'one').clearanceIn / 12, x1 = runFt + i.rearFt + 2, lx = x1 - 1
+    add('arrive', off.sec, t => { const p = off.at(t); return { x: p.s - runFt, speedFps: p.v } })
+    add('stop', sec, t => ({ loaded: t >= sec }))
+    add('leave', off.sec, t => { const p = off.at(t); return { x: p.s, speedFps: p.v, loaded: true } })
+    return {
+      legs, sec: start, runFt, ...none, spaceFt: 2 * pass, path: [[[-runFt, 0], [runFt, 0]]],
+      edges: [[[-x1, -pass], [x1, -pass]], [[-x1, pass], [x1, pass]]], across: [[lx, -pass], [lx, pass]],
+    }
+  }
+
   if (i.turn === 'radius' || loop) {
     const r = Math.max(0.1, i.radiusFt ?? 0), v = Math.min(CORNER_FPS, i.speedFps), sweep = loop ? 2 * Q : Q
     const offFt = runFt + trainFt                      // far enough for the last cart to come round
@@ -128,7 +143,7 @@ export function driveRoute(i: RouteInput): DriveRoute {
     // Swept band round the corner's centre (0, −r): out to the furthest outside corner, in to the inside flank.
     // (The vehicle alone; with a train, measure the whole train with `cornerAisle`.)
     const out = Math.max(Math.hypot(r + i.halfWidthFt, i.rearFt), Math.hypot(r + i.halfWidthFt, i.tipFt),
-      i.load ? Math.hypot(r + i.load.halfWidthFt, i.load.tipFt) : 0) + slow
+      i.load ? Math.hypot(r + i.load.halfWidthFt, Math.max(i.load.tipFt, i.load.rearFt ?? 0)) : 0) + slow
     const inn = Math.max(0, r - wide - slow)
     const arc: Pt[] = Array.from({ length: 49 }, (_, n) => { const p = at((sweep * n) / 48); return [p.x, p.z] })
     const last = out1(offFt)
@@ -142,7 +157,7 @@ export function driveRoute(i: RouteInput): DriveRoute {
   const run = straight(runFt, i.speedFps, a, b), x1 = runFt + i.rearFt + 2
   const pass = wide + aisleClearance(0, run.top, 'one').clearanceIn / 12
   const front = Math.max(Math.hypot(i.tipFt, i.halfWidthFt), i.load ? Math.hypot(i.load.tipFt, i.load.halfWidthFt) : 0)
-  const faceFt = Math.max(front + slow, pass), backFt = Math.max(Math.hypot(i.rearFt, i.halfWidthFt) + slow, pass)
+  const faceFt = Math.max(front + slow, pass), backFt = Math.max(Math.hypot(i.rearFt, i.halfWidthFt) + slow, i.load?.rearFt ? Math.hypot(i.load.rearFt, i.load.halfWidthFt) + slow : 0, pass)
   const ease = (f: number) => f * f * (3 - 2 * f)
 
   if (i.turn === 'about') {
@@ -158,15 +173,16 @@ export function driveRoute(i: RouteInput): DriveRoute {
     }
   }
 
-  const inFt = Math.max(0.5, i.forkFaceFt != null ? faceFt - i.forkFaceFt - 0.1 : i.stopFt ?? faceFt + i.rearFt)
+  const inFt = Math.max(0.5, i.station?.kind === 'dock' ? faceFt - i.tipFt - i.station.gapFt
+    : i.station?.kind === 'under' ? faceFt + Math.max(i.rearFt, i.load?.rearFt ?? 0) : i.forkFaceFt != null ? faceFt - i.forkFaceFt - 0.1 : i.stopFt ?? faceFt + i.rearFt)
   const pickFt = Math.min(Math.max(0, i.pickFt), i.maxLiftFt - rise)
   const slot = straight(inFt, rev, a, b)
   add('arrive', run.sec, t => { const p = run.at(t); return { x: p.s - runFt, speedFps: p.v } })
   add('turn', TURN_SEC, t => ({ turn: -Q * ease(t / TURN_SEC), turning: true }))
   if (pickFt > 0) add('raise', pickFt / up, t => ({ turn: -Q, liftFt: up * t }))
   add('in', slot.sec, t => { const p = slot.at(t); return { turn: -Q, z: -p.s, speedFps: p.v, liftFt: pickFt } })
-  const pickSec = Math.max(1.5, rise / up)
-  add('pick', pickSec, t => ({ turn: -Q, z: -inFt, liftFt: pickFt + (rise * t) / pickSec, loaded: t >= pickSec / 2 }))
+  const pickSec = i.station?.sec ?? Math.max(1.5, rise / up), loadedAt = i.station ? pickSec : pickSec / 2
+  add('pick', pickSec, t => ({ turn: -Q, z: -inFt, liftFt: pickFt + (rise * t) / pickSec, loaded: t >= loadedAt }))
   add('out', slot.sec, t => { const p = slot.at(t); return { turn: -Q, z: p.s - inFt, speedFps: p.v, liftFt: pickFt + rise, loaded: true } })
   if (pickFt > 0) add('lower', pickFt / up, t => ({ turn: -Q, liftFt: pickFt + rise - up * t, loaded: true }))
   add('turnBack', TURN_SEC, t => ({ turn: -Q * (1 - ease(t / TURN_SEC)), turning: true, liftFt: rise, loaded: true }))

@@ -21,6 +21,9 @@ PRESETS = {
     'conveyor-side-2': dict(to_app=lambda v: np.c_[-(v[:, 2] + 0.4), v[:, 1], v[:, 0]],
                             out={'conveyor-side-2': dict(drop={'NAUO1', 'NAUO115', 'NAUO116', *(f'NAUO{n}' for n in range(63, 69))},
                                                          ratio=0.25, whole={'NAUO199'})}, moving={}, angular=0.8),
+    # End transfer, three loads in line: CAD z along (front +z), y up; ML2 floor at y = -5.5 in, centre z = -0.4 in.
+    'conveyor-end': dict(to_app=lambda v: np.c_[-(v[:, 2] + 0.4), v[:, 1] + 5.5, v[:, 0]],
+                         out={'conveyor-end': dict(drop={'NAUO37', 'NAUO202'}, ratio=0.25, whole={'NAUO227'})}, moving={}, angular=0.8),
     # Pin unit and its cart: CAD z along (front +z), y up; ML2 centre z = 14.65 in.
     'pin': dict(to_app=lambda v: np.c_[-(v[:, 2] - 14.65), v[:, 1], v[:, 0]],
                 out={'pin': dict(only={'NAUO196', 'NAUO194'}, ratio=1),

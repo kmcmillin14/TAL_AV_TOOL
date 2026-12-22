@@ -15,7 +15,7 @@ export interface RouteClock { tick: (sec: number, leg: LegKind, pose: RoutePose,
  * The *Drive route* timeline, above the 3D toolbar: play / pause, a scrubber over the route's legs, and the
  * speed and B56.5 clearance at that moment. The clock lives here, so playing doesn't re-render the viewer.
  */
-export default function RouteBar({ ref, info, speedText, clearanceText, facts, lines, warning, children, onPlay, onSeek }: {
+export default function RouteBar({ ref, info, speedText, clearanceText, facts, lines, warning, names, children, onPlay, onSeek }: {
   ref: Ref<RouteClock>
   info: RouteInfo
   speedText: (fps: number) => string
@@ -24,6 +24,8 @@ export default function RouteBar({ ref, info, speedText, clearanceText, facts, l
   facts: React.ReactNode
   /** Key to the lines on the floor, when there is more than the vehicle's own. */
   lines?: React.ReactNode
+  /** Other names for its legs (a topper's stop). */
+  names?: Partial<Record<LegKind, string>>
   /** Why this route doesn't work, when it doesn't. */
   warning?: string | null
   /** Choices (the turn, its radius or pick height, playback speed). */
@@ -36,6 +38,7 @@ export default function RouteBar({ ref, info, speedText, clearanceText, facts, l
   useImperativeHandle(ref, () => ({
     tick: (sec, leg, pose, playing) => setNow({ sec, leg, fps: pose.speedFps, clearanceFt: pose.clearanceFt, playing }),
   }), [])
+  const legName = (k: LegKind) => names?.[k] ?? LEG[k]
   return (
     <div className="v3d-panel v3d-route" role="group" aria-label="Drive route">
       {children && <div className="v3d-route-opts">{children}</div>}
@@ -53,11 +56,11 @@ export default function RouteBar({ ref, info, speedText, clearanceText, facts, l
       {warning && <p className="v3d-note" role="status">{warning}</p>}
       <div className="v3d-route-line">
         <input type="range" min={0} max={info.sec} step={0.05} value={now.sec} aria-label="Route position"
-          aria-valuetext={`${LEG[now.leg]}, ${now.sec.toFixed(1)} of ${info.sec.toFixed(1)} seconds`} onChange={e => onSeek(+e.target.value)} />
+          aria-valuetext={`${legName(now.leg)}, ${now.sec.toFixed(1)} of ${info.sec.toFixed(1)} seconds`} onChange={e => onSeek(+e.target.value)} />
         <div className="v3d-route-legs">
           {info.legs.map(l => (
             <button key={l.kind} type="button" className={l.kind === now.leg ? 'on' : ''} style={{ flexGrow: l.sec }}
-              title={LEG[l.kind]} onClick={() => onSeek(l.start + 0.001)}>{LEG[l.kind]}</button>
+              title={legName(l.kind)} onClick={() => onSeek(l.start + 0.001)}>{legName(l.kind)}</button>
           ))}
         </div>
       </div>

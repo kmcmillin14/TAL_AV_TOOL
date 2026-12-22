@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — ML2 end-transfer conveyor in 3D
+
+- The ML2's **Topper** list adds *Conveyor, end transfer*: three totes in a line roll off over the front onto one floor
+  conveyor, and back. Each row now says how many loads, which way they leave and the roller height. Display only.
+- **Drive route** now shows the floor conveyor or the cart: the ML2 pulls up beside or in front of the conveyor and takes
+  the totes, or drives under the cart, raises its pin and takes it along, turning aisle included.
+
 ## 2026-12-22 — ML2 toppers in 3D: conveyors and the cart pin
 
 - The ML2's 3D view has a **Topper** tool: *Conveyor, one lane* · *Conveyor, two lanes* · *Cart pin*, from TAL's CAD.

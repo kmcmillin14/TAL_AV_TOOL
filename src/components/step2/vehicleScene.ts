@@ -417,18 +417,25 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     fail)
 
   // ---- toppers: a top fitted to the vehicle, and the station it works with ----
-  type Fitted = { spec: Topper3d; g: THREE.Group; pin: THREE.Object3D | null; station: THREE.Group; cartMats: THREE.Material[]; sec: number }
+  type Fitted = { spec: Topper3d; g: THREE.Group; pin: THREE.Object3D | null; station: THREE.Group; cartMats: THREE.Material[]; cartBox: THREE.Box3 | null; sec: number }
   let topper: Fitted | null = null, topperToken = 0, bare: THREE.Box3 | null = null, stationOn = false
   /** Seconds into the top's work, or null at rest (load aboard / cart coupled). */
   let work: number | null = null
   const loadHome = new THREE.Vector3()
   const pinMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.5 })
   const loadGltf = (src: string) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src).then(g => { prep(g.scene); return g.scene })
-  const side = () => (topper?.spec.kind === 'conveyor' && topper.spec.side === '-z' ? -1 : 1)
-  const GAP_FT = 0.125, DOCK_FT = 4                    // floor conveyor: gap to the top's rollers, and its length
-  const dockFrom = () => (side() < 0 ? -box0!.min.z : box0!.max.z) + GAP_FT
-  /** A plain roller conveyor standing beside one lane, its rollers level with the lane's. */
-  function makeDock(t: Extract<Topper3d, { kind: 'conveyor' }>, [x, top]: number[]) {
+  type Conveyor = Extract<Topper3d, { kind: 'conveyor' }>
+  const GAP_FT = 0.125                                 // floor conveyor: its gap to the top's rollers
+  /** Unit vector toward the floor conveyor, and how far from the vehicle's origin that starts. */
+  const DOCK_DIR = { '-z': [0, 0, -1], '+z': [0, 0, 1], '-x': [-1, 0, 0] } as const
+  const dockFrom = (t: Conveyor) => (t.side === '-x' ? -box0!.min.x : t.side === '-z' ? -box0!.min.z : box0!.max.z) + GAP_FT
+  /** How far the loads roll: until the last one is wholly on the floor conveyor. */
+  const rollFt = (t: Conveyor) => dockFrom(t) + (t.side === '-x'
+    ? t.loadsAtFt[t.loadsAtFt.length - 1][0] + (loadSize?.lengthIn ?? 24) / 24 + 0.15
+    : Math.max(1, (loadSize?.widthIn ?? 16) / 24 + 0.3))
+  /** A plain roller conveyor standing beside one lane (or ahead of the line), its rollers level with the top's. */
+  function makeDock(t: Conveyor, [x, top, z0]: number[]) {
+    const end = t.side === '-x', DOCK_FT = end ? (t.loadsAtFt[t.loadsAtFt.length - 1][0] - t.loadsAtFt[0][0]) + 2.6 : 4
     const g = new THREE.Group(), W = t.openingIn / 12 + 0.3, r = 0.08
     const box = (sx: number, sy: number, sz: number, px: number, py: number, pz: number) => {
       const q = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), rackMat); q.position.set(px, py, pz); g.add(q)
@@ -442,8 +449,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, W, 16).rotateZ(Math.PI / 2), steel); q.position.set(0, top - r, z); g.add(q)
     }
     g.traverse(m => { m.castShadow = m.receiveShadow = true })
-    if (side() < 0) g.rotation.y = Math.PI
-    g.position.set(x, 0, side() * dockFrom())
+    const [dx, , dz] = DOCK_DIR[t.side], from = dockFrom(t)
+    g.rotation.y = Math.atan2(dx, dz); g.position.set(end ? dx * from : x, 0, end ? z0 : dz * from)
     return g
   }
   /** Where loads go on the vehicle: its deck, or each lane of the top. */
@@ -467,12 +474,12 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const done = () => {
       box0 = bare!.clone(); if (topper?.spec.kind === 'conveyor') box0.union(new THREE.Box3().setFromObject(topper.g.clone()))
       aisleG.position.z = (box0.min.z + box0.max.z) / 2
-      if (topper?.spec.kind === 'conveyor') { const t = topper.spec; topper.station.add(...t.loadsAtFt.map(at => makeDock(t, at))) }
+      if (topper?.spec.kind === 'conveyor') { const t = topper.spec; topper.station.add(...(t.side === '-x' ? t.loadsAtFt.slice(0, 1) : t.loadsAtFt).map(at => makeDock(t, at))) }
       showStation()
       seatLoad(); showLoads(); drawDims(mainDims, box0); drawAisle(); settle()
       if (topper && stationOn && !route) {
         // Look from the side the work happens on.
-        const d = viewPos('iso'); if (topper.spec.kind === 'conveyor') d.z *= side(); else d.copy(pinView())
+        const d = viewPos('iso'); if (topper.spec.kind === 'conveyor') d.z *= topper.spec.side === '-z' ? -1 : 1; else d.copy(pinView())
         camGoal.p.copy(d)
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) startWork()
       }
@@ -484,33 +491,35 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       const cartMats = new Set<THREE.Material>(), pinNode = g.getObjectByName('pin') ?? null
       cart?.traverse(m => { if ((m as THREE.Mesh).isMesh) cartMats.add((m as THREE.Mesh).material as THREE.Material) })
       pinNode?.traverse(m => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).material = pinMat })
-      topper = { spec, g, pin: pinNode, station, cartMats: [...cartMats], sec }; truck.add(g)
+      topper = { spec, g, pin: pinNode, station, cartMats: [...cartMats], cartBox: cart && new THREE.Box3().setFromObject(cart.clone()), sec }; truck.add(g)
       done()
     }).catch(() => { if (!disposed && token === topperToken) o.onError('The topper model could not be loaded.') })
   }
   // The pin's work, all of it starting and ending coupled: pin down, back out, back in, pin up, tow away and back.
   const OUT_FT = 4.6, TOW_FT = 2.5
+  /** One way: a load's time; a line of loads leaves one after the other. */
+  const handSec = (t: Conveyor, sec: number) => sec * (t.side === '-x' ? t.loadsAtFt.length : 1)
   /** One pass of the top's work: total seconds, and the pose at `t`. */
   function workSec() {
     if (!topper) return 0
-    return topper.spec.kind === 'conveyor' ? topper.sec * 2 + 2 : 19.2
+    return topper.spec.kind === 'conveyor' ? handSec(topper.spec, topper.sec) * 2 + 2 : 19.2
   }
   function poseWork(t: number) {
     if (!topper || !box0) return
     /** 0 → 1 between two moments, eased at both ends. */
     const ease = (a: number, b: number) => THREE.MathUtils.smoothstep(t, a, b)
     if (topper.spec.kind === 'conveyor') {
-      const s = topper.sec, far = dockFrom() + Math.max(1, (loadSize?.widthIn ?? 16) / 24 + 0.3)
-      loadG.position.copy(loadHome); loadG.position.z += side() * far * (ease(0.5, 0.5 + s) - ease(1.5 + s, 1.5 + 2 * s))
+      const s = handSec(topper.spec, topper.sec), [dx, , dz] = DOCK_DIR[topper.spec.side]
+      const roll = rollFt(topper.spec) * (ease(0.5, 0.5 + s) - ease(1.5 + s, 1.5 + 2 * s))
+      loadG.position.set(loadHome.x + dx * roll, loadHome.y, loadHome.z + dz * roll)
     } else {
       const down = ease(1.2, 2.2) - ease(10.4, 11.4), out = ease(3, 5.6) - ease(6.6, 9.2), tow = ease(12.4, 14.8) - ease(16.2, 18.6)
       const x = OUT_FT * out - TOW_FT * tow
       truck.position.x = workX0 + x
       topper.station.position.x = -OUT_FT * out          // a child of the truck: stays put while it backs out
-      if (topper.pin) topper.pin.position.y = -topper.spec.pinTravelFt * down
       // While the pin moves the cart turns see-through and the camera comes in on it.
       const near = t > 0 && (t < 2.6 || (t > 9.2 && t < 11.8)), see = ease(0, 0.6) - ease(2.4, 3) + ease(8.6, 9.2) - ease(11.8, 12.4)
-      for (const m of topper.cartMats) { m.transparent = see > 0; m.opacity = 1 - 0.88 * see; m.depthWrite = see === 0 }
+      setPin(topper, 1 - down, see)
       if (guide && near !== wasNear) lookAtPin(near)
       wasNear = near
     }
@@ -532,9 +541,16 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   function startWork() { if (!topper || !stationOn || route) return; restWork(); stopSpin(); workX0 = truck.position.x; work = 0; guide = true; wasNear = false }
   /** Back to rest: load aboard, cart coupled, the vehicle where it was. */
   function restWork() { if (work !== null) { poseWork(0); work = null } }
-  /** Without its cart the pin rides lowered. */
+  const PIN_SEC = 2                                    // the pin's rise on a route (assumed)
+  /** The pin `up` (0–1), and its cart see-through by `see` (0–1). */
+  function setPin(top: Fitted, up: number, see: number) {
+    if (top.pin && top.spec.kind === 'pin') top.pin.position.y = -top.spec.pinTravelFt * (1 - up)
+    for (const m of top.cartMats) { m.transparent = see > 0; m.opacity = 1 - 0.88 * see; m.depthWrite = see === 0 }
+  }
+  /** On the turntable. Without its cart the pin rides lowered. */
   function showStation() {
-    if (!topper) return
+    if (!topper || route) return
+    topper.station.position.x = 0
     if (stationOn) truck.add(topper.station); else topper.station.removeFromParent()
     if (topper.pin && topper.spec.kind === 'pin') topper.pin.position.y = stationOn ? 0 : -topper.spec.pinTravelFt
   }
@@ -775,8 +791,10 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   /** Whether the vehicle itself carries the load: not while it tows carts (they do) or works a cart by its pin. */
   const showLoads = () => { loadG.visible = showLoad && !train && topper?.spec.kind !== 'pin'; if (cmpLoad) cmpLoad.visible = showLoad }
   type Run = {
+    /** Where the topper's conveyor or cart stands (the vehicle's own frame, as it is at the stop), and that stop. */
+    hold?: { g: THREE.Group; start: number; sec: number }
     route: DriveRoute; obj: THREE.Object3D; motion: Motion; lift: Lifter; carried: THREE.Group; waiting: THREE.Group | null
-    g: THREE.Group; tip: number; rear: number; half: number; load: { from: number; to: number; half: number } | null
+    g: THREE.Group; tip: number; rear: number; half: number; load: { from: number; to: number; half: number; /** A cart over the vehicle: it reaches behind the pivot too. */ over?: boolean } | null
     /** Far edge of its floor: the next aisle starts behind it. */
     zEnd: number; outlines: THREE.LineLoop[]; carts: CartPose[][] | null; towing?: RouteInfo['train']; lastLine?: number[][]; pose: RoutePose | null
   }
@@ -816,7 +834,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const footprint = (r: Run, p: RoutePose, carts: CartPose[] = []) => {
     const boxes: [number, number, number][] = [[-r.tip, r.rear, r.half]]
     if (r.load && p.loaded) boxes.push([-r.load.to, -r.load.from, r.load.half])
-    const u0 = Math.min(...boxes.map(x => x[0])), u1 = r.rear, v = Math.max(...boxes.map(x => x[2])), e = p.turning ? p.clearanceFt : 0
+    const u0 = Math.min(...boxes.map(x => x[0])), u1 = Math.max(...boxes.map(x => x[1])), v = Math.max(...boxes.map(x => x[2])), e = p.turning ? p.clearanceFt : 0
     const l = (train?.lengthFt ?? 0) / 2, cv = cartHalf()
     return {
       boxes: [...boxes.map(x => corners(p, ...x)), ...carts.map(c => corners(c, -l, l, cv))],
@@ -829,6 +847,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     for (const l of routeLabels) l.el.remove()
     routeLabels.length = 0
     trainG.removeFromParent()
+    if (topper && topper.station.parent !== truck) topper.station.removeFromParent()   // its cart outlives the route
     for (const g of [...routeG.children]) {
       routeG.remove(g)
       g.traverse(m => {
@@ -852,9 +871,18 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       const from = onForks ? px + 0.1 : px - carried.position.x - len / 2
       load = { from, to: from + len, half: wide / 2 }
     }
+    // The topper's own stop: beside its floor conveyor, facing it, or under its cart (which it then carries off).
+    const top = obj === truck && stationOn ? topper : null
+    if (top?.cartBox) {
+      const c = top.cartBox
+      load = { from: px - c.max.x, to: px - c.min.x, half: Math.max(-c.min.z, c.max.z), over: true }
+    }
+    const station = top && { kind: top.spec.kind === 'pin' ? 'under' as const : top.spec.side === '-x' ? 'dock' as const : 'beside' as const,
+      gapFt: GAP_FT, sec: top.spec.kind === 'pin' ? PIN_SEC : handSec(top.spec, top.sec) }
     const r = driveRoute({
+      station,
       turn: route!.turn, radiusFt: obj === truck ? route!.radiusFt : Math.max(route!.radiusFt, motion.radiusFt),
-      tipFt: tip, rearFt: rear, halfWidthFt: half, load: load && { tipFt: load.to, halfWidthFt: load.half },
+      tipFt: tip, rearFt: rear, halfWidthFt: half, load: load && { tipFt: load.to, halfWidthFt: load.half, rearFt: load.over ? -load.from : undefined },
       train: towed && { lengthFt: trainLengthFt(towed), halfWidthFt: cartHalf() },
       forkFaceFt: mast ? px : null, stopFt: motion.tows ? 3 : null,
       speedFps: motion.speedFps, reverseFps: motion.reverseFps, accelFps2: motion.accelFps2, decelFps2: motion.decelFps2,
@@ -869,6 +897,18 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       l.frustumCulled = false; l.renderOrder = 3; g.add(l); return l
     })
     const run: Run = { route: r, obj, motion, lift: L, carried, waiting: null, g, tip, rear, half, load, zEnd: 0, outlines, carts: null, pose: null }
+
+    if (top && route!.turn === 'pick') {
+      const leg = r.legs.find(l => l.kind === 'pick' || l.kind === 'stop')!, p = poseAt(r, leg.start), at = new THREE.Group()
+      at.rotation.y = p.turn; at.position.set(p.x - px * Math.cos(p.turn), 0, p.z + px * Math.sin(p.turn))
+      at.add(top.station); top.station.position.x = 0
+      if (load && top.spec.kind === 'conveyor') {
+        const w = makeLoad(kind), [dx, , dz] = DOCK_DIR[top.spec.side], d = rollFt(top.spec)
+        w.userData.lanes = carried.userData.lanes; w.position.set(loadHome.x + dx * d, loadHome.y, loadHome.z + dz * d)
+        at.add(w); fillLoad(w); run.waiting = w
+      }
+      run.hold = { g: at, start: leg.start, sec: leg.sec }; g.add(at)
+    } else if (top?.spec.kind === 'pin') { truck.add(top.station); top.station.position.x = 0; setPin(top, 1, 0) }
 
     // Swept floor: every moment's footprint painted on one canvas, so overlaps stay one flat tone.
     const poses: RoutePose[] = []
@@ -899,8 +939,12 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
         run.lastLine = last.map(q => [q.x, q.z])
       }
     }
-    const zf = -r.faceFt, zb = zf - depth - 0.1, picks = route!.turn === 'pick' && !towed
+    const zf = -r.faceFt, zb = zf - depth - 0.1, picks = route!.turn === 'pick' && !towed && !run.hold
     const pts = [...poses.flatMap((p, n) => footprint(run, p, run.carts?.[n]).clear.flat()), ...r.edges.flat(), ...r.across, ...(picks ? [[0, zb]] : [])]
+    if (run.hold) {
+      const s = new THREE.Box3().setFromObject(run.hold.g.clone())
+      pts.push([s.min.x, s.min.z], [s.max.x, s.max.z])
+    }
     const xs = pts.map(p => p[0]), zs = pts.map(p => p[1])
     const x0 = Math.min(...xs) - 0.5, x1 = Math.max(...xs) + 0.5, z0 = Math.min(...zs) - 0.5, z1 = Math.max(...zs) + 0.5
     g.position.z = zEdge - z1; run.zEnd = g.position.z + z0
@@ -1007,7 +1051,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       r.obj.position.set(p.x - px * Math.cos(turn), 0, r.g.position.z + p.z + px * Math.sin(turn))
       liftParts(r.lift, p.liftFt)
       const held = !!r.load && p.loaded
-      r.carried.visible = held; if (r.waiting) r.waiting.visible = !held
+      r.carried.visible = held && !r.load?.over; if (r.waiting) r.waiting.visible = !held
+      if (r.hold && topper) holdAt(topper, r, r.hold)
       const carts = r.carts?.[Math.min(r.carts.length - 1, Math.round(clock / STEP))]
       if (carts) placeCarts(trainObjs, carts)
       footprint(r, p, carts).clear.forEach((poly, k) => {
@@ -1019,6 +1064,19 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     redraw(true)
     if (runs[0]) o.onRouteTime(clock, runs[0].route.legs[legAt(runs[0].route, clock)].kind, runs[0].pose!, playing)
   }
+  /** At the topper's stop: the loads roll aboard, or the pin comes up and takes the cart along. */
+  function holdAt(top: Fitted, r: Run, h: NonNullable<Run['hold']>) {
+    const k = THREE.MathUtils.smoothstep(clock, h.start, h.start + h.sec)
+    if (top.spec.kind === 'conveyor') {
+      const [dx, , dz] = DOCK_DIR[top.spec.side], d = rollFt(top.spec) * (1 - k), on = clock >= h.start
+      loadG.position.set(loadHome.x + dx * d, loadHome.y, loadHome.z + dz * d)
+      r.carried.visible = !!r.load && on; if (r.waiting) r.waiting.visible = !on
+    } else {
+      const to = k >= 1 ? truck : h.g
+      if (top.station.parent !== to) to.add(top.station)
+      setPin(top, k, THREE.MathUtils.smoothstep(clock, h.start - 1, h.start) - THREE.MathUtils.smoothstep(clock, h.start + h.sec, h.start + h.sec + 1))
+    }
+  }
   /** After the vehicles or the route change: the route laid out, or everyone back on the turntable. */
   function settle() { if (route) buildRoute(); else { placePasser(); recentre() } }
   function setRoute(next: RouteDraw | null) {
@@ -1026,7 +1084,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (next && route && next.turn !== route.turn) clock = 0
     if (!next && !was) return
     if (next && !o.motion) return
-    route = next
+    restWork(); route = next
     key.shadow.mapSize.setScalar(next ? 2048 : 1024); key.shadow.map?.dispose(); key.shadow.map = null
     if (next) {
       if (!was) { clock = 0; goal = lift = 0; then = null; stopSpin(); camera.position.set(-7, 14, 15).add(ctl.target) }
@@ -1037,7 +1095,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     truck.rotation.y = 0
     if (box0) truck.position.set(-(box0.min.x + box0.max.x) / 2, 0, 0)
     if (cmp) truck.add(cmp)
-    showLoads(); parkTrain()
+    if (topper?.spec.kind === 'pin') setPin(topper, 1, 0)
+    seatLoad(); showStation(); showLoads(); parkTrain()
     goal = 0; applyLift(0); settle()
     camera.position.copy(viewPos('iso'))
   }

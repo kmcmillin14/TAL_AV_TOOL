@@ -3091,13 +3091,18 @@ a model shows no button — nothing else changes.
     lane (`loadsAtFt`), its rollers level with the topper's. The shown load rolls across and back, each way in the
     vehicle file's *Conveyor* time. The load pop-up warns when a load is longer than the guides' opening
     (`openingIn`); `toteIn` replaces the standard tote where that is too long. Size labels, the aisle and routes use the
-    size with the topper on (`sizeFt`).
+    size with the topper on (`sizeFt`). An **end-transfer** one (`side: "-x"`) carries its loads in a line and rolls them
+    all off over the front onto one floor conveyor, the vehicle file's time per load; its opening limits the load's width.
   - **Cart pin** — the pin drops, the ML2 backs out from under the cart, drives back in, the pin rises into the cart's
     plate and it tows the cart away and back. While the pin (drawn red) moves, the cart turns see-through
     and the camera comes in on it, unless the user has moved the view. The ML2 carries no load of its own meanwhile.
-  - The floor conveyor or cart shows on the turntable only: a route, an aisle or a comparison keeps the topper and puts
-    them away. Fitting a topper turns the size labels off (the ruler brings them back); *None* restores them.
-  - **Assumed:** the floor conveyor (4 ft long, 1½ in gap), the pin's travel (0.22 ft, to just under the deck; the CAD
+  - **Drive route** with a topper: *Pick / drop* stops where that topper works. A side conveyor pulls up **beside** its
+    floor conveyor (no turn), an end-transfer one turns to **face** it at the aisle's edge, and the waiting loads roll
+    aboard. The pin drives in **under** its cart, raises (2 s, assumed), backs out with it and takes it along; the
+    aisle, sweep and clearance then cover the cart. The radius and 180° turns carry the loads or tow the cart. Beside a
+    conveyor the aisle is the vehicle's drive-past width; the conveyor itself stands inside that clearance.
+  - On the turntable an aisle or a comparison keeps the topper and puts the floor conveyor or cart away. Fitting a topper turns the size labels off (the ruler brings them back); *None* restores them.
+  - **Assumed:** the floor conveyor (4 ft long, or as long as the line; 1½ in gap), the pin's travel (0.22 ft, to just under the deck; the CAD
     shows it raised only), and the cart sequence's speeds and distances.
   - **Adding one:** `scripts/topper-from-step.py` turns the STEP file into `public/models/toppers/*.glb` (its CAD's own
     ML2, sample totes and small screws left out), then one entry in the vehicle's JSON.

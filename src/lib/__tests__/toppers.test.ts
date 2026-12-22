@@ -12,10 +12,11 @@ describe('3D toppers', () => {
       if (t.kind !== 'conveyor') continue
       expect(t.sizeFt.width).toBeGreaterThanOrEqual(v.calc.widthFt)
       expect(t.sizeFt.height).toBeGreaterThan(t.loadsAtFt[0][1])
-      if (t.toteIn) expect(t.toteIn.lengthIn).toBeLessThanOrEqual(t.openingIn)
-      // Lanes far enough apart that their floor conveyors don't overlap.
+      const end = t.side === '-x'
+      if (t.toteIn) expect(end ? t.toteIn.widthIn : t.toteIn.lengthIn).toBeLessThanOrEqual(t.openingIn)
+      // Side lanes far enough apart that their floor conveyors don't overlap; loads in a line that they don't touch.
       const xs = t.loadsAtFt.map(l => l[0]).sort((a, b) => a - b)
-      for (let i = 1; i < xs.length; i++) expect((xs[i] - xs[i - 1]) * 12).toBeGreaterThan(t.openingIn)
+      for (let i = 1; i < xs.length; i++) expect((xs[i] - xs[i - 1]) * 12).toBeGreaterThan(end ? t.toteIn!.lengthIn : t.openingIn)
     }
   })
 })
