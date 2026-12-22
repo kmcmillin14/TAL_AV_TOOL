@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — The questionnaire's Example is a full CB18 application
+
+- **Example** on the questionnaire now fills in a CB18 job (Example Beverage Co.): two filling lines to racking at
+  12 ft, then out to dock staging. It replaces the Example Foods answers, which mixed in totes the CB18 can't carry and
+  left newer questions blank.
+- Every question on the page is answered, and the CB18 comes out Compatible. Tests fail if a new question is left out.
+
 ## 2026-12-22 — Review fixes to the fit checks
 
 **Saved projects can change result** in the cases below; prices and fleet counts do not move.

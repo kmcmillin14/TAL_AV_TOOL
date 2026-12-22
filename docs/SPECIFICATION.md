@@ -2721,8 +2721,10 @@ Yes opens the vehicle picker — compact image cards (as many 180 px columns as 
 phone) — and *A vehicle not listed here*. An older draft with vehicles
 already picked reads as Yes unless it was answered No.
 
-**Example.** The header's *Example* button fills the form with a fictional example (Example Foods Inc.,
-`src/lib/questionnaire/exampleAnswers.ts`), asking first when the form already has answers. The example
+**Example.** The header's *Example* button fills the form with a fictional CB18 application (Example Beverage Co.,
+`src/lib/questionnaire/exampleAnswers.ts`): pallets off a line conveyor into racking, then out to dock staging. It asks
+first when the form already has answers, and opens on *Each move*. The CB18 must come out Compatible with nothing to
+review, and every question the form shows must be answered (both tested, 2026-12-22). The example
 must validate against the schema and need no derived answers (tested). It answers every question and every follow-up, so
 *Example → Export PDF* gives a complete sample questionnaire PDF to test the import on Project Setup.
 It also covers pricing (tested, 2026-12-17): every complexity question the price scores is answered,

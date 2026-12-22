@@ -434,7 +434,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     const onExample = () => {
       if (hasAnswers(getValues()) && !window.confirm('Replace your answers with the example?')) return
       reset({ ...EMPTY_VALUES, ...EXAMPLE_ANSWERS })
-      setThruMode('avg')
+      setThruMode('flows')
     }
     window.addEventListener('tal:q-export', onExport)
     window.addEventListener('tal:q-export-json', onExportJson)
