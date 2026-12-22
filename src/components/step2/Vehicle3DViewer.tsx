@@ -91,8 +91,10 @@ const CART_FIELDS = [['lengthIn', 'Length', 24, 180], ['widthIn', 'Width', 18, 1
 function topperNote(t: Extract<Topper3d, { kind: 'conveyor' }>, load: LoadSize, inLabel: (inches: number) => string): string | null {
   const end = t.side === '-x'
   if ((end ? load.widthIn : load.lengthIn) > t.openingIn) return `${end ? 'Wider' : 'Longer'} than the ${inLabel(t.openingIn)} opening between this topper's guides.`
-  const room = end && t.loadsAtFt.length > 1 ? (t.loadsAtFt[1][0] - t.loadsAtFt[0][0]) * 12 : Infinity
-  return load.lengthIn > room ? `Longer than the ${inLabel(room)} each load has in this topper's line.` : null
+  // Loads one behind the other in a lane: along the vehicle over the front, across it over a side.
+  const [first, ...rest] = t.loadsAtFt, along = end ? 0 : 2, next = rest.find(l => l[2 - along] === first[2 - along])
+  const room = next ? Math.abs(next[along] - first[along]) * 12 : Infinity
+  return (end ? load.lengthIn : load.widthIn) > room ? `${end ? 'Longer' : 'Wider'} than the ${inLabel(room)} each load has in this topper's lane.` : null
 }
 
 /** How the vehicle drives, for *Drive route*; null without a pivot on its model. */

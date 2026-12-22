@@ -432,7 +432,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   /** How far the loads roll: until the last one is wholly on the floor conveyor. */
   const rollFt = (t: Conveyor) => dockFrom(t) + (t.side === '-x'
     ? t.loadsAtFt[t.loadsAtFt.length - 1][0] + (loadSize?.lengthIn ?? 24) / 24 + 0.15
-    : Math.max(1, (loadSize?.widthIn ?? 16) / 24 + 0.3))
+    : Math.max(1, (loadSize?.widthIn ?? 16) / 24 + 0.3) + Math.max(0, ...t.loadsAtFt.map(l => -DOCK_DIR[t.side][2] * l[2])))
+  /** The first load of each lane: loads that leave over the same line share a floor conveyor. */
+  const laneHeads = (t: Conveyor) => { const k = t.side === '-x' ? 2 : 0; return t.loadsAtFt.filter((l, n, all) => all.findIndex(m => m[k] === l[k]) === n) }
   /** A plain roller conveyor standing beside one lane (or ahead of the line), its rollers level with the top's. */
   function makeDock(t: Conveyor, [x, top, z0]: number[]) {
     const end = t.side === '-x', DOCK_FT = end ? (t.loadsAtFt[t.loadsAtFt.length - 1][0] - t.loadsAtFt[0][0]) + 2.6 : 4
@@ -474,7 +476,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const done = () => {
       box0 = bare!.clone(); if (topper?.spec.kind === 'conveyor') box0.union(new THREE.Box3().setFromObject(topper.g.clone()))
       aisleG.position.z = (box0.min.z + box0.max.z) / 2
-      if (topper?.spec.kind === 'conveyor') { const t = topper.spec; topper.station.add(...(t.side === '-x' ? t.loadsAtFt.slice(0, 1) : t.loadsAtFt).map(at => makeDock(t, at))) }
+      if (topper?.spec.kind === 'conveyor') { const t = topper.spec; topper.station.add(...laneHeads(t).map(at => makeDock(t, at))) }
       showStation()
       seatLoad(); showLoads(); drawDims(mainDims, box0); drawAisle(); settle()
       if (topper && stationOn && !route) {
@@ -497,8 +499,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   }
   // The pin's work, all of it starting and ending coupled: pin down, back out, back in, pin up, tow away and back.
   const OUT_FT = 4.6, TOW_FT = 2.5
-  /** One way: a load's time; a line of loads leaves one after the other. */
-  const handSec = (t: Conveyor, sec: number) => sec * (t.side === '-x' ? t.loadsAtFt.length : 1)
+  /** One way: a load's time; loads in the same lane leave one after the other. */
+  const handSec = (t: Conveyor, sec: number) => sec * t.loadsAtFt.length / laneHeads(t).length
   /** One pass of the top's work: total seconds, and the pose at `t`. */
   function workSec() {
     if (!topper) return 0

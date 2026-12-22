@@ -21,6 +21,14 @@ PRESETS = {
     'conveyor-side-2': dict(to_app=lambda v: np.c_[-(v[:, 2] + 0.4), v[:, 1], v[:, 0]],
                             out={'conveyor-side-2': dict(drop={'NAUO1', 'NAUO115', 'NAUO116', *(f'NAUO{n}' for n in range(63, 69))},
                                                          ratio=0.25, whole={'NAUO199'})}, moving={}, angular=0.8),
+    # Narrow one-lane version: CAD z along (front +z), y up; ML2 on the floor, centre z = -0.4 in.
+    'conveyor-side-narrow': dict(to_app=lambda v: np.c_[-(v[:, 2] + 0.4), v[:, 1], v[:, 0]],
+                                 out={'conveyor-side-narrow': dict(drop={'NAUO107', 'NAUO108'}, ratio=0.25, whole={'NAUO151'})},
+                                 moving={}, angular=0.8),
+    # Two lanes, two totes deep: placed like conveyor-side.
+    'conveyor-side-deep': dict(to_app=lambda v: np.c_[-(v[:, 0] + 0.4), v[:, 2] + 5.5, v[:, 1]],
+                               out={'conveyor-side-deep': dict(drop={'NAUO1', *(f'NAUO{n}' for n in range(9, 13))}, ratio=0.2,
+                                                               whole={'NAUO409'})}, moving={}, angular=0.8),
     # End transfer, three loads in line: CAD z along (front +z), y up; ML2 floor at y = -5.5 in, centre z = -0.4 in.
     'conveyor-end': dict(to_app=lambda v: np.c_[-(v[:, 2] + 0.4), v[:, 1] + 5.5, v[:, 0]],
                          out={'conveyor-end': dict(drop={'NAUO37', 'NAUO202'}, ratio=0.25, whole={'NAUO227'})}, moving={}, angular=0.8),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 — Two more ML2 conveyors in 3D
+
+- The ML2's **Topper** list adds *Conveyor, one narrow lane* (one 14 × 24 in tote) and *Conveyor, two deep lanes* (four
+  totes, two to a lane). Totes in the same lane share a floor conveyor and leave one after the other. Display only.
+
 ## 2026-12-22 — ML2 end-transfer conveyor in 3D
 
 - The ML2's **Topper** list adds *Conveyor, end transfer*: three totes in a line roll off over the front onto one floor

@@ -29,6 +29,17 @@
           "side": "+z", "openingIn": 20.6, "toteIn": { "lengthIn": 20, "widthIn": 16, "heightIn": 12 }
         },
         {
+          "id": "conveyor-side-narrow", "kind": "conveyor", "name": "Conveyor, one narrow lane", "src": "/models/toppers/conveyor-side-narrow.glb",
+          "sizeFt": { "length": 3.62, "width": 2.68, "height": 3.34 }, "loadsAtFt": [[-0.033, 1.925, 0]],
+          "side": "+z", "openingIn": 16.4, "toteIn": { "lengthIn": 14, "widthIn": 24, "heightIn": 12 }
+        },
+        {
+          "id": "conveyor-side-deep", "kind": "conveyor", "name": "Conveyor, two deep lanes", "src": "/models/toppers/conveyor-side-deep.glb",
+          "sizeFt": { "length": 5.9, "width": 3.16, "height": 4.67 },
+          "loadsAtFt": [[-1.129, 2.5, 0.554], [-1.129, 2.5, -0.904], [1.538, 2.5, 0.554], [1.538, 2.5, -0.904]],
+          "side": "+z", "openingIn": 21.9, "toteIn": { "lengthIn": 21, "widthIn": 17, "heightIn": 12 }
+        },
+        {
           "id": "conveyor-end", "kind": "conveyor", "name": "Conveyor, end transfer", "src": "/models/toppers/conveyor-end.glb",
           "sizeFt": { "length": 5.89, "width": 2.42, "height": 4.68 },
           "loadsAtFt": [[-1.642, 1.642, 0], [0.138, 1.642, 0], [1.917, 1.642, 0]],

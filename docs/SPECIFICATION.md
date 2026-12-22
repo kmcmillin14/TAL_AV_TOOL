@@ -3093,6 +3093,7 @@ a model shows no button — nothing else changes.
     (`openingIn`); `toteIn` replaces the standard tote where that is too long. Size labels, the aisle and routes use the
     size with the topper on (`sizeFt`). An **end-transfer** one (`side: "-x"`) carries its loads in a line and rolls them
     all off over the front onto one floor conveyor, the vehicle file's time per load; its opening limits the load's width.
+    Loads that share a side lane (two deep) share its floor conveyor and take the vehicle file's time each.
   - **Cart pin** — the pin drops, the ML2 backs out from under the cart, drives back in, the pin rises into the cart's
     plate and it tows the cart away and back. While the pin (drawn red) moves, the cart turns see-through
     and the camera comes in on it, unless the user has moved the view. The ML2 carries no load of its own meanwhile.
