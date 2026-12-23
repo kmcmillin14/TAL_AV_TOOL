@@ -88,18 +88,21 @@ with every price removed — `calc.priceRange` and `calc.msrp` (`withoutPricing`
 
 The root route (`app/page.tsx`) is the first screen: the brand bar (with the light/dark toggle), then the headline *TAL Autonomous Vehicle
 Sales Tool*, one line on what the tool does, and the two actions as wide buttons —
-no step strips here. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12): one
-drawing that plays the tool's path once on load, about 57 s — each finished scene holds about 2 s before the next (owner 2026-12-14) — Site information form fills in → six
-library vehicles get fit lights (4 of 6 qualify) → a *Flow calc* card (five flows with moves/hr and
-the vehicles each needs, stacking into five vehicle slots: 4.6 of work, round up to 5) → fleet count climbs to × 5 → five CB18s run routes
-between receiving, racking, a production line, stretch wrap and shipping (each route turns in at both
-ends; each CB18 drives body first and enters every pick and drop point forks first, stopping at the last corner to
-pivot in place, then reversing in slowly and dead straight (every pick and drop leg is square to its station, so
-it stops square, never on an angle), and carries a pallet from pick to drop) → *Fleet fits* card with simulated data → quote with the range counting up → approved purchase
-order → the red TAL logo, which grows and stops. A seven-segment strip under it tracks the step, naming only the current one, centred under its segment; the strip leaves
-with the purchase order and the logo ends alone (no replay button); after 30 s with no mouse, key, touch or
-scroll activity it replays itself (not with reduced motion). Figures are illustrative. Motion follows the animate skill: strong ease-out entrances,
-ease-in-out travel; with reduced motion it plays as fades only. On a phone the animation is hidden.
+no step strips here. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12; revised 2026-12-23): one
+2D drawing that says what the tool is for in about 19 s, a picture and one line per step, played once on load:
+
+| Step | Line | Picture |
+|---|---|---|
+| Intake | *Describe the site* | a rack aisle, its load, aisle width and lift height measured |
+| Vehicles | *See which vehicles fit* | the six library vehicles; the CB18 is ticked and comes forward as the rest leave |
+| Sizing | *Size the fleet* | the site from above: routes draw and a CB18 joins on each, up to 5 |
+| Pricing | *Build the estimate* | vehicles + software + services, and the range counting up |
+| ROM presentation | *Present it to the customer* | a cover slide |
+
+The slide's TAL logo then grows out of it to fill the frame and stays. The strip under it names the current step
+(`STEP_LABEL`) and leaves with the slide. The CB18s drive body first and enter every pick and drop point forks first,
+pivoting at the last corner. No replay button; after 30 s with no mouse, key, touch or scroll activity it replays itself
+(not with reduced motion, which plays it as fades only). Figures are illustrative. On a phone the animation is hidden.
 
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
    (`findOrCreateEntryProject`, which reuses an untouched blank project rather than piling up empties).

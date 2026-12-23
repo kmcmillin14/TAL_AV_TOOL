@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — Shorter opening animation
+
+- The opening animation runs about 19 s (was 57 s): one picture and one line per step, named as the app's tabs are. The flow
+  calc, fleet check and purchase order cards are gone. It still ends on the TAL logo, which now grows out of the cover slide.
+
 ## 2026-12-23 — 8TB50A load size
 
 - The 8TB50A's largest load is the CB18's, 60 × 81 × 72 in (owner). *Load Size* now gives a result instead of *No data*:
