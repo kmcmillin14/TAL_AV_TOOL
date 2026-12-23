@@ -2156,7 +2156,8 @@ scores zero, which is indistinguishable from "simple", so quoting on a thin
 intake under-prices the job; the owner's rule is that no number beats a bad
 number. Gating inputs are chosen by score swing, not completeness, and are
 defined once in `PRICING_GATE_INPUTS` (`src/lib/romComplexityFromProject.ts`).
-Hardware is never gated. Low-swing inputs (ramps, custom load, barcode
+Hardware is never gated. *Pallet stacking* is one of them while a load can be stacked; *Not sure* still withholds the
+price (owner, 2026-12-23). Low-swing inputs (ramps, custom load, barcode
 scanning) still widen the band rather than blocking.
 
 **Configure rows (owner, 2026-12-10; configure-to-order).** Pricing is where Software and Professional
@@ -2873,7 +2874,8 @@ result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules abov
 - **Stretch wrap** and **bottom boards** (`stretch_wrap`, `bottom_boards`; CB18 and 8HBC40A only): wrap over the pockets, or boards across the pallet bottom
   (*Yes* or *Not sure*, `bottomBoardsBlock`; read only while a load is a Standard Pallet) → review.
 - **Drive aisle** (`drive_aisle`): `driveAisleWidthFt` against the widest of the vehicle, its load and its cart,
-  plus 6 in each side; narrower → fail. Vehicle alone: CB18 5.2 ft, 8TB50A 4.3, 8HBC40A and E7 3.7, ML2 3.0, M10 2.2.
+  plus 6 in each side; narrower → fail. Vehicle alone: CB18 5.19 ft, 8TB50A 4.33, 8HBC40A 3.71, E7 3.68, ML2 2.98, M10 2.22.
+  Both aisles compare unrounded; a need prints rounded up and an aisle rounded down, to 0.01 ft (owner, 2026-12-23).
   A load may ride either way round, so its shorter side decides a fail; fitting only that way is a review. A towed
   cart's width (`cartWidthIn`, or a *Cart* load's) counts as given and stands in for the load on it. Runs per load.
 - **Rack aisle** (`racking_aisle`, per move with a racking stop): `rackingAisleWidthFt` against

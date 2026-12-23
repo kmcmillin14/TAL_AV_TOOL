@@ -107,7 +107,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.71 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -341,7 +341,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.71 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -583,7 +583,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.71 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -1076,7 +1076,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.71 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -1324,7 +1324,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.71 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -1578,7 +1578,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "4.3 ft to drive",
+        "vehicleValue": "4.33 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -1812,7 +1812,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "4.3 ft to drive",
+        "vehicleValue": "4.33 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -2054,7 +2054,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "4.3 ft to drive",
+        "vehicleValue": "4.33 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -2547,7 +2547,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "4.3 ft to drive",
+        "vehicleValue": "4.33 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -2795,7 +2795,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "4.3 ft to drive",
+        "vehicleValue": "4.33 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -3049,7 +3049,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "5.2 ft to drive",
+        "vehicleValue": "5.19 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -3283,7 +3283,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "5.2 ft to drive",
+        "vehicleValue": "5.19 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -3525,7 +3525,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "5.2 ft to drive",
+        "vehicleValue": "5.19 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -3723,18 +3723,18 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "vehicleValue": "Forklift (lifts to height)",
       },
       {
-        "delta": 4.8,
+        "delta": 4.81,
         "gateId": "drive_aisle",
         "name": "Drive Aisle",
         "passed": true,
-        "reason": "Room to drive — needs 5.2 ft with 6 in each side",
+        "reason": "Room to drive — needs 5.19 ft with 6 in each side",
         "requiredNumeric": 10,
         "requiredValue": "10 ft aisle",
         "severity": "hard",
         "skipped": false,
         "unit": "ft",
-        "vehicleNumeric": 5.2,
-        "vehicleValue": "5.2 ft to drive",
+        "vehicleNumeric": 5.19,
+        "vehicleValue": "5.19 ft to drive",
       },
       {
         "delta": -2,
@@ -4018,7 +4018,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "5.2 ft to drive",
+        "vehicleValue": "5.19 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -4266,7 +4266,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "5.2 ft to drive",
+        "vehicleValue": "5.19 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -4520,7 +4520,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.68 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -4754,7 +4754,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.68 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -4996,7 +4996,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.68 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -5489,7 +5489,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.68 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -5737,7 +5737,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3.7 ft to drive",
+        "vehicleValue": "3.68 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -5991,7 +5991,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "2.2 ft to drive",
+        "vehicleValue": "2.22 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -6225,7 +6225,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "2.2 ft to drive",
+        "vehicleValue": "2.22 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -6467,7 +6467,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "2.2 ft to drive",
+        "vehicleValue": "2.22 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -6960,7 +6960,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "2.2 ft to drive",
+        "vehicleValue": "2.22 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -7208,7 +7208,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "2.2 ft to drive",
+        "vehicleValue": "2.22 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -7462,7 +7462,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3 ft to drive",
+        "vehicleValue": "2.98 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -7696,7 +7696,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3 ft to drive",
+        "vehicleValue": "2.98 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -7938,7 +7938,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3 ft to drive",
+        "vehicleValue": "2.98 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -8431,7 +8431,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3 ft to drive",
+        "vehicleValue": "2.98 ft to drive",
       },
       {
         "gateId": "racking_aisle",
@@ -8679,7 +8679,7 @@ exports[`qualifyVehicle characterization > matches snapshot for every vehicle ×
         "skipReason": "No requirement provided",
         "skipped": true,
         "unit": "ft",
-        "vehicleValue": "3 ft to drive",
+        "vehicleValue": "2.98 ft to drive",
       },
       {
         "gateId": "racking_aisle",

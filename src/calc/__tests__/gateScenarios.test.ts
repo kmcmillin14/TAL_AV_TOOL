@@ -90,7 +90,12 @@ describe('site scenarios', () => {
       transfers: [{ transferId: '1', label: 'Tow', transferType: 'tow_cart' as const, loadId: 'a' }, { transferId: '2', label: 'Lift', transferType: 'forklift' as const, loadId: 'b' }] }
     expect(run('m10', train).perTransfer![0].passed).toBe(true)
   })
-  it('a metric width reads with one decimal', () => {
-    expect(run('cb18', { driveAisleWidthFt: 3.7 / 0.3048 }).hardGates.find(g => g.gateId === 'drive_aisle')!.requiredValue).toBe('12.1 ft aisle')
+  it('a metric width reads to 0.01 ft, never wider than it is', () => {
+    expect(run('cb18', { driveAisleWidthFt: 3.7 / 0.3048 }).hardGates.find(g => g.gateId === 'drive_aisle')!.requiredValue).toBe('12.13 ft aisle')
+  })
+  it('aisles compare unrounded: half an inch short is short, and exactly enough is enough', () => {
+    const drive = (ft: number) => run('tb50a', { driveAisleWidthFt: ft }).hardGates.find(g => g.gateId === 'drive_aisle')!
+    expect(drive(4.3)).toMatchObject({ passed: false, vehicleValue: '4.33 ft to drive' })   // passed when the need was rounded to 4.3
+    expect(run('tb50a', { driveAisleWidthFt: 4.33 }).hardGates.some(g => g.gateId === 'drive_aisle' && !g.passed)).toBe(false)
   })
 })

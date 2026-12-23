@@ -2,6 +2,7 @@
 // sections may be priced (the pricing gate). The answers themselves are resolved off the project in
 // src/lib/complexityMatrix.ts (complexityAnswersFromProject).
 import type { StoredProject } from '@/src/lib/storage'
+import { STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 /** Every project field that feeds a complexity point table AND whose
  *  "unanswered" state is actually detectable, with the label Step 4 shows.
  *
@@ -62,7 +63,7 @@ export function pricingInputConfidence(project: StoredProject): PricingInputConf
 //   Facility size        +4      WMS integration    +5
 //   Shared traffic     +1/+2     Storage tracking   +3
 //   AGV/AMR experience   +2      PLC interlock      +3
-//   ── 14 of a 22-point scale    ── 17 of a 19-point scale
+//   Pallet stacking   +8/+12
 //
 // Deliberately NOT gating: ramps (+1), custom load (+2), barcode scanning (+2).
 // Low swing — blocking a quote on them would be noise.
@@ -87,6 +88,10 @@ const PRICING_GATE_INPUTS: GateInput[] = [
     unanswered: p => p.facilitySizeSqFt == null },
   { label: 'AGV/AMR experience', axes: ['integration'],
     unanswered: p => p.hasAgvExperience === undefined },
+  // Only where Intake asks it: a load that can be stacked. "Not sure" is not an answer to price on.
+  { label: 'Pallet stacking', axes: ['integration'],
+    unanswered: p => p.palletStacking !== 'yes' && p.palletStacking !== 'no'
+      && (p.palletStacking === 'not_sure' || (p.loads?.length ? p.loads.map(l => l.unitType) : [p.typicalUnitType]).some(t => STACKABLE_UNIT_TYPES.has(t ?? ''))) },
   // Empty is genuinely "never asked" for both of these: each list carries an
   // explicit 'None' option, so an answered project is never empty.
   { label: 'Shared traffic in the area', axes: ['integration', 'software'],

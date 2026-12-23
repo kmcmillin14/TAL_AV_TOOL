@@ -220,6 +220,11 @@ const REVIEW_CERTS: ReadonlySet<string> = new Set(['ISO 3691-4', 'ANSI B56.5'])
 
 /** One decimal for display: a metric entry converts to a long fraction. */
 const round1 = (n: number) => Math.round(n * 10) / 10
+/** Aisle widths compare unrounded (owner, 2026-12-23), so a need prints rounded up and an aisle rounded down, to 0.01 ft:
+ *  the figures shown never contradict the result. */
+const needShown = (ft: number) => Math.ceil(ft * 100 - 1e-6) / 100, aisleShown = (ft: number) => Math.floor(ft * 100 + 1e-6) / 100
+/** At least as wide, ignoring floating-point dust. */
+const wideEnough = (aisle: number, need: number) => aisle >= need - 1e-9
 
 /** Any of the moves pulls carts. */
 const isTowMove = (app: ApplicationRequirements) =>
@@ -732,20 +737,20 @@ const REGISTRY: readonly GateSpec[] = [
       const sides = cart ? [cart, cart] : [app.loadLengthIn, app.loadWidthIn]
       const [a, b] = sides.map(n => n || 0)
       const short = Math.min(a, b), long = Math.max(a, b)   // one side given: the other may be narrower → review only
-      const needFt = (inches: number) => round1(Math.max(own, inches) / 12 + AISLE_CLEAR_FT)
+      const needFt = (inches: number) => Math.max(own, inches) / 12 + AISLE_CLEAR_FT
       const need = needFt(short), needLong = needFt(long)
-      if (!aisle) return skippedGate('drive_aisle', 'Drive Aisle', 'soft', `${need} ft to drive`, 'ft')
-      const drives = aisle >= need, fits = aisle >= needLong
-      const shown = drives ? needLong : need
+      if (!aisle) return skippedGate('drive_aisle', 'Drive Aisle', 'soft', `${needShown(need)} ft to drive`, 'ft')
+      const drives = wideEnough(aisle, need), fits = wideEnough(aisle, needLong)
+      const required = drives ? needLong : need, shown = needShown(required)
       const inches = drives ? long : short
       const why = `needs ${shown} ft${inches > own ? ` for the ${round1(inches)} in wide ${cart ? 'cart' : 'load'}` : ''} with 6 in each side`
       return {
         gateId: 'drive_aisle', name: 'Drive Aisle', severity: drives && !fits ? 'soft' : 'hard', passed: fits, skipped: false,
-        vehicleValue: `${shown} ft to drive`, requiredValue: `${round1(aisle)} ft aisle`,
-        vehicleNumeric: shown, requiredNumeric: aisle, unit: 'ft', delta: aisle - shown,
+        vehicleValue: `${shown} ft to drive`, requiredValue: `${aisleShown(aisle)} ft aisle`,
+        vehicleNumeric: required, requiredNumeric: aisle, unit: 'ft', delta: aisle - required,
         reason: fits ? `Room to drive — ${why}`
           : drives ? 'Fits only narrow side across'
-            : `Needs ${need} ft`,
+            : `Needs ${shown} ft`,
       }
     } },
 
@@ -757,18 +762,18 @@ const REGISTRY: readonly GateSpec[] = [
     run(vehicle, app) {
       const aisle = app.rackingAisleWidthFt
       const turn = vehicle.calc.rackingTurnFt
-      const need = turn && round1(turn + AISLE_CLEAR_FT)
+      const need = turn && turn + AISLE_CLEAR_FT, shown = need && needShown(need)
       const atRack = [app.pickContext, app.dropContext].some(s => !!s && RACKING_LOCATIONS.has(s))
-      const vehicleValue = need ? `${need} ft to place` : 'Not on file'
+      const vehicleValue = need ? `${shown} ft to place` : 'Not on file'
       if (!aisle || !atRack || !turn || !need) return { ...skippedGate('racking_aisle', 'Rack Aisle', 'soft', vehicleValue, 'ft'), noData: !need }
-      const fits = aisle >= need, turns = aisle >= turn, drives = aisle >= vehicle.calc.widthFt + AISLE_CLEAR_FT
+      const fits = wideEnough(aisle, need), turns = wideEnough(aisle, turn), drives = wideEnough(aisle, vehicle.calc.widthFt + AISLE_CLEAR_FT)
       return {
         gateId: 'racking_aisle', name: 'Rack Aisle', severity: turns ? 'soft' : 'hard', passed: fits, skipped: false,
-        vehicleValue, requiredValue: `${round1(aisle)} ft aisle`,
+        vehicleValue, requiredValue: `${aisleShown(aisle)} ft aisle`,
         vehicleNumeric: need, requiredNumeric: aisle, unit: 'ft', delta: aisle - need,
-        reason: fits ? `Room to turn and place — needs ${need} ft`
-          : turns ? `Tight to place — needs ${need} ft`
-            : drives ? `Can't turn to place — needs ${need} ft`
+        reason: fits ? `Room to turn and place — needs ${shown} ft`
+          : turns ? `Tight to place — needs ${shown} ft`
+            : drives ? `Can't turn to place — needs ${shown} ft`
               : 'Too narrow to drive',
       }
     } },

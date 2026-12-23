@@ -101,12 +101,14 @@
       "options": [
         { "value": "Floor", "label": "Floor", "points": 0 },
         { "value": "Pallet stand", "label": "Pallet stand", "points": 0 },
+        { "value": "Stack", "label": "Stack", "points": 4 },
         { "value": "Floor lane / deep storage", "label": "Floor lane / deep storage", "flag": "review" },
         { "value": "Lift table", "label": "Lift table", "points": 1 },
         { "value": "Selective racking", "label": "Selective racking", "points": 2 },
         { "value": "Conveyor", "label": "Conveyor", "points": 2 },
         { "value": "Gravity flow rack", "label": "Gravity flow rack", "points": 4 },
         { "value": "Machine", "label": "Machine", "points": 4 },
+        { "value": "Pushback rack", "label": "Pushback rack", "flag": "unavailable" },
         { "value": "Drive-in rack", "label": "Drive-in rack", "flag": "unavailable" },
         { "value": "Trailer", "label": "Trailer", "flag": "unavailable" },
         { "value": "Custom", "label": "Other", "flag": "review" }

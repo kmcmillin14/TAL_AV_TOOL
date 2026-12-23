@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — Owner decisions: stacking price, stops, aisles
+
+**These can change numbers already quoted.**
+- **Professional services** shows no price until *Pallet stacking* is Yes or No, while a load can be stacked.
+- **Pick/drop style:** *Stack* adds 4 points; *Pushback rack* is *Not available*, like drive-in.
+- **Aisle widths** compare unrounded. An aisle up to about half an inch short passed; widths now read to 0.01 ft.
+- A conveyor with one height given, at 0 ft, still passes (owner's choice).
+
 ## 2026-12-23 — Pre-launch audit: fit, fleet size, saved data
 
 **These can change numbers already quoted.**
