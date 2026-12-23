@@ -446,7 +446,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       )}
       {on.setLoad && loadNote && <p className="v3d-note">{loadNote}</p>}
     </>) },
-    toppers.length > 0 && { id: 'topper', icon: 'topper', label: 'Accessories', isOn: !!topper, value: !topper ? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
+    toppers.length > 0 && { id: 'topper', icon: 'accessories', label: 'Accessories', isOn: !!topper, value: !topper ? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
       <Row on={!topper} onClick={() => pickTopper('')}>None</Row>
       {toppers.map(t => (
         <Row key={t.id} on={t.id === topperId} onClick={() => pickTopper(t.id)}

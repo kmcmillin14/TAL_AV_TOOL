@@ -49,7 +49,7 @@ const paths = {
   aisle:    <><path d="M4 3v18M20 3v18"/><path d="M12 4v3M12 10.5v3M12 17v3"/></>,
   lift:     <><path d="M5 3v18M5 17h14"/><path d="M14 13V4M11 7l3-3 3 3"/></>,
   forks:    <g strokeWidth="1.3"><path d="M2.6 6.4V15.5L12.6 21.5 15 20.2 5 14.1V5z"/><path d="M9.4 2.9V12L19.4 18 21.8 16.7 11.8 10.6V1.5z"/><path d="M5 9.3L9.4 7M5 12.2L9.4 9.9"/></g>,
-  topper:   <><path d="M3 12h18v7H3z"/><path d="M9 4h6v5H9z"/><path d="M6 12V9.5h12V12"/></>,
+  accessories: <path d="M4 8.5h4.3a2.4 2.4 0 1 1 4.4 0H17v4.3a2.4 2.4 0 1 1 0 4.4V21.5H4z"/>,
   compare:  <><rect x="3" y="7" width="8" height="12" rx="1.5"/><rect x="13" y="4" width="8" height="15" rx="1.5"/></>,
 } as const
 
