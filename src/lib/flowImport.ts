@@ -22,12 +22,14 @@ type Col = 'origin' | 'destination' | 'distance' | 'thru' | 'lift'
 const SYNONYMS: Record<Col, RegExp> = {
   origin: /^(origin|from|start)\b/i,
   destination: /^(dest\w*|to|end)\b/i,
-  distance: /\b(distance|dist|length)\b/i,
+  distance: /\b(distances?|dist|length)\b/i,
   thru: /\b(moves?|thru|throughput|rate|trips?|cycles?)\b/i,
   lift: /\b(lift|height)\b/i,
 }
 const METERS = /\b(m|met(er|re)s?)\b/i
 const NOT_HOURLY = /\b(day|daily|shift|week|weekly|month|year)\b/i
+/** A heading as words: exports write `distance_m` and `DistanceFt`. */
+const words = (cell: string) => cell.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
 const DEFAULT_ORDER: Col[] = ['origin', 'destination', 'distance', 'thru', 'lift']
 const M_TO_FT = 3.28084
 
@@ -70,7 +72,7 @@ export function parseFlowImport(text: string): FlowImportResult {
     const cells = splitLine(allLines[i], delim)
     const found: Partial<Record<Col, number>> = {}
     for (const [col, re] of Object.entries(SYNONYMS) as [Col, RegExp][]) {
-      const idx = cells.findIndex(c => re.test(c))
+      const idx = cells.findIndex(c => re.test(words(c)))
       if (idx !== -1 && found[col] === undefined) found[col] = idx
     }
     if (Object.keys(found).length >= 2) {
@@ -83,7 +85,7 @@ export function parseFlowImport(text: string): FlowImportResult {
         colMap = found
         headerLineIdx = i
         // Each column by its own heading: distance may be in meters beside a lift in feet.
-        const heading = (c: Col) => (found[c] !== undefined ? cells[found[c]!] : '')
+        const heading = (c: Col) => (found[c] !== undefined ? words(cells[found[c]!]) : '')
         metersConverted = METERS.test(heading('distance'))
         liftInMeters = METERS.test(heading('lift')) || (metersConverted && !/\b(ft|feet|foot|in|inch(es)?)\b/i.test(heading('lift')))
         notHourly = NOT_HOURLY.test(heading('thru'))

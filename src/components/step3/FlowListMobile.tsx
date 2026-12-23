@@ -5,7 +5,7 @@ import type { Flow, FlowDerived } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
-import { effectiveGroups as computeEffectiveGroups } from '@/src/calc/flowMetrics'
+import { effectiveGroups as computeEffectiveGroups, wholeVehicles } from '@/src/calc/flowMetrics'
 import { groupColorMap } from '@/src/lib/groupColor'
 import FlowSheet from './FlowSheet'
 import { VehicleDot } from './VehicleSelect'
@@ -85,7 +85,7 @@ export default function FlowListMobile({ flows, flowGroups, flowGroupColors, veh
 
       <div className="m-listfoot">
         <span>Raw demand</span>
-        <b>{Math.ceil(totalDemand)} vehicle{Math.ceil(totalDemand) === 1 ? '' : 's'}</b>
+        <b>{wholeVehicles(totalDemand)} vehicle{wholeVehicles(totalDemand) === 1 ? '' : 's'}</b>
       </div>
 
       {editing && (

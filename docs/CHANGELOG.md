@@ -25,6 +25,7 @@
 - A value that could not be saved is named under the header on every step, not only on Intake.
 
 **Typing**
+- The route list on a phone rounds vehicles as the rest of Sizing does.
 - *Hours per shift* on Sizing takes 10, 11 and 12, and custom utilization shows the value in use (`NumberBox`).
 - Metric distances and lift heights on Sizing keep their decimals while you type.
 - Changing a route's vehicle on Sizing clears the transfer time typed for the vehicle before, as on a phone.
@@ -36,7 +37,7 @@
 **Files**
 - **Deck:** text such as `$&` or a pasted invisible character no longer breaks the file.
 - **Pasted routes:** *metres* and `m` headings convert, each column by its own; `12,5` is not 125; semicolons work; moves
-  *per day* are refused, not read as per hour.
+  *per day* are refused, not read as per hour. Headings such as `distance_m` and `DistanceFt` are read.
 - **Project file:** leaves out the undo copy, which could hold deleted text, and carries its version.
 - **Import on Start:** an opportunity number typed there keeps its type.
 - **Questionnaire PDF:** a failed export says so; long names wrap; metric entries print rounded, as in the deck.

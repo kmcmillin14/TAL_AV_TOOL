@@ -32,8 +32,6 @@ const UTIL_PRESETS = [
 const presetFor = (targetUtilization: number) =>
   UTIL_PRESETS.find(p => Math.abs(p.util - targetUtilization) < 0.001)
 
-const clampUtilPct = (v: number) => Math.min(100, Math.max(50, v))   // 50% keeps buffer ≤ 1.0 (schema max)
-
 /**
  * Target-utilization section — the per-flow vehicle waterfall
  * base → +charging → +headroom → fleet (sold). The three stages ADD exactly.

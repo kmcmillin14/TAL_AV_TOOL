@@ -23,6 +23,10 @@ describe('pasted routes', () => {
     expect(one('A;B;100;5')).toMatchObject({ origin: 'A', destination: 'B', distanceFt: 100, thruPerHr: 5 })
   })
   it('a first row of stops is data, not headings', () => {
+    // Headings as other programs export them, in any order.
+    expect(one('moves_per_hr,distance_meters,origin,destination\n20,100,A,B')).toMatchObject({ origin: 'A', distanceFt: 328.1, thruPerHr: 20 })
+    expect(one('From,To,DistanceFt,MovesPerHr\nA,B,100,20')).toMatchObject({ distanceFt: 100, thruPerHr: 20 })
+    expect(one('From,To,Distances,Moves/hr\nA,B,100,20').distanceFt).toBe(100)
     expect(parseFlowImport('Lift 1,Crate storage,200,10\nA,B,100,5').rows).toHaveLength(2)
   })
   it('does not take moves per day as moves per hour', () => {
