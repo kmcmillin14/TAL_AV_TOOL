@@ -86,24 +86,28 @@ with every price removed — `calc.priceRange` and `calc.msrp` (`withoutPricing`
 
 ## Opening page (owner, 2026-12-12)
 
-The root route (`app/page.tsx`) is the first screen: the brand bar (with the light/dark toggle), then the headline *TAL Autonomous Vehicle
-Sales Tool*, one line on what the tool does, and the two actions as wide buttons —
-no step strips here. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12; revised 2026-12-23): one
-2D drawing that says what the tool is for in about 21 s, a picture and one line per step, played once on load:
+The root route (`app/page.tsx`) is the first screen: the brand bar (with the light/dark toggle), the ribbon on its *Home* tab, then the headline *TAL Autonomous Vehicle
+Sales Tool*, one line on what the tool does, and the two actions as wide buttons. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12; revised 2026-12-23): one
+2D drawing that says what the tool is for in about 44 s, a picture and one line per step, played once on load:
 
 | Step | Line | Picture |
 |---|---|---|
 | Intake | *Describe the site* | a rack aisle, its load, aisle width and lift height measured |
 | Vehicles | *See which vehicles fit* | the six library vehicles; the CB18 is ticked and comes forward as the rest leave |
-| Sizing | *Size the fleet* | the site from above: three one-way loops (receiving → racking → production → shipping) draw, each with its pallets per hour (28 + 24 + 16); the total, 68 pallets/hr, then brings on the 5 CB18s it needs |
+| Sizing | *Size the fleet* | the site from above, one card per material flow: pallets per hour (28, 24, 16), then its distance (400, 400, 350 ft) as its routes draw; then the vehicles that takes (1.7 + 1.5 + 0.8) as its CB18s start work; then *4.0 + charging & buffer = 5 × CB18* |
 | Pricing | *Build the estimate* | vehicles + software + services, and the range counting up |
 | ROM presentation | *Present it to the customer* | a cover slide |
 
-The slide's TAL logo then grows out of it to fill the frame and stays. The strip under it names the current step
-(`STEP_LABEL`) and leaves with the slide. The CB18s drive body first; at a stop
-they turn 90° in the aisle, back in, take or leave the pallet and drive out, as in the 3D viewer. The rates and the fleet of 5
-agree with the Sizing calculation (400 / 400 / 350 ft, medium layout, 14 ft lift at the racking). No replay button; after 30 s with no mouse, key, touch or scroll activity it replays itself
+The slide's TAL logo then grows out of it to fill the frame and stays. While a step plays, its tab lights in the ribbon.
+The CB18s work like a real site, not in loops: two-way main aisle, keeping right, dead-end rack and line-side aisles, dock
+lanes. Each repeats one fixed route, out loaded and back empty: it drives body first, turns 90° in the aisle, backs in, takes or
+leaves the pallet and drives out, as in the 3D viewer. Start times are set so no two meet. The figures are the Sizing
+calculation's own (CB18, medium layout, 14 ft lift at the racking, 16 h/day, 85% target). No replay button; after 30 s with no mouse, key, touch or scroll activity it replays itself
 (not with reduced motion, which plays it as fades only). Figures are illustrative. On a phone the animation is hidden.
+
+**Home in the ribbon (2026-12-23).** The opening page comes before the project, so it is the ribbon's first tab: a house, no number.
+It is on every page (`StepRibbon`), so any step can get back to it without *Clear*; the project stays saved. On the opening
+page, a step's tab opens the project last worked on at that step (a blank one if there is none).
 
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
    (`findOrCreateEntryProject`, which reuses an untouched blank project rather than piling up empties).

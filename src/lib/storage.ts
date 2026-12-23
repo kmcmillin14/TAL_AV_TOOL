@@ -251,6 +251,11 @@ export function getProject(id: string): StoredProject | null {
   return readAll().find(p => p.id === id) ?? null
 }
 
+/** The project last worked on, if any. */
+export function latestProject(): StoredProject | null {
+  return readAll().reduce<StoredProject | null>((a, p) => (!a || p.updatedAt > a.updatedAt ? p : a), null)
+}
+
 export function findOrCreateEntryProject(): StoredProject {
   const all = readAll()
   const empty = all.find(p =>

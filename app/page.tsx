@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { findOrCreateEntryProject, undoLastChange } from '@/src/lib/storage'
+import { findOrCreateEntryProject, latestProject, undoLastChange } from '@/src/lib/storage'
 import { importProjectFile } from '@/src/lib/projectImport'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import Icon from '@/src/design-system/components/Icon'
 import StepsAnimation from '@/src/components/StepsAnimation'
+import StepRibbon from '@/src/components/StepRibbon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import { TalLogo } from '@/src/components/TalLogo'
 
@@ -20,6 +21,9 @@ export default function HomePage() {
   const [importedName, setImportedName] = useState('')
   // Clear (header) lands here with the cleared project's id, so its Undo can bring the project back.
   const [clearedId, setClearedId] = useState<string | null>(null)
+
+  /** The step the animation is showing: its tab lights in the ribbon. */
+  const [playing, setPlaying] = useState<number | null>(null)
 
   useEffect(() => {
     let id: string | null = null
@@ -79,6 +83,8 @@ export default function HomePage() {
           </div>
           <div className="hero-actions"><ThemeToggle theme={theme} onChange={setTheme} /></div>
         </div>
+        {/* A tab opens the project last worked on, at that step. */}
+        <StepRibbon current="home" playing={playing} onGo={to => { if (to !== 'home') router.push(`/projects/${(latestProject() ?? findOrCreateEntryProject()).id}/step${to}`) }} />
       </header>
 
       <div className="workspace start-page">
@@ -119,7 +125,7 @@ export default function HomePage() {
         )}
 
         </div>
-        <StepsAnimation />
+        <StepsAnimation onStep={setPlaying} />
         <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={onFile} />
       </div>
 

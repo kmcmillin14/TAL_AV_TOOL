@@ -448,7 +448,13 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 }
 .step-dot .num { font-family: var(--tal-font-numeric); font-size: 11px; font-weight: 700; color: var(--text-tertiary); }
 .step-dot .name { font-size: 14px; font-weight: 500; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
-.step-dot .desc { display: none; }
+.step-dot.is-home { flex: 0 0 64px; }
+.step-dot.is-home svg { align-self: center; color: var(--text-secondary); }
+.step-dot.is-home.current svg { color: var(--accent); }
+/* The opening page's animation is on this step. */
+.step-dot.playing .bar { background: var(--accent); }
+.step-dot.playing .num { color: var(--accent); }
+.step-dot.playing .name { color: var(--text-primary); }
 .step-dot.current .num { color: var(--accent); }
 .step-dot.current .name { font-weight: 700; color: var(--text-primary); }
 .step-dot:hover:not(.current) { background: color-mix(in srgb, var(--bg-surface) 60%, transparent); }
@@ -1988,11 +1994,6 @@ div.v3d-size input { width: 46px; }
 .steps-anim svg { display: block; width: 100%; height: auto; max-height: calc(100vh / var(--root-zoom, 1) - 260px); }
 .steps-anim text { font-family: var(--tal-font-family); }
 .steps-anim .sa-num { font-variant-numeric: tabular-nums; }
-.sa-steps { display: flex; gap: 6px; margin-top: 14px; }
-.sa-steps span { flex: 1; min-width: 0; padding-top: 8px; border-top: 3px solid var(--border); font-size: 13px; font-weight: 700; white-space: nowrap; text-align: center; color: transparent; transition: color 200ms ease, border-color 200ms ease; }
-/* one label: only the current step is named, under its segment */
-.sa-steps span.is-on { border-color: var(--accent); color: var(--text-primary); }
-.sa-steps span.is-done { border-color: var(--text-primary); }
 @media (max-width: 880px) {
   .workspace.start-page { grid-template-columns: 1fr; gap: 32px; padding: 32px 16px 40px; }
   .start-copy h1 { font-size: 38px; }

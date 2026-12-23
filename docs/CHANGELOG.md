@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 — Opening animation reworked, Home in the ribbon
+
+- The opening animation runs at about half the pace (21 → 44 s).
+- Its CB18s no longer drive in circles: a two-way main aisle, dead-end rack and line-side aisles and dock lanes, each on one fixed route.
+- Sizing shows the reasoning: pallets per hour × distance = vehicles for each flow, then + charging & buffer = 5 × CB18. The
+  figures are the Sizing step's own.
+- The opening page is the ribbon's first tab, *Home* (a house, no number), on every page. The animation lights each step's tab as
+  it plays, in place of its own strip. From Home, a step's tab opens the project last worked on.
+
 ## 2026-12-23 — CB18 ifm camera
 
 - The CB18's 3D model has the ifm camera, under the carriage bar between the forks (owner's photo). The CAD leaves it out, so it

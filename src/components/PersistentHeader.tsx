@@ -12,7 +12,8 @@ import GuidedTour from './GuidedTour'
 import AppVersionLog from './AppVersionLog'
 import { APP_VERSION } from '@/src/content/appVersions'
 import { prefetchVehicles } from '@/src/lib/vehicleCache'
-import { STEP_LABEL, stepNumber, visibleSteps } from '@/src/lib/features'
+import { visibleSteps } from '@/src/lib/features'
+import StepRibbon from './StepRibbon'
 import PptxSectionPicker from './rom/PptxSectionPicker'
 import { downloadXlsx } from '@/src/lib/downloadXlsx'
 import HoldToClearButton from './HoldToClearButton'
@@ -31,15 +32,6 @@ interface PersistentHeaderProps {
 type EditField = 'projectName' | 'customerName' | 'facilityLocation' | 'bastianRep' | 'opportunityNumber' | 'versionNumber' | 'createdAt'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
-const STEPS: ReadonlyArray<{ id: StepId; label: string; desc: string }> = [
-  { id: 0, label: STEP_LABEL[0], desc: 'Import or create' },
-  { id: 1, label: STEP_LABEL[1], desc: 'Load, transfer, environment' },
-  { id: 2, label: STEP_LABEL[2], desc: 'Vehicles and site fit' },
-  { id: 3, label: STEP_LABEL[3], desc: 'Material flows, charging & buffer' },
-  { id: 5, label: STEP_LABEL[5], desc: 'Sell price & return' },
-  { id: 6, label: STEP_LABEL[6], desc: 'Review and export' },
-]
-
 const META_FIELDS = new Set<EditField>(['versionNumber', 'createdAt'])
 
 
@@ -50,7 +42,6 @@ export default function PersistentHeader({
   onUnitToggle,
 }: PersistentHeaderProps) {
   const router = useRouter()
-  const steps = STEPS.filter(s => visibleSteps().includes(s.id))
   const [editing, setEditing] = useState<EditField | null>(null)
   const [editValues, setEditValues] = useState({
     projectName: project.projectName,
@@ -73,7 +64,6 @@ export default function PersistentHeader({
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const stepDotsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (editing && inputRef.current) {
@@ -192,23 +182,11 @@ export default function PersistentHeader({
   // compile + RSC-fetch that page in the background; vehicle prefetch
   // means Step 2 lands with the grid populated instead of a "Loading" flash.
   useEffect(() => {
-    for (const s of steps) {
-      if (s.id !== currentStep) router.prefetch(`/projects/${project.id}/step${s.id}`)
+    for (const id of visibleSteps()) {
+      if (id !== currentStep) router.prefetch(`/projects/${project.id}/step${id}`)
     }
     prefetchVehicles()
   }, [project.id, currentStep, router])
-
-  // On a phone the step ribbon scrolls horizontally; bring the current step into
-  // view so the user sees where they are instead of landing mid-scroll.
-  useEffect(() => {
-    const wrap = stepDotsRef.current
-    if (!wrap) return
-    const dot = wrap.querySelector<HTMLElement>('.step-dot.current')
-    if (dot && wrap.scrollWidth > wrap.clientWidth) {
-      const target = dot.offsetLeft - (wrap.clientWidth - dot.offsetWidth) / 2
-      wrap.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
-    }
-  }, [currentStep])
 
   const handleUndo = useCallback(() => {
     const restored = undoLastChange(project.id)
@@ -259,13 +237,6 @@ export default function PersistentHeader({
     setEditing(null)
     if (editValues[field] === originalValue(field)) return
     saveMeta({ [field]: editValues[field] } as Partial<typeof editValues>)
-  }
-
-  const stepClass = (id: number) =>
-    id === currentStep ? 'current' : id < currentStep ? 'complete' : 'upcoming'
-
-  const navigateTo = (stepId: number) => {
-    router.push(`/projects/${project.id}/step${stepId}`)
   }
 
   const renderInlineItem = (
@@ -505,24 +476,7 @@ export default function PersistentHeader({
         </div>
       </div>
 
-      <nav className="hero-nav">
-        <div className="step-dots" ref={stepDotsRef}>
-          {steps.map(s => (
-            <button
-              key={s.id}
-              className={`step-dot ${stepClass(s.id)}`}
-              onClick={() => navigateTo(s.id)}
-            >
-              <div className="bar" />
-              <div className="label">
-                <span className="num">{stepNumber(s.id)}</span>
-                <span className="name">{s.label}</span>
-                <span className="desc">{s.desc}</span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </nav>
+      <StepRibbon current={currentStep} onGo={to => router.push(to === 'home' ? '/' : `/projects/${project.id}/step${to}`)} />
     </header>
     <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} currentStep={currentStep} />
     {tourOpen && <GuidedTour onClose={() => setTourOpen(false)} />}

@@ -1,20 +1,19 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { STEP_LABEL } from '@/src/lib/features'
 
-// The five beats, one per step: the strip's label, the line over the picture, and when it starts (seconds).
+// The five beats, one per step: the ribbon tab it lights, the line over the picture, and when it starts (seconds).
 const BEATS = [
-  { step: STEP_LABEL[1], line: 'Describe the site', at: 0 },
-  { step: STEP_LABEL[2], line: 'See which vehicles fit', at: 3.2 },
-  { step: STEP_LABEL[3], line: 'Size the fleet', at: 6.8 },
-  { step: STEP_LABEL[5], line: 'Build the estimate', at: 13.4 },
-  { step: STEP_LABEL[6], line: 'Present it to the customer', at: 16.8 },
+  { step: 1, line: 'Describe the site', at: 0 },
+  { step: 2, line: 'See which vehicles fit', at: 5.5 },
+  { step: 3, line: 'Size the fleet', at: 11.5 },
+  { step: 5, line: 'Build the estimate', at: 32 },
+  { step: 6, line: 'Present it to the customer', at: 37.5 },
 ]
-const LOGO_AT = 19.8                              // the deck's own logo leaves the slide and fills the frame
-const END = 21.2
+const LOGO_AT = 42                                // the deck's own logo leaves the slide and fills the frame
+const END = 44
 const IDLE_MS = 30_000                            // replay after this long on the logo with no activity
-const FADE = 0.35                                 // a beat's entrance and exit
+const FADE = 0.5                                  // a beat's entrance and exit
 
 // Static parts of the drawing; build() adds the repeated parts and frame() poses everything.
 const label = (x: number, y: number, text: string, more = '') => `<text x="${x}" y="${y}" font-size="13" fill="var(--text-secondary)" ${more}>${text}</text>`
@@ -33,15 +32,16 @@ const MARKUP = `
   </g>
   <g data-k="fit"></g>
   <g data-k="fleet">
-    <rect x="30" y="64" width="580" height="326" rx="6" fill="none" stroke="var(--border-strong)" stroke-width="1.5"/>
-    <rect x="371" y="140" width="60" height="140" rx="3" fill="var(--bg-surface)" stroke="var(--border-strong)"/>
-    <path d="M371 210 h60" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+    <g data-k="cards"></g>
+    <g transform="translate(0 18)">
+    <rect x="30" y="114" width="580" height="278" rx="6" fill="none" stroke="var(--border-strong)" stroke-width="1.5"/>
     <g data-k="floor"></g>
-    ${label(401, 132, 'Production', 'text-anchor="middle"')}${label(204, 132, 'Racking', 'text-anchor="middle"')}
-    ${label(158, 372, 'Receiving')}${label(470, 372, 'Shipping', 'text-anchor="end"')}
-        <g data-k="routes"></g><g data-k="rates"></g><g data-k="movers"></g>
+    ${label(188, 134, 'Racking', 'text-anchor="middle"')}${label(470, 134, 'Production', 'text-anchor="middle"')}
+    ${label(182, 372, 'Receiving')}${label(526, 372, 'Shipping')}
+    <g data-k="routes" opacity="0.55"></g><g data-k="movers"></g>
+    </g>
   </g>
-  <text data-k="moved" class="sa-num" x="610" y="36" text-anchor="end" font-size="24" font-weight="700" fill="var(--text-primary)"><tspan></tspan><tspan fill="var(--accent)"></tspan></text>
+  <text data-k="moved" class="sa-num" x="610" y="36" text-anchor="end" font-size="21" font-weight="700" fill="var(--text-primary)"><tspan></tspan><tspan fill="var(--accent)"></tspan></text>
   <g data-k="parts"></g>
   <g data-k="total">
     <line x1="60" y1="296" x2="580" y2="296" stroke="var(--border-strong)" stroke-width="1.5"/>
@@ -66,43 +66,30 @@ const side = (v: string) => `/images/anim/${v}.png`
 const TOP = side('cb18-top')
 // the library; only the first, the CB18, lifts a pallet to 14 ft
 const LIBRARY = ['cb18', '8hbc40a', '8tb50a', 'ml2', 'm10', 'ebase7']
-// CB18 motion, in drawing units (4.6 to the foot) and seconds: one cruising speed for every vehicle, slowing for
-// curves so it never turns faster than TURN deg/s, with gentle acceleration.
-const CRUISE = 95, CREEP = 45, ACCEL = 150, TURN = 100, LOOK = 18
-// at a stop: seconds to turn 90 degrees on the spot, and to hold with the forks in
-const PIVOT = 0.9, DWELL = 0.5
+// CB18 motion, in drawing units (4.6 to the foot) and seconds: one cruising speed, slowing for curves so it never turns
+// faster than TURN deg/s, with gentle acceleration. PIVOT: 90 degrees on the spot. DWELL: held with the forks in.
+const CRUISE = 58, CREEP = 26, ACCEL = 70, TURN = 80, LOOK = 16, PIVOT = 1.3, DWELL = 0.9
 const FORKS = 18.4                                // from its centre back to the middle of the pallet
 
-/** A run along `path` from s0 to s1 at top speed v: returns its duration and s(τ). Speed is capped by the
- *  curve (heading change per unit, as drawn with the ±LOOK heading) and by ACCEL from rest to rest. */
-function profile(path: SVGPathElement, L: number, s0: number, s1: number, v: number) {
-  const n = Math.max(1, Math.ceil(Math.abs(s1 - s0))), ds = Math.abs(s1 - s0) / n, dir = Math.sign(s1 - s0) || 1
-  const head = (x: number) => {
-    const b = path.getPointAtLength(Math.max(0, x - LOOK)), q = path.getPointAtLength(Math.min(L, x + LOOK))
-    return Math.atan2(q.y - b.y, q.x - b.x) * 180 / Math.PI
+/** A run along `path` from rest to rest: its duration and how far along it is at τ. Speed is capped by the curve (heading
+ *  change per unit, as drawn with the ±LOOK heading) and by ACCEL. */
+function profile(L: number, head: (d: number) => number) {
+  const n = Math.max(1, Math.ceil(L)), ds = L / n, sp: number[] = []
+  for (let i = 0, prev = head(0); i <= n; i++) {
+    const h = head(i * ds), turn = Math.abs(((h - prev + 540) % 360) - 180) / ds
+    sp.push(Math.min(CRUISE, turn > 0 ? TURN / turn : CRUISE)); prev = h
   }
-  const cap: number[] = []
-  let prev = head(s0)
-  for (let i = 0; i <= n; i++) {
-    const h = head(s0 + dir * i * ds), turn = Math.abs(((h - prev + 540) % 360) - 180) / (ds || 1)
-    cap.push(Math.min(v, turn > 0 ? TURN / turn : v)); prev = h
-  }
-  const sp = cap.slice()
-  sp[0] = 0
+  sp[0] = sp[n] = 0
   for (let i = 1; i <= n; i++) sp[i] = Math.min(sp[i], Math.sqrt(sp[i - 1] ** 2 + 2 * ACCEL * ds))
-  sp[n] = 0
   for (let i = n - 1; i >= 0; i--) sp[i] = Math.min(sp[i], Math.sqrt(sp[i + 1] ** 2 + 2 * ACCEL * ds))
   const time = [0]
   for (let i = 1; i <= n; i++) time.push(time[i - 1] + 2 * ds / Math.max(1e-6, sp[i - 1] + sp[i]))
-  const T = time[n]
   const at = (tau: number) => {
-    if (tau <= 0) return s0
-    if (tau >= T) return s1
     let lo = 0, hi = n
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (time[mid] <= tau) lo = mid; else hi = mid }
-    return s0 + dir * ds * (lo + (tau - time[lo]) / (time[hi] - time[lo]))
+    return ds * (lo + clamp((tau - time[lo]) / (time[hi] - time[lo])))
   }
-  return { T, at }
+  return { T: time[n], at }
 }
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
@@ -133,25 +120,86 @@ const poly = (pts: number[][], r = 26) => {
   const e = pts[pts.length - 1]
   return `${d} L${e[0]} ${e[1]}`
 }
-// One-way loops, each from its pick point round to its drop and back: receiving → racking, racking → production,
-// production → shipping. At a stop the CB18 turns 90 degrees in the aisle and backs in: `pick` and `drop` are the way
-// it backs and how far. `dropLeg` is the leg the drop is on. Rates and fleet size agree with the Sizing step's
-// calculation (400 / 400 / 350 ft, medium layout, 14 ft lift at the racking).
-interface Loop { rate: number; pts: number[][]; dropLeg: number; dropAt: number[]; pick: [number, number, number]; drop: [number, number, number] }
-const LOOPS: Loop[] = [
-  { rate: 28, pts: [[112, 322], [158, 322], [158, 118], [66, 118], [66, 322], [112, 322]], dropLeg: 1, dropAt: [158, 201], pick: [0, 1, 24], drop: [1, 0, 19] },
-  { rate: 24, pts: [[250, 219], [250, 322], [342, 322], [342, 118], [250, 118], [250, 219]], dropLeg: 2, dropAt: [342, 175], pick: [-1, 0, 19], drop: [1, 0, 24] },
-  { rate: 16, pts: [[460, 245], [460, 322], [574, 322], [574, 118], [460, 118], [460, 245]], dropLeg: 1, dropAt: [517, 322], pick: [-1, 0, 24], drop: [0, 1, 24] },
+// The site from above. CB18s keep right on a two-way main aisle and go in and out of dead-end aisles, as on a real site:
+// and back empty for the next pallet.
+const EAST = 308, WEST = 282                      // the main aisle's two lanes
+const DOCK_Y = 366                                // pallets staged at the docks
+const REACH = 42                                  // from the middle of a rack aisle to the pallets on either side
+const slot = (k: number) => 140 + (k + 0.5) * 110 / 6   // a rack's six bays
+type Spot = { x: number; y: number }
+/** One pallet moved: from a spot to a spot. A dock spot has only its lane; one in an aisle has the aisle's middle too. */
+type Stop = Spot & { aisle?: number }
+const dock = (x: number): Stop => ({ x, y: DOCK_Y })
+const rack = (aisle: number, side: 1 | -1, k: number): Stop => ({ aisle, x: aisle + side * REACH, y: slot(k) })
+const feed = (k: number): Stop => ({ aisle: 400, x: 450, y: slot(k) }), pull = (k: number): Stop => ({ aisle: 540, x: 490, y: slot(k) })
+// The flows: what the customer needs moved, how far, and the vehicles that takes: the Sizing step's own figures (CB18,
+// medium layout, 14 ft lift at the racking, 16 h/day at 85%). `cars`: each CB18's one route, and how far into it it starts
+// (chosen so no two CB18s meet while the scene shows).
+const FLOWS: { name: string; rate: number; feet: number; needs: number; cars: { from: Stop; to: Stop; start: number }[] }[] = [
+  { name: 'Receiving → Racking', rate: 28, feet: 400, needs: 1.7, cars: [
+    { from: dock(70), to: rack(104, 1, 2), start: 0 }, { from: dock(154), to: rack(188, 1, 1), start: 0.5 },
+  ] },
+  { name: 'Racking → Production', rate: 24, feet: 400, needs: 1.5, cars: [
+    { from: rack(272, 1, 1), to: feed(1), start: 0 }, { from: rack(272, -1, 4), to: feed(4), start: 0.45 },
+  ] },
+  { name: 'Production → Shipping', rate: 16, feet: 350, needs: 0.8, cars: [{ from: pull(2), to: dock(460), start: 0 }] },
 ]
-// the fleet: which loop each CB18 runs, and where in its cycle it joins
-const FLEET: [number, number][] = [[0, 0.08], [0, 0.72], [1, 0.26], [1, 0.76], [2, 0.08]]
+const RATE = FLOWS.reduce((a, f) => a + f.rate, 0), MOVING = FLOWS.reduce((a, f) => a + f.needs, 0)
+const FLEET = FLOWS.reduce((a, f) => a + f.cars.length, 0)      // MOVING, plus charging and buffer
+
+type Pose = { x: number; y: number; rot: number; load: boolean }
+/** One CB18's route, as a timeline that repeats: drive body first, turn 90 degrees on the spot, back the forks in, take or
+ *  leave the pallet, and drive out. `runs`: the paths it drives, to draw. `swaps`: when each pallet goes on or comes off. */
+function program(from: Stop, to: Stop) {
+  const legs: { T: number; pose: (tau: number) => Pose }[] = [], runs: string[] = [], swaps: { at: number; spot: Spot; on: boolean }[] = []
+  let load = false, x = 0, y = 0, rot = 0
+  const total = () => legs.reduce((a, l) => a + l.T, 0)
+  const drive = (pts: number[][]) => {
+    const path = document.createElementNS(NS, 'path'), d = poly(pts, 20)
+    path.setAttribute('d', d); runs.push(d)
+    const L = path.getTotalLength(), p = (at: number) => path.getPointAtLength(Math.max(0, Math.min(L, at)))
+    const head = (at: number) => { const b = p(at - LOOK), q = p(at + LOOK); return Math.atan2(q.y - b.y, q.x - b.x) * 180 / Math.PI }
+    const run = profile(L, head), was = load
+    legs.push({ T: run.T, pose: tau => { const at = run.at(tau), q = p(at); return { x: q.x, y: q.y, rot: head(at), load: was } } })
+    x = pts[pts.length - 1][0]; y = pts[pts.length - 1][1]; rot = head(L)
+  }
+  const pivot = (to: number) => {
+    const start = rot, by = ((to - start + 540) % 360) - 180, was = load, px = x, py = y
+    legs.push({ T: PIVOT, pose: tau => ({ x: px, y: py, rot: start + by * seg(tau, 0, PIVOT, easeInOutSine), load: was }) }); rot = to
+  }
+  const creep = (tx: number, ty: number) => {
+    const fx = x, fy = y, T = Math.hypot(tx - x, ty - y) / CREEP + 0.4, was = load, r = rot
+    legs.push({ T, pose: tau => { const k = seg(tau, 0, T, easeInOutSine); return { x: fx + (tx - fx) * k, y: fy + (ty - fy) * k, rot: r, load: was } } })
+    x = tx; y = ty
+  }
+  /** Turn its back to the spot, back in and take or leave the pallet; from an aisle, come out again facing the way back. */
+  const visit = (s: Stop, on: boolean) => {
+    const away = s.aisle ? Math.sign(s.aisle - s.x) : 0
+    pivot(s.aisle ? (away > 0 ? 0 : 180) : -90)
+    creep(s.x + away * FORKS, s.y - (s.aisle ? 0 : FORKS))
+    const px = x, py = y, r = rot
+    swaps.push({ at: total() + DWELL / 2, spot: s, on })
+    legs.push({ T: DWELL, pose: tau => ({ x: px, y: py, rot: r, load: tau < DWELL / 2 ? !on : on }) }); load = on
+    if (s.aisle) { creep(s.aisle, y); pivot(90) }
+  }
+  // Out to the main aisle, along its right-hand lane, and up the next aisle or to the next dock.
+  const go = (to: Stop) => {
+    const tx = to.aisle ?? to.x, lane = tx > x ? EAST : WEST
+    drive([[x, y], [x, lane], [tx, lane], ...(to.aisle ? [[tx, to.y]] : [])])
+  }
+  // The last pallet is just on as the timeline starts.
+  x = from.aisle ?? from.x; y = from.aisle ? from.y : DOCK_Y - FORKS; rot = from.aisle ? 90 : -90; load = true
+  go(to); visit(to, false); go(from); visit(from, true)
+  const T = total()
+  return { T, runs, swaps, pose: (t: number) => { let u = t % T, i = 0; while (i < legs.length - 1 && u >= legs[i].T) u -= legs[i++].T; return legs[i].pose(u) } }
+}
 const WOOD = '#b8925a'
 // 24-unit line icons: a screen with routes on it, and a wrench
 const SOFTWARE = 'M3 4h18v12H3z M8 20h8 M12 16v4 M6.5 12.5v-3h5v-2.5h6 M6.5 12.5h.01 M17.5 7h.01'
 const SERVICES = 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'
 
-/** Builds the drawing inside `svg` and returns frame(t), which poses it at second t. */
-function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
+/** Builds the drawing inside `svg` and returns frame(t), which poses it at second t and says which step it is on. */
+function build(svg: SVGSVGElement, reduce: boolean) {
   svg.innerHTML = MARKUP
   const M = reduce ? 0 : 1 // reduced motion keeps the fades, drops the movement
   const $ = (k: string) => svg.querySelector(`[data-k="${k}"]`) as SVGElement
@@ -199,41 +247,38 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
   el('circle', { cx: 199, cy: 84, r: 13, fill: 'var(--good)' }, fitMark)
   el('path', { d: 'M193 84 l4.5 5 l8 -9.5', fill: 'none', stroke: 'var(--bg-surface)', 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, fitMark)
 
-  // 3 Sizing: the site from above: racks, floor lanes, then the loops and the fleet on them
-  const floor = $('floor')
-  for (const x of [95, 187, 279]) {
-    el('rect', { x, y: 140, width: 34, height: 140, fill: 'var(--bg-surface)', stroke: 'var(--border-strong)' }, floor)
-    el('path', { d: `M${x + 17} 140 v140${[1, 2, 3, 4, 5, 6, 7].map(k => ` M${x} ${140 + k * 17.5} h34`).join('')}`, stroke: 'var(--border-strong)', 'stroke-width': 0.8 }, floor)
-  }
-  for (const x of [112, 517]) for (const dx of [-22, 0, 22]) {
-    el('rect', { x: x + dx - 10, y: 354, width: 20, height: 21, rx: 2, fill: 'none', stroke: 'var(--border-strong)', 'stroke-dasharray': '3 3' }, floor)
-    if (dx) el('rect', { x: x + dx - 8, y: 356.5, width: 16, height: 16, rx: 1.5, fill: WOOD }, floor)
-  }
-  const loops = LOOPS.map(l => {
-    const path = el('path', { d: poly(l.pts), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: 0.8, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, $('routes')) as SVGPathElement
-    const cx = (l.pts[1][0] + l.pts[3][0]) / 2, rate = el('g', { opacity: 0 }, $('rates'))
-    el('rect', { x: cx - 56, y: 72, width: 112, height: 28, rx: 14, fill: 'var(--bg-surface)', stroke: 'var(--accent)', 'stroke-width': 1.5 }, rate)
-    el('text', { x: cx, y: 91, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: 'var(--text-primary)' }, rate).textContent = `${l.rate} pallets/hr`
-    // pick → drop → pick: drive, turn on the spot, back in, hold, drive out, turn back
-    const L = path.getTotalLength(), toDrop = document.createElementNS(NS, 'path')
-    set(toDrop, 'd', poly([...l.pts.slice(0, l.dropLeg + 1), l.dropAt]))
-    const D = toDrop.getTotalLength(), runs = [profile(path, L, 0, D, CRUISE), profile(path, L, D, L, CRUISE)]
-    const stop = (way: number[]) => 2 * PIVOT + 2 * way[2] / CREEP + DWELL
-    const halves = [{ run: runs[0], way: l.drop, T: runs[0].T + stop(l.drop) }, { run: runs[1], way: l.pick, T: runs[1].T + stop(l.pick) }]
-    // the pallet waiting at the pick, and the one left at the drop
-    const spot = ([x, y]: number[], [wx, wy, d]: number[]) => el('rect', { x: x + wx * (d + FORKS) - 8, y: y + wy * (d + FORKS) - 8, width: 16, height: 16, rx: 1.5, fill: WOOD }, floor)
-    const dropped = spot(l.dropAt, l.drop), waiting = spot(l.pts[0], l.pick)
-    // seconds into the cycle when the pallet comes off at the drop, and goes on at the pick
-    const swap = (h: typeof halves[number]) => h.run.T + PIVOT + h.way[2] / CREEP + DWELL / 2
-    return { path, rate, L, halves, period: halves[0].T + halves[1].T, dropped, waiting, dropSec: swap(halves[0]), pickSec: halves[0].T + swap(halves[1]) }
+  // 3 Sizing: a card per flow (what to move, how far, the vehicles that takes) over the site from above
+  const cards = FLOWS.map((f, i) => {
+    const x = 30 + i * 197, g = el('g', { opacity: 0 }, $('cards'))
+    const text = (dx: number, y: number, size: number, str: string, more: Attrs = {}, parent: Element = g) => { el('text', { x: x + dx, y, 'font-size': size, 'font-weight': 700, fill: 'var(--text-primary)', ...more }, parent).textContent = str }
+    el('rect', { x, y: 52, width: 186, height: 72, rx: 6, fill: 'var(--bg-surface)', stroke: 'var(--border-strong)', 'stroke-width': 1.5 }, g)
+    text(10, 70, 13, f.name, { 'font-weight': 400, fill: 'var(--text-secondary)' })
+    const feet = el('g', { opacity: 0 }, g), needs = el('g', { opacity: 0 }, g)
+    text(10, 91, 15, `${f.rate} pallets/hr`); text(176, 91, 15, `× ${f.feet} ft`, { 'text-anchor': 'end' }, feet)
+    text(10, 114, 17, `= ${f.needs} vehicles`, { fill: 'var(--accent)' }, needs)
+    return { g, feet, needs }
   })
-  const cars = FLEET.map(([loop, off]) => {
+  const floor = $('floor')
+  const wood = ({ x, y }: Spot, parent: Element) => el('rect', { x: x - 7, y: y - 7, width: 14, height: 14, rx: 1.5, fill: WOOD }, parent)
+  const used = new Set(FLOWS.flatMap(f => f.cars.flatMap(c => [c.from, c.to].map(s => `${s.x} ${s.y}`))))
+  for (const x of [62, 146, 230, 314]) {
+    el('rect', { x: x - 14, y: 140, width: 28, height: 110, fill: 'var(--bg-surface)', stroke: 'var(--border-strong)' }, floor)
+    el('path', { d: [1, 2, 3, 4, 5].map(k => `M${x - 14} ${140 + k * 110 / 6} h28`).join(''), stroke: 'var(--border-strong)', 'stroke-width': 0.8 }, floor)
+    for (let k = 0; k < 6; k++) if (!used.has(`${x} ${slot(k)}`) && (x + k) % 3) wood({ x, y: slot(k) }, floor)
+  }
+  el('rect', { x: 438, y: 140, width: 64, height: 110, rx: 3, fill: 'var(--bg-surface)', stroke: 'var(--border-strong)' }, floor)
+  el('path', { d: 'M470 140 v110', stroke: 'var(--border-strong)', 'stroke-dasharray': '4 4' }, floor)
+  for (const x of [70, 112, 154, 426, 460, 494]) el('rect', { x: x - 11, y: DOCK_Y - 11, width: 22, height: 26, rx: 2, fill: 'none', stroke: 'var(--border-strong)', 'stroke-dasharray': '3 3' }, floor)
+  el('path', { d: `M42 ${(EAST + WEST) / 2} H598`, stroke: 'var(--border-strong)', 'stroke-dasharray': '10 8' }, floor)
+  const crews = FLOWS.map(f => f.cars.map(c => {
+    const prog = program(c.from, c.to), pallets = prog.swaps.map(w => ({ ...w, e: wood(w.spot, floor) }))
+    const paths = prog.runs.map(d => el('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, $('routes')))
     // the CB18 (forks at its local −x) and the pallet it carries on them
     const car = el('g', { opacity: 0 }, $('movers'))
     el('image', { href: TOP, x: -23, y: -9, width: 46, height: 18 }, car)
-    const load = el('rect', { x: -FORKS - 8, y: -8, width: 16, height: 16, rx: 1.5, fill: WOOD, stroke: 'var(--bg-surface)', 'stroke-width': 0.8 }, car)
-    return { car, load, loop: loops[loop], off }
-  })
+    const load = el('rect', { x: -FORKS - 7, y: -7, width: 14, height: 14, rx: 1.5, fill: WOOD, stroke: 'var(--bg-surface)', 'stroke-width': 0.8 }, car)
+    return { prog, pallets, paths, car, load, from: c.start * prog.T }
+  }))
 
   // 4 Pricing: the three parts of the price, as pictures
   const parts = ['Vehicles', 'Software', 'Services'].map((name, i) => {
@@ -256,103 +301,86 @@ function build(svg: SVGSVGElement, stepEls: HTMLElement[], reduce: boolean) {
 
     // 1 Intake: loads land, then the load, aisle and lift are measured
     set($('site'), 'opacity', scene[0])
-    bays.forEach((g, i) => show(g, seg(t, 0.15 + i * 0.05, 0.5 + i * 0.05), 10))
+    bays.forEach((g, i) => show(g, seg(t, 0.3 + i * 0.09, 0.9 + i * 0.09), 10))
     facts.forEach((g, i) => {
-      const a = 0.6 + i * 0.35
-      set(g, 'opacity', seg(t, a, a + 0.3)); set(g.querySelector('[data-dim]')!, 'stroke-dashoffset', 1 - seg(t, a, a + 0.5, easeInOut))
+      const a = 1.3 + i * 0.9
+      set(g, 'opacity', seg(t, a, a + 0.5)); set(g.querySelector('[data-dim]')!, 'stroke-dashoffset', 1 - seg(t, a, a + 0.9, easeInOut))
     })
 
     // 2 Vehicles: all six in, the CB18 is ticked, then it comes forward as the rest leave
-    const v0 = BEATS[1].at, pick = seg(t, v0 + 1.7, v0 + 2.4, easeInOut) * M
+    const v0 = BEATS[1].at, pick = seg(t, v0 + 3.1, v0 + 4.2, easeInOut) * M
     set($('fit'), 'opacity', scene[1])
     tiles.forEach((g, i) => {
-      const k = seg(t, v0 + 0.1 + i * 0.07, v0 + 0.5 + i * 0.07)
+      const k = seg(t, v0 + 0.2 + i * 0.14, v0 + 0.8 + i * 0.14)
       show(g, k, 14)
-      if (i) set(g, 'opacity', k * (1 - seg(t, v0 + 1.4, v0 + 1.8) * (M ? 1 : 0.75)))
+      if (i) set(g, 'opacity', k * (1 - seg(t, v0 + 2.7, v0 + 3.3) * (M ? 1 : 0.75)))
     })
-    set(fitMark, 'opacity', seg(t, v0 + 1.1, v0 + 1.35))
+    set(fitMark, 'opacity', seg(t, v0 + 2, v0 + 2.4))
     if (pick > 0) set(tiles[0], 'transform', `translate(${125 + 195 * pick} ${138 + 82 * pick}) scale(${1 + pick}) translate(-125 -138)`)
 
-    // 3 Sizing: each loop draws with its pallets per hour, the total adds up, then the CB18s that needs join. A CB18
-    // drives body first; at a stop it turns 90 degrees on the spot, backs in, takes or leaves its pallet, and drives out.
-    const s = BEATS[2].at, drawn = (i: number) => s + 0.3 + i * 0.5, joins = (i: number) => s + 2 + i * 0.25
-    set($('fleet'), 'opacity', scene[2]); set($('moved'), 'opacity', scene[2] * seg(t, drawn(0), drawn(0) + 0.2))
-    const [moved, fleet] = Array.from($('moved').children)
-    moved.textContent = `${LOOPS.reduce((a, l, i) => a + (t >= drawn(i) ? l.rate : 0), 0)} pallets/hr`
-    const joined = cars.filter((_, i) => t >= joins(i)).length
-    fleet.textContent = joined ? `  →  ${joined} × CB18` : ''
-    loops.forEach((l, i) => { set(l.path, 'stroke-dashoffset', 1 - seg(t, drawn(i), drawn(i) + 0.8, easeInOut)); set(l.rate, 'opacity', seg(t, drawn(i), drawn(i) + 0.3)) })
-    const cycle = (i: number) => cars[i].off * cars[i].loop.period + M * Math.max(0, t - joins(i)) // seconds into its loop
-    loops.forEach(l => {
-      const passed = (sec: number) => cars.some((c, i) => c.loop === l && c.off * l.period < sec && cycle(i) >= sec)
-      set(l.dropped, 'opacity', passed(l.dropSec) ? 1 : 0); set(l.waiting, 'opacity', passed(l.pickSec) ? 0 : 1)
+    // 3 Sizing: flow by flow, what the customer needs moved, then how far as its routes draw; then the vehicles each takes,
+    // as its CB18s start work; then the fleet.
+    const s = BEATS[2].at, asks = (i: number) => s + 0.6 + i * 1.7, joins = (i: number) => s + 6.6 + i * 1.3, sums = s + 11
+    set($('fleet'), 'opacity', scene[2]); set($('moved'), 'opacity', scene[2] * seg(t, asks(2) + 1, asks(2) + 1.5) * (1 - seg(t, sums - 0.4, sums) + seg(t, sums, sums + 0.5)))
+    const [need, fleet] = Array.from($('moved').children)
+    need.textContent = t < sums ? `${RATE} pallets/hr to move` : `${MOVING.toFixed(1)} + charging & buffer`
+    fleet.textContent = t < sums ? '' : ` = ${FLEET} × CB18`
+    cards.forEach(({ g, feet, needs }, i) => {
+      show(g, seg(t, asks(i), asks(i) + FADE), 8); set(feet, 'opacity', seg(t, asks(i) + 0.8, asks(i) + 1.2)); set(needs, 'opacity', seg(t, joins(i), joins(i) + FADE))
     })
-    if (scene[2] > 0) cars.forEach(({ car, load, loop }, i) => {
-      set(car, 'opacity', seg(t, joins(i), joins(i) + 0.25))
-      const at = cycle(i) % loop.period
-      const out = at < loop.halves[0].T, { run, way } = loop.halves[out ? 0 : 1], tau = out ? at : at - loop.halves[0].T
-      const d = run.at(tau), p = loop.path.getPointAtLength(d)
-      const b = loop.path.getPointAtLength(Math.max(0, d - LOOK)), q = loop.path.getPointAtLength(Math.min(loop.L, d + LOOK))
-      let rot = Math.atan2(q.y - b.y, q.x - b.x) * 180 / Math.PI, back = 0
-      const u = tau - run.T, creep = way[2] / CREEP // seconds into the stop
-      if (u > 0) {
-        const whole = 2 * PIVOT + 2 * creep + DWELL
-        const turned = seg(u, 0, PIVOT, easeInOutSine) - seg(u, whole - PIVOT, whole, easeInOutSine)
-        back = way[2] * (seg(u, PIVOT, PIVOT + creep, easeInOutSine) - seg(u, PIVOT + creep + DWELL, whole - PIVOT, easeInOutSine))
-        const away = Math.atan2(-way[1], -way[0]) * 180 / Math.PI // body away from the stop, forks toward it
-        rot += (((away - rot + 540) % 360) - 180) * turned
-      }
-      set(car, 'transform', `translate(${p.x + way[0] * back} ${p.y + way[1] * back}) rotate(${rot})`)
-      set(load, 'opacity', at < loop.dropSec || at >= loop.pickSec ? 1 : 0)
-    })
+    if (scene[2] > 0) crews.forEach((crew, i) => crew.forEach(({ prog, pallets, paths, car, load, from }) => {
+      paths.forEach(p => set(p, 'stroke-dashoffset', 1 - seg(t, asks(i) + 0.8, asks(i) + 2.2, easeInOut)))
+      const at = from + M * Math.max(0, t - joins(i)), now = prog.pose(at)
+      set(car, 'opacity', seg(t, joins(i), joins(i) + FADE)); set(load, 'opacity', now.load ? 1 : 0)
+      set(car, 'transform', `translate(${now.x} ${now.y}) rotate(${now.rot})`)
+      pallets.forEach(p => set(p.e, 'opacity', (at >= p.at) === p.on ? 0 : 1))
+    }))
 
     // 4 Pricing: the parts add up to a range
     const p0 = BEATS[3].at
     set($('parts'), 'opacity', scene[3])
-    parts.forEach((g, i) => show(g, seg(t, p0 + 0.1 + i * 0.35, p0 + 0.5 + i * 0.35), 12))
-    set($('total'), 'opacity', scene[3] * seg(t, p0 + 1.1, p0 + 1.4))
-    const up = seg(t, p0 + 1.1, p0 + 2.1)
+    parts.forEach((g, i) => show(g, seg(t, p0 + 0.2 + i * 0.7, p0 + 0.8 + i * 0.7), 12))
+    set($('total'), 'opacity', scene[3] * seg(t, p0 + 2.2, p0 + 2.7))
+    const up = seg(t, p0 + 2.2, p0 + 3.8)
     $('price').textContent = `$${(1.4 * up).toFixed(1)}M – $${(1.7 * up).toFixed(1)}M`
 
     // 5 ROM: the cover slide; its logo then grows out of it and stays
     show($('slide'), seg(t, BEATS[4].at, BEATS[4].at + FADE), 16); set($('slide'), 'opacity', scene[4])
-    const grow = seg(t, LOGO_AT - 0.2, END - 0.1, easeInOut), k = 0.27 + 0.73 * (M ? grow : Number(t >= LOGO_AT))
+    const grow = seg(t, LOGO_AT - 0.3, END - 0.1, easeInOut), k = 0.27 + 0.73 * (M ? grow : Number(t >= LOGO_AT))
     set($('logo'), 'opacity', M ? seg(t, BEATS[4].at, BEATS[4].at + FADE) : t < LOGO_AT ? scene[4] : seg(t, LOGO_AT, LOGO_AT + 0.5))
     // from the slide's top left corner (112, 104) to the middle of the frame
     set($('logo'), 'transform', `translate(${112 + (110 - 112) * (k - 0.27) / 0.73} ${104 + (131 - 104) * (k - 0.27) / 0.73}) scale(${k}) translate(-110 -131)`)
 
-    const cur = BEATS.filter(b => t >= b.at).length - 1
-    stepEls.forEach((e, i) => { e.className = i === cur ? 'is-on' : i < cur ? 'is-done' : '' })
-    // the strip leaves with the slide, so the logo ends alone
-    if (stepEls[0]?.parentElement) stepEls[0].parentElement.style.opacity = String(1 - seg(t, LOGO_AT - FADE, LOGO_AT))
+    return t < LOGO_AT ? BEATS.filter(b => t >= b.at).at(-1)!.step : null
   }
 }
 
-/** Opening-page explainer (spec: Opening page): what the tool does, one picture per step, in about 21 s: describe the
- *  site → see which vehicles fit → size the fleet → build the estimate → present it, ending on the TAL logo. Plays once
- *  on load and replays itself after 30 s idle. Reduced motion plays it as fades only and doesn't auto-replay. */
-export default function StepsAnimation() {
+/** Opening-page explainer (spec: Opening page): what the tool does, one picture per step, in about 44 s: describe the
+ *  site → see which vehicles fit → size the fleet → build the estimate → present it, ending on the TAL logo. `onStep`
+ *  hears which step it is on (null: none), for the ribbon to light. Plays once on load and replays itself after 30 s
+ *  idle. Reduced motion plays it as fades only and doesn't auto-replay. */
+export default function StepsAnimation({ onStep }: { onStep: (step: number | null) => void }) {
   const svgRef = useRef<SVGSVGElement>(null)
-  const stepsRef = useRef<HTMLDivElement>(null)
   const playRef = useRef<() => void>(() => {})
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    const svg = svgRef.current, strip = stepsRef.current
-    if (!svg || !strip) return
-    const frame = build(svg, Array.from(strip.children) as HTMLElement[], matchMedia('(prefers-reduced-motion: reduce)').matches)
-    let raf = 0, start: number | null = null
+    const svg = svgRef.current
+    // Hidden on a phone: nothing to play.
+    if (!svg || !svg.getClientRects().length) return
+    const frame = build(svg, matchMedia('(prefers-reduced-motion: reduce)').matches)
+    let raf = 0, start: number | null = null, on: number | null = null
     const tick = (now: number) => {
       if (start === null) start = now
-      const t = (now - start) / 1000
-      frame(Math.min(t, END))
+      const t = (now - start) / 1000, step = frame(Math.min(t, END))
+      if (step !== on) onStep(on = step)
       if (t < END) raf = requestAnimationFrame(tick)
       else setDone(true)
     }
     playRef.current = () => { cancelAnimationFrame(raf); start = null; setDone(false); raf = requestAnimationFrame(tick) }
     playRef.current()
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [onStep])
 
   // Kiosk-style: once finished, replay after IDLE_MS with no mouse, key, touch or scroll; any activity
   // restarts the wait. Not with reduced motion.
@@ -367,11 +395,8 @@ export default function StepsAnimation() {
 
   return (
     <figure className="steps-anim">
-      <svg ref={svgRef} viewBox="0 0 640 400" role="img"
+      <svg ref={svgRef} viewBox="0 0 640 412" role="img"
         aria-label="How the tool works: describe the site, see which vehicles fit, size the fleet, build the estimate, and present it to the customer." />
-      <div className="sa-steps" ref={stepsRef} aria-hidden>
-        {BEATS.map(b => <span key={b.step}>{b.step}</span>)}
-      </div>
     </figure>
   )
 }

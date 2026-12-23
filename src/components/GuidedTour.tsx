@@ -63,7 +63,7 @@ function tourSteps(): GuideStep[] {
   return ALL_STEPS.filter(g => g.step == null || shown.includes(g.step)).map(g => {
     if (g.step == null) return { ...g, target: g.target ?? '', title: g.title.replace('Seven', words), body: g.body.replace('seven', words.toLowerCase()) }
     const pos = shown.indexOf(g.step)
-    return { ...g, target: `.hero-nav .step-dot:nth-child(${pos + 1})`, title: `${CIRCLED[pos]} ${g.title}` }
+    return { ...g, target: `.hero-nav .step-dot:nth-child(${pos + 2})`, title: `${CIRCLED[pos]} ${g.title}` }
   })
 }
 const STEPS = tourSteps()

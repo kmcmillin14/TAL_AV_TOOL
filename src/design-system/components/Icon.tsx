@@ -41,6 +41,7 @@ const paths = {
   play:     <path d="M7 4l13 8-13 8z"/>,
   box:      <><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/></>,
   ruler:    <><path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/></>,
+  home:     <><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8M10 20v-6h4v6"/></>,
   sheet:    <><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></>,
   rotate:   <><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></>,
   move:     <><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></>,
