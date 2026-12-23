@@ -168,11 +168,6 @@ they don't (no Intake answers, or the *Select Vehicle Type* path). Step 01 keeps
 
 Below 880 px the cards stack.
 
-**Example project** — opened by ? → *Full walkthrough* (see Walkthrough), from
-`src/content/samples/company-a-project.json`. The button here was removed: it did the same thing (owner, 2026-12-23).
-It is a finished project with made-up answers: the CB18 AGF is green and runs every flow, the price shows a total, and
-no slide says *Needs input*.
-
 Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped accepted); every import
 mints a fresh project id and lands on the vehicle library. Import failures show an inline error note.
 
@@ -246,8 +241,7 @@ export menu is gone: every export lives on **ROM Presentation**, where the deck 
   state: **`✓ Saved`** (green) · **`● Saving…`** (warn) · **`⚠ Save failed`** (bad),
   always visible on desktop.
 
-Undo, theme, help, and clear-all remain quiet icon buttons. Cmd/Ctrl+Z triggers app Undo when focus is NOT in a text input/textarea/select/contentEditable (native text undo wins inside fields). The prior unlabeled
-export icon (single dropdown) is replaced by the two labeled buttons above.
+Undo, theme, help, and clear-all remain quiet icon buttons. Cmd/Ctrl+Z triggers app Undo when focus is NOT in a text input/textarea/select/contentEditable (native text undo wins inside fields).
 
 **Clear — press and hold (owner, 2026-12-10).** Clear has no confirm dialog: the user **presses and holds**
 it (pointer, or Space/Enter) for 0.9 s while a red fill sweeps across the button; letting go early cancels,
@@ -2474,11 +2468,14 @@ with three structural JS changes where CSS can't carry the layout.
 The header's **?** opens three items. Nothing opens on its own.
 
 - **Full walkthrough** — all six steps, 18 stops, in a fresh copy of the example project. The user's own project is not
-  touched. Closing it, or *Back to my project* on the last stop, returns to the page it was opened from and removes the
-  copy. It carries on after a reload, or from the step picked in the ribbon.
+  touched. Closing it, or *Back to my project* on the last stop, returns to the page it was opened from. The copy is
+  removed as soon as Home or another project opens. It carries on after a reload, or from the step picked in the ribbon.
 - **Show me this step** — the current step's three stops, in the user's own project. The last one offers the next step.
   Leaving by the ribbon closes it. Inside the full walkthrough it jumps to that step's first stop.
 - **Common questions** — eight short answers, one open at a time (`QUESTIONS` in `help.ts`), with *Open the full guide*.
+
+The example (`src/content/samples/company-a-project.json`) is a finished project with made-up answers: the CB18 AGF is
+green and runs every flow, the price shows a total, and no slide says *Needs input*.
 
 One list of stops serves both (`src/content/tour.ts`); each names the `data-tour` control it points at.
 `GuidedTour.tsx` rings that control and puts the card beside it, with no scrim: the page stays usable. On phones the card

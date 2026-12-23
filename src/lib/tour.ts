@@ -1,12 +1,12 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { TOUR_STOPS } from '@/src/content/tour'
+import { firstStop } from '@/src/content/tour'
 import { deleteProject, importProjectFromJson } from './storage'
 
 /** The open walkthrough. `back` is set on the full one: it runs in its own copy of the example project, and closing it
- *  returns there and removes the copy. */
-export interface Tour { projectId: string; i: number; back?: string; ended?: boolean }
+ *  returns there. The copy goes once any page outside it opens (`leaveExample`). */
+export interface Tour { projectId: string; i: number; back?: string }
 
 // The full walkthrough crosses pages, so it is kept in the browser: after a reload it carries on, and its copy of the
 // example is still cleaned up. One step's is not: it never opens on its own.
@@ -30,8 +30,10 @@ function write(next: Tour | null) {
   listeners.forEach(l => l())
 }
 
+const subscribe = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb) } }
+
 export function useTour(): Tour | null {
-  return useSyncExternalStore(cb => { listeners.add(cb); return () => { listeners.delete(cb) } }, read, () => null)
+  return useSyncExternalStore(subscribe, read, () => null)
 }
 
 export function goToStop(i: number) {
@@ -42,7 +44,7 @@ export function goToStop(i: number) {
 /** Starts at a step's first stop; inside the full walkthrough it jumps there instead. */
 export function startStepTour(projectId: string, step: number) {
   const t = read()
-  const i = TOUR_STOPS.findIndex(s => s.step === step)
+  const i = firstStop(step)
   if (t?.back && t.projectId === projectId) return goToStop(i)
   removeExample()
   write({ projectId, i })
@@ -59,15 +61,15 @@ export async function startFullTour(projectId: string, back: string): Promise<st
   return `/projects/${copy.id}/step0`
 }
 
-/** Closes it. The full one is only marked: its page is still showing the copy, which goes once that page is left. */
-export function endTour() {
-  const t = read()
-  write(t?.back ? { ...t, ended: true } : null)
+/** Closes one step's walkthrough. The full one closes by leaving its example. */
+export function endStepTour() {
+  if (!read()?.back) write(null)
 }
 
-/** Clears a closed full walkthrough, with its copy of the example. */
-export function clearEndedTour() {
-  if (!read()?.ended) return
+/** Called by every page outside a project's walkthrough: ends the full one and removes its copy of the example. */
+export function leaveExample(openProjectId: string | null) {
+  const t = read()
+  if (!t?.back || t.projectId === openProjectId) return
   removeExample()
   write(null)
 }

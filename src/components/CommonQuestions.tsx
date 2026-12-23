@@ -13,8 +13,8 @@ export default function CommonQuestions({ onClose, onGuide }: { onClose: () => v
   }, [onClose])
   return (
     <div className="help-overlay" onMouseDown={onClose}>
-      <section className="faq" role="dialog" aria-modal="true" aria-label="Common questions" onMouseDown={e => e.stopPropagation()}>
-        <header className="faq-head">
+      <section className="help-panel faq" role="dialog" aria-modal="true" aria-label="Common questions" onMouseDown={e => e.stopPropagation()}>
+        <header className="help-panel-head">
           <h2>Common questions</h2>
           <button type="button" className="help-close" onClick={onClose} aria-label="Close" autoFocus><Icon name="x" size={18} /></button>
         </header>

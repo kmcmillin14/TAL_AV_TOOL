@@ -11,7 +11,7 @@ import HelpDrawer from './HelpDrawer'
 import GuidedTour from './GuidedTour'
 import CommonQuestions from './CommonQuestions'
 import { STEP_LABEL } from '@/src/lib/features'
-import { startFullTour, startStepTour, useTour } from '@/src/lib/tour'
+import { leaveExample, startFullTour, startStepTour, useTour } from '@/src/lib/tour'
 import AppVersionLog from './AppVersionLog'
 import { APP_VERSION } from '@/src/content/appVersions'
 import { prefetchVehicles } from '@/src/lib/vehicleCache'
@@ -61,6 +61,7 @@ export default function PersistentHeader({
   const [menu, setMenu] = useState<'help' | null>(null)
   const [help, setHelp] = useState<'questions' | 'guide' | null>(null)
   const tour = useTour()
+  useEffect(() => leaveExample(project.id), [project.id])
   const [versionLogOpen, setVersionLogOpen] = useState(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -262,9 +263,7 @@ export default function PersistentHeader({
     return (
       <button
         type="button"
-        className="hero-meta-item"
-        // Short names stay whole; the long ones give up the room.
-        style={field === 'versionNumber' ? undefined : { flexShrink: displayValue.length > 12 ? 100000 : 1 }}
+        className={`hero-meta-item${displayValue.length > 12 ? ' is-long' : ''}`}
         onClick={() => setEditing(field)}
       >
         {/* An unset field shows its label alone — a dash is a character the
@@ -302,9 +301,8 @@ export default function PersistentHeader({
           <span className={`save-status ${saveStatus}`}>{statusText}</span>
         </div>
 
-        {/* Step 00 shows these fields once, in its title block; the empty line keeps the grid's centre. */}
-        <div className="hero-meta-line">
-          {currentStep !== 0 && <>
+        {/* Step 00 shows these fields once, in its title block. */}
+        {currentStep !== 0 && <div className="hero-meta-line">
           <div className="hero-meta-half hero-meta-left">
           {renderInlineItem('versionNumber', 'REV', editValues.versionNumber, 'v1.0')}
           <span className="hero-meta-sep" aria-hidden />
@@ -366,8 +364,7 @@ export default function PersistentHeader({
           <span className="hero-meta-sep" aria-hidden />
           {renderInlineItem('bastianRep',   'TAL ENGINEER', editValues.bastianRep)}
           </div>
-          </>}
-        </div>
+        </div>}
 
         <div className="hero-actions">
           <div className="unit-pill" role="radiogroup" aria-label="Units">
@@ -421,11 +418,11 @@ export default function PersistentHeader({
               <div className="header-menu-popover" role="menu">
                 <button type="button" className="header-menu-item help-item" role="menuitem" onClick={openFullTour}>
                   <Icon name="route" size={20} />
-                  <span><b>Full walkthrough</b><small>All six steps in an example project</small></span>
+                  <span><b>Full walkthrough</b><small>Every step, in an example project</small></span>
                 </button>
                 <button type="button" className="header-menu-item help-item" role="menuitem" onClick={() => { setMenu(null); startStepTour(project.id, currentStep) }}>
                   <Icon name="eye" size={20} />
-                  <span><b>Show me this step</b><small>Three quick stops on {STEP_LABEL[currentStep]}</small></span>
+                  <span><b>Show me this step</b><small>Quick stops on {STEP_LABEL[currentStep]}</small></span>
                 </button>
                 <button type="button" className="header-menu-item help-item" role="menuitem" onClick={() => { setMenu(null); setHelp('questions') }}>
                   <Icon name="help" size={20} />

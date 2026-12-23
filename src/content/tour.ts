@@ -3,6 +3,9 @@
 
 export interface TourStop { step: number; at: string; title: string; body: string }
 
+/** Where a step's stops begin. */
+export const firstStop = (step: number) => TOUR_STOPS.findIndex(s => s.step === step)
+
 export const TOUR_STOPS: TourStop[] = [
   { step: 0, at: 'details', title: 'Name the project', body: 'The names here print on the customer’s deck.' },
   { step: 0, at: 'questions', title: 'Not sure which vehicle fits?', body: 'Answer the site questions, or import the customer’s questionnaire.' },

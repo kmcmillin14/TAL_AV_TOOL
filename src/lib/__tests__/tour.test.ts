@@ -3,7 +3,7 @@ import { execSync } from 'child_process'
 import { TOUR_STOPS } from '../../content/tour'
 import { visibleSteps } from '../features'
 import { createProject, getProject, listProjects, resetProjectsCache } from '../storage'
-import { clearEndedTour, endTour, startFullTour, startStepTour } from '../tour'
+import { leaveExample, startFullTour, startStepTour } from '../tour'
 
 let store = new Map<string, string>()
 const localStorageShim = {
@@ -28,15 +28,16 @@ describe('walkthrough stops', () => {
 describe('full walkthrough', () => {
   beforeEach(() => { startStepTour('none', 0); store = new Map(); resetProjectsCache() })
 
-  it('runs in its own copy of the example, removed after it closes', async () => {
+  it('runs in its own copy of the example, removed once another page opens', async () => {
     const mine = createProject({ projectName: 'Mine' })
     const to = await startFullTour(mine.id, `/projects/${mine.id}/step3`)
     const copy = stored().projectId
     expect(to).toBe(`/projects/${copy}/step0`)
     expect(listProjects()).toHaveLength(2)
-    endTour()
-    expect(getProject(copy)).not.toBeNull()   // still on its page
-    clearEndedTour()
+    leaveExample(copy)                        // its own pages keep it
+    expect(getProject(copy)).not.toBeNull()
+    leaveExample(mine.id)
+    expect(stored()).toBeNull()
     expect(listProjects().map(p => p.id)).toEqual([mine.id])
     expect(getProject(mine.id)?.projectName).toBe('Mine')
   })

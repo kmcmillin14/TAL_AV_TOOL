@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
-import { TOUR_STOPS } from '@/src/content/tour'
+import { firstStop, TOUR_STOPS } from '@/src/content/tour'
 import { STEP_LABEL } from '@/src/lib/features'
-import { clearEndedTour, endTour, goToStop, type Tour } from '@/src/lib/tour'
+import { rootZoom } from '@/src/lib/rootZoom'
+import { endStepTour, goToStop, type Tour } from '@/src/lib/tour'
 
 const GAP = 14, EDGE = 12, RING = 6
 
@@ -21,25 +22,24 @@ export default function GuidedTour({ tour, step }: { tour: Tour; step: number })
   const card = useRef<HTMLDivElement>(null)
   const ring = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const { i, back, ended, projectId } = tour
+  const { i, back, projectId } = tour
   const stop = TOUR_STOPS[i]
-  const here = !ended && stop.step === step
+  const here = stop.step === step
 
   // Arriving on a step by the ribbon: the full walkthrough carries on from that step, one step's closes.
   useEffect(() => {
-    if (ended || here) return
-    if (back) goToStop(TOUR_STOPS.findIndex(s => s.step === step))
-    else endTour()
+    if (here) return
+    if (back) goToStop(firstStop(step))
+    else endStepTour()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on arrival only: *Next* sets the stop before the page changes
   }, [])
-
-  useEffect(() => clearEndedTour, [])
 
   // Ring and card follow the control every frame: pages load, scroll and resize under them.
   useEffect(() => {
     if (!here) return
     next.current?.focus({ preventScroll: true })
     let frame = 0, shown: HTMLElement | undefined
+    const zoom = rootZoom()
     const draw = () => {
       frame = requestAnimationFrame(draw)
       const c = card.current, r = ring.current
@@ -52,8 +52,6 @@ export default function GuidedTour({ tour, step }: { tour: Tour; step: number })
       shown = el
       r.style.display = el ? '' : 'none'
       if (!el) { c.style.left = c.style.top = c.style.bottom = ''; return }
-      // The page is drawn at --root-zoom (globals.css); a measured position is in screen pixels, so divide.
-      const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--root-zoom')) || 1
       const b = el.getBoundingClientRect(), k = c.getBoundingClientRect()
       const w = document.documentElement.clientWidth, h = window.innerHeight
       r.style.left = `${b.left / zoom - RING}px`; r.style.top = `${b.top / zoom - RING}px`
@@ -68,17 +66,20 @@ export default function GuidedTour({ tour, step }: { tour: Tour; step: number })
       if (top + k.height > h - EDGE) top = b.top - GAP - k.height
       if (top < EDGE) {   // taller than the space above and below: beside it, or over its corner
         top = clamp(b.top, h - k.height)
-        left = b.right + GAP + k.width < w ? b.right + GAP : b.left - GAP - k.width > 0 ? b.left - GAP - k.width : clamp(b.right - k.width - GAP, w - k.width)
+        const right = b.right + GAP, before = b.left - GAP - k.width
+        if (right + k.width < w) left = right
+        else if (before > 0) left = before
+        else left = clamp(b.right - k.width - GAP, w - k.width)
       }
-      c.style.left = `${left / zoom}px`; c.style.top = `${top / zoom}px`
+      c.style.left = `${left / zoom}px`; c.style.top = `${top / zoom}px`; c.style.bottom = 'auto'
     }
     draw()
     return () => cancelAnimationFrame(frame)
   }, [here, stop.at])
 
   const close = useCallback(() => {
-    endTour()
     if (back) router.push(back)
+    else endStepTour()
   }, [back, router])
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function GuidedTour({ tour, step }: { tour: Tour; step: number })
     goToStop(to)
     if (TOUR_STOPS[to].step !== step) router.push(`/projects/${projectId}/step${TOUR_STOPS[to].step}`)
   }
-  const first = TOUR_STOPS.findIndex(s => s.step === step)
+  const first = firstStop(step)
   const inStep = TOUR_STOPS.filter(s => s.step === step).length
   const after = TOUR_STOPS[i + 1]
   const leaving = !back && after && after.step !== step   // one step's last stop offers the next step

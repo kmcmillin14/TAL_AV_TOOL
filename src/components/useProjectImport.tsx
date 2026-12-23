@@ -29,7 +29,6 @@ export function useProjectImport({ jsonOnly = false } = {}) {
   // Enter/leave fire in pairs as the pointer crosses child elements: count them to know when it really leaves.
   const depth = useRef(0)
 
-  const fail = (why: string) => setStatus({ at: 'failed', why })
   const importFile = async (file: File | undefined) => {
     if (!file || status.at === 'loading' || status.at === 'loaded') return
     setStatus({ at: 'loading' })
@@ -39,7 +38,7 @@ export function useProjectImport({ jsonOnly = false } = {}) {
       setStatus({ at: 'loaded', name: file.name })
       setTimeout(() => router.push(`/projects/${imported.id}/step2`), 1000)
     } catch (err) {
-      fail(err instanceof Error ? err.message : 'Could not read the file.')
+      setStatus({ at: 'failed', why: err instanceof Error ? err.message : 'Could not read the file.' })
     }
   }
 

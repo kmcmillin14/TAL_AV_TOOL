@@ -51,11 +51,9 @@ export default function HelpDrawer({ open, onClose, currentStep }: Props) {
       >
         <header className="help-panel-head">
           <span className="help-panel-title">Help · how to use this tool</span>
-          <div className="help-panel-head-actions">
-            <button type="button" className="help-close" onClick={onClose} aria-label="Close help">
-              <Icon name="x" size={18} />
-            </button>
-          </div>
+          <button type="button" className="help-close" onClick={onClose} aria-label="Close help">
+            <Icon name="x" size={18} />
+          </button>
         </header>
 
         <div className="help-panel-body">

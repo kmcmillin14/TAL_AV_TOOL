@@ -182,7 +182,9 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   position: relative;
   display: grid;
   /* One row, the meta line centred on the page whatever is typed in it: the side columns are equal, each at least as
-     wide as the actions, and long names are cut with an ellipsis to fit between (owner, 2026-12-23). */
+     wide as the actions, and long names are cut with an ellipsis to fit between (owner, 2026-12-23).
+     520px must stay at least the width of .hero-actions; the 1340px break below is where the names would run out of
+     room. Re-check both when a header button is added. */
   grid-template-columns: minmax(520px, 1fr) minmax(0, auto) minmax(520px, 1fr); grid-template-areas: "brand meta actions";
   align-items: stretch;
   padding: 0 32px;
@@ -192,12 +194,9 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 }
 .hero-top > .hero-brand,
 .hero-top > .hero-actions { padding: 14px 0; align-self: center; min-width: 0; }
-.hero-top > .hero-brand { padding-right: 24px; justify-self: start; }
-.hero-top > .hero-actions { padding-left: 24px; justify-self: end; }
-.hero-top > .hero-brand { grid-area: brand; }
-.hero-top > .hero-actions { grid-area: actions; }
+.hero-top > .hero-brand { grid-area: brand; padding-right: 24px; justify-self: start; }
+.hero-top > .hero-actions { grid-area: actions; padding-left: 24px; justify-self: end; }
 .hero-top > .hero-meta-line { grid-area: meta; }
-.hero-top > .hero-meta-line:empty { display: none; }
 
 .hero-brand { display: flex; align-items: center; gap: 18px; flex-shrink: 0; }
 .hero-brand .logo { height: 32px; width: auto; display: block; }
@@ -282,6 +281,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   white-space: nowrap;
   min-width: 0;
 }
+.hero-meta-item.is-long { flex-shrink: 100000; }   /* short names stay whole; the long ones give up the room */
 .hero-meta-item:hover { background: var(--bg-hover); }
 .hero-meta-item .label {
   font-family: var(--tal-font-numeric);
@@ -355,7 +355,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   }
   .hero-brand .logo { height: 24px; }
   .hero-top > .hero-meta-line { padding: 2px 0; flex-wrap: wrap; row-gap: 4px; }
-  .hero-meta-item { padding: 4px 8px; flex-shrink: 0; justify-content: center; }
+  .hero-meta-item, .hero-meta-item.is-long { padding: 4px 8px; flex-shrink: 0; justify-content: center; }
   .hero-meta-sep { display: none; }
   /* Page titles read centered on a phone (Vehicle library, Pricing…). */
   .page-header { align-items: center; text-align: center; }
@@ -4880,10 +4880,9 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .tour-root { position: fixed; inset: 0; z-index: 290; pointer-events: none; }
 .tour-ring { position: fixed; border: 3px solid var(--accent); border-radius: 8px; box-shadow: 0 0 0 5px var(--accent-soft); }
 .tour-card {
-  position: fixed; right: auto; width: 320px; padding: 16px; pointer-events: auto;
+  position: fixed; right: 24px; bottom: 24px; width: 320px; padding: 16px; pointer-events: auto;
   background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18);
 }
-.tour-card:not([style*="left"]) { right: 24px; bottom: 24px; }
 .tour-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); }
 .tour-close { display: inline-flex; align-items: center; gap: 3px; padding: 4px; margin: -4px; background: none; border: none; font: inherit; color: inherit; cursor: pointer; }
 .tour-close:hover { color: var(--text-primary); }
@@ -4891,13 +4890,12 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .tour-body { margin: 0 0 6px; font-size: 13.5px; line-height: 1.45; color: var(--text-secondary); }
 .tour-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 @media (max-width: 700px) {
-  .tour-card, .tour-card:not([style*="left"]) { left: 12px; right: 12px; bottom: 12px; width: auto; }
+  .tour-card { left: 12px; right: 12px; bottom: 12px; width: auto; }
 }
 
 /* ? → Common questions */
-.faq { width: min(620px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 30px 90px rgba(0,0,0,.4); }
-.faq-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-.faq-head h2 { margin: 0; font-size: 18px; }
+.faq { width: min(620px, 100%); height: auto; max-height: 100%; border-radius: 12px; }
+.faq h2 { margin: 0; font-size: 18px; }
 .faq-list { overflow-y: auto; }
 .faq-list details { border-bottom: 1px solid var(--border); }
 .faq-list summary { display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; font-size: 14px; font-weight: 700; color: var(--text-primary); cursor: pointer; list-style: none; }
@@ -4907,9 +4905,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .faq-list summary:hover { background: var(--bg-hover); }
 .faq-list p { margin: 0; padding: 0 20px 16px; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
 .faq-foot { padding: 14px 20px; }
-
-/* Help drawer: actions next to the close button. */
-.help-panel-head-actions { display: flex; align-items: center; gap: 10px; }
 
 /* Provisional battery spec — the draw and charge input behind this platform's
    availability are back-derived from its own estimated hours, not measured.

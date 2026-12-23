@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { findOrCreateEntryProject, latestProject, undoLastChange } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import { useProjectImport } from '@/src/components/useProjectImport'
+import { leaveExample } from '@/src/lib/tour'
 import StepsAnimation from '@/src/components/StepsAnimation'
 import StepRibbon from '@/src/components/StepRibbon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
@@ -20,6 +21,8 @@ export default function HomePage() {
 
   /** The step the animation is showing: its tab lights in the ribbon. */
   const [playing, setPlaying] = useState<number | null>(null)
+
+  useEffect(() => leaveExample(null), [])
 
   useEffect(() => {
     let id: string | null = null
@@ -54,7 +57,7 @@ export default function HomePage() {
   return (
     <div className="app-shell" {...dropProps}>
       <header className="hero-bar">
-        <div className="hero-top start-top">
+        <div className="hero-top">
           <div className="hero-brand">
             <TalLogo className="logo" />
             <div className="divider" />

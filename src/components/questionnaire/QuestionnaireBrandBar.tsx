@@ -45,8 +45,6 @@ export default function QuestionnaireBrandBar() {
           </div>
         </div>
 
-        <div className="hero-meta-line" />
-
         <div className="hero-actions">
           <div className="unit-pill" role="radiogroup" aria-label="Units">
             {(['imperial', 'metric'] as const).map(u => (

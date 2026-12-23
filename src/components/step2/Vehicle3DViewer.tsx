@@ -1,5 +1,6 @@
 'use client'
 
+import { rootZoom } from '@/src/lib/rootZoom'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams } from 'next/navigation'
@@ -359,8 +360,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => {
     const root = rootRef.current, opener = document.activeElement as HTMLElement | null
     const bar = document.querySelector('.hero-bar')
-    // The page is drawn at --root-zoom (globals.css); a measured position is in screen pixels, so divide.
-    const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--root-zoom')) || 1
+    const zoom = rootZoom()
     const place = () => root?.style.setProperty('--v3d-top', `${Math.max(0, bar?.getBoundingClientRect().bottom ?? 0) / zoom}px`)
     place()
     const ro = bar ? new ResizeObserver(place) : null
