@@ -27,7 +27,7 @@
         { "id": "hmi", "name": "HMI", "note": "Shows status and faults. Used for setup and manual control.", "atFt": [[5.5, 4.34, 0]] },
         { "id": "navscan", "name": "Navigation and safety scanners", "note": "The two low ones find where the vehicle is, and slow or stop it when a person or object is in its path.", "atFt": [[5.85, 0.6, -1.7], [0.81, 0.6, 1.84]] },
         { "id": "scan", "name": "Safety scanners", "note": "The three high ones are for safety only: they slow or stop the vehicle.", "atFt": [[3.25, 6.6, 0], [2.38, 5.3, 1.75], [2.38, 5.3, -1.75]] },
-        { "id": "hmibatt", "name": "HMI battery compartment", "note": "Holds the battery for the HMI.", "atFt": [] }
+        { "id": "battery", "name": "Battery compartment", "note": "Behind the side panel on the right, seen facing the forks. Holds the vehicle's battery.", "atFt": [[3.45, 2.23, -1.79]] }
       ]
     }
   },

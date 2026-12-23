@@ -5,7 +5,7 @@
 - The 3D viewer's sidebar has *Parts*: what is where on the CB18, ML2, E7, 8TB50A and 8HBC40A (owner's lists): e-stops, scanners, HMI,
   battery, charging coil and so on. Opening it puts a dot on each; picking one names it, says what it does and turns the vehicle to it.
 - With a topper fitted, the ML2's *Topper* and the E7's *Lift table* show the one chosen under *Accessories*.
-- Open: where the CB18's HMI battery compartment is (listed, no dot yet).
+- The CB18's battery compartment is behind the side panel on the right, seen facing the forks (owner).
 
 ## 2026-12-23 — Faster photos and 3D models
 
