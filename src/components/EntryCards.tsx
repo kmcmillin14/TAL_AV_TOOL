@@ -17,19 +17,14 @@ const forklift = (
 )
 const download = svg(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>, 2.4)
 
-export default function EntryCards({ onImport, onEvaluate, onSize, aside, dropActive = false }: {
+export default function EntryCards({ onImport, onEvaluate, onSize, dropActive = false }: {
   onImport: () => void; onEvaluate: () => void; onSize: () => void
   /** A file is being dragged over the page: the import card shows it will take the drop. */
   dropActive?: boolean
-  /** Shown at the right of the question (the example-project link). */
-  aside?: React.ReactNode
 }) {
   return (
     <section className="entry-section" aria-labelledby="entry-q">
-      <div className="entry-head">
-        <h2 id="entry-q" className="entry-q">Choose a starting path</h2>
-        {aside}
-      </div>
+      <h2 id="entry-q" className="entry-q">Choose a starting path</h2>
       <div className="entry-grid">
         <div className={`entry-card${dropActive ? ' is-drop' : ''}`}>
           {dropActive && <div className="entry-drop" aria-hidden>{download}Drop to import</div>}
@@ -39,7 +34,7 @@ export default function EntryCards({ onImport, onEvaluate, onSize, aside, dropAc
           <h3>Qualify Vehicle Type</h3>
           <p>App evaluates vehicle type against site information</p>
           <div className="entry-card-actions">
-            <button type="button" className="entry-cta" onClick={onEvaluate}
+            <button type="button" className="entry-cta" data-tour="questions" onClick={onEvaluate}
               aria-label="Answer questions: the site and load questions, starting at 01 Intake">
               Answer questions{chevron}
             </button>
@@ -56,7 +51,7 @@ export default function EntryCards({ onImport, onEvaluate, onSize, aside, dropAc
           <h3>Select Vehicle Type</h3>
           <p>You already know the right vehicle type</p>
           <div className="entry-card-actions">
-            <button type="button" className="entry-cta" onClick={onSize}
+            <button type="button" className="entry-cta" data-tour="library" onClick={onSize}
               aria-label="Open library: pick the vehicle and go to fleet sizing">
               Open library{chevron}
             </button>

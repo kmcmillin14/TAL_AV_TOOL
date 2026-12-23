@@ -123,7 +123,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, inPlay, u
 
             {checks.length > 0 && (
               <div className="veh-gatebar">
-                <button type="button" className="veh-gatebar-btn" onClick={() => setReviewing(true)}
+                <button type="button" className="veh-gatebar-btn" data-tour="fit" onClick={() => setReviewing(true)}
                   aria-label={`${passedCount} of ${checkTotal} requirement checks pass${rest}. Review ${vehicle.name}'s fit`}>
                   <span className="veh-gatebar-top">
                     <span className="veh-gatebar-cap">Requirement checks</span>

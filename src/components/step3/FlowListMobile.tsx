@@ -43,7 +43,7 @@ export default function FlowListMobile({ flows, flowGroups, flowGroupColors, veh
   const row = (f: Flow) => {
     const d = derivedByFlowId.get(f.id) ?? EMPTY
     return (
-      <button key={f.id} type="button" className="m-row" onClick={() => setEditId(f.id)}>
+      <button key={f.id} type="button" className="m-row" data-tour="distance" onClick={() => setEditId(f.id)}>
         <span className="m-row-idx mono">{String(indexOf(f.id) + 1).padStart(2, '0')}</span>
         <span className="m-row-main">
           <span className="m-row-route">{f.origin || '—'} → {f.destination || '—'}</span>
@@ -79,7 +79,7 @@ export default function FlowListMobile({ flows, flowGroups, flowGroupColors, veh
       })}
       {ungrouped.map(row)}
 
-      <button type="button" className="flows-add-bottom" onClick={() => setEditId(onAdd().id)}>
+      <button type="button" className="flows-add-bottom" data-tour="add-flow" onClick={() => setEditId(onAdd().id)}>
         <Icon name="plus" size={12} /> Add flow
       </button>
 

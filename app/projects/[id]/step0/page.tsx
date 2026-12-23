@@ -4,14 +4,12 @@ import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import { headerFromProject } from '@/src/lib/projectHeader'
-import Icon from '@/src/design-system/components/Icon'
 import EntryCards from '@/src/components/EntryCards'
 import { useProjectImport } from '@/src/components/useProjectImport'
-import { importProjectFromJson, updateProject } from '@/src/lib/storage'
+import { updateProject } from '@/src/lib/storage'
 import { useStoredProject } from '@/src/lib/useProjectState'
 import { lastStepNumber } from '@/src/lib/features'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
-import sampleProject from '@/src/content/samples/company-a-project.json'
 
 type MetaField = 'versionNumber' | 'opportunityType' | 'opportunityNumber' | 'customerName' | 'projectName' | 'bastianRep'
 
@@ -23,7 +21,7 @@ export default function Step0Page() {
   const project = useStoredProject(id)   // live: the header bar, undo and other tabs all show here
   const loaded = project !== undefined
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
-  const { openPicker, fail, dragging, dropProps, importView } = useProjectImport()
+  const { openPicker, dragging, dropProps, importView } = useProjectImport()
   // Project header fields, fillable here and (live) in the bar above. Shown from the stored project,
   // except the field being typed in: its draft holds until blur, so an external update never clobbers
   // a keystroke.
@@ -93,7 +91,7 @@ export default function Step0Page() {
             </div>
           </div>
 
-          <section className="title-block" aria-label="Project details">
+          <section className="title-block" data-tour="details" aria-label="Project details">
             <div className="tb-main">
               <input
                 className="tb-project" type="text" placeholder="Project name" aria-label="Project name"
@@ -133,23 +131,6 @@ export default function Step0Page() {
             dropActive={dragging}
             onEvaluate={() => router.push(`/projects/${project.id}/step1`)}
             onSize={() => router.push(`/projects/${project.id}/step2?fit=off`)}
-            aside={
-              <button
-                type="button"
-                className="entry-sample-link"
-                onClick={() => {
-                  try {
-                    const imported = importProjectFromJson(JSON.stringify(sampleProject))
-                    router.push(`/projects/${imported.id}/step2`)
-                  } catch {
-                    fail('Could not load the sample project.')
-                  }
-                }}
-              >
-                <Icon name="eye" size={14} />
-                Example project
-              </button>
-            }
           />
 
           {importView}

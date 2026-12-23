@@ -37,7 +37,7 @@ export default function FleetTotal({ fleet, flows, vehicleById }: Props) {
   const movesPerHr = Math.round(sized.reduce((s, f) => s + (f.thruPerHr || 0), 0))
 
   return (
-    <section className="engine-result engine-result-sticky ft" aria-label="Total fleet">
+    <section className="engine-result engine-result-sticky ft" aria-label="Total fleet" data-tour="fleet">
       {fleet.groups.length === 0 ? (
         <p className="ft-empty">Assign a vehicle to a material flow to size the fleet.</p>
       ) : (<>

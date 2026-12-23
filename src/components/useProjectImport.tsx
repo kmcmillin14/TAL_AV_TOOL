@@ -70,6 +70,6 @@ export function useProjectImport({ jsonOnly = false } = {}) {
 
   return {
     openPicker: () => { if (status.at === 'failed') setStatus({ at: 'idle' }); input.current?.click() },
-    fail, dragging, dropProps, importView,
+    dragging, dropProps, importView,
   }
 }

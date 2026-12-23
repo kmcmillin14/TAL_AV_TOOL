@@ -210,7 +210,7 @@ export default function Step2Page() {
             strip cannot drift from what is actually being checked. */}
         {/* No site answers: a plain catalogue — no verdicts, no tally (spec: Step 02, *Before Intake*). */}
         {!hasRequirements ? (
-          <div className="req-summary">
+          <div className="req-summary" data-tour="requirements">
             {answered ? <>
               <span className="req-tag muted">Fit verdicts hidden on the fleet-sizing path.</span>
               <Link href={`/projects/${id}/step2`} className="req-summary-link">Show fit</Link>
@@ -219,7 +219,7 @@ export default function Step2Page() {
               <Link href={`/projects/${id}/step1`} className="req-summary-link">Answer the intake questions to check fit</Link>
             </>}
           </div>
-        ) : <div className="req-summary">
+        ) : <div className="req-summary" data-tour="requirements">
           <span className="req-summary-label">
             <Icon name="info" size={12} /> Active Requirements
             {activeReqs.length > 0 && <span className="req-count mono">{activeReqs.length}</span>}

@@ -95,7 +95,7 @@ export default function VehicleListMobile(props: Props) {
             const { passed, of, rest } = checkCount(fitChecks(result, inPlay))
             const wip = result.status !== 'RED' && result.hardGates.some(g => g.skipped)
             return (
-              <button key={vehicle.id} type="button" className="m-vrow" onClick={() => setOpenId(vehicle.id)}>
+              <button key={vehicle.id} type="button" className="m-vrow" data-tour="fit" onClick={() => setOpenId(vehicle.id)}>
                 <span className="m-vrow-thumb">
                   {vehicle.display.heroImage
                     // eslint-disable-next-line @next/next/no-img-element -- small list thumbnail sized by CSS

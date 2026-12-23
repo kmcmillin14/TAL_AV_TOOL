@@ -321,7 +321,7 @@ export default function RomQuotation({
   /** A configured bucket's range; until then the *+ Inputs for pricing* button sits in the Amount
    *  column, where its price will appear (owner, 2026-12-10). */
   const axisAmount = (axis: GateAxis, r: PriceRange) => ready[axis] ? (blank ? '—' : range(r)) : (
-    <button type="button" className={adder}
+    <button type="button" className={adder} data-tour="price-inputs"
       onClick={() => onConfigure(axis)} aria-haspopup="dialog">
       <Icon name="plus" size={13} /> Inputs for pricing
     </button>
@@ -332,7 +332,7 @@ export default function RomQuotation({
     <span className="inv-group-sub">
       <AxisTier axis={axis} result={tiers[axis]} multiplier={multiplierFor(axis, tiers[axis].tier)} project={project}
         note={tiers[axis].tier === baseline[axis].tier ? undefined : 'Set manually'} />
-      <button type="button" className="inv-link" onClick={() => onConfigure(axis)} aria-haspopup="dialog">
+      <button type="button" className="inv-link" data-tour="price-inputs" onClick={() => onConfigure(axis)} aria-haspopup="dialog">
         <Icon name="edit" size={13} /> Edit answers
       </button>
     </span>
@@ -363,7 +363,7 @@ export default function RomQuotation({
             <dt>Inputs</dt><dd>{confidence.answered} of {confidence.total} confirmed</dd>
           </dl>
         </div>
-        <div className="inv-total">
+        <div className="inv-total" data-tour="total">
           <span className="inv-total-label">Total investment</span>
           {blank ? <span className="inv-total-wait">Add a vehicle to start</span> : pending.length > 0
             ? <span className="inv-total-wait">After {pending.map(a => AXIS_NAME[a]).join(' and ')} {pending.length > 1 ? 'are' : 'is'} configured</span>
@@ -413,13 +413,13 @@ export default function RomQuotation({
         <Bucket
           name="Options"
           amount={optionRows.length > 0 ? fullUsd(fleetTotal.optionsTotal) : (
-            <button type="button" className={adder} aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+            <button type="button" className={adder} data-tour="add-option" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
               <Icon name="plus" size={13} /> Add option
             </button>
           )}
           sub={optionRows.length > 0 && (
             <span className="inv-group-sub">
-              <button type="button" className="inv-link" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+              <button type="button" className="inv-link" data-tour="add-option" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
                 <Icon name="plus" size={13} /> Add option
               </button>
             </span>

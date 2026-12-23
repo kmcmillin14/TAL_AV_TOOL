@@ -29,7 +29,7 @@ export function View3DButton({ vehicle, unitSystem, className = 'v3d-chip' }: {
   const warm = () => { void import('./vehicleScene').catch(() => {}); void fetch(src).catch(() => {}) }
   return (
     <>
-      <button type="button" className={className} onPointerEnter={warm} onFocus={warm} onClick={() => setOpen(true)}>
+      <button type="button" className={className} data-tour="view-3d" onPointerEnter={warm} onFocus={warm} onClick={() => setOpen(true)}>
         <Icon name="cube" size={13} /> View in 3D
       </button>
       {open && <Vehicle3DViewer vehicle={vehicle} unitSystem={unitSystem} onClose={close} />}

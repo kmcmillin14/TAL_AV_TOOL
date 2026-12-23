@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 — ? menu: full walkthrough, this step, common questions
+
+- **Full walkthrough** (new): 18 short stops through all six steps in the example project, pointing at the real controls.
+  Your own project is untouched, and the copy is removed when it closes.
+- **Show me this step** replaces the old walkthrough, which only pointed at the step tabs. **Common questions** replaces
+  *FAQ*: eight short answers, with the long guide one click further.
+- The example project is finished: made-up pricing answers and TAL engineer added, so it shows a total price and no slide
+  needs input. The CB18 is green in it.
+- The **Example project** button is gone from Start: the full walkthrough opens the same project.
+
 ## 2026-12-23 — Project bar centred on the page
 
 - REV · OPP · CUSTOMER · PROJECT · TAL ENGINEER stays centred on the page whatever is typed. Long names are cut with an

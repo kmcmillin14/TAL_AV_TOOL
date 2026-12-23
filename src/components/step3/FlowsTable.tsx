@@ -365,7 +365,7 @@ export default function FlowsTable({
         <div className="flows-empty">
           <h3>Start with your first flow</h3>
           <p>One flow is a load moving from one place to another: a vehicle, a distance and how often. The fleet sizes itself from there.</p>
-          <button type="button" className="btn primary flows-start" onClick={() => add()}>
+          <button type="button" className="btn primary flows-start" data-tour="add-flow" onClick={() => add()}>
             <Icon name="plus" size={16} /> Add flow
           </button>
           <div className="flows-start-more">
@@ -429,7 +429,7 @@ export default function FlowsTable({
                 <th>Origin</th>
                 <th>Destination</th>
                 <th
-                  className="flow-th-num"
+                  className="flow-th-num" data-tour="distance"
                   title="One-way distance (origin → destination). The cycle doubles it automatically — loaded out, empty back."
                 >
                   <HeaderLabel text={distLabel} />
@@ -488,7 +488,7 @@ export default function FlowsTable({
             </tbody>
           </table>
 
-          <button type="button" className="flows-add-bottom" onClick={() => add()}>
+          <button type="button" className="flows-add-bottom" data-tour="add-flow" onClick={() => add()}>
             <Icon name="plus" size={12} /> Add flow
           </button>
         </div>

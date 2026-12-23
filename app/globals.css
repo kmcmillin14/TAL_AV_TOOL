@@ -2038,12 +2038,10 @@ div.v3d-size input { width: 46px; }
   .tb-cell + .tb-cell { border-top: 1px solid var(--border); }
 }
 
-/* "Choose a starting path" with the example project at the right; the two cards fill the rest of the
+/* The two cards under "Choose a starting path" fill the rest of the
    viewport (step0-fill), so the page has no dead space under them. */
 .entry-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .entry-section .entry-grid { flex: 1; }
-.entry-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 28px; }
-.entry-head .entry-q { margin: 0; }
 /* Tall cards grow their content with them (container query units), so a big screen isn't a small icon
    in a large empty box. Desktop only: stacked phone cards size to their content. */
 @media (min-width: 881px) {
@@ -2057,29 +2055,6 @@ div.v3d-size input { width: 46px; }
   .entry-section .entry-card p { font-size: clamp(14px, 3cqh, 18px); }
   .entry-section .entry-card-actions { margin-top: clamp(22px, 6cqh, 36px); gap: 14px; }
   .entry-section .entry-cta { font-size: clamp(11px, 2.6cqh, 14px); padding: clamp(11px, 3cqh, 16px) clamp(20px, 5cqh, 30px); border-radius: 10px; }
-}
-.entry-sample-link {
-  width: fit-content;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: transparent;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  padding: 10px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s;
-}
-.entry-sample-link:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  box-shadow: 0 2px 8px rgba(0,0,0,.08);
-  transform: translateY(-1px);
-  color: var(--text-primary);
 }
 
 
@@ -2295,6 +2270,10 @@ html[data-sky="dawn"]::view-transition-new(root) {
   font-family: inherit;
 }
 .header-menu-item:hover { background: var(--bg-hover); }
+.help-item { gap: 12px; padding: 10px 14px; white-space: nowrap; }
+.help-item svg { flex: none; color: var(--accent); }
+.help-item b { display: block; font-size: 14px; }
+.help-item small { font-size: 12px; color: var(--text-secondary); }
 .header-menu-item .hint {
   margin-left: auto;
   font-family: var(--tal-font-numeric); font-size: 10px;
@@ -4895,45 +4874,41 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .m-specrow-v { font-size: 13px; font-weight: 600; color: var(--text-primary); text-align: right; }
 .m-fs-cutsheet { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 12px; margin-top: 4px; border: 1px solid var(--border); border-radius: 9px; background: none; font: inherit; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
 
-/* ============================================ GUIDED TOUR (first-run coach marks) ============================================ */
-/* No scrim — the page is fully visible and interactive during the tour.
-   tour-root is pointer-events:none so clicks pass through to the page; only
-   the card itself captures events (pointer-events:auto on .tour-card). */
-.tour-root { position: fixed; inset: 0; z-index: 400; pointer-events: none; }
-/* Active-section treatment: toggled directly on the target element — cannot drift
-   because it IS the element. outline renders above siblings without z-index hacks.
-   Background tint provides a gentle "active section" feel without obscuring content. */
-.tour-highlight {
-  box-shadow: inset 0 0 0 2px var(--accent) !important;
-  background: var(--accent-soft) !important;
-  transition: background .2s !important;
-}
-/* Card: fixed bottom-RIGHT on all screens so it never covers centered page content.
-   pointer-events: auto restores click capture on the card itself. */
+/* ============================================ WALKTHROUGH (? menu) ============================================ */
+/* No scrim: the page stays visible and usable. Ring and card are placed by GuidedTour.tsx; without a control to point at,
+   the card waits in the bottom-right corner. */
+.tour-root { position: fixed; inset: 0; z-index: 290; pointer-events: none; }
+.tour-ring { position: fixed; border: 3px solid var(--accent); border-radius: 8px; box-shadow: 0 0 0 5px var(--accent-soft); }
 .tour-card {
-  position: fixed; right: 24px; bottom: 24px;
-  max-width: 380px; width: calc(100vw - 48px);
-  background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.22); padding: 18px 20px 16px;
-  z-index: 402; pointer-events: auto;
+  position: fixed; right: auto; width: 320px; padding: 16px; pointer-events: auto;
+  background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18);
 }
-/* is-centered kept for null-target steps (no target element) — still bottom-right,
-   no special transform needed; the name is kept for clarity but has no style delta. */
-.tour-card.is-centered { /* same position, intentionally no override */ }
-.tour-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.tour-step-count { font-size: 11px; color: var(--text-tertiary); letter-spacing: 0.06em; }
-.tour-skip { display: inline-flex; align-items: center; gap: 3px; background: none; border: none; color: var(--text-tertiary); font-family: var(--tal-font-family); font-size: 12px; cursor: pointer; }
-.tour-skip:hover { color: var(--text-secondary); }
-.tour-title { margin: 0 0 6px; font-size: 17px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.01em; }
-.tour-body { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
-.tour-dots { display: flex; gap: 6px; margin-bottom: 14px; }
-.tour-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bg-surface-3); }
-.tour-dot.is-on { background: var(--accent); }
-.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.tour-actions .btn { min-width: 88px; justify-content: center; }
-.tour-actions > span { flex: 1; }
+.tour-card:not([style*="left"]) { right: 24px; bottom: 24px; }
+.tour-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); }
+.tour-close { display: inline-flex; align-items: center; gap: 3px; padding: 4px; margin: -4px; background: none; border: none; font: inherit; color: inherit; cursor: pointer; }
+.tour-close:hover { color: var(--text-primary); }
+.tour-title { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.tour-body { margin: 0 0 6px; font-size: 13.5px; line-height: 1.45; color: var(--text-secondary); }
+.tour-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+@media (max-width: 700px) {
+  .tour-card, .tour-card:not([style*="left"]) { left: 12px; right: 12px; bottom: 12px; width: auto; }
+}
 
-/* Help drawer: "Take the tour" affordance next to the close button. */
+/* ? → Common questions */
+.faq { width: min(620px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 30px 90px rgba(0,0,0,.4); }
+.faq-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.faq-head h2 { margin: 0; font-size: 18px; }
+.faq-list { overflow-y: auto; }
+.faq-list details { border-bottom: 1px solid var(--border); }
+.faq-list summary { display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; font-size: 14px; font-weight: 700; color: var(--text-primary); cursor: pointer; list-style: none; }
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary::after { content: '+'; }
+.faq-list details[open] summary::after { content: '−'; }
+.faq-list summary:hover { background: var(--bg-hover); }
+.faq-list p { margin: 0; padding: 0 20px 16px; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
+.faq-foot { padding: 14px 20px; }
+
+/* Help drawer: actions next to the close button. */
 .help-panel-head-actions { display: flex; align-items: center; gap: 10px; }
 
 /* Provisional battery spec — the draw and charge input behind this platform's

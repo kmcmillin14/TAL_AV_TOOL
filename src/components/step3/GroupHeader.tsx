@@ -124,7 +124,7 @@ export default function GroupHeader({
           <span className="fg-demand mono" title="Total vehicle demand for this group (Σ per material flow vehicle count)">
             {vehicleDemand.toFixed(2)} {Math.abs(vehicleDemand - 1) < 0.005 ? 'vehicle' : 'vehicles'}
           </span>
-          <button type="button" className="fg-add" onClick={onAddFlow}>
+          <button type="button" className="fg-add" data-tour="add-flow" onClick={onAddFlow}>
             <Icon name="plus" size={12} /> Add flow
           </button>
           <button

@@ -222,7 +222,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   return (
     <div className="pres" ref={root}>
       <nav className="pres-list" aria-label="Slides">
-        <div className="pres-list-head">
+        <div className="pres-list-head" data-tour="slides">
           <span>{shown.length} of {items.length} included · {pending === 0 ? 'all ready' : `${pending} need input`}</span>
           <span className="pres-list-all">
             <button type="button" className="inv-link" onClick={() => setAll(true)}>All</button>
@@ -250,7 +250,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         </ol>
       </nav>
 
-      <section className={`pres-stage${INPUT_SLIDES.has(currentItem.key) ? ' has-inputs' : ''}`} aria-label="Slide preview">
+      <section className={`pres-stage${INPUT_SLIDES.has(currentItem.key) ? ' has-inputs' : ''}`} aria-label="Slide preview" data-tour="preview">
         <div className="pres-notes">
           {(() => {
             const fix = fixFor(currentItem.key)
@@ -318,7 +318,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         {error ? <span className="pres-error">{error}</span>
           : sent ? <span className="pres-bar-note" role="status">Presentation downloaded. Save the revision too, to open it again later.</span>
           : <span className="pres-bar-note">Same slides in both · PDF for sending, PowerPoint for editing</span>}
-        <button type="button" className="btn primary" onClick={downloadPptx} disabled={busy}>
+        <button type="button" className="btn primary" data-tour="download" onClick={downloadPptx} disabled={busy}>
           <Icon name="download" size={14} /> {busy ? 'Building…' : 'Presentation (.pptx)'}
         </button>
         <button type="button" className="btn ghost" onClick={() => window.print()} title="Opens the print dialog — choose Save as PDF">

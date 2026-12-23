@@ -9,6 +9,9 @@ import { updateProject, canUndo, undoLastChange, clearProject, subscribeProjects
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import HelpDrawer from './HelpDrawer'
 import GuidedTour from './GuidedTour'
+import CommonQuestions from './CommonQuestions'
+import { STEP_LABEL } from '@/src/lib/features'
+import { startFullTour, startStepTour, useTour } from '@/src/lib/tour'
 import AppVersionLog from './AppVersionLog'
 import { APP_VERSION } from '@/src/content/appVersions'
 import { prefetchVehicles } from '@/src/lib/vehicleCache'
@@ -56,8 +59,8 @@ export default function PersistentHeader({
   const [theme, setTheme] = useTheme()
   /** The open header menu, if any. */
   const [menu, setMenu] = useState<'help' | null>(null)
-  const [helpOpen, setHelpOpen] = useState(false)
-  const [tourOpen, setTourOpen] = useState(false)
+  const [help, setHelp] = useState<'questions' | 'guide' | null>(null)
+  const tour = useTour()
   const [versionLogOpen, setVersionLogOpen] = useState(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -115,6 +118,12 @@ export default function PersistentHeader({
       document.removeEventListener('keydown', onKey)
     }
   }, [menu])
+
+  const closeHelp = useCallback(() => setHelp(null), [])
+  const openFullTour = async () => {
+    setMenu(null)
+    router.push(await startFullTour(project.id, window.location.pathname + window.location.search))
+  }
 
   const saveMeta = useCallback((patch: Partial<typeof editValues>) => {
     if (saveTimer.current) clearTimeout(saveTimer.current)
@@ -254,6 +263,8 @@ export default function PersistentHeader({
       <button
         type="button"
         className="hero-meta-item"
+        // Short names stay whole; the long ones give up the room.
+        style={field === 'versionNumber' ? undefined : { flexShrink: displayValue.length > 12 ? 100000 : 1 }}
         onClick={() => setEditing(field)}
       >
         {/* An unset field shows its label alone — a dash is a character the
@@ -408,11 +419,17 @@ export default function PersistentHeader({
             </button>
             {menu === 'help' && (
               <div className="header-menu-popover" role="menu">
-                <button type="button" className="header-menu-item" role="menuitem" onClick={() => { setMenu(null); setTourOpen(true) }}>
-                  <span>Walkthrough</span>
+                <button type="button" className="header-menu-item help-item" role="menuitem" onClick={openFullTour}>
+                  <Icon name="route" size={20} />
+                  <span><b>Full walkthrough</b><small>All six steps in an example project</small></span>
                 </button>
-                <button type="button" className="header-menu-item" role="menuitem" onClick={() => { setMenu(null); setHelpOpen(true) }}>
-                  <span>FAQ</span>
+                <button type="button" className="header-menu-item help-item" role="menuitem" onClick={() => { setMenu(null); startStepTour(project.id, currentStep) }}>
+                  <Icon name="eye" size={20} />
+                  <span><b>Show me this step</b><small>Three quick stops on {STEP_LABEL[currentStep]}</small></span>
+                </button>
+                <button type="button" className="header-menu-item help-item" role="menuitem" onClick={() => { setMenu(null); setHelp('questions') }}>
+                  <Icon name="help" size={20} />
+                  <span><b>Common questions</b><small>Short answers</small></span>
                 </button>
               </div>
             )}
@@ -425,8 +442,9 @@ export default function PersistentHeader({
 
       <StepRibbon current={currentStep} onGo={to => router.push(to === 'home' ? '/' : `/projects/${project.id}/step${to}`)} />
     </header>
-    <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} currentStep={currentStep} />
-    {tourOpen && <GuidedTour onClose={() => setTourOpen(false)} />}
+    <HelpDrawer open={help === 'guide'} onClose={closeHelp} currentStep={currentStep} />
+    {help === 'questions' && <CommonQuestions onClose={closeHelp} onGuide={() => setHelp('guide')} />}
+    {tour?.projectId === project.id && <GuidedTour tour={tour} step={currentStep} />}
     {versionLogOpen && <AppVersionLog onClose={() => setVersionLogOpen(false)} />}
     </>
   )

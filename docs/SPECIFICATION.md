@@ -120,7 +120,6 @@ page, a step's tab opens the project last worked on at that step (a blank one if
 
 **Clear** (header, any step) returns here; the page shows *Project cleared* with **Undo** (and
 Cmd/Ctrl+Z), which restores the project and opens its Step 00. Intake's *Back to start* also lands here.
-The *Example project* link stays on Step 00.
 
 ## Step 00 — Project Setup / Entry
 
@@ -157,7 +156,7 @@ path** over two cards side by side, each an icon, a title, a one-line subtitle a
    **even if Intake has answers** — one line *Fit verdicts hidden on the fleet-sizing path · Show fit*
    restores them. Reaching the library any other way shows verdicts whenever Intake has answers.
 
-The heading has the **Example project** button at its right. The two cards fill the rest of the window, and on a desktop their icon, title and buttons grow with the card's height (container query) so a large screen is not a small icon in an empty box. The cards themselves are not clickable; only their buttons are. A card highlights (accent border, slight lift) on hover or while one of its buttons has keyboard focus. Each button's accessible name says where
+The two cards fill the rest of the window, and on a desktop their icon, title and buttons grow with the card's height (container query) so a large screen is not a small icon in an empty box. The cards themselves are not clickable; only their buttons are. A card highlights (accent border, slight lift) on hover or while one of its buttons has keyboard focus. Each button's accessible name says where
 it goes. Every step stays reachable from the ribbon; nothing is required to move on. (Was three cards —
 typed answers, imported questionnaire and known vehicle — merged 2026-12-12 because the first two lead to
 the same result.)
@@ -169,12 +168,10 @@ they don't (no Intake answers, or the *Select Vehicle Type* path). Step 01 keeps
 
 Below 880 px the cards stack.
 
-**Example project** — a secondary pill beside the question, above the cards, creates a NEW project from the bundled Company A
-DC sample (`src/content/samples/company-a-project.json`, same `{schemaVersion, project}` envelope as
-JSON import) via the normal Zod/storage path and opens the vehicle library. Every flow runs on the CB18 AGF
-— the one vehicle that fits the sample site — so the demo opens with no fit note (owner, 2026-12-10;
-it used to mix in the M10 and 8HBC40A, which fail its transfer and lift answers). Never touches the current
-project; no walkthrough starts (see Walkthrough).
+**Example project** — opened by ? → *Full walkthrough* (see Walkthrough), from
+`src/content/samples/company-a-project.json`. The button here was removed: it did the same thing (owner, 2026-12-23).
+It is a finished project with made-up answers: the CB18 AGF is green and runs every flow, the price shows a total, and
+no slide says *Needs input*.
 
 Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped accepted); every import
 mints a fresh project id and lands on the vehicle library. Import failures show an inline error note.
@@ -2472,23 +2469,21 @@ with three structural JS changes where CSS can't carry the layout.
 - **Overlays.** `FloatingPanel` caps its width to the viewport; the cycle popover gets a
   `max-width: calc(100vw − 24px)`; the Step-2 comparison modal goes full-screen ≤ 700px.
 
-### Walkthrough (help menu only — owner, 2026-12-07)
+### Walkthrough and the ? menu (owner, 2026-12-23)
 
-The header's Help (**?**) button opens a two-item menu: **Walkthrough** and **FAQ** (the help
-drawer). That is the only way in: nothing opens on a first visit or when the Example Project
-loads. `src/components/GuidedTour.tsx` (controlled: `open` / `onClose`, held by the header) walks
-the nav bar and each step tab in turn, framed by the Cut → Connect → Add discipline, with Back /
-Next / Skip and a step-dot row; Escape closes. Each opening starts at the first step.
+The header's **?** opens three items. Nothing opens on its own.
 
-**Highlight mechanism (scrimless active-section design):** the engine toggles a CSS class `tour-highlight`
-directly on the target DOM element (via `querySelector`). There is **no scrim** — the page is fully
-visible and interactive during the tour (`.tour-root` is `pointer-events: none`; the card restores
-`pointer-events: auto`). The highlight is an "active section" treatment on the target element:
-`outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 6%, transparent)` — same philosophy as the app's scroll-spy. No z-index hacks on
-`.tour-highlight` (no scrim means none are needed). The tour card is fixed **bottom-right**
-(`right: 24px; bottom: 24px`) on all screens so it does not cover bottom-center content.
-Cleanup defensively removes any stale `.tour-highlight` elements on step change, close, or unmount.
-`scrollIntoView` uses `{ block: 'center', behavior: 'smooth' }` so the target lands mid-viewport.
+- **Full walkthrough** — all six steps, 18 stops, in a fresh copy of the example project. The user's own project is not
+  touched. Closing it, or *Back to my project* on the last stop, returns to the page it was opened from and removes the
+  copy. It carries on after a reload, or from the step picked in the ribbon.
+- **Show me this step** — the current step's three stops, in the user's own project. The last one offers the next step.
+  Leaving by the ribbon closes it. Inside the full walkthrough it jumps to that step's first stop.
+- **Common questions** — eight short answers, one open at a time (`QUESTIONS` in `help.ts`), with *Open the full guide*.
+
+One list of stops serves both (`src/content/tour.ts`); each names the `data-tour` control it points at.
+`GuidedTour.tsx` rings that control and puts the card beside it, with no scrim: the page stays usable. On phones the card
+sits at the bottom, or at the top when it would cover the control. A control the layout does not show gets the card without
+a ring. Escape closes.
 
 Known limitation: iOS Safari may open blob downloads (PDF/PPTX) in a viewer rather than
 saving directly — the file is still retrievable via the viewer's share sheet.
@@ -2503,7 +2498,7 @@ open tab joined to the page. No dividers between tabs. Every tab stays clickable
 
 ## App-wide help
 
-A single **`?` button** in the persistent header opens a **full-screen Help guide**
+*Open the full guide*, under ? → *Common questions*, opens a **full-screen Help guide**
 (`src/components/HelpDrawer.tsx`) written for a first-time user. It is context-aware:
 on every step it opens to that step's section, and a left rail browses an **overview**
 plus all five steps (0–4). Each section has a plain-language summary, ordered

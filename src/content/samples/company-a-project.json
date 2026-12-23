@@ -29,8 +29,8 @@
         "palletSubtype": "GMA (48×40)"
       }
     ],
-    "pickContext": "Rack",
-    "dropContext": "Pack Line",
+    "pickContext": "Floor",
+    "dropContext": "Selective racking",
     "transferType": "forklift",
     "transferHeightFt": 12,
     "specialtyApplications": [
@@ -132,8 +132,7 @@
       }
     ],
     "certifications": [
-      "ANSI B56.5",
-      "VDA 5050"
+      "ANSI B56.5"
     ],
     "interlocks": [
       "High-Speed Doors",
@@ -157,11 +156,47 @@
     "seasonalityNote": "Q4 peak (Oct–Dec) runs approximately 30% above baseline; staffing is the primary constraint.",
     "operatorsPerShift": 10,
     "chargeRegime": "overnight",
-    "projectNotes": "Why these choices — CB18 counterbalance for the 12 ft reserve-rack work (1,800 lb GMA 48×40 pallet + 12 ft lift height, well within the CB18's 14.7 ft max reach; two flows cover receiving-to-reserve and reserve-to-forward-pick replenishment); M10 tunnel-type tugger with Pin-hitch carts for the pack-line replenishment runs (600–750 ft high-speed aisle, no lift needed, cart train multiplies throughput per vehicle); 8HBC40A walkie-rider pallet truck for short outbound shuttles between pack-out staging and shipping dock (floor-level transfer, tight cycle time, low-lift class is the right fit); 2×8 h Mon–Fri means the overnight window is always available — charging adder stays 0 and all three vehicle types can fully recharge off-shift.",
+    "projectNotes": "Why the CB18: it lifts the 1,800 lb GMA pallet to the 12 ft reserve rack and also runs the floor-level moves to the pack lines and the dock, so one vehicle type covers every flow. Two 8-hour shifts, Monday to Friday, leave the night free for charging.",
     "cadAvailable": true,
     "cadNotes": "AutoCAD layout available; includes rack positions, aisle dimensions, and dock layout.",
     "isRfq": false,
     "otherAGVs": false,
-    "rampRequired": false
+    "rampRequired": false,
+    "bastianRep": "Jordan Lee",
+    "opportunityNumber": "100000",
+    "unitLoadTypes": [
+      "Standard Pallet"
+    ],
+    "pickDropLocationCount": 40,
+    "hasAgvExperience": false,
+    "sharedTrafficTypes": [
+      "Pedestrians",
+      "Manual forklifts"
+    ],
+    "storageTrackingRequired": true,
+    "barcodeScanningRequired": true,
+    "taggingScanMethod": "barcode",
+    "wmsInterfaceType": "rest_api",
+    "palletStacking": "no",
+    "pricingAnswers": {
+      "wmsTestCopy": "yes",
+      "storageLocations": "500-2000",
+      "pedestrianLevel": "occasional",
+      "forkliftMeet": "crossings",
+      "brownfield": true,
+      "productionDuringInstall": "running",
+      "loadChecks": [
+        "None"
+      ],
+      "installWindow": [
+        "weekends"
+      ]
+    },
+    "romOptions": {
+      "extendedWarranty": 2
+    },
+    "palletEntryType": "stringer",
+    "bottomBoardsBlock": "no",
+    "rackingAisleWidthFt": 12
   }
 }

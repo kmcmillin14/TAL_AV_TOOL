@@ -1,147 +1,122 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
-import { visibleSteps } from '@/src/lib/features'
+import { TOUR_STOPS } from '@/src/content/tour'
+import { STEP_LABEL } from '@/src/lib/features'
+import { clearEndedTour, endTour, goToStop, type Tour } from '@/src/lib/tour'
 
-// The walkthrough: opened only from the header's Help (?) menu → Walkthrough. It never
-// opens on its own (owner, 2026-12-07).
+const GAP = 14, EDGE = 12, RING = 6
 
-interface GuideStep {
-  /** CSS selector for the element to highlight with `.tour-highlight`. */
-  target: string
-  /** The workflow step this card introduces (its tab is found by position, so a hidden step shifts the rest). */
-  step?: number
-  title: string
-  body: string
-}
+/** The stop's control, if it is on screen in this layout. */
+const findTarget = (at: string) =>
+  [...document.querySelectorAll<HTMLElement>(`[data-tour="${at}"]`)].find(el => el.getClientRects().length > 0)
 
-// Anchored to the always-present header step bar. The intro spotlights the whole
-// nav; each following step highlights one tab. Framed by the Cut → Connect → Add
-// engineering discipline the tool is built around.
-const ALL_STEPS: (Omit<GuideStep, 'target'> & { target?: string })[] = [
-  {
-    target: '.hero-nav .step-dots',
-    title: 'Six steps, one ROM deck',
-    body: 'Every project ends in the same ROM deck. Start at Intake to check compatibility, or go straight to the library and size — you can go back to any step later, and the steps after it update themselves.',
-  },
-  {
-    step: 1,
-    title: 'Intake (optional)',
-    body: 'The compatibility check: what you move, how it transfers, and the environment. Answer it and the library shows which vehicles fit; skip it and come back any time.',
-  },
-  {
-    step: 2,
-    title: 'Vehicles',
-    body: 'Vehicle fit (with site answers) or the vehicle library (without). Browse and compare every vehicle. With site answers, each shows green / yellow / red; without, specs only. You never pick a vehicle here — that happens per flow in Sizing.',
-  },
-  {
-    step: 3,
-    title: 'Fleet Engine',
-    body: 'Define your material flows and assign a vehicle to each. This is the heart of the tool — cycle times and raw demand compute live as you go.',
-  },
-  {
-    step: 5,
-    title: 'Pricing',
-    body: 'The investment summary — hardware, software, professional services and options — built from TAL standard options.',
-  },
-  {
-    step: 6,
-    title: 'ROM Presentation',
-    body: 'Review each slide the customer will see, set the return-on-investment inputs, then download the presentation, a PDF, the workbook or the project file.',
-  },
-]
+/** The walkthrough's card, beside a ring around the real control. Opened only from the header's ? menu (owner,
+ *  2026-12-07). The page stays visible and usable. */
+export default function GuidedTour({ tour, step }: { tour: Tour; step: number }) {
+  const router = useRouter()
+  const card = useRef<HTMLDivElement>(null)
+  const ring = useRef<HTMLDivElement>(null)
+  const next = useRef<HTMLButtonElement>(null)
+  const { i, back, ended, projectId } = tour
+  const stop = TOUR_STOPS[i]
+  const here = !ended && stop.step === step
 
-
-const CIRCLED = '⓪①②③④⑤⑥'
-/** The cards for the visible workflow: a hidden step's card drops out; the others point at their tab by
- *  position and take its number. */
-function tourSteps(): GuideStep[] {
-  const shown = visibleSteps()
-  const words = shown.length === 7 ? 'Seven' : 'Six'
-  return ALL_STEPS.filter(g => g.step == null || shown.includes(g.step)).map(g => {
-    if (g.step == null) return { ...g, target: g.target ?? '', title: g.title.replace('Seven', words), body: g.body.replace('seven', words.toLowerCase()) }
-    const pos = shown.indexOf(g.step)
-    return { ...g, target: `.hero-nav .step-dot:nth-child(${pos + 2})`, title: `${CIRCLED[pos]} ${g.title}` }
-  })
-}
-const STEPS = tourSteps()
-
-// ─── Highlight helpers ────────────────────────────────────────────────────────
-
-const HIGHLIGHT_CLASS = 'tour-highlight'
-
-/** Remove the highlight ring from any currently-highlighted elements. */
-function clearHighlight(): void {
-  document.querySelectorAll<HTMLElement>(`.${HIGHLIGHT_CLASS}`).forEach(el => {
-    el.classList.remove(HIGHLIGHT_CLASS)
-  })
-}
-
-/** Apply the highlight ring to the target selector; returns whether it found a target. */
-function applyHighlight(selector: string | null): boolean {
-  clearHighlight()
-  if (!selector) return false
-  const el = document.querySelector<HTMLElement>(selector)
-  if (!el) return false
-  el.classList.add(HIGHLIGHT_CLASS)
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  return true
-}
-
-// ─── Component ────────────────────────────────────────────────────────────────
-
-/** Mounted only while open, so each opening starts at the first step. */
-export default function GuidedTour({ onClose }: { onClose: () => void }) {
-  const [i, setI] = useState(0)
-  const step = STEPS[i]
-  const last = i === STEPS.length - 1
-
-  // Highlight the step's target; clean up on step change and close (unmount).
+  // Arriving on a step by the ribbon: the full walkthrough carries on from that step, one step's closes.
   useEffect(() => {
-    applyHighlight(step.target)
-    return () => clearHighlight()
-  }, [step.target])
+    if (ended || here) return
+    if (back) goToStop(TOUR_STOPS.findIndex(s => s.step === step))
+    else endTour()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on arrival only: *Next* sets the stop before the page changes
+  }, [])
 
-  const finish = useCallback(() => { clearHighlight(); onClose() }, [onClose])
+  useEffect(() => clearEndedTour, [])
 
-  // Escape closes (no scroll lock — the walkthrough lets the user scroll).
+  // Ring and card follow the control every frame: pages load, scroll and resize under them.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish() }
+    if (!here) return
+    next.current?.focus({ preventScroll: true })
+    let frame = 0, shown: HTMLElement | undefined
+    const draw = () => {
+      frame = requestAnimationFrame(draw)
+      const c = card.current, r = ring.current
+      if (!c || !r) return
+      const el = findTarget(stop.at)
+      if (el && el !== shown) {
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: still ? 'auto' : 'smooth' })
+      }
+      shown = el
+      r.style.display = el ? '' : 'none'
+      if (!el) { c.style.left = c.style.top = c.style.bottom = ''; return }
+      // The page is drawn at --root-zoom (globals.css); a measured position is in screen pixels, so divide.
+      const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--root-zoom')) || 1
+      const b = el.getBoundingClientRect(), k = c.getBoundingClientRect()
+      const w = document.documentElement.clientWidth, h = window.innerHeight
+      r.style.left = `${b.left / zoom - RING}px`; r.style.top = `${b.top / zoom - RING}px`
+      r.style.width = `${b.width / zoom + 2 * RING}px`; r.style.height = `${b.height / zoom + 2 * RING}px`
+      if (w <= 700) {   // phones: docked at the bottom, or at the top when it would cover the control
+        const under = b.bottom > h - k.height - 2 * EDGE
+        c.style.left = ''; c.style.top = under ? `${EDGE}px` : ''; c.style.bottom = under ? 'auto' : ''
+        return
+      }
+      const clamp = (v: number, max: number) => Math.max(EDGE, Math.min(v, max - EDGE))
+      let left = clamp(b.left, w - k.width), top = b.bottom + GAP
+      if (top + k.height > h - EDGE) top = b.top - GAP - k.height
+      if (top < EDGE) {   // taller than the space above and below: beside it, or over its corner
+        top = clamp(b.top, h - k.height)
+        left = b.right + GAP + k.width < w ? b.right + GAP : b.left - GAP - k.width > 0 ? b.left - GAP - k.width : clamp(b.right - k.width - GAP, w - k.width)
+      }
+      c.style.left = `${left / zoom}px`; c.style.top = `${top / zoom}px`
+    }
+    draw()
+    return () => cancelAnimationFrame(frame)
+  }, [here, stop.at])
+
+  const close = useCallback(() => {
+    endTour()
+    if (back) router.push(back)
+  }, [back, router])
+
+  useEffect(() => {
+    if (!here) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [finish])
+  }, [here, close])
 
-  const back = () => setI(n => Math.max(0, n - 1))
-  const next = () => (last ? finish() : setI(i + 1))
+  if (!here) return null
 
-  // ── Render ─────────────────────────────────────────────────────────────────
-
-  if (typeof document === 'undefined') return null
-
+  const go = (to: number) => {
+    goToStop(to)
+    if (TOUR_STOPS[to].step !== step) router.push(`/projects/${projectId}/step${TOUR_STOPS[to].step}`)
+  }
+  const first = TOUR_STOPS.findIndex(s => s.step === step)
+  const inStep = TOUR_STOPS.filter(s => s.step === step).length
+  const after = TOUR_STOPS[i + 1]
+  const leaving = !back && after && after.step !== step   // one step's last stop offers the next step
 
   return createPortal(
     <div className="tour-root">
-      {/* No scrim — page remains fully visible and interactive. The .tour-highlight
-          class on the target element provides the active-section treatment. */}
-
-      <div className="tour-card" role="dialog" aria-label="Guided tour">
+      <div className="tour-ring" ref={ring} style={{ display: 'none' }} />
+      <div className="tour-card" ref={card} role="dialog" aria-label="Walkthrough">
         <div className="tour-card-head">
-          <span className="tour-step-count mono">{i + 1} / {STEPS.length}</span>
-          <button type="button" className="tour-skip" onClick={finish}>Skip<Icon name="x" size={13} /></button>
+          <span>{STEP_LABEL[step]}, {back ? `${i + 1} of ${TOUR_STOPS.length}` : `${i - first + 1} of ${inStep}`}</span>
+          <button type="button" className="tour-close" onClick={close}>Close<Icon name="x" size={13} /></button>
         </div>
-        <h3 className="tour-title">{step.title}</h3>
-        <p className="tour-body">{step.body}</p>
-        <div className="tour-dots" aria-hidden>
-          {STEPS.map((_, n) => <span key={n} className={`tour-dot${n === i ? ' is-on' : ''}`} />)}
+        <div aria-live="polite">
+          <h3 className="tour-title">{stop.title}</h3>
+          <p className="tour-body">{stop.body}</p>
+          {back && i === 0 && <p className="tour-body">This is a made-up project. Yours stays saved.</p>}
         </div>
         <div className="tour-actions">
-          {i > 0
-            ? <button type="button" className="btn ghost" onClick={back}>Back</button>
-            : <span />}
-          <button type="button" className="btn primary" onClick={next}>
-            {last ? 'Get started' : 'Next'}
+          {i > (back ? 0 : first) && <button type="button" className="btn ghost" onClick={() => go(i - 1)}>Back</button>}
+          {leaving && <button type="button" className="btn ghost" onClick={close}>Done</button>}
+          <button type="button" className="btn primary" ref={next} onClick={() => (after ? go(i + 1) : close())}>
+            {!after ? (back ? 'Back to my project' : 'Done') : leaving ? `Next: ${STEP_LABEL[after.step]}` : 'Next'}
           </button>
         </div>
       </div>

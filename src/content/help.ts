@@ -48,6 +48,18 @@ const OVERVIEW_STEPS: [number, string, string][] = [
   [6, 'ROM Presentation', 'review each slide the customer will see, set the return-on-investment inputs, then download the presentation, a PDF, the workbook or the project file.'],
 ]
 
+/** ? → Common questions. */
+export const QUESTIONS: { q: string; a: string }[] = [
+  { q: 'Do I have to answer everything?', a: 'No. Fill in what you know and come back later. Only the price waits: Pricing tells you which answers it still needs.' },
+  { q: 'Where is my project saved?', a: 'In this browser, as you type. It is not on a server, so use Save revision to keep a copy or move it to another computer.' },
+  { q: 'How do I save a revision and open it later?', a: 'Click Save revision at the top and name it. To open it again, choose Import previous revision on the Home page, or drop the file there.' },
+  { q: 'What do green, yellow and red mean?', a: 'Green fits. Yellow could fit, but TAL engineering should review it. Red does not fit.' },
+  { q: 'Why is a vehicle not compatible?', a: 'At least one must-pass check failed, such as load weight or lift height. In Vehicles, click Review fit to see which one.' },
+  { q: 'How is the fleet size worked out?', a: 'From each flow’s distance, moves per hour and vehicle speed, with room for charging and busy times. In Sizing, click Show the math.' },
+  { q: 'Why is there no price yet?', a: 'Software and professional services wait for a few answers. In Pricing, click Inputs for pricing.' },
+  { q: 'How do I send it to the customer?', a: 'In ROM presentation, check the slides, then download the PowerPoint or the PDF.' },
+]
+
 export const HELP: HelpSection[] = [
   {
     id: 'app',

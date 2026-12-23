@@ -62,7 +62,7 @@ export default function SectionNav({ values, projectId }: Props) {
 
   return (
     <nav className="section-nav" aria-label="Section navigation">
-      <div className="section-nav-progress">
+      <div className="section-nav-progress" data-tour="progress">
         <div className="section-nav-progress-pct">{fit.answered}<span className="section-nav-progress-of"> / {fit.total}</span></div>
         <div className="section-nav-progress-stat">Fit checks answered</div>
         <div className="section-nav-progress-bar">
@@ -71,7 +71,7 @@ export default function SectionNav({ values, projectId }: Props) {
         {fit.answered > 0 && vehicles.length > 0 && (
           <div className="section-nav-fit">
             {fit.compatible} compatible · {fit.incompatible} incompatible
-            {projectId && <Link href={`/projects/${projectId}/step2`}>See the library</Link>}
+            {projectId && <Link href={`/projects/${projectId}/step2`} data-tour="see-library">See the library</Link>}
           </div>
         )}
       </div>

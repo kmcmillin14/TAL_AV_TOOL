@@ -4,6 +4,10 @@ import { partialProjectSchema } from '../validations/schemas'
 import { roadStatus } from '../roadStatus'
 import type { StoredProject } from '../storage'
 import type { Vehicle } from '../vehicleLibrary'
+import { pricingGate } from '../romComplexityFromProject'
+import { reviewQuestions } from '../complexityMatrix'
+import { qualifyVehicle } from '../../calc/trafficLight'
+import { appRequirementsFromProject } from '../appRequirements'
 import fs from 'fs'
 
 
@@ -34,6 +38,16 @@ describe('company-a sample project', () => {
     const vehicles = fs.readdirSync('src/content/vehicles').map(f => JSON.parse(fs.readFileSync(`src/content/vehicles/${f}`, 'utf8')) as Vehicle)
     const project = sample.project as unknown as StoredProject
     expect(roadStatus(project, vehicles)).toEqual({ answered: true, misfits: [] })
+  })
+
+  it('is finished: a total price, and nothing left to confirm on a slide', () => {
+    const project = sample.project as unknown as StoredProject
+    expect(pricingGate(project).missingAll).toEqual([])
+    const open = (['software', 'integration'] as const).flatMap(a => reviewQuestions(a, project, 8)).filter(r => r.outcome === 'confirm')
+    expect(open.map(r => r.id)).toEqual([])
+    expect(project.bastianRep).toBeTruthy()
+    const cb18 = JSON.parse(fs.readFileSync('src/content/vehicles/cb18.json', 'utf8')) as Vehicle
+    expect(qualifyVehicle(cb18, appRequirementsFromProject(project)).status).toBe('GREEN')
   })
 
   it('flows 1-2 lift 12 ft (within the CB18 14.7 ft max reach)', () => {

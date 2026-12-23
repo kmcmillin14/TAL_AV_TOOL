@@ -432,7 +432,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         {/* ===== Section 01: What are you moving? — one block per load ===== */}
         <FormSection {...secProps('section-01')}>
           {/* Shared with the questionnaire — one row per load (src/components/LoadTable.tsx). */}
-          <LoadTable control={control} isMetric={unitSystem === 'metric'} mark={<Mark roles={['compat']} />} />
+          <div data-tour="loads"><LoadTable control={control} isMetric={unitSystem === 'metric'} mark={<Mark roles={['compat']} />} /></div>
           {(hasPalletLoad || hasStackableLoad) && (
             <div className="fld-grid-4" style={{ marginTop: 16 }}>
               {/* Pallet entry drives the Pallet Entry soft gate
