@@ -8,7 +8,7 @@
 ## 2026-12-23 — No data on hover only
 
 - Like *N/A*, a check with no figure in the vehicle file no longer has a segment in the card's bar or a place in its count
-  (*10/15*). It is listed as *No data* in the hover and *Review fit*. Verdicts are unchanged.
+  (*10/15 · 2 N/A · 1 no data*: the text beside it accounts for every check). It is listed as *No data* in the hover and *Review fit*. Verdicts are unchanged.
 
 ## 2026-12-23 — N/A off the card's bar; no data counted
 

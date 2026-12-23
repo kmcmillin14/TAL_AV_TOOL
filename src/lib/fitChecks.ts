@@ -100,5 +100,10 @@ export function fitChecks(result: QualificationResult, inPlay = checksInPlay([re
 
 /** The checks with an answer for this vehicle: the segments of a card's bar. N/A and No data are in the lists only. */
 export const counted = (checks: FitCheck[]) => checks.filter(c => c.state !== 'off' && c.state !== 'nodata')
-/** Checks passed, over the ones that count. */
-export const checkCount = (checks: FitCheck[]) => ({ passed: checks.filter(c => c.state === 'pass').length, of: counted(checks).length })
+/** The rows a count leaves out, by badge, in the words used beside it. */
+const LEFT_OUT = { 'N/A': 'N/A', 'No data': 'no data', 'Some loads': 'on some loads', 'Some moves': 'on some moves' }
+/** Checks passed, over the ones that count, and in `rest` how many are left out: together, every check in play. */
+export function checkCount(checks: FitCheck[]): { passed: number; of: number; rest: string } {
+  const rest = Object.entries(LEFT_OUT).map(([badge, text]) => [checks.filter(c => c.badge === badge).length, text] as const)
+  return { passed: checks.filter(c => c.state === 'pass').length, of: counted(checks).length, rest: rest.filter(([n]) => n).map(([n, t]) => ` · ${n} ${t}`).join('') }
+}

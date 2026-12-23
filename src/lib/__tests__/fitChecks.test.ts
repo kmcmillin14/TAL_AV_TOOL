@@ -50,12 +50,12 @@ describe('the fit checks', () => {
     })
   })
 
-  it('leaves N/A and missing figures out of the count, but lists them', () => {
+  it('names how many checks the count leaves out, and lists them', () => {
     const results = fleet.map(v => qualifyVehicle(v, base)), inPlay = checksInPlay(results)
     const rows = (id: string) => fitChecks(results[fleet.findIndex(v => v.id === id)], inPlay)
-    expect(checkCount(rows('ml2'))).toEqual({ passed: 10, of: 15 })
+    expect(checkCount(rows('ml2'))).toEqual({ passed: 10, of: 15, rest: ' · 2 N/A · 1 no data' })
     expect(rows('ml2').filter(c => ['N/A', 'No data'].includes(c.badge)).map(c => c.name)).toEqual(['Rack Aisle', 'Pallet Entry', 'Bottom Boards'])
-    expect(checkCount(rows('cb18'))).toEqual({ passed: 18, of: 18 })
+    expect(checkCount(rows('cb18'))).toEqual({ passed: 18, of: 18, rest: '' })
   })
 
   it('names the load a check fails on, without counting it when the vehicle takes another', () => {

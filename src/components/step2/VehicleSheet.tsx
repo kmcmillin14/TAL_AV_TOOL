@@ -36,7 +36,7 @@ interface Props {
 export default function VehicleSheet({ vehicle, result, showFit = true, inPlay, unitSystem, compared, compareDisabled, onToggleCompare, onClose }: Props) {
   const { status } = result
   const checks = fitChecks(result, inPlay)
-  const { passed, of } = checkCount(checks)
+  const { passed, of, rest } = checkCount(checks)
   const evalInProcess = status !== 'RED' && result.hardGates.some(g => g.skipped)
 
   const specs: [string, string][] = [
@@ -69,7 +69,7 @@ export default function VehicleSheet({ vehicle, result, showFit = true, inPlay, 
             ? <><b className="m-out-wip"><Icon name="warn" size={15} /></b><span>Eval in process</span></>
             : <><b className="m-out-tl"><TrafficLight status={status} /></b><span>{vehicle.display.manufacturer}</span></>}
         </div>
-        <div className="m-outcell"><b>{passed}/{of}</b><span>Checks pass</span></div>
+        <div className="m-outcell"><b>{passed}/{of}</b><span>Checks pass{rest}</span></div>
       </div>}
 
       <div className="m-fs-body">

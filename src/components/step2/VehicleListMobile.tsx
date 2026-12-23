@@ -92,7 +92,7 @@ export default function VehicleListMobile(props: Props) {
       ) : (
         <div className="m-vehrows">
           {entries.map(({ vehicle, result }) => {
-            const { passed, of } = checkCount(fitChecks(result, inPlay))
+            const { passed, of, rest } = checkCount(fitChecks(result, inPlay))
             const wip = result.status !== 'RED' && result.hardGates.some(g => g.skipped)
             return (
               <button key={vehicle.id} type="button" className="m-vrow" onClick={() => setOpenId(vehicle.id)}>
@@ -104,7 +104,7 @@ export default function VehicleListMobile(props: Props) {
                 </span>
                 <span className="m-vrow-main">
                   <span className="m-vrow-name">{vehicle.name}</span>
-                  <span className="m-vrow-sub">{vehicle.display.manufacturer}{showFit && ` · ${passed}/${of} checks`}</span>
+                  <span className="m-vrow-sub">{vehicle.display.manufacturer}{showFit && ` · ${passed}/${of} checks${rest}`}</span>
                 </span>
                 {compareIds.includes(vehicle.id) && <span className="m-vrow-cmp" aria-label="In comparison">⇄</span>}
                 {showFit && (wip ? <Icon name="warn" size={15} /> : <TrafficLight status={result.status} />)}
