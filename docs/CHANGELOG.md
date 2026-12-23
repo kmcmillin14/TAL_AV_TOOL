@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — 8TB50A and 8HBC40A height
+
+- Height is 4.5 ft on both, was 2.69 ft (owner). 2.69 ft is the cutsheet's power unit height (32.32 in); the handle reaches
+  48.81–53.54 in, and the 3D models agree. Shown on the spec sheet, compare and 3D dimensions. No fit result or price changes.
+
 ## 2026-12-23 — Components in 3D
 
 - The 3D viewer's sidebar has *Components* (first called *Parts*): what is where on the CB18, ML2, E7, 8TB50A and 8HBC40A (owner's
