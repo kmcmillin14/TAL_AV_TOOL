@@ -2202,7 +2202,8 @@ html[data-sky="dawn"]::view-transition-new(root) {
 .export-menu { align-items: center; }
 .save-rev-panel.export-panel { width: 250px; padding: 6px; }
 .export-panel button { display: block; width: 100%; padding: 9px 10px; font: inherit; text-align: left; color: var(--text-primary); background: none; border: 0; border-radius: 6px; cursor: pointer; }
-.export-panel button:hover, .export-panel button:focus-visible { background: var(--bg-surface-2); }
+.export-panel button:disabled { opacity: .55; cursor: default; }
+.export-panel button:not(:disabled):hover, .export-panel button:focus-visible { background: var(--bg-surface-2); }
 .export-panel button span { display: block; font-size: 12px; color: var(--text-tertiary); }
 .save-rev-panel p { margin: 0; }
 .save-rev-panel label { display: block; margin-bottom: 6px; font-weight: 700; color: var(--text-primary); }

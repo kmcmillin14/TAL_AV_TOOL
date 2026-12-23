@@ -160,7 +160,7 @@ tal-fleet-calculator/
 │   └── lib/                      # storage, vehicleLibrary, utils, validations; pptx/ deck builder subtree
 ├── scripts/                      # check-architecture gate, pdf-worker copy, help screenshots
 ├── public/                       # fonts, vehicle images, TAL logos
-├── docs/                         # CHANGELOG, SPECIFICATION, SKILLS, WORKFLOWS; superpowers/{specs,plans} (executed plans → plans/archive/)
+├── docs/                         # CHANGELOG, SPECIFICATION, SKILLS, WORKFLOWS, LAUNCH-CHECKLIST (features and how each was checked); superpowers/{specs,plans} (executed plans → plans/archive/)
 ├── ARCHITECTURE.md               # this file
 └── CLAUDE.md                     # Claude Code instructions; defers to this doc
 ```

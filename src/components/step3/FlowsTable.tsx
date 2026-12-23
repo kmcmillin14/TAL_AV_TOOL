@@ -495,7 +495,8 @@ export default function FlowsTable({
         </div>
       )}
 
-      {deleted && (
+      {/* The header's Undo can bring the flow back first: nothing is left to undo here then. */}
+      {deleted && !flows.some(f => f.id === deleted.flow.id) && (
         <div className="undo-toast" role="status" aria-live="polite">
           Flow deleted
           <button type="button" className="undo-toast-btn" onClick={undoDelete}>Undo</button>

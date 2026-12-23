@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — Launch checklist: undo, export, messages
+
+- **Undo** takes back one added or deleted route, load or option at a time. Changes within 1.5 seconds went together.
+- **Flow deleted — Undo** goes away once the header's Undo has brought the flow back. Pressing both added it twice.
+- **Export** with no slides ticked offers only the project file. It made a PowerPoint file without slides.
+- **Shifts, hours and breaks** out of range say what to enter.
+- New: `docs/LAUNCH-CHECKLIST.md`, the architecture map and the check of every feature.
+
 ## 2026-12-23 — Owner decisions: stacking price, stops, aisles
 
 **These can change numbers already quoted.**

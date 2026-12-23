@@ -249,7 +249,7 @@ export menu is gone: exports live on **ROM Pricing** and **Presentation**.
   offers only *Stay*.
 - **Export** (`ExportMenu`, the same button at the foot of ROM Pricing and Presentation; owner, 2026-12-23): **Presentation
   (.pptx)**, **Project file (.json)** or **Both**. These are the tool's only exports. Presentation exports the slides ticked
-  there; ROM Pricing exports the default deck. The project file is the one *Save revision* writes, under the current REV: the `{schemaVersion, project}` envelope, without the undo copy.
+  there; ROM Pricing exports the default deck. With no slide ticked, only the project file is offered. The project file is the one *Save revision* writes, under the current REV: the `{schemaVersion, project}` envelope, without the undo copy.
   The internal Excel model is gone.
 - The `.pdf` **import** path is unchanged (it reads the questionnaire's branded PDF); `exportProjectPdf` survives as the
   builder behind that round-trip's tests.
@@ -258,7 +258,7 @@ export menu is gone: exports live on **ROM Pricing** and **Presentation**.
   state: **`✓ Saved`** (green) · **`⚠ Save failed`** (bad),
   always visible on desktop.
 
-Undo, theme, help, and clear-all remain quiet icon buttons. Cmd/Ctrl+Z triggers app Undo when focus is NOT in a text input/textarea/select/contentEditable (native text undo wins inside fields).
+Undo, theme, help, and clear-all remain quiet icon buttons. Cmd/Ctrl+Z triggers app Undo when focus is NOT in a text input/textarea/select/contentEditable (native text undo wins inside fields). Typing within 1.5 seconds undoes as one change; each added or removed row (route, load, option) is a change of its own.
 
 **Clear — press and hold (owner, 2026-12-10).** Clear has no confirm dialog: the user **presses and holds**
 it (pointer, or Space/Enter) for 0.9 s while a red fill sweeps across the button; letting go early cancels,
@@ -849,7 +849,7 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 - **Import flows** — an inline paste panel (no modal) above the flow table, under the flow toolbar: paste spreadsheet rows (TSV/CSV, header auto-detect: `origin`/`from` · `destination`/`to` · `distance` [(m) converts to ft] · `moves`/`thru`/`rate` · `lift`/`height`; each column converts by its own heading, `m`/`metres` included; semicolons work; `12,5` and moves *per day* are skipped with the reason; headerless input assumes origin, destination, distance, thru[, lift] order) → preview + skipped-row reasons → "Add N flows". A project holds 500 routes: the panel says how many still fit. Parser is pure (`src/lib/flowImport.ts`).
 - **Number boxes** (`NumberBox`) keep what is typed as typed; leaving the box brings it to the nearest limit. Limits: a route 100,000 ft, 10,000 moves an hour, a lift 100 ft (`schemas.ts`).
 - **A value that is not saved** is named under the header on every step (Intake says it at the field).
-- **Undo delete** — deleting a flow shows a 5 s "Flow deleted — Undo" toast (`aria-live polite`) that restores it at its original index.
+- **Undo delete** — deleting a flow shows a 5 s "Flow deleted — Undo" toast (`aria-live polite`) that restores it at its original index. It goes away when the header's Undo has already restored the flow.
 - **Keyboard reorder** — the drag handle is a focusable button; ArrowUp/ArrowDown moves the flow (crossing a boundary adopts the neighbor's group).
 - **Layout** (column header; the explanatory tooltip on route-average speed is kept) is a one-line tier picker: the closed trigger shows the layout name only — **High / Medium / Low** (highest-first). The avg/max ft·s⁻¹ detail moves **into the dropdown option rows** (small secondary text) and the header tooltip; there is no second line in the grid. A click-through panel explains each tier (`High — Open lanes, few turns · 70%`, `Medium — Mixed warehouse traffic · 50%`, `Low — Congested, many turns · 30%`), each row showing the resulting **Avg** and the vehicle's **Max** (rated) speed, loaded / empty, in the active unit (**ft/s** imperial · **m/s** metric). Backed by the unchanged `routeLayout` enum.
 - **Transfer** is a one-line select whose closed trigger reads `Method · Ns` — the method name and the effective transfer seconds (`transferSecOverride` if set, else the method's `load + unload`). The dropdown carries the method chooser, the lift-height field for lifting methods (an accent dot hints when height is still 0), and a **`Transfer time (s)`** numeric field prefilled with the effective value. **Custom transfer override:** committing a number ≠ the vehicle-method default sets `Flow.transferSecOverride` (total load+unload seconds); the closed trigger then renders in accent color with a trailing `*`; clearing the field removes the override and reverts to the method default.

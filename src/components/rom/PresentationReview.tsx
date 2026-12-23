@@ -301,7 +301,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         <Link href={backHref} className="btn ghost pres-back">
           <Icon name="arrowL" size={13} /> Back to ROM Pricing
         </Link>
-        <ExportMenu project={project} selection={sel} className="btn primary" />
+        <ExportMenu project={project} selection={sel} noSlides={shown.length === 0} className="btn primary" />
       </footer>
 
     </div>

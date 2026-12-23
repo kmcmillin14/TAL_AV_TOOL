@@ -90,6 +90,10 @@ export const addressSchema = z.object({
   zip: z.string().optional(),
 })
 
+// Shown beside the field, so they say what to enter.
+const SHIFTS_MSG = 'Enter 1, 2 or 3', HOURS_MSG = 'Enter 4 to 12 hours', WHOLE_MSG = 'Enter a whole number, 0 or more'
+const wholeFrom = (min: number, msg: string) => z.number(msg).int(msg).min(min, msg)
+
 export const projectSchema = z.object({
   projectName: z.string().optional(),
   customerName: z.string().optional(),
@@ -175,12 +179,12 @@ export const projectSchema = z.object({
   floorCondition: z.string().optional(),
 
   // Section 4
-  shiftsPerDay: z.number().int().min(1).max(3).optional(),
-  hoursPerShift: z.number().min(4).max(12).optional(),
+  shiftsPerDay: wholeFrom(1, SHIFTS_MSG).max(3, SHIFTS_MSG).optional(),
+  hoursPerShift: z.number(HOURS_MSG).min(4, HOURS_MSG).max(12, HOURS_MSG).optional(),
   operatingDaysPattern: z.string().optional(),
   operatingDaysCustom: z.array(z.string()).optional().nullable(),
-  breaksPerShift: z.number().int().min(0).default(0),
-  breakDurationMin: z.number().int().min(0).default(0),
+  breaksPerShift: wholeFrom(0, WHOLE_MSG).default(0),
+  breakDurationMin: wholeFrom(0, WHOLE_MSG).default(0),
 
   // Section 5
   requiredThroughputPerHour: z.number().int().min(0).optional(),

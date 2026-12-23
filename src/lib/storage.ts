@@ -115,7 +115,8 @@ let dirty = false
 // coalescing, each keystroke would overwrite the undo snapshot, so "Undo" would
 // only revert one character. We keep the snapshot taken before a burst of edits:
 // updates within this window of the last snapshot carry the existing snapshot
-// forward instead of capturing a new one.
+// forward instead of capturing a new one. Adding or removing a row is a change of
+// its own, however soon it follows (`changesRows`).
 const SNAPSHOT_COALESCE_MS = 1500
 const lastSnapshotAt = new Map<string, number>()
 
@@ -599,6 +600,13 @@ export function patchSimSettings(id: string, patch: Partial<NonNullable<StoredPr
   if (p) updateProject(id, { simSettings: { ...(p.simSettings ?? {}), ...patch } })
 }
 
+/** Whether a save adds or removes rows in a list (routes, loads, options). */
+const changesRows = (input: PartialProjectFormData, existing: StoredProject): boolean =>
+  (Object.keys(input) as (keyof PartialProjectFormData)[]).some(k => {
+    const next = input[k], was = existing[k]
+    return Array.isArray(next) && next.length !== (Array.isArray(was) ? was.length : 0)
+  })
+
 export function updateProject(
   id: string,
   input: PartialProjectFormData,
@@ -623,7 +631,7 @@ export function updateProject(
   // whole burst rather than a single keystroke.
   const { _undoSnapshot: prevSnapshot, ...freshSnapshot } = existing
   const now = Date.now()
-  const withinBurst = prevSnapshot !== undefined && now - (lastSnapshotAt.get(id) ?? 0) < SNAPSHOT_COALESCE_MS
+  const withinBurst = prevSnapshot !== undefined && !changesRows(input, existing) && now - (lastSnapshotAt.get(id) ?? 0) < SNAPSHOT_COALESCE_MS
   const snapshot = withinBurst ? prevSnapshot : freshSnapshot
   if (!withinBurst) lastSnapshotAt.set(id, now)
   // Apply ONLY the fields the caller actually passed. Zod v4 `.partial()` does

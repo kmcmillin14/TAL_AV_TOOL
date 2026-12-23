@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
-import { createProject, getProject, updateProject, resetProjectsCache } from '../storage'
+import { createProject, getProject, undoLastChange, updateProject, resetProjectsCache } from '../storage'
+import { projectSchema } from '../validations/schemas'
 
 // storage.ts gates its persistence behind `typeof window === 'undefined'`.
 // Vitest runs under the `node` environment, so we attach a minimal
@@ -97,4 +98,33 @@ describe('ROI card path — legacy project with pinned numberOfOperators: 0', ()
     const displaced = proj.numberOfOperators || ((proj.operatorsPerShift ?? 0) * (proj.shiftsPerDay ?? 1))
     expect(displaced).toBe(4)
   })
+})
+
+describe('undo after quick changes', () => {
+  const flow = (id: string) => ({ id, origin: id, destination: 'Z', distanceFt: 100, thruPerHr: 5 }) as never
+  const ids = (id: string) => (getProject(id)!.flows ?? []).map(f => f.id)
+
+  it('takes back only the last row added or removed', () => {
+    const { id } = createProject({ customerName: 'A', flows: [flow('a')] } as never)
+    updateProject(id, { flows: [flow('a'), flow('b')] })
+    updateProject(id, { flows: [flow('a'), flow('b'), flow('c')] })
+    updateProject(id, { flows: [flow('b'), flow('c')] })
+    undoLastChange(id)
+    expect(ids(id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('still takes back a burst of typing in one step', () => {
+    const { id } = createProject({ customerName: 'A' } as never)
+    for (const customerName of ['Ac', 'Acm', 'Acme']) updateProject(id, { customerName })
+    undoLastChange(id)
+    expect(getProject(id)!.customerName).toBe('A')
+  })
+})
+
+it('says what to enter when shifts, hours or breaks are out of range', () => {
+  const said = (v: object) => projectSchema.partial().safeParse(v).error?.issues.map(i => i.message)
+  expect(said({ shiftsPerDay: 7 })).toEqual(['Enter 1, 2 or 3'])
+  expect(said({ shiftsPerDay: 1.5 })).toEqual(['Enter 1, 2 or 3'])
+  expect(said({ hoursPerShift: 24 })).toEqual(['Enter 4 to 12 hours'])
+  expect(said({ breaksPerShift: -1 })).toEqual(['Enter a whole number, 0 or more'])
 })

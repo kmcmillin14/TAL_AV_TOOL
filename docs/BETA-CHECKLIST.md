@@ -191,7 +191,7 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [ ] Tier cut-offs: Software max is now 33 and Professional services 62, but the cut-offs are still
         4 / 9 and 5 / 11, so most real sites land in *Complex*. *Owner:* new cut-offs.
   - [ ] Number of tiers: keep three (each has a multiplier) unless the review says otherwise.
-  - [ ] Pushback rack: the sheet row has no option name, so it is not in the app.
+  - [x] Pushback rack: in the app as *Not available*, like drive-in (2026-12-23).
 
 ## 1. Branches and release
 

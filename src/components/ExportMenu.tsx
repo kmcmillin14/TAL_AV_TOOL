@@ -12,8 +12,9 @@ const CHOICES = [
 ] as const
 
 /** *Export* — the tool's only exports (owner, 2026-12-23): the deck, the project file, or both. The same menu on ROM
- *  Pricing and Presentation; `selection` is the slides ticked there, else the default deck. */
-export default function ExportMenu({ project, selection, className }: { project: StoredProject; selection?: PptxSelection; className: string }) {
+ *  Pricing and Presentation; `selection` is the slides ticked there, else the default deck. With none ticked
+ *  (`noSlides`) only the project file is offered: PowerPoint can't open a deck without slides. */
+export default function ExportMenu({ project, selection, noSlides, className }: { project: StoredProject; selection?: PptxSelection; noSlides?: boolean; className: string }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null)
@@ -52,9 +53,10 @@ export default function ExportMenu({ project, selection, className }: { project:
       </button>
       {open && (
         <div className="save-rev-panel is-up export-panel" role="group" aria-label="Export">
-          {CHOICES.map(c => (
-            <button key={c.id} type="button" onClick={() => run(c.id)}><b>{c.name}</b><span>{c.note}</span></button>
-          ))}
+          {CHOICES.map(c => {
+            const off = noSlides && c.id !== 'json'
+            return <button key={c.id} type="button" disabled={off} onClick={() => run(c.id)}><b>{c.name}</b><span>{off ? 'Tick a slide first' : c.note}</span></button>
+          })}
         </div>
       )}
     </span>
