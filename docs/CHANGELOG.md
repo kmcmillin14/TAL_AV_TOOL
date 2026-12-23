@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — Sizing: Operations hidden
+
+- Section **04 Operations** (operation map, utilization, battery, redundancy) no longer shows. Fleet counts, prices and
+  slides don't change. One switch brings it back: `SHOW_OPERATIONS` in `src/lib/features.ts`.
+
 ## 2026-12-23 — Walkthrough and example project fixes
 
 - Escape in a pop-up no longer ends the walkthrough; its card hides while a pop-up is open.

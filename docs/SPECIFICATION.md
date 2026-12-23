@@ -69,7 +69,8 @@ On `main`:
   **ROM Pricing 04, Presentation 05** (routes keep their ids — Pricing is still `step5`; `src/lib/features.ts`).
   Every eyebrow reads *Step NN / 05*; the help, its step figure and the walkthrough follow.
 - An old `/step4` link opens **Pricing**. Sizing's *Continue* goes to ROM Pricing; ROM Pricing's *Back* to Sizing.
-- **Sizing section 04 is *Operations*** — the operation map, utilization, battery and redundancy.
+- **Sizing section 04, *Operations*, is hidden** (owner, 2026-12-23; `SHOW_OPERATIONS` in `src/lib/features.ts`) — the
+  operation map, utilization, battery and redundancy. Sizing shows 01 Raw Fleet, 02 Charging and 03 Utilization.
 - The fleet is always the Fleet Engine's: no *simulated* term in the build-up, the tiles, the PDF
   or the deck, and the deck never says *verified by a simulation*.
 - **Projects from the Simulation branch still load, save and export unchanged** — their layout, settings,

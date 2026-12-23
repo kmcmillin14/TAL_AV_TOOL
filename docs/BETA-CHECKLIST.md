@@ -18,7 +18,7 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 
 ## 0. Decisions (owner)
 
-- [x] Operations view while Simulation is hidden: **under Sizing**, section 04 (2026-12-10); its fleet
+- [x] Operations view while Simulation is hidden: **under Sizing**, section 04 (2026-12-10; hidden 2026-12-23, `SHOW_OPERATIONS`); its fleet
       math and assumptions fold into one collapsed card.
 - [x] Lint's 84 pre-existing errors: fix, or accept for beta? — **Fixed** (2026-12-10): 0 errors.
 - [ ] Feedback route in the **?** menu: an email address or a form?

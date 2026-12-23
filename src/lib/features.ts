@@ -4,6 +4,9 @@
 
 const STEPS = [0, 1, 2, 3, 5, 6]
 
+/** Sizing's section 04, *Operations*, is hidden (owner, 2026-12-23). Set to true to bring it back. */
+export const SHOW_OPERATIONS: boolean = false
+
 /** The workflow's step ids in order. */
 export function visibleSteps(): number[] {
   return STEPS

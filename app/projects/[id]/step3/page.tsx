@@ -24,7 +24,7 @@ import BufferPipeline from '@/src/components/engine/BufferPipeline'
 import { pricingGate } from '@/src/lib/romComplexityFromProject'
 import { projectFleetSettings } from '@/src/lib/fleetModel'
 import { RomOperations } from '@/src/components/rom/RomView'
-import { lastStepNumber } from '@/src/lib/features'
+import { lastStepNumber, SHOW_OPERATIONS } from '@/src/lib/features'
 import { roadStatus } from '@/src/lib/roadStatus'
 
 export default function FleetEnginePage() {
@@ -114,7 +114,7 @@ export default function FleetEnginePage() {
               { id: 'engine-raw', num: '01', label: 'Raw Fleet' },
               { id: 'engine-charging', num: '02', label: 'Charging' },
               { id: 'engine-buffer', num: '03', label: 'Utilization' },
-              { id: 'engine-ops', num: '04', label: 'Operations' },
+              ...(SHOW_OPERATIONS ? [{ id: 'engine-ops', num: '04', label: 'Operations' }] : []),
             ]}
             topSlot={
               <div className="section-nav-progress">
@@ -179,7 +179,7 @@ export default function FleetEnginePage() {
               />
             </ScrollSection>
 
-            {project && (
+            {SHOW_OPERATIONS && project && (
               <ScrollSection id="engine-ops" num="04" title="Operations" sub="How this fleet works through the day: the operation map, utilization, battery and redundancy.">
                 <RomOperations project={project} vehicleById={vehicleById} />
               </ScrollSection>

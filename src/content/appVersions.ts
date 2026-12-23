@@ -18,7 +18,6 @@ export const APP_VERSIONS: AppVersion[] = [
     summary: [
       'Beta release for internal use. Prices are not final until the price book is loaded — do not quote from them yet.',
       'Seven steps became six: Start, Intake, Compatibility, Sizing, Pricing, Export. Fleet Simulation continues as the next revision.',
-      'Sizing now ends with Operations: how the fleet works through the day (operation map, utilization, battery, redundancy).',
       'Light and dark themes; the walkthrough and FAQ open from the ? menu.',
     ],
   },
