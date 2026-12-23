@@ -9,6 +9,7 @@ import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
 import { useFleetData } from '@/src/lib/useFleetData'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
+import ExportMenu from '@/src/components/ExportMenu'
 import RomFleetSellPrice from '@/src/components/rom/RomFleetSellPrice'
 import { updateProject, type StoredProject } from '@/src/lib/storage'
 import { withSource } from '@/src/lib/answerSources'
@@ -54,6 +55,7 @@ export default function RomConfigurationPage() {
                 ? 'Assign a vehicle in Sizing to price this project'
                 : `${fleet.groups.length} vehicle ${fleet.groups.length === 1 ? 'type' : 'types'} configured`}
             </span>
+            <ExportMenu project={project} className="btn ghost" />
             <Link href={`/projects/${id}/step6`} className="btn primary">
               Continue to Presentation <Icon name="arrowR" size={13} />
             </Link>

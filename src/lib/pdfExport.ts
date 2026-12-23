@@ -593,8 +593,8 @@ export function projectJsonBlob(project: StoredProject): Blob {
   return new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
 }
 
-// NOTE (2026-07-21): the main-app PDF export was retired — the app exports one
-// format per audience (PPTX customer deck · XLSX internal model · JSON revision).
+// NOTE (2026-07-21): the main-app PDF export was retired — the app exports
+// the PPTX customer deck and the JSON project file, nothing else.
 // `exportProjectPdf` / `projectJsonBlob` remain as the pure builders behind the
 // Step-0 PDF-IMPORT round-trip (and its regression tests); the DOM download
 // wrapper was the only main-app-only helper and was deleted with its filename/

@@ -153,7 +153,6 @@ Output:
 
 - **Customer presentation** (`.pptx`) — the main action: pick the sections, then download a
   customer-ready deck (one claim per slide; the sizing slide says whether the fleet was verified).
-- **Internal model** (`.xlsx`) — the live-formula workbook.
 - **Save revision** (`.json`) — the project file Step 0 re-imports.
 
 ---

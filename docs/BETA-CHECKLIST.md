@@ -97,11 +97,10 @@ The features the beta needs. Each starts with the owner's answer to its question
           merge Availability + Charging into one gauge.
     - [ ] **Fix first:** utilization reads 80% (gauge), 71% (Total Fleet panel) and 85% (chart caption)
           — pick one definition and label it.
-  - [ ] **Data tables exported:** which tables go in the deck appendix and the .xlsx workbook, and
+  - [ ] **Data tables exported:** which tables go in the deck appendix, and
         that they match the on-screen summary (items, Qty, set prices, ranges, options).
         *Deck side done (2026-12-16):* the Pricing table (items, Qty, unit price, ranges, options, total)
-        is now the body slide *Investment summary*; the internal sell price is off by default. **Still
-        open:** the .xlsx check.
+        is now the body slide *Investment summary*; the internal sell price is off by default.
   - [x] **Deck story (2026-12-16, pushed):** nine body slides — Your application (three labelled
         columns) · The vehicle that fits · Every vehicle checked · Your fleet (what the vehicles are
         doing) · How loads move · The routes in detail · What shapes the project (tier scale, what adds
@@ -228,7 +227,7 @@ The features the beta needs. Each starts with the owner's answer to its question
   - [ ] services / labour rates, ROM band (±20% today), unknown-input widening, rounding ($5k today)
 - [ ] Remove both `_placeholderWarning` notes once real.
 - [ ] **Regression tests:** 2–3 past quotes the tool must reproduce within the band.
-- [ ] Exports stamp *Price book rev X, dated …* (deck + workbook).
+- [ ] Exports stamp *Price book rev X, dated …* (deck).
 - [x] **Security:** strip pricing from the public `/api/vehicles` response (the questionnaire deployment
       serves it anonymously and it includes `priceRange` today).
 - [ ] Ownership: who updates prices, how often, with what sign-off (each revision in the changelog).
@@ -240,7 +239,7 @@ The features the beta needs. Each starts with the owner's answer to its question
       All three pass on every push (pre-push hook); tick at the beta build.
 - [x] Lint per decision 0.2 — `npx eslint .` 0 errors.
 - [ ] Full run-through on a real project, Start → Export, light and dark.
-- [ ] Exports: deck (.pptx), workbook (.xlsx), project file (.json) save + re-import, questionnaire PDF.
+- [ ] Exports: deck (.pptx), project file (.json) save + re-import, questionnaire PDF.
 - [ ] Sizing regression (`docs/analysis/sizing-regression.md`) re-run against known projects.
 - [ ] Browsers: Edge, Chrome, Safari; desktop + phone.
 - [ ] A project saved on today's `main` opens on the beta.

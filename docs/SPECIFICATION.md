@@ -34,7 +34,7 @@ name for file compatibility and still means *Pricing reviewed*.
 | The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **Retired (2026-12-10).** The Investment and payback slide title carries the claim. |
 | Requirements met | **02 Vehicle library**, a *Requirements met by the sized fleet* disclosure below the cards once Sizing assigns vehicles |
 | Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* on 06 Presentation's Investment and payback slide — where operators, labor rate, operating days, maintenance % and service life are edited in place |
-| Export bar (Presentation .pptx and PDF, Internal model, Save revision) | **06 Presentation** |
+| Export (Presentation .pptx, project file .json, or both) | **05 ROM Pricing** and **06 Presentation** |
 | **Scenario drivers** (rail, Baseline / Scenario toggle, *Scenario vs baseline*, `src/lib/scenario.ts`) | **Removed (owner, 2026-11-18).** The baseline inputs they could edit live in Step 1 (operators, shifts, labor rate), Step 3 (target utilization) and 05 Pricing (maintenance, service life). Throughput boost had no baseline; a what-if on volume is now an edit to the flows in Sizing. |
 
 **Upstream → downstream (one figure each):**
@@ -47,13 +47,12 @@ name for file compatibility and still means *Pricing reviewed*.
   `fleetCheck`), and a raised count only when **Use N** is pressed (raise-only, `appliedFleet`).
   Sizing shows the state on its total; Pricing prices `computeFleetModel`, which already includes
   an applied count.
-- **05 → 06:** the priced fleet model; the deck, the workbook and the JSON revision all read the
+- **05 → 06:** the priced fleet model; the deck and the JSON revision both read the
   same `computeFleetModel`, so 05 and 06 can never disagree.
 
 **Export (06):** the step opens on the **customer presentation** — its sections listed in deck
-order with the slide list inline, a pricing-gate notice when the quote is withheld, and **Download
-presentation** (`.pptx`) as the one primary action. *Internal model* (`.xlsx`) and *Save revision*
-(`.json`) sit beside it. The deck gains a *Fleet size verification* line on its sizing slide (state and count),
+order with the slide list inline, a pricing-gate notice when the quote is withheld, and **Export**
+as the one primary action (*Persistent header — Save revision*, below). The deck gains a *Fleet size verification* line on its sizing slide (state and count),
 so a verified fleet says so to the customer.
 
 ---
@@ -71,8 +70,8 @@ On `main`:
   Every eyebrow reads *Step NN / 05*; the help, its step figure and the walkthrough follow.
 - An old `/step4` link opens **Pricing**. Sizing's *Continue* goes to ROM Pricing; ROM Pricing's *Back* to Sizing.
 - **Sizing section 04 is *Operations*** — the operation map, utilization, battery and redundancy.
-- The fleet is always the Fleet Engine's: no *simulated* term in the build-up, the tiles, the PDF, the
-  workbook or the deck, and the deck never says *verified by a simulation*.
+- The fleet is always the Fleet Engine's: no *simulated* term in the build-up, the tiles, the PDF
+  or the deck, and the deck never says *verified by a simulation*.
 - **Projects from the Simulation branch still load, save and export unchanged** — their layout, settings,
   last run and applied fleet are kept in the project (the schema still reads them) but not shown or
   applied. A flow measured on a Simulation layout keeps its distance and lift height read-only in Sizing.
@@ -188,9 +187,7 @@ exports it**. Pricing stays Step 05; this step follows it.
   claim), eyebrow, tiles and/or table, caption — from the **same content builders the PowerPoint
   fillers use** (`src/lib/pptx/slideContent.ts`), so the preview cannot drift from the export. It
   updates as soon as an answer changes. Not a picture of the .pptx (option A, owner 2026-12-10).
-- **Export bar (bottom):** **Presentation (.pptx)** — editable, the included sections only;
-  **Internal model (.xlsx)**; *Save revision*. PowerPoint is the only presentation export: the PDF button
-  was removed because it printed the cover's empty brackets (owner, 2026-12-23).
+- **Export (bottom bar):** the deck carries the ticked slides only. PowerPoint is the only presentation export.
 - **Page through the slides** (owner, 2026-12-10): *Previous · n / N · Next* under the preview, the
   ← / → (Page Up / Down) keys when not typing in a field, and the **mouse wheel over the slide** (one
   slide per scroll gesture; a slide whose table overflows scrolls itself first; not on phones). The list
@@ -209,7 +206,7 @@ exports it**. Pricing stays Step 05; this step follows it.
   in the browser.)
 - **Fits the window** (owner, 2026-12-10): on desktop the step needs no page scroll — the slide
   list scrolls inside itself, the slide scales to the room it has (width or height, whichever runs
-  out first, kept 16:9), and one bottom bar holds *Back to ROM Pricing* and the four exports. A phone
+  out first, kept 16:9), and one bottom bar holds *Back to ROM Pricing* and *Export*. A phone
   stacks and scrolls.
 - **Return on investment lives here** (owner, 2026-12-10; moved from 05 Pricing). Beside the
   **Investment and payback** slide preview, *Inputs on this slide* (a rail to the right) edits what drives them — operators
@@ -222,16 +219,18 @@ exports it**. Pricing stays Step 05; this step follows it.
 ### Persistent header — Save revision
 
 The hero bar stays compact and identical on every step. It **saves**; it does not export (2026-12-23). The former icon
-export menu is gone: every export lives on **Presentation**, where the deck can be read before it is sent.
+export menu is gone: exports live on **ROM Pricing** and **Presentation**.
 
-- **Save revision** (`SaveRevisionButton`, a labelled button in the header, and the same one on Presentation's bar)
+- **Save revision** (`SaveRevisionButton`, a labelled button in the header)
   opens a small panel: the revision name, prefilled from REV and editable, and the file name it will have. **Save** writes
   REV and downloads the project file (`.json`), the one Home's *Import previous revision* opens.
 - **Then: Continue as the next revision, or stay.** The panel offers `nextRevision` (v1.0 → v1.1, B → C), so further
   edits don't carry a revision name already sent. Nothing changes REV without that click; a name with nothing to count
   offers only *Stay*.
-- **Exports** (Presentation's bar): **Presentation (.pptx)** first, then **Internal model** (`.xlsx`). After
-  the PowerPoint downloads, the bar's note suggests saving the revision too.
+- **Export** (`ExportMenu`, the same button at the foot of ROM Pricing and Presentation; owner, 2026-12-23): **Presentation
+  (.pptx)**, **Project file (.json)** or **Both**. These are the tool's only exports. Presentation exports the slides ticked
+  there; ROM Pricing exports the default deck. The project file is the one *Save revision* writes, under the current REV.
+  The internal Excel model is gone.
 - The `.pdf` **import** path is unchanged (it reads the questionnaire's branded PDF); `exportProjectPdf` survives as the
   builder behind that round-trip's tests.
 
@@ -1031,7 +1030,7 @@ first, and neither step blocks the other.
   simulated deliveries against the demand; per hour in its fold), *2 · Utilization 92%* (≤ 90%), *3 · Battery drop 0% by morning* (charge lost, in %) (the lowest charge in its fold). When the floor, the chargers'
   queue or nearing the floor set the battery's grade, its line says so in place of *by morning*.
 - **Words (owner, 2026-11-22):** a pick → drop move is a **material flow** everywhere a person reads it —
-  Sizing, Simulation, help, the deck and the workbook (code keeps `flow`).
+  Sizing, Simulation, help and the deck (code keeps `flow`).
 - **Progress (owner, 2026-11-22):** each step's mark is green when done, amber when started, grey when not;
   all green before Simulate means ready to simulate. The guide opens on the first step that is not done.
   The open step shows its sub-tasks and one sentence of what to do (the guide's only prose). Validation's fix buttons open the
@@ -1663,9 +1662,8 @@ mode: panels hidden, an auto-tour of the key moments. Prototype: artifact *Fleet
 **Exports (all in the browser):** in this order —
 1. Deck: a verdict slide (fleet, the three checks on their scales, moves/h vs target) and a layout
    slide (map + 3D still); detail in the appendix.
-2. Workbook: a *Simulation* sheet — per flow (simulated vs Sizing), per vehicle, hour by hour, assumptions.
-3. Save image (2D or 3D, high resolution).
-4. Video clip of playback (`MediaRecorder`; .webm, .mp4 where supported).
+2. Save image (2D or 3D, high resolution).
+3. Video clip of playback (`MediaRecorder`; .webm, .mp4 where supported).
 5. Interactive 3D file (.html, offline, about 1 MB: engine + layout + viewer).
 
 ## Step 05 — ROM Pricing (was Step 4 — ROM Configuration)
@@ -2297,13 +2295,6 @@ PPTX** as a Methodology appendix slide (cloned + filled — see below).
   Build-Up waterfall, ROM Detail (pricing lines + OPEX + payback) — then the embedded
   re-importable `project.json` (embedded-JSON import pattern). A shared auto-paginating
   section/table renderer draws both parts.
-- **Excel fleet model** (`src/lib/xlsxExport.ts`, SheetJS, dynamically imported) — one
-  editable `Fleet Model` sheet, no other tabs. Every input is a real cell and the whole
-  chain is **live Excel formulas**: `Cycle = dist/(spdL·f)+dist/(spdE·f)+load+unload+lift`,
-  `Raw = moves·cycle/3600`, `Base = ROUNDUP(SUMIF)`, `+Charging`,
-  `Fleet sold = MAX(base, ROUNDUP(MAX(raw/availEnergy, raw·(1+buffer)/availRotation)))` with both availability cells editable.
-  Editing any input recomputes the fleet offline exactly as the app does.
-  `buildFleetModelSheet(utils, project, vehicles)` is pure/unit-tested.
 
 **Branded PowerPoint (template-fill).** The `.pptx` export fills the official 35-slide TAL
 deck (`public/templates/tal-rom-template.pptx`) rather than building slides from scratch —

@@ -1,6 +1,6 @@
 // Centralized client error reporting. ONE place that (a) logs full detail to the
 // console + a pluggable telemetry sink, and (b) shows the user a SAFE message —
-// never the raw error text, which can leak xlsx/pdf-lib/internal details.
+// never the raw error text, which can leak pdf-lib/internal details.
 //
 // Telemetry seam: call `setErrorReporter()` once at app boot (e.g. with an
 // Application Insights `trackException`) to forward captured errors. Until then

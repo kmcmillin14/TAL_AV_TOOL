@@ -6,8 +6,8 @@ import { downloadProject, getProject, updateProject } from '@/src/lib/storage'
 import { nextRevision, projectFilename } from '@/src/lib/projectFilename'
 
 /** *Save revision* (spec: Persistent header): name the revision, save the project as a file to open later, then carry on
- *  as the next one if wanted. The same button in the header and on Presentation (`up`: its panel opens upward). */
-export default function SaveRevisionButton({ projectId, className, up = false }: { projectId: string; className: string; up?: boolean }) {
+ *  as the next one if wanted. */
+export default function SaveRevisionButton({ projectId, className }: { projectId: string; className: string }) {
   const [open, setOpen] = useState(false)
   const [rev, setRev] = useState('')
   const [saved, setSaved] = useState<string | null>(null)
@@ -43,7 +43,7 @@ export default function SaveRevisionButton({ projectId, className, up = false }:
         <Icon name="save" size={14} /> Save revision
       </button>
       {project && (
-        <div className={`save-rev-panel${up ? ' is-up' : ''}`} role="dialog" aria-label="Save revision">
+        <div className="save-rev-panel" role="dialog" aria-label="Save revision">
           {saved ? (<>
             <p className="save-rev-done" role="status"><Icon name="check" size={15} /> {saved} saved to your downloads</p>
             <p>To open it later: Home, then <b>Import previous revision</b>.</p>

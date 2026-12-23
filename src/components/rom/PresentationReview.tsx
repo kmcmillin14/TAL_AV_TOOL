@@ -11,13 +11,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Icon from '@/src/design-system/components/Icon'
 import { type StoredProject } from '@/src/lib/storage'
-import SaveRevisionButton from '@/src/components/SaveRevisionButton'
-import { downloadXlsx } from '@/src/lib/downloadXlsx'
+import ExportMenu from '@/src/components/ExportMenu'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { computeFleetModel, type FleetModel } from '@/src/lib/fleetModel'
 import { PPTX_SECTIONS, VEHICLE_SLIDE, APPENDIX_SLIDES, appendixOn, type AppendixKey } from '@/src/lib/pptx/sections'
-import { exportBrandedRomPptx, fleetVehicleIds, defaultSelection } from '@/src/lib/pptxTemplateExport'
+import { fleetVehicleIds, defaultSelection } from '@/src/lib/pptxTemplateExport'
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
 import { renderFlowMapPng } from '@/src/lib/pptx/flowMap'
@@ -61,10 +60,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   /** Which of a multi-slide template section's pictures is showing (Company & Approach has nine). */
   const [sub, setSub] = useState(0)
   const select = (key: string, at = 0) => { setCurrent(key); setSub(at) }
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState(false)
-  const [sent, setSent] = useState(false)
 
   // The step fits the window (owner, 2026-12-10): no page scroll to reach the slide, its inputs or
   // the exports. The layout fills the height below wherever it starts.
@@ -204,13 +200,6 @@ export default function PresentationReview({ project, onPatch, backHref }: {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const downloadPptx = async () => {
-    setBusy(true); setError(null)
-    try { await exportBrandedRomPptx(project, sel); setSent(true) }
-    catch (e) { setError(e instanceof Error ? e.message : 'Export failed') }
-    finally { setBusy(false) }
-  }
-
   const coverTokens = useMemo(() => buildCoverTokens(project), [project])
   // The two drawn pictures, rendered once here — not per slide copy (the stage and the print set).
   const drawn = {
@@ -316,16 +305,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         <Link href={backHref} className="btn ghost pres-back">
           <Icon name="arrowL" size={13} /> Back to ROM Pricing
         </Link>
-        {error ? <span className="pres-error">{error}</span>
-          : sent ? <span className="pres-bar-note" role="status">Presentation downloaded. Save the revision too, to open it again later.</span>
-          : <span className="pres-bar-note" />}
-        <button type="button" className="btn primary" data-tour="download" onClick={downloadPptx} disabled={busy}>
-          <Icon name="download" size={14} /> {busy ? 'Building…' : 'Presentation (.pptx)'}
-        </button>
-        <button type="button" className="btn ghost" onClick={() => downloadXlsx(project)} title="Live-formula workbook for internal review">
-          <Icon name="formula" size={14} /> Internal model (.xlsx)
-        </button>
-        <SaveRevisionButton projectId={project.id} className="btn ghost" up />
+        <ExportMenu project={project} selection={sel} className="btn primary" />
       </footer>
 
     </div>

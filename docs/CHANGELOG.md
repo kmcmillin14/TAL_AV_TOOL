@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — One Export button: PowerPoint, project file, or both
+
+- **ROM Pricing** and **Presentation** share one **Export** button: Presentation (.pptx), Project file (.json) or Both.
+- The **Internal model (.xlsx)** export and its library (`xlsx`) are removed. No figures change.
+
 ## 2026-12-23 — Deck: executive summary, assumptions, timeline; PowerPoint only
 
 - **Executive summary** (new, after the cover): the application on one page — the vehicles and their routes, pictured, over the

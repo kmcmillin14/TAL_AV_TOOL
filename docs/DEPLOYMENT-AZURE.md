@@ -31,7 +31,7 @@ preview slot proves middleware + API route work.
 | Risk | Detail | Mitigation |
 |---|---|---|
 | **Deep-link return path** | Engineers share `/projects/[id]/step3` links. The Easy Auth login redirect must return to the *original* path, not `/`. | Set Easy Auth `post_login_redirect` to honor the requested URL; test a cold deep link while logged out. |
-| **Silent token expiry mid-session** | Data is safe (autosave is local), but an expired token can 401 an export (PPTX/XLSX generation, `/api/vehicles` fetch) with a confusing failure. | Test export + vehicle-fetch after token expiry; surface a "session expired — reload" message instead of a silent no-op. |
+| **Silent token expiry mid-session** | Data is safe (autosave is local), but an expired token can 401 an export (PPTX generation, `/api/vehicles` fetch) with a confusing failure. | Test export + vehicle-fetch after token expiry; surface a "session expired — reload" message instead of a silent no-op. |
 | **Teams / webview embedding** | If opened inside a Teams tab or webview, third-party auth cookies are blocked → login loop. | Document "open in browser"; if Teams embedding is required, use the Teams SSO/MSAL flow, not cookie redirect. |
 | **App Proxy header/cookie limits** | Behind Entra Application Proxy, large Easy Auth cookies can exceed header size limits. | Test through the actual App Proxy; consider token-store trimming. |
 | **Conditional Access / device compliance** | CA policies (managed-device-only, MFA) can block contractors/partners who are legitimate users. | Confirm the intended audience is in scope; add a guest/contractor access path if needed. |
@@ -46,7 +46,7 @@ State lives in `localStorage`. In an enterprise browser fleet this is fragile:
 | **"Clear browsing data on exit" GPO** | High | Group Policy that clears site data on close wipes projects nightly. |
 | **Edge profile roaming** | Medium | Enterprise Edge sync does **not** roam localStorage — an engineer on a second machine sees nothing. |
 | **Shared / kiosk profiles** | Medium | Multiple engineers on one Windows profile bleed projects into one localStorage. |
-| **DLP / SmartScreen on downloads** | Medium | Exported `.json` / `.xlsx` / `.pptx` may be quarantined or blocked by DLP, breaking the save/transfer path. |
+| **DLP / SmartScreen on downloads** | Medium | Exported `.json` / `.pptx` may be quarantined or blocked by DLP, breaking the save/transfer path. |
 
 **Mitigations (drives the backlog):**
 - `navigator.storage.persist()` on load (asks the browser to protect the origin's storage) + a **storage-health banner** when persistence is denied or quota is low.
@@ -67,7 +67,7 @@ State lives in `localStorage`. In an enterprise browser fleet this is fragile:
 
 No backend database and no server-side PII at rest — customer/application data lives only in
 the engineer's browser and in files they explicitly export. The **data egress points** are:
-(a) file exports (PPTX/XLSX/JSON) the engineer downloads, and (b) the questionnaire's outbound
+(a) file exports (PPTX/JSON) the engineer downloads, and (b) the questionnaire's outbound
 address-autocomplete calls to Nominatim/Google. There is no telemetry or analytics beacon today.
 Behind Entra SSO the app is a single-tenant internal tool; the customer questionnaire (if
 deployed publicly via `QUESTIONNAIRE_ONLY`) is anonymous and stores only its own draft in the

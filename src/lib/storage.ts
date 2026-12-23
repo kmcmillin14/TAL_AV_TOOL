@@ -562,7 +562,7 @@ export function downloadProject(id: string): void {
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)   // revoked now, a second download can cancel this one
 }
 
 /** ~8 MB of JSON text — far above any real project, below what blocks the main

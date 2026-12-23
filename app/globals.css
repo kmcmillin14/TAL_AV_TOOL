@@ -1076,6 +1076,11 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
      is the whole point of warning before the click — keep it. */
   .step-nav .hint:not(.step-nav-warn) { display: none; }
   .step-nav .btn { padding: 12px 16px; font-size: 14px; }
+  /* ROM Pricing has three buttons: Back takes its own row under the other two. */
+  .step-nav:has(.export-menu) { flex-wrap: wrap-reverse; }
+  .step-nav > .row:has(.export-menu) { flex: 1 1 100%; gap: 8px; justify-content: space-between; }
+  .step-nav .export-menu .save-rev-panel { left: 0; right: auto; }
+  .step-nav .export-menu .pres-bar-note { display: none; }
 }
 
 /* ============================================ BUTTONS ============================================ */
@@ -2229,6 +2234,11 @@ html[data-sky="dawn"]::view-transition-new(root) {
   border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-card); animation: header-menu-in 0.12s ease;
 }
 .save-rev-panel.is-up { top: auto; bottom: calc(100% + 8px); }
+.export-menu { align-items: center; }
+.save-rev-panel.export-panel { width: 250px; padding: 6px; }
+.export-panel button { display: block; width: 100%; padding: 9px 10px; font: inherit; text-align: left; color: var(--text-primary); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.export-panel button:hover, .export-panel button:focus-visible { background: var(--bg-surface-2); }
+.export-panel button span { display: block; font-size: 12px; color: var(--text-tertiary); }
 .save-rev-panel p { margin: 0; }
 .save-rev-panel label { display: block; margin-bottom: 6px; font-weight: 700; color: var(--text-primary); }
 .save-rev-row { display: flex; gap: 8px; }
@@ -5152,7 +5162,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   .pres-table { min-width: 560px; }
   .pres-bar .btn { flex: 1 1 calc(50% - 10px); justify-content: center; }
 }
-/* The PDF: print only the included slides, one landscape page each. */
 .req-met { margin-top: 32px; }
 .rv-assume2-edit { margin: 0; width: 200px; }
 

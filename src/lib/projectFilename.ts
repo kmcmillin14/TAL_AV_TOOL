@@ -2,7 +2,7 @@ import type { StoredProject } from './storage'
 
 /** Shared export filename convention: "Rev# Opp# Customer Project.<ext>".
  *  Empty parts are skipped; only filesystem-illegal characters are stripped
- *  (spaces kept). Used by the PPTX, Excel, and JSON exports so every file from a
+ *  (spaces kept). Used by the PPTX and JSON exports so every file from a
  *  project shares one name. */
 export function projectFilename(p: Pick<StoredProject,
   'versionNumber' | 'opportunityNumber' | 'opportunityType' | 'customerName' | 'projectName'>,

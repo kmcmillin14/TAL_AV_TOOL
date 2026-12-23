@@ -1,4 +1,4 @@
-// Shared project → fleet/ROM computation for the exporters (PPTX/XLSX) — the
+// Shared project → fleet/ROM computation for the PPTX exporter and Presentation — the
 // same derivation chain useFleetData runs in React, as one pure call.
 import type { StoredProject } from './storage'
 import type { Vehicle } from './vehicleLibrary'
@@ -18,7 +18,7 @@ export interface FleetModel {
   rom: RomSummary
   costs: RomCostInputs
   /** Whether the intake supports quoting. Carried on the model so EVERY
-   *  consumer inherits it — the dashboard, the PPTX deck and the XLSX all
+   *  consumer inherits it — the dashboard and the PPTX deck
    *  derive from computeFleetModel, and a surface that forgets to check would
    *  print a price the app is withholding everywhere else. */
   gate: PricingGate
