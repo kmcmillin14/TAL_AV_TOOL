@@ -13,7 +13,7 @@ import { removeSlides, replaceInSlides, cloneSlide, moveSlideBefore, textBox, ap
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderSlide } from '@/src/lib/pptx/tables'
 import {
-  requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
+  requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide,
   complexitySlide, investSlide, investmentDetailSlide, summarySlide, assumptionsSlide, timelineSlide, appendixSlides, appendixTitle, assignedVehicleIds,
 } from '@/src/lib/pptx/slideContent'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
@@ -35,10 +35,10 @@ export function fleetVehicleIds(project: StoredProject): string[] {
   return [...ids]
 }
 
-/** Every section and fleet vehicle on; the appendix at its defaults (all in but the internal sell price). */
+/** Every fleet vehicle on; sections and the appendix at their defaults (`off`, `DEFAULT_OFF`). */
 export function defaultSelection(project: StoredProject): PptxSelection {
   const sections: Record<string, boolean> = {}
-  for (const s of PPTX_SECTIONS) sections[s.key] = true
+  for (const s of PPTX_SECTIONS) sections[s.key] = !s.off
   const vehicles: Record<string, boolean> = {}
   for (const id of fleetVehicleIds(project)) vehicles[id] = true
   return { sections, vehicles, appendix: {} }
@@ -104,13 +104,16 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
 
   // ── Vehicle photos for the fit cards and the fleet pictures (any that fail: text instead).
   const kept = (n: number) => !removed.has(n)
-  const photoIds = kept(ROM_SLIDE.vehicles) || kept(ROM_SLIDE.fleetSizing)
+  const photoIds = summaryN || kept(ROM_SLIDE.vehicles) || kept(ROM_SLIDE.fleetSizing)
     ? [...new Set([...cardIds, ...model.fleet.groups.map(g => g.vehicleId)])] : []
   const photos: Record<string, Uint8Array | null> = {}
   await Promise.all(photoIds.map(async id => { photos[id] = await fetchPng(vehicleById.get(id)?.display.heroImage) }))
 
   // ── The story, in deck order. renderSlide no-ops on a removed slide; the guards skip the work.
-  if (summaryN) renderSlide(zip, summaryN, summarySlide(project, model, names))
+  if (summaryN) {
+    const c = summarySlide(project, model, names, vehicles)
+    renderSlide(zip, summaryN, c, { photos, map: c.hero ? renderFlowMapPng(c.hero.map, true) : null })
+  }
   if (kept(ROM_SLIDE.requirements)) renderSlide(zip, ROM_SLIDE.requirements, requirementsSlide(project, model))
   if (kept(ROM_SLIDE.vehicles)) renderSlide(zip, ROM_SLIDE.vehicles, vehiclesSlide(project, vehicles), { photos })
   if (compatN) renderSlide(zip, compatN, compatSlide(project, vehicles))
@@ -119,7 +122,6 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
     const c = flowMapSlide(model)
     renderSlide(zip, mapN, c, { map: c.map ? renderFlowMapPng(c.map) : null })
   }
-  if (kept(ROM_SLIDE.materialFlow)) renderSlide(zip, ROM_SLIDE.materialFlow, materialFlowSlide(model, names))
   if (cxN) renderSlide(zip, cxN, complexitySlide(project, model))
   if (kept(ROM_SLIDE.investment)) {
     const c = investSlide(model)

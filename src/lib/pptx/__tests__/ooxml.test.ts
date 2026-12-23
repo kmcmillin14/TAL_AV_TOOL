@@ -12,7 +12,7 @@ const reopen = (zip: PizZip) => new PizZip(zip.generate({ type: 'uint8array' }))
 describe('slidesToRemove', () => {
   const allSections = Object.fromEntries(PPTX_SECTIONS.map(s => [s.key, true]))
 
-  it('everything selected → removes Cleanfix (S17) + retired body slides (S20/22/23/25/26/28)', () => {
+  it('everything selected → removes Cleanfix (S17) + retired body slides (S20/22/23/24/25/26/28)', () => {
     const sel: PptxSelection = {
       sections: allSections,
       vehicles: { '8tb50a': true, '8hbc40a': true, m10: true, ml2: true, ebase7: true, cb18: true },
@@ -21,9 +21,9 @@ describe('slidesToRemove', () => {
     // Cleanfix always removed
     expect(removed).toContain(17)
     // Retired body slides always removed by RETIRED_SLIDES
-    for (const n of [20, 22, 23, 25, 26, 28]) expect(removed).toContain(n)
+    for (const n of [20, 22, 23, 24, 25, 26, 28]) expect(removed).toContain(n)
     // Nothing else removed when everything is selected
-    for (const n of [18, 19, 21, 24, 27]) expect(removed).not.toContain(n)
+    for (const n of [18, 19, 21, 27]) expect(removed).not.toContain(n)
   })
 
   it('nothing selected → removes every section and vehicle slide (cover and contact too), keeps the trailing slide', () => {

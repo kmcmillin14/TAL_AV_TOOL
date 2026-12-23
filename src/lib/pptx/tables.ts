@@ -12,7 +12,7 @@ import { frame, setTitle, wrapLines, BODY, GAP, GRAY, PT, type Frame } from './l
 import {
   STATUS_COLOR, tierBands, scorePos, cxText,
   type SlideContent, type Fact, type InfoGroup, type VehicleCard, type FleetBlock, type WorkRow, type CxPanel,
-  type InvestBlock, type Phase, type BulletList, type PillTone,
+  type InvestBlock, type FleetUnit, type Phase, type BulletList, type PillTone,
 } from './slideContent'
 
 /** The pictures a slide may need, as PNG bytes (any may be missing — the slide degrades to text). */
@@ -36,6 +36,7 @@ function textH(text: string, sz: number, w: number, lineGap = 1.25): number {
 export function renderSlide(zip: PizZip, slide: number, c: SlideContent, media: SlideMedia = {}, title?: string): void {
   setTitle(zip, slide, title ?? c.claim, c.fallback)
   const f = frame(zip, slide)
+  if (c.hero) drawHero(zip, slide, f, c.hero.units, media)
   if (c.facts) drawFacts(zip, slide, f, c.facts)
   if (c.groups?.length) drawGroups(zip, slide, f, c.groups)
   if (c.cards?.length) drawCards(zip, slide, f, c.cards, media.photos ?? {})
@@ -53,29 +54,30 @@ export function renderSlide(zip: PizZip, slide: number, c: SlideContent, media: 
 const add = (zip: PizZip, slide: number, xml: string) => appendShapesToSlide(zip, slide, xml)
 const id = (zip: PizZip, slide: number) => nextShapeId(zip, slide)
 
-// ── Facts: a few large figures in a 3-column grid ───────────────────────────────
+// ── Facts: a few large figures in a 3-column grid (four share one row) ───────────────────────────────
 
 const FACT_VALUE_H = 700000
 const FACT_LABEL_H = 420000
 
 function drawFacts(zip: PizZip, slide: number, f: Frame, facts: Fact[]): void {
   if (facts.length === 0) return
-  const cols = Math.min(3, facts.length)
+  const cols = facts.length === 4 ? 4 : Math.min(3, facts.length)
   const w = Math.round((BODY.cx - (cols - 1) * GAP * 2) / cols)
-  const rowH = PT + 80000 + FACT_VALUE_H + FACT_LABEL_H
+  const valueH = cols === 4 ? 480000 : FACT_VALUE_H
+  const rowH = PT + 80000 + valueH + FACT_LABEL_H
   const rowGap = 300000
-  const sz = facts.some(x => x.value.length > 14) ? 2600 : 3600   // one size across the grid
+  const sz = cols === 4 || facts.some(x => x.value.length > 14) ? 2600 : 3600   // one size across the grid
   facts.forEach((fact, i) => {
     const x = BODY.x + (i % cols) * (w + GAP * 2)
     const y = f.y + Math.floor(i / cols) * (rowH + rowGap)
     add(zip, slide, rect({ id: id(zip, slide), x, y, cx: w, cy: PT, color: HAIR }))
     add(zip, slide, textBox({
-      id: id(zip, slide), x, y: y + PT + 80000, cx: w, cy: FACT_VALUE_H,
+      id: id(zip, slide), x, y: y + PT + 80000, cx: w, cy: valueH,
       paras: [[{ t: fact.value, sz, bold: true, color: INK }]],
     }))
     add(zip, slide, textBox({
-      id: id(zip, slide), x, y: y + PT + 80000 + FACT_VALUE_H, cx: w, cy: FACT_LABEL_H,
-      paras: [[{ t: fact.label, sz: 1300, color: GRAY }]],
+      id: id(zip, slide), x, y: y + PT + 80000 + valueH, cx: w, cy: FACT_LABEL_H,
+      paras: [[{ t: fact.label, sz: cols === 4 ? 1100 : 1300, color: GRAY }]],
     }))
   })
   const rows = Math.ceil(facts.length / cols)
@@ -202,24 +204,41 @@ function drawCardDetails(zip: PizZip, slide: number, card: VehicleCard, x: numbe
 const WORK_COLOR: Record<WorkRow['kind'], string> = { route: INK, charging: '6B6B70', headroom: 'BDBDC2' }
 const FLEET_LEFT_W = 3300000
 
-function drawFleet(zip: PizZip, slide: number, f: Frame, fleet: FleetBlock, photos: Record<string, Uint8Array | null>): void {
-  // Left: the vehicles, one picture per chassis with its count, then the total.
-  const { units } = fleet
-  const slotH = units.length === 1 ? 1900000 : units.length === 2 ? 1250000 : 900000
-  const picW = Math.round(FLEET_LEFT_W * 0.55)
-  let y = f.y
+/** One picture per chassis with its count, stacked from `y` in a column `w` wide; returns the y below. */
+function drawUnits(zip: PizZip, slide: number, units: FleetUnit[], y: number, w: number, slotH: number, photos: Record<string, Uint8Array | null>): number {
+  const picW = Math.round(w * 0.55)
   for (const u of units) {
     const png = photos[u.id]
     if (png) {
-      const { w, h } = pngSize(png)
-      addImage(zip, slide, png, containRect(w, h, { x: BODY.x, y, cx: picW, cy: slotH }))
+      const size = pngSize(png)
+      addImage(zip, slide, png, containRect(size.w, size.h, { x: BODY.x, y, cx: picW, cy: slotH }))
     }
     add(zip, slide, textBox({
-      id: id(zip, slide), x: BODY.x + (png ? picW : 0), y: y + slotH / 2 - 420000, cx: FLEET_LEFT_W - (png ? picW : 0), cy: 840000,
+      id: id(zip, slide), x: BODY.x + (png ? picW : 0), y: y + slotH / 2 - 420000, cx: w - (png ? picW : 0), cy: 840000,
       paras: [[{ t: `× ${u.count}`, sz: 3200, bold: true, color: INK }], [{ t: u.name, sz: 1100, color: GRAY }]],
     }))
     y += slotH + 60000
   }
+  return y
+}
+
+const HERO_H = 2700000, HERO_LEFT_W = 4300000
+
+/** Executive summary: the vehicles on the left, the routes they run on the right. */
+function drawHero(zip: PizZip, slide: number, f: Frame, units: FleetUnit[], media: SlideMedia): void {
+  if (units.length) drawUnits(zip, slide, units, f.y, HERO_LEFT_W, Math.floor(HERO_H / units.length) - 60000, media.photos ?? {})
+  if (media.map) {
+    const { w, h } = pngSize(media.map)
+    const x = BODY.x + HERO_LEFT_W + GAP
+    addImage(zip, slide, media.map, containRect(w, h, { x, y: f.y, cx: BODY.x + BODY.cx - x, cy: HERO_H }))
+  }
+  f.skip(HERO_H)
+}
+
+function drawFleet(zip: PizZip, slide: number, f: Frame, fleet: FleetBlock, photos: Record<string, Uint8Array | null>): void {
+  // Left: the vehicles, then the total.
+  const { units } = fleet
+  let y = drawUnits(zip, slide, units, f.y, FLEET_LEFT_W, units.length === 1 ? 1900000 : units.length === 2 ? 1250000 : 900000, photos)
   add(zip, slide, rect({ id: id(zip, slide), x: BODY.x + 91440, y, cx: FLEET_LEFT_W - 182880, cy: PT, color: HAIR }))
   y += PT + 40000
   add(zip, slide, textBox({

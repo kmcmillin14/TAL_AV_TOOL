@@ -2,10 +2,13 @@
 
 ## 2026-12-23 — Deck: executive summary, assumptions, timeline; PowerPoint only
 
-- **Executive summary** (new, after the cover): fleet, loads, hours, investment, payback and labor offset on one page.
+- **Executive summary** (new, after the cover): the application on one page — the vehicles and their routes, pictured, over the
+  load, loads an hour, hours and site. No prices.
 - **Project assumptions** (new): eight short points from TAL's list, with a link to the terms and conditions.
 - **Project timeline** (new): six phases from site survey to go-live, titled with Intake's install date. Weeks appear once
   they are entered in `src/content/deck-scope.json`, which also holds the assumptions.
+- **Shorter by default:** one services slide instead of four, and an appendix of three: the routes in detail (moved from the
+  body), fleet build-up and cost model. Everything else is still in the list to tick.
 - The **PDF** button is gone from Presentation: PowerPoint is the only presentation export. No figures change.
 
 ## 2026-12-23 — Steps renamed: ROM Pricing, Presentation

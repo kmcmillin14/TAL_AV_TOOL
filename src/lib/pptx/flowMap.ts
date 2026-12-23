@@ -35,8 +35,8 @@ export function flowShares(model: FleetModel): Map<string, FlowShare> {
 }
 
 /** The rows to draw. `vehicles` is each route's share of the fleet, by flow id. */
-export function flowMapLayout(flows: FleetModel['flows'], vehicles: Map<string, FlowShare>): FlowMapLayout {
-  const busiest = new Set([...flows].sort((a, b) => (b.thruPerHr || 0) - (a.thruPerHr || 0)).slice(0, MAX_MAP_ROUTES))
+export function flowMapLayout(flows: FleetModel['flows'], vehicles: Map<string, FlowShare>, max = MAX_MAP_ROUTES): FlowMapLayout {
+  const busiest = new Set([...flows].sort((a, b) => (b.thruPerHr || 0) - (a.thruPerHr || 0)).slice(0, max))
   const rows = flows.filter(f => busiest.has(f)).map(f => {
     const thru = Math.round(f.thruPerHr || 0)
     const v = vehicles.get(f.id)?.total
@@ -49,14 +49,17 @@ export function flowMapLayout(flows: FleetModel['flows'], vehicles: Map<string, 
   return { rows, more: flows.length - rows.length }
 }
 
-const W = 2600, ROW = 130, PAD = 30
-const BOX_W = 560, BOX_H = 84
-const X_FROM = 20, X_TO = 1700, X_VEH = X_TO + BOX_W + 40
+/** The full slide's rows, and the narrow ones beside the vehicles on the executive summary (no vehicle column;
+ *  the arrow says only the loads an hour), so the text stays readable at half the width. */
+const FULL = { W: 2600, ROW: 130, PAD: 30, BOX_W: 560, X_TO: 1700 }
+const NARROW = { W: 1400, ROW: 108, PAD: 8, BOX_W: 440, X_TO: 940 }
+const X_FROM = 20, BOX_H = 84
 const INK = '#2B2B2B', LINE = '#3F3F46', GRAY = '#71717a', HAIR = '#D4D4D8', ZEBRA = '#F7F7F8'
 const FONT = "'Toyota Type',-apple-system,sans-serif"
 
 /** PNG of the route rows, or null (no DOM, or no routes). */
-export function renderFlowMapPng(layout: FlowMapLayout): Uint8Array | null {
+export function renderFlowMapPng(layout: FlowMapLayout, narrow = false): Uint8Array | null {
+  const { W, ROW, PAD, BOX_W, X_TO } = narrow ? NARROW : FULL
   if (layout.rows.length === 0) return null
   const H = PAD * 2 + layout.rows.length * ROW
   const cv = newCanvas(W, H)
@@ -87,12 +90,12 @@ export function renderFlowMapPng(layout: FlowMapLayout): Uint8Array | null {
     ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2 - head, y); ctx.stroke()
     ctx.beginPath(); ctx.moveTo(x2, y); ctx.lineTo(x2 - head, y - head * 0.6); ctx.lineTo(x2 - head, y + head * 0.6); ctx.closePath(); ctx.fill()
     ctx.font = `500 30px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = GRAY
-    ctx.fillText(r.label, (x1 + x2) / 2, y - lw / 2 - 24)
+    ctx.fillText(narrow ? `${r.thru}/hr` : r.label, (x1 + x2) / 2, y - lw / 2 - 24)
 
     // The vehicles this route keeps busy.
-    if (r.vehicles) {
+    if (r.vehicles && !narrow) {
       ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = `700 34px ${FONT}`
-      ctx.fillText(r.vehicles, X_VEH, y + 1)
+      ctx.fillText(r.vehicles, X_TO + BOX_W + 40, y + 1)
     }
   })
   ctx.strokeStyle = HAIR; ctx.lineWidth = 2

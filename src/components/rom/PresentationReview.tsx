@@ -25,9 +25,9 @@ import type { TableCell } from '@/src/lib/pptx/ooxml'
 import AssumptionsPanel from './AssumptionsPanel'
 import { RomFinanceDetail } from './RomView'
 import {
-  requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
+  requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide,
   complexitySlide, investSlide, investmentDetailSlide, summarySlide, assumptionsSlide, timelineSlide, appendixSlides, appendixTitle, slideTitle,
-  tierBands, scorePos, cxText, type SlideContent, type CxPanel,
+  tierBands, scorePos, cxText, type SlideContent, type FleetUnit, type CxPanel,
 } from '@/src/lib/pptx/slideContent'
 
 interface Item {
@@ -44,7 +44,7 @@ interface Item {
 interface Fix { why: string; href: string; where: string }
 
 /** Template sections the deck uses as is (with the cover's fields filled) — previewed as pictures. */
-const NATIVE = new Set(['cover', 'company', 'services', 'whyTal', 'contact'])
+const NATIVE = new Set(['cover', 'company', 'services', 'servicesMore', 'whyTal', 'contact'])
 const nativeSrc = (n: number) => `/templates/slides/${String(n).padStart(2, '0')}.jpg`
 
 /** Slides whose numbers rest on the economic assumptions — their inputs sit on the slide (owner, 2026-12-10). */
@@ -123,12 +123,12 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const fixFor = (key: string): Fix | null => {
     if ((key === 'appReq' || key === 'compat') && content.appReq.empty) return { why: 'No requirements answered yet', href: `${base}/step1`, where: 'Intake' }
     if (key === 'matrix' && !content.matrix.cards?.length) return { why: 'No vehicles assigned — the slide is left out', href: `${base}/step3`, where: 'Sizing' }
-    if ((key === 'summary' || key === 'fleetEngine' || key === 'flowMap' || key === 'materialFlow') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
+    if ((key === 'summary' || key === 'fleetEngine' || key === 'flowMap') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
     if (key === 'complexity') {
       const n = content.complexity.cx?.reduce((s, p) => s + p.rows.filter(r => r.outcome === 'confirm').length, 0) ?? 0
       if (n > 0) return { why: `${n} answer${n === 1 ? '' : 's'} to confirm`, href: `${base}/step5`, where: 'ROM Pricing' }
     }
-    if ((key === 'summary' || key === 'investment' || key === 'investDetail') && model.gate.blocked) {
+    if ((key === 'investment' || key === 'investDetail') && model.gate.blocked) {
       return { why: `Prices withheld: ${model.gate.missingAll.join(', ')}`, href: `${base}/step5`, where: 'ROM Pricing' }
     }
     // Title, email and phone have no project field — they stay as editable brackets in the deck.
@@ -215,6 +215,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   // The two drawn pictures, rendered once here — not per slide copy (the stage and the print set).
   const drawn = {
     chart: usePngUrl(useMemo(() => (content.investment.invest?.chart ? renderPaybackChartPng(model.rom) : null), [content.investment, model.rom])),
+    heroMap: usePngUrl(useMemo(() => (content.summary.hero ? renderFlowMapPng(content.summary.hero.map, true) : null), [content.summary])),
     map: usePngUrl(useMemo(() => (content.flowMap.map ? renderFlowMapPng(content.flowMap.map) : null), [content.flowMap])),
   }
   const slide = (it: Item, at = 0) => <Slide item={it} at={at} pics={drawn} content={content} appendix={appendixContent} names={names} no={appendixNo.get(it.key)} />
@@ -331,12 +332,12 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   )
 }
 
-type DataKey = 'summary' | 'assumptions' | 'timeline' | 'appReq' | 'matrix' | 'compat' | 'fleetEngine' | 'flowMap' | 'materialFlow' | 'complexity' | 'investment' | 'investDetail'
+type DataKey = 'summary' | 'assumptions' | 'timeline' | 'appReq' | 'matrix' | 'compat' | 'fleetEngine' | 'flowMap' | 'complexity' | 'investment' | 'investDetail'
 type Contents = Record<DataKey, SlideContent> & { appReq: SlideContent & { empty: boolean } }
 
 function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle[], names: Record<string, string>): Contents {
   return {
-    summary: summarySlide(project, model, names),
+    summary: summarySlide(project, model, names, vehicles),
     assumptions: assumptionsSlide(),
     timeline: timelineSlide(project),
     appReq: requirementsSlide(project, model),
@@ -344,7 +345,6 @@ function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle
     compat: compatSlide(project, vehicles),
     fleetEngine: fleetSizingSlide(model, names, vehicles),
     flowMap: flowMapSlide(model),
-    materialFlow: materialFlowSlide(model, names),
     complexity: complexitySlide(project, model),
     investment: investSlide(model),
     investDetail: investmentDetailSlide(model),
@@ -388,8 +388,17 @@ function usePngUrl(png: Uint8Array | null): string | null {
   return url
 }
 
-/** Object URLs of the payback chart and the route rows, when drawn. */
-interface Pics { chart: string | null; map: string | null }
+/** Object URLs of the payback chart the route rows and the summary's narrow ones, when drawn. */
+interface Pics { chart: string | null; map: string | null; heroMap: string | null }
+
+/** Each chassis pictured with its count. */
+const Units = ({ units }: { units: FleetUnit[] }) => units.map(u => (
+  <span key={u.id} className="pres-unit-group">
+    {/* eslint-disable-next-line @next/next/no-img-element -- the library photo */}
+    {u.img && <img className="pres-unit" src={u.img} alt="" />}
+    <b>× {u.count}<small>{u.name}</small></b>
+  </span>
+))
 
 function DataSlide({ c, pics, title }: { c: SlideContent; pics?: Pics; title?: string }) {
   const chartUrl = c.invest?.chart ? pics?.chart : null
@@ -408,8 +417,15 @@ function DataSlide({ c, pics, title }: { c: SlideContent; pics?: Pics; title?: s
           ))}
         </div>
       )}
+      {c.hero && (
+        <div className="pres-hero">
+          <div className="pres-fleet-units"><Units units={c.hero.units} /></div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a generated blob URL, nothing to optimise */}
+          {pics?.heroMap && <img src={pics.heroMap} alt="Routes and loads an hour" />}
+        </div>
+      )}
       {c.facts && (
-        <div className={`pres-facts${c.facts.length < 3 ? ' is-wide' : ''}`}>
+        <div className={`pres-facts${c.facts.length < 3 ? ' is-wide' : c.facts.length === 4 ? ' is-four' : ''}`}>
           {c.facts.map(f => <div key={f.label} className="pres-fact"><b>{f.value}</b><span>{f.label}</span></div>)}
         </div>
       )}
@@ -442,13 +458,7 @@ function DataSlide({ c, pics, title }: { c: SlideContent; pics?: Pics; title?: s
       {c.fleet && c.fleet.units.length > 0 && (
         <div className="pres-fleet">
           <div className="pres-fleet-units">
-            {c.fleet.units.map(u => (
-              <span key={u.id} className="pres-unit-group">
-                {/* eslint-disable-next-line @next/next/no-img-element -- the library photo */}
-                {u.img && <img className="pres-unit" src={u.img} alt="" />}
-                <b>× {u.count}<small>{u.name}</small></b>
-              </span>
-            ))}
+            <Units units={c.fleet.units} />
             <b className="pres-fleet-total">{c.fleet.total}<small>Recommended fleet</small></b>
           </div>
           {c.fleet.work.length > 0 && (

@@ -33,20 +33,20 @@ describe('one source for the deck and the 06 Presentation preview', () => {
     const exporter = read('src/lib/pptxTemplateExport.ts')
     const preview = read('src/components/rom/PresentationReview.tsx')
     for (const fn of ['requirementsSlide', 'vehiclesSlide', 'compatSlide', 'fleetSizingSlide', 'flowMapSlide',
-      'materialFlowSlide', 'complexitySlide', 'investSlide', 'investmentDetailSlide',
+      'complexitySlide', 'investSlide', 'investmentDetailSlide',
       'summarySlide', 'assumptionsSlide', 'timelineSlide', 'appendixSlides', 'appendixTitle']) {
       expect(exporter).toContain(fn)
       expect(preview).toContain(fn)
     }
   })
 
-  it('summary: the fleet and the work; no price or payback while the pricing questions are open', () => {
+  it('summary: the application and the fleet, pictured; never a price', () => {
     const model = computeFleetModel(PROJECT, vehicles)
-    const facts = Object.fromEntries(summarySlide(PROJECT, model, names).facts!.map(f => [f.label, f.value]))
-    expect(facts['CB18 AGF']).toBe(`${model.fleet.totalFleetSold} vehicle${model.fleet.totalFleetSold === 1 ? '' : 's'}`)
-    expect(facts).toMatchObject({ 'An hour, on 2 routes': '35 loads', 'A day, in 2 shifts': '16 hours', 'Sets your investment range': 'Site survey' })
-    expect(facts.Payback).toBeUndefined()
-    expect(facts['Total investment']).toBeUndefined()
+    const c = summarySlide(PROJECT, model, names, vehicles)
+    expect(c.hero!.units).toEqual([expect.objectContaining({ id: 'cb18', count: model.fleet.totalFleetSold, img: '/images/vehicles/cb18.png' })])
+    expect(c.hero!.map.rows.length).toBe(2)
+    expect(Object.fromEntries(c.facts!.map(f => [f.label, f.value]))).toMatchObject({ 'An hour, on 2 routes': '35 loads', 'A day, in 2 shifts': '16 hours' })
+    expect(JSON.stringify(c)).not.toContain('$')
   })
 
   it('assumptions: one short slide with the terms link', () => {
@@ -166,7 +166,7 @@ describe('one source for the deck and the 06 Presentation preview', () => {
     const model = computeFleetModel(PROJECT, vehicles)
     const list = appendixSlides(PROJECT, model, vehicles, names)
     const keys = list.map(a => a.key)
-    expect(keys[0]).toBe('verdicts')
+    expect(keys.slice(0, 2)).toEqual(['routes', 'verdicts'])
     expect(keys.filter(k => k === 'method').length).toBe(2)                         // 7 stages, 4 a page
     expect(keys).not.toContain('grid')
     expect(appendixTitle(3, list[2].c)).toMatch(/^A3 /)

@@ -4,8 +4,8 @@
 // preview can't drift from the export. Pure: no zip, no DOM, no fetch.
 //
 // An executive summary opens the deck and assumptions + timeline follow the prices (2026-12-23).
-// The body is one customer story in nine slides (spec: Branded PowerPoint, 2026-12-16):
-// application · vehicle fit · every vehicle checked · fleet · route diagram · route table ·
+// The body is one customer story in eight slides (spec: Branded PowerPoint, 2026-12-16):
+// application · vehicle fit · every vehicle checked · fleet · route diagram ·
 // complexity · investment and payback · investment summary. The appendix list is built here too (appendixSlides), so
 // the exporter and the preview number and order it the same way.
 import type { StoredProject } from '@/src/lib/storage'
@@ -114,6 +114,8 @@ export interface SlideContent {
   groups?: InfoGroup[]
   cards?: VehicleCard[]
   fleet?: FleetBlock
+  /** The fleet pictured beside its routes. */
+  hero?: { units: FleetUnit[]; map: FlowMapLayout }
   /** The route diagram (flowMap.ts) — drawn as a picture. */
   map?: FlowMapLayout
   cx?: CxPanel[]
@@ -141,6 +143,8 @@ export const STATUS_COLOR = { GREEN: '2E7D32', YELLOW: 'C77700', RED: 'C62828', 
 
 const MAX_FLOW_ROWS = 8
 const MAX_LOAD_ROWS = 3
+/** Routes drawn on the executive summary (the busiest). */
+const MAX_SUMMARY_ROUTES = 6
 /** Routes drawn as their own bar on *Your fleet*; the rest share one "other routes" bar. */
 const MAX_WORK_ROUTES = 6
 /** Chassis pictured on *Your fleet* (the slide has room for three). */
@@ -381,7 +385,7 @@ export function flowMapSlide(model: FleetModel): SlideContent {
     caption: model.flows.length === 0 ? 'No material flows defined yet (Sizing).'
       : 'Arrow weight shows loads an hour; vehicles include each route\'s share of charging and headroom.'
         + (map.more > 0 ? ` The ${plural(map.more, 'quieter route')} ${map.more === 1 ? 'is' : 'are'} ${
-          model.flows.length > MAX_FLOW_ROWS ? 'in the project file' : 'in the table that follows'}.` : ''),
+          model.flows.length > MAX_FLOW_ROWS ? 'in the project file' : 'in the appendix'}.` : ''),
   }
 }
 
@@ -446,7 +450,7 @@ export function materialFlowSlide(model: FleetModel, names: Record<string, strin
   const notes = [
     !showVeh && chassis[0] ? `Every route runs on the ${names[chassis[0]] ?? chassis[0]}.` : '',
     !showChg && flows.length > 0 ? 'No vehicles are added for charging.' : '',
-    'Per-route figures are unrounded; each chassis total rounds up. Cycle math is in the appendix.',
+    'Per-route figures are unrounded; each chassis total rounds up.',
   ].filter(Boolean)
   return {
     claim: null, fallback: FALLBACK_TITLE.flow,
@@ -621,25 +625,35 @@ export function investmentDetailSlide(model: FleetModel): SlideContent {
   }
 }
 
-/** Executive summary — the fleet, the work, the price and the payback on one page, each only when known. */
-export function summarySlide(project: StoredProject, model: FleetModel, names: Record<string, string>): SlideContent {
-  const { fleet, flows, rom } = model
-  const { total } = model.quote
+/** Executive summary — the application on one page: the vehicles and the routes they run, pictured, over the load, the
+ *  pace, the hours and the site, each only when known. No prices (owner, 2026-12-23): those have their own slides. */
+export function summarySlide(project: StoredProject, model: FleetModel, names: Record<string, string>, vehicles: Vehicle[] = []): SlideContent {
+  const { fleet, flows } = model
   const facts: Fact[] = []
-  if (fleet.totalFleetSold > 0) {
-    const units = fleet.groups.map(g => names[g.vehicleId] ?? g.vehicleId)
-    facts.push({ value: plural(fleet.totalFleetSold, 'vehicle'), label: units.join(', ') })
+  const loads = project.loads ?? []
+  const lbs = Math.max(project.maxLoadWeightLbs ?? 0, ...loads.map(l => l.weightLbs ?? 0))
+  if (lbs > 0) {
+    const [l] = loads
+    const dims = l?.lengthIn && l.widthIn && l.heightIn ? `${l.lengthIn} × ${l.widthIn} × ${l.heightIn} in` : ''
+    facts.push({ value: `${lbs.toLocaleString()} lbs`, label: loads.length === 1 ? [l.unitType?.trim(), dims].filter(Boolean).join(', ') || 'Load' : 'Heaviest load' })
   }
   const thru = Math.round(flows.reduce((s, f) => s + (f.thruPerHr || 0), 0))
   if (thru > 0) facts.push({ value: plural(thru, 'load'), label: `An hour, on ${plural(flows.length, 'route')}` })
   const hours = Math.min(24, (project.shiftsPerDay ?? 0) * (project.hoursPerShift ?? 0))
   if (hours > 0) facts.push({ value: plural(hours, 'hour'), label: `A day, in ${plural(project.shiftsPerDay!, 'shift')}` })
-  const isPriced = !model.gate.blocked && total.band.highTotal > 0
-  if (isPriced) facts.push({ value: usdRange(total.band.lowTotal, total.band.highTotal), label: 'Total investment' })
-  else if (model.gate.blocked) facts.push({ value: 'Site survey', label: 'Sets your investment range' })
-  if (isPriced && rom.payback.paybackYears != null) facts.push({ value: `${rom.payback.paybackYears.toFixed(1)} years`, label: 'Payback' })
-  if (rom.payback.annualLaborOffset > 0) facts.push({ value: usd(rom.payback.annualLaborOffset), label: 'Labor offset a year' })
-  return { claim: null, fallback: FALLBACK_TITLE.summary, facts, caption: BUDGETARY }
+  const env = project.temperatureEnvironment ?? (project.freezerCapable ? 'freezer' : undefined)
+  const site = [
+    project.outdoorRequired ? 'Outdoor' : project.outdoorRequired === false ? 'Indoor' : '',
+    env ? (TEMP_LABEL[env] ?? env) : '',
+    project.facilitySizeSqFt ? `${project.facilitySizeSqFt.toLocaleString()} sq ft` : '',
+  ].filter(Boolean)
+  if (site.length) facts.push({ value: site[0], label: site.slice(1).join(', ') || 'Site' })
+  const img = new Map(vehicles.map(v => [v.id, v.display.heroImage]))
+  return {
+    claim: null, fallback: FALLBACK_TITLE.summary,
+    hero: flows.length ? { units: fleetUnits(fleet.groups, names, img), map: flowMapLayout(flows, flowShares(model), MAX_SUMMARY_ROUTES) } : undefined,
+    facts,
+  }
 }
 
 /** Project assumptions — TAL's fixed wording and a link to its terms (deck-scope.json). */
@@ -929,6 +943,7 @@ export function appendixSlides(
 ): AppendixSlide[] {
   const out: AppendixSlide[] = []
   const add = (key: AppendixKey, c: SlideContent, id: string = key) => out.push({ key, id, c })
+  if (model.flows.length > 0) add('routes', materialFlowSlide(model, names))
   add('verdicts', verdictsSlide(project, vehicles))
   for (const tier of buildTierDerivations(model, vehicles, names)) if (tier.deriv) add(tier.name, derivationSlide(tier))
   paged([...METHODOLOGY], STAGES_PER_METHOD_SLIDE).forEach((p, i) => add('method', methodologySlide(p.items, p.page), `method${i}`))

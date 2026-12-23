@@ -19,12 +19,13 @@ the **code** (`src/lib/pptx/tokenMap.ts`). Keep them in sync.
 | 21 | `fleetEngine` | Fleet Sizing waterfall — single merged slide (replaces S21–23) |
 | 22 | *(retired)* | Charging tier math — **always removed; content in appendix** |
 | 23 | *(retired)* | Buffer tier math — **always removed; content in appendix** |
-| 24 | `materialFlow` | Material Flow — inputs→output flow table + fleet build-up strip (diagram dropped 2026-07-10) |
+| 24 | *(retired 2026-12-23)* | The route table is now appendix `routes`. Was: Material Flow — inputs→output flow table + fleet build-up strip (diagram dropped 2026-07-10) |
 | 25 | `kpis` | Financials — three big numbers: ROM investment · labor offset/yr · simple payback |
 | 26 | *(retired)* | Fleet & flow dashboard tiles — **always removed; content in appendix** |
 | 27 | `investment` | Investment Summary / CAPEX pricing table (P1) |
 | 28 | `roi` | ROI / payback (P1) |
-| 29–32 | `services` | static |
+| 29 | `services` | static |
+| 30–32 | `servicesMore` | static; unticked by default |
 | 33 | `whyTal` | static |
 | 34 | `contact` | always; bracket placeholders |
 | — | `summary` · `assumptions` · `timeline` | S18 clones (2026-12-23): after the cover, and after the investment summary |

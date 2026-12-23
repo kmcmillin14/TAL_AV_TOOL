@@ -5018,6 +5018,8 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-title { margin: 0 0 1.6cqw; font-size: max(22px, 2.6cqw); font-weight: 700; color: var(--s-ink); }
 /* Large figures over a label (the unpriced investment slide). */
 .pres-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4cqw 3cqw; margin-bottom: 1.8cqw; }
+.pres-facts.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pres-facts.is-four b { font-size: max(16px, 2.6cqw); }
 .pres-facts.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pres-fact { padding-top: 0.9cqw; border-top: 1px solid var(--s-line); }
 .pres-fact b { display: block; font-size: max(24px, 3.4cqw); line-height: 1.1; color: var(--s-ink); }
@@ -5052,6 +5054,10 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-groups dt { font-size: max(10px, 1cqw); color: var(--s-gray); }
 .pres-groups dd { margin: 0.1cqw 0 0; font-size: max(12px, 1.4cqw); font-weight: 700; color: var(--s-ink); }
 
+.pres-hero { display: grid; grid-template-columns: 40% 1fr; gap: 2cqw; align-items: center; margin-bottom: 1.8cqw; }
+.pres-hero > img { width: 100%; max-height: 25cqw; object-fit: contain; }
+.pres-hero .pres-unit { max-height: 23cqw; }
+.pres-hero .pres-unit-group:not(:only-child) .pres-unit { max-height: 9cqw; }
 .pres-fleet { display: grid; grid-template-columns: 30% 1fr; gap: 3cqw; margin-bottom: 1.4cqw; }
 .pres-fleet-units { display: flex; flex-direction: column; gap: 0.8cqw; }
 .pres-unit-group { display: flex; align-items: center; gap: 1cqw; }

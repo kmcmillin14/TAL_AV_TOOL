@@ -2359,7 +2359,7 @@ the new slides), S19, S21, S24, S27. **S20, S22, S23, S25, S26 and S28 are alway
    the route's vehicles. Up to 8 routes (the busiest, in flow order), the rest counted in the
    caption. Canvas PNG, same picture in the preview. (2026-12-16: was a left-to-right network, hard
    to read once routes crossed.)
-6. **The routes in detail** (S24) — the flow table, kept (owner, 2026-12-16): # · Route · Distance ·
+6. **The routes in detail** (appendix since 2026-12-23, an S18 clone; was S24) — the flow table, kept (owner, 2026-12-16): # · Route · Distance ·
    Moves/hr · Layout · Lift · Vehicle · Work (vehicles) · + Charging · Vehicles, with a TOTAL row. A
    column that is zero on every row (+ Charging) or identical on every row (Vehicle — one chassis)
    is hidden and the footer says so.
@@ -2392,11 +2392,16 @@ off the slide) · per-flow cycle math (9 flows a page) · cost detail · **ROM s
 internal price build-up and must be ticked on deliberately.
 
 **Slides around the story (owner, 2026-12-23), each an S18 clone.** *Executive summary*, right after the cover:
-vehicles, loads an hour, hours a day, total investment, payback and labor offset, each only when known (prices withheld:
-*Site survey sets your investment range*, no payback). *Project assumptions*, after the investment
+the application, not the money — each chassis pictured with its count, the busiest six routes beside it, and a row of the
+load, loads an hour, hours a day and site, each only when known. Prices have their own slides. *Project assumptions*, after the investment
 summary: eight short points (price and schedule; what the customer provides), shortened from TAL's list, with a link to TAL's terms and conditions. *Project timeline*: six standard
 phases, titled with Intake's install month when given; weeks show only once TAL enters a typical length. That wording is
 fixed in `src/content/deck-scope.json`.
+
+**What is ticked to start (owner, 2026-12-23): a ROM deck stays short.** Services & Support is one slide; *Training,
+maintenance, support* (three more) is listed but unticked. The appendix starts with *The routes in detail*, *Fleet
+build-up* and *Cost model detail*; the verdicts, raw fleet, charging, method and cycle math slides start unticked, as the
+internal sell price does. The terms link prints its address, so it still reads on paper.
 
 **Cover and Thank you.** Filled from the project (rep name, project line, customer). Title, email and
 phone have no project field and stay as the template's editable brackets; the slide list marks Cover

@@ -3,11 +3,11 @@
 // This is TEMPLATE structure (slide indices), not vehicle data — vehicle names
 // come from the JSON library at render time.
 // An executive summary opens the deck; assumptions and the timeline follow the prices (2026-12-23).
-// Between them the body tells one story in nine slides (2026-12-16): application · vehicle fit ·
-// every vehicle checked · fleet · route diagram · route table · complexity ·
-// investment and payback · investment summary. The sections with no template slide of their own
-// are S18 clones moved into place (`clone` sections). S20, S22, S23, S25,
-// S26 and S28 are retired.
+// Between them the body tells one story in eight slides (2026-12-16; the route table moved to the
+// appendix 2026-12-23): application · vehicle fit · every vehicle checked · fleet · route diagram ·
+// complexity · investment and payback · investment summary. The sections with no template slide of their own
+// are S18 clones moved into place (`clone` sections). S20, S22–S26
+// and S28 are retired.
 
 export interface PptxSection {
   key: string
@@ -15,6 +15,8 @@ export interface PptxSection {
   slides: number[]      // 1-based template slide numbers
   /** No template slide — an S18 clone placed by CLONE_BEFORE. */
   clone?: true
+  /** In the list but not ticked: a ROM deck stays short (owner, 2026-12-23). */
+  off?: true
 }
 
 /** Sections in deck order. Product Overviews (S11–S17) are handled separately
@@ -30,13 +32,13 @@ export const PPTX_SECTIONS: readonly PptxSection[] = [
   { key: 'compat',       label: 'Every vehicle checked',    slides: [], clone: true },
   { key: 'fleetEngine',  label: 'Your fleet',               slides: [21] },
   { key: 'flowMap',      label: 'How loads move',           slides: [], clone: true },
-  { key: 'materialFlow', label: 'The routes in detail',     slides: [24] },
   { key: 'complexity',   label: 'What shapes the project',  slides: [], clone: true },
   { key: 'investment',   label: 'Investment and payback',   slides: [27] },
   { key: 'investDetail', label: 'Investment summary',       slides: [], clone: true },
   { key: 'assumptions',  label: 'Project assumptions',      slides: [], clone: true },
   { key: 'timeline',     label: 'Project timeline',         slides: [], clone: true },
-  { key: 'services',     label: 'Services & Support',       slides: [29, 30, 31, 32] },
+  { key: 'services',     label: 'Services & Support',       slides: [29] },
+  { key: 'servicesMore', label: 'Training, maintenance, support', slides: [30, 31, 32], off: true },
   { key: 'whyTal',       label: 'Why TAL',                  slides: [33] },
   { key: 'contact',      label: 'Thank You / Contact',      slides: [34] },
 ]
@@ -64,7 +66,7 @@ export const VEHICLE_SLIDE: Readonly<Record<string, number>> = {
  *  checked*), the charging/buffer tier math (S22/S23, appendix), the KPI grid
  *  (S26), Financials (S25) and ROI (S28) — both merged into Investment and
  *  payback on S27 (2026-12-16). Always removed. */
-export const RETIRED_SLIDES: readonly number[] = [20, 22, 23, 25, 26, 28]
+export const RETIRED_SLIDES: readonly number[] = [20, 22, 23, 24, 25, 26, 28]
 
 /** Semantic slide numbers the content fillers write into — single source of
  *  truth so `content.ts`/`tables.ts` never hardcode literals that can drift
@@ -73,7 +75,6 @@ export const ROM_SLIDE = {
   requirements: 18,    // Your application (six facts); also the shell every clone copies
   vehicles: 19,        // The vehicle that fits (assigned chassis only)
   fleetSizing: 21,     // Your fleet
-  materialFlow: 24,    // The routes in detail
   investment: 27,      // Investment and payback
   divider: 35,         // The end slide (TAL logo) — labelled Appendix ahead of the appendix
 } as const
@@ -86,6 +87,7 @@ export const TOTAL_SLIDES = 35
 /** The appendix slides the exporter adds after Thank you, in deck order. Each can be left out
  *  (owner, 2026-12-10: every slide is selectable). Cycle math is one key for all its pages. */
 export const APPENDIX_SLIDES = [
+  { key: 'routes', label: 'The routes in detail' },
   { key: 'verdicts', label: 'Vehicle screening — verdicts' },
   { key: 'RAW FLEET', label: 'Fleet sizing — raw fleet' },
   { key: 'CHARGING', label: 'Fleet sizing — charging' },
@@ -101,14 +103,14 @@ export type AppendixKey = typeof APPENDIX_SLIDES[number]['key']
 export interface PptxSelection {
   sections: Record<string, boolean>     // section key → included
   vehicles: Record<string, boolean>     // app vehicleId → included
-  /** Appendix key → included. A missing key = included, except the internal sell price
-   *  (`DEFAULT_OFF`), which is out unless ticked. */
+  /** Appendix key → included. A missing key = included, except those in `DEFAULT_OFF`. */
   appendix?: Partial<Record<AppendixKey, boolean>>
 }
 
-/** Appendix slides left out unless ticked: the internal ROM sell price is TAL's own build-up,
- *  not customer content (2026-12-16). */
-const DEFAULT_OFF: ReadonlySet<AppendixKey> = new Set<AppendixKey>(['sell'])
+/** Appendix slides left out unless ticked. In: the routes, how the fleet adds up and the cost model — what a
+ *  customer asks about a ROM (owner, 2026-12-23). Out: the working behind them, and the ROM sell price, which is
+ *  TAL's own build-up (2026-12-16). */
+const DEFAULT_OFF: ReadonlySet<AppendixKey> = new Set<AppendixKey>(['verdicts', 'RAW FLEET', 'CHARGING', 'method', 'math', 'sell'])
 
 /** Whether an appendix slide is in the export. */
 export const appendixOn = (sel: PptxSelection, key: AppendixKey): boolean =>
