@@ -3,7 +3,7 @@
 ## 2026-12-23 — Drop a revision on Home; maker names say TAL
 
 - **Import previous revision** also takes a file dropped anywhere on Home, as Start already did (`useProjectImport`, one import flow
-  for both).
+  for both). A file that isn't a project says what to choose instead of a parser error.
 - **Maker names:** CB18, ML2 and M10 read *Toyota Automated Logistics (TAL)* (was Bastian Solutions); 8TB50A and 8HBC40A read
   *Toyota Material Handling & Toyota Automated Logistics (TAL)*. The maker filter lists each maker once:
   TAL shows all five, Toyota Material Handling the two it shares.

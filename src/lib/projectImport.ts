@@ -15,5 +15,12 @@ export async function importProjectFile(file: File, { jsonOnly = false } = {}): 
     const { parseProjectPdf } = await import('./pdfImport')
     return parseProjectPdf(file)
   }
-  return importProjectFromJson(await file.text())
+  const text = await file.text()
+  try {
+    return importProjectFromJson(text)
+  } catch (err) {
+    // Not JSON at all: any file can be dropped on the page, so say what to choose, not the parser's error.
+    if (err instanceof SyntaxError) throw new Error(jsonOnly ? 'Choose a saved revision (.json).' : 'Choose a questionnaire (.pdf) or a saved revision (.json).')
+    throw err
+  }
 }
