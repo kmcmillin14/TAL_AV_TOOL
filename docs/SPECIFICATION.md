@@ -2548,7 +2548,7 @@ appear as soon as one gate is answered. Display only — gates, sizing and price
 deck, PDF and Sizing's fit note use (it previously built its own copy, which left out declared loads and
 pallet entry / stacking).
 
-**Fit results (2026-12-23).** One control, `FitTabs`, in the toolbar and on a phone: *All · Compatible 1 · Review 0 ·
+**Fit results (2026-12-23).** One control, `FitTabs`, first in the toolbar and on a phone: *All · Compatible 1 · Review 0 ·
 Not Compatible 5*. It shows the counts and filters by them. It replaced the count tiles under the heading and the
 toolbar's *All Results* list, which did the same job twice. The requirements strip, toolbar and cards line up with the
 heading, and the page's labels are in Toyota Type.

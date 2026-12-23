@@ -82,14 +82,14 @@ export default function VehicleFilters({
 
   return (
     <div className="veh-filter-toolbar">
+      {statusFilter && <FitTabs value={statusFilter} counts={counts} onChange={onStatusFilterChange} />}
+
       <input
         className="vf-search"
         placeholder="Search vehicles..."
         value={search}
         onChange={e => onSearchChange(e.target.value)}
       />
-
-      {statusFilter && <FitTabs value={statusFilter} counts={counts} onChange={onStatusFilterChange} />}
 
       <select
         className="vf-select"
