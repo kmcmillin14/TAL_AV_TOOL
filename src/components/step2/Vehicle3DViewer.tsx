@@ -44,9 +44,11 @@ const VIEWS: [ViewName, string, string][] = [
   ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
 ]
 type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
-type CatId = 'size' | 'parts' | 'aisle' | 'load' | 'topper' | 'carts' | 'forks' | 'lift' | 'route' | 'compare'
-/** A sidebar category: its icon, name and current choice, and the options it opens (built only while open). */
-type Category = { id: CatId; icon: IconName; label: string; sub?: string; value?: string; isOn?: boolean; body: () => React.ReactNode }
+type CatId = 'dims' | 'spec' | 'parts' | 'aisle' | 'load' | 'topper' | 'carts' | 'forks' | 'lift' | 'route' | 'compare'
+/** A sidebar category: its icon, name and current choice, and the options it opens (built only while open), or a plain
+ *  on/off button (`toggle`). */
+type Category = { id: CatId; icon: IconName; label: string; sub?: string; value?: string; isOn?: boolean } & (
+  { body: () => React.ReactNode; toggle?: never } | { toggle: true; body?: never })
 const fullName = (k: Category) => (k.sub ? `${k.label} (${k.sub})` : k.label)
 
 /** A row of pressable options (one chosen). */
@@ -195,7 +197,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const topper = toppers.find(t => t.id === topperId) ?? null
   /** What is where on the vehicle; where a topper mounts, the one fitted stands in for the bare part. */
   const parts = useMemo(() => (vehicle.display.model3d?.parts ?? []).map((p): Part3d => (!p.mount || !topper ? p : {
-    ...p, on: undefined, name: topper.kind === 'pin' ? 'Cart pin' : 'Conveyor', note: topper.kind === 'pin' ? 'Rises into a cart to tow it.' : `${topper.name}. Moves loads on and off.`,
+    ...p, on: 'top', halfFt: [9, 9, 9], name: topper.kind === 'pin' ? 'Cart pin' : 'Conveyor', note: topper.kind === 'pin' ? 'Rises into a cart to tow it.' : `${topper.name}. Moves loads on and off.`,
     atFt: topper.kind === 'pin' ? p.atFt : [topper.loadsAtFt[0]],
   })), [vehicle, topper])
   const [partId, setPartId] = useState('')
@@ -320,7 +322,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => {
     api.current?.setRoute(routeOn ? { turn, radiusFt: cornerFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${towing && turn !== 'pick' ? 'minimum aisle' : turn === 'radius' ? 'lane' : 'aisle'}` } : null)
   }, [routeOn, turn, cornerFt, pickFt, towing, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Every part's marker while *Parts* is open; after that only the picked one's. A new pick turns the view to it.
+  // Every component's dot while *Components* is open, until one is picked: then that one alone, the rest faded.
+  // A new pick turns the view to it.
   const turnedTo = useRef('')
   useEffect(() => {
     const show = routeOn ? null : cat === 'parts' ? parts : parts.filter(p => p.id === partId)
@@ -347,7 +350,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   }
   /** The lift tools work on the turntable: leave the route first. */
   const leaveRoute = () => { if (routeOn) { api.current?.setRoute(null); endRoute() } }
-  const pickPart = (id: string) => { leaveRoute(); setPartId(cur => (cur === id ? '' : id)); setCat('parts') }
+  const pickPart = (id: string) => { leaveRoute(); setPartId(cur => (cur === id ? '' : id)); setCat(wide ? 'parts' : null) }
   const partRef = useRef(pickPart)
   useEffect(() => { partRef.current = pickPart })
 
@@ -415,10 +418,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
 
   // The sidebar's three groups. A category is here only when this vehicle has it.
   const look: Category[] = [
-    { id: 'size', icon: 'ruler', label: 'Size and specs', body: () => (<>
-      <Row on={on.setDims} note={on.setDims ? 'On' : 'Off'} onClick={() => toggle('setDims')}>Show dimensions</Row>
-      <Row on={specOpen} note={specOpen ? 'On' : 'Off'} onClick={() => { setSpecOpen(o => !o); clearView() }}>Spec sheet</Row>
-    </>) },
+    { id: 'dims', icon: 'ruler', label: 'Dimensions', isOn: on.setDims, value: on.setDims ? 'On' : 'Off', toggle: true },
+    { id: 'spec', icon: 'sheet', label: 'Spec sheet', isOn: specOpen, value: specOpen ? 'On' : 'Off', toggle: true },
     { id: 'aisle', icon: 'aisle', label: 'Aisle width', sub: 'ANSI B56.5', isOn: aisleOn, value: aisleMode === 'off' ? 'Off' : aisleMode === 'one' ? 'One-way' : 'Two-way', body: () => (<>
       {([['off', 'Off'], ['one', 'One-way'], ['two', 'Two-way']] as const).map(([k, l]) => <Row key={k} on={aisleMode === k} onClick={() => setAisleMode(k)}>{l}</Row>)}
       {aisleOn && (
@@ -439,12 +440,15 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       )}
     </>) },
   ]
-  if (parts.length) look.splice(1, 0, { id: 'parts', icon: 'info', label: 'Parts', isOn: !!partId, value: parts.find(p => p.id === partId)?.name ?? String(parts.length), body: () => parts.map(p => (
+  if (parts.length) look.splice(2, 0, { id: 'parts', icon: 'info', label: 'Components', isOn: !!partId, value: parts.find(p => p.id === partId)?.name ?? String(parts.length), body: () => (<>
+    <Row on={!partId} onClick={() => setPartId('')}>Show all</Row>
+    {parts.map((p, n) => (
     <Fragment key={p.id}>
-      <Row on={p.id === partId} note={p.atFt.length > 1 ? `× ${p.atFt.length}` : undefined} onClick={() => pickPart(p.id)}>{p.name}</Row>
+      <Row on={p.id === partId} note={p.atFt.length > 1 ? `× ${p.atFt.length}` : undefined} onClick={() => pickPart(p.id)}><i className="v3d-num">{n + 1}</i>{p.name}</Row>
       {p.id === partId && <p className="v3d-part-note">{p.note}</p>}
     </Fragment>
-  )) })
+    ))}
+  </>) })
   const setUp: (Category | false | null)[] = [
     load && (ownLoad || towing) && topper?.kind !== 'pin' && { id: 'load', icon: 'box', label: 'Load', isOn: on.setLoad, value: !on.setLoad ? 'None' : loadPick === 'custom' ? 'Custom' : picked ? picked.unitType || 'Load' : 'Standard', body: () => (<>
       <Row on={!on.setLoad} onClick={() => pickLoad(null)}>None</Row>
@@ -598,13 +602,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
                 {cs.map(k => (
                   <div key={k.id}>
                     <button id={`v3d-cat-${k.id}`} type="button" className={`v3d-cat${cat === k.id ? ' is-open' : ''}${k.isOn ? ' is-on' : ''}`}
-                      aria-expanded={cat === k.id} aria-controls="v3d-opts" aria-label={`${fullName(k)}${k.value ? `: ${k.value}` : ''}`}
+                      {...(k.toggle ? { 'aria-pressed': !!k.isOn } : { 'aria-expanded': cat === k.id, 'aria-controls': 'v3d-opts' })} aria-label={`${fullName(k)}${k.value && !k.toggle ? `: ${k.value}` : ''}`}
                       data-tip={wide || cat === k.id ? undefined : fullName(k)}
-                      onClick={() => { setNotice(null); setCat(c => (c === k.id ? null : k.id)) }}>
+                      onClick={() => { setNotice(null); if (k.id !== 'parts' || (wide && cat === 'parts')) setPartId(''); setCat(c => (k.toggle || c === k.id ? null : k.id)); if (k.id === 'dims') toggle('setDims'); if (k.id === 'spec') setSpecOpen(o => !o) }}>
                       <Icon name={k.icon} size={19} />
                       {wide && <><span>{k.label}{k.sub && <em>{k.sub}</em>}</span>{k.value && <small>{k.value}</small>}</>}
                     </button>
-                    {wide && cat === k.id && <div id="v3d-opts" className="v3d-opts" role="group" aria-label={k.label}>{k.body()}</div>}
+                    {wide && cat === k.id && <div id="v3d-opts" className="v3d-opts" role="group" aria-label={k.label}>{k.body?.()}</div>}
                   </div>
                 ))}
               </div>
@@ -616,7 +620,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       {!wide && openCat && (
         <div id="v3d-opts" ref={placeFly} className="v3d-panel v3d-opts v3d-fly" role="group" aria-label={openCat.label}>
           <h3>{fullName(openCat)}</h3>
-          {openCat.body()}
+          {openCat.body?.()}
         </div>
       )}
 

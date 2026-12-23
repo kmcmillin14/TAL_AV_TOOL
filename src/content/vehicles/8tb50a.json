@@ -19,12 +19,12 @@
     "model3d": {
       "src": "/models/8tb50a.glb", "pivotXFt": 1.9, "loadEnd": "+x",
       "parts": [
-        { "id": "scan", "name": "Safety scanners", "note": "Slow or stop the vehicle when a person or object is in its path.", "atFt": [[-2.35, 0.65, 1.57], [-2.35, 0.65, -1.57]] },
-        { "id": "detect", "name": "Detection scanner", "note": "Spots objects ahead, above the safety scanners. Not safety-rated.", "atFt": [[-1.27, 3.39, 0.47], [-1.27, 3.39, -0.47]] },
-        { "id": "battery", "name": "Battery", "note": "Powers the vehicle.", "atFt": [[0.22, 1.76, 1.26]] },
-        { "id": "estop", "name": "E-stops", "note": "Stops the vehicle at once when pressed.", "atFt": [[-0.98, 2.79, 0.52], [-0.98, 2.79, -0.52], [2.22, 4.24, 1.07], [2.22, 4.24, -1.07]] },
-        { "id": "start", "name": "Start / pause buttons", "note": "Start or pause the vehicle's work.", "atFt": [[2.26, 3.86, 1.31], [2.26, 3.86, -1.31]] },
-        { "id": "hmi", "name": "HMI", "note": "Shows status and faults. Used for setup and manual control.", "atFt": [[-1.48, 2.71, 0]] }
+        { "id": "scan", "name": "Safety scanners", "note": "Slow or stop the vehicle when a person or object is in its path.", "atFt": [[-2.35, 0.65, 1.57], [-2.35, 0.65, -1.57]], "halfFt": [0.45, 0.3, 0.45] },
+        { "id": "detect", "name": "Detection scanner", "note": "Spots objects ahead, above the safety scanners. Not safety-rated.", "atFt": [[-1.27, 3.39, 0.47], [-1.27, 3.39, -0.47]], "halfFt": [0.25, 0.25, 0.25] },
+        { "id": "battery", "name": "Battery", "note": "Powers the vehicle.", "atFt": [[0.22, 1.76, 1.26]], "halfFt": [0.55, 1.5, 2.6] },
+        { "id": "estop", "name": "E-stops", "note": "Stops the vehicle at once when pressed.", "atFt": [[-0.98, 2.79, 0.52], [-0.98, 2.79, -0.52], [2.22, 4.24, 1.07], [2.22, 4.24, -1.07]], "halfFt": [0.2, 0.2, 0.2] },
+        { "id": "start", "name": "Start / pause buttons", "note": "Start or pause the vehicle's work.", "atFt": [[2.26, 3.86, 1.31], [2.26, 3.86, -1.31]], "halfFt": [0.15, 0.2, 0.15] },
+        { "id": "hmi", "name": "HMI", "note": "Shows status and faults. Used for setup and manual control.", "atFt": [[-1.48, 2.71, 0]], "halfFt": [0.25, 0.15, 0.25] }
       ]
     }
   },

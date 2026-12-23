@@ -123,20 +123,22 @@ interface Model3d {
   loadEnd?: '+x'
   /** Tops to fit on it in the viewer (display only: no gate or price reads them). One entry per variant. */
   toppers?: Topper3d[]
-  /** What is where on it: the viewer's *Parts* list. */
+  /** What is where on it: the viewer's *Components* list. */
   parts?: Part3d[]
 }
 
-/** A part of the vehicle to point out on its 3D model. */
+/** A component of the vehicle to point out on its 3D model. */
 export interface Part3d {
   id: string
   name: string
   /** What it does, in a sentence. */
   note: string
-  /** Where each one sits, in the model's frame (ft). Empty: named, but its place is not known yet. */
+  /** Where each one sits, in the model's frame (ft). */
   atFt: [number, number, number][]
-  /** The moving part of the model it rides on: the carriage or platform, or the lift table. */
-  on?: 'car' | 'deck'
+  /** Half the size of the box around each (ft): what stays solid when it is picked and the rest fades. */
+  halfFt: [number, number, number]
+  /** The part of the model it is on and moves with: the carriage or platform, the lift table, or the topper fitted. */
+  on?: 'car' | 'deck' | 'top'
   /** At the end of the forks: follows the fork length. */
   forkTip?: boolean
   /** Where a topper mounts: shows the one fitted instead. */

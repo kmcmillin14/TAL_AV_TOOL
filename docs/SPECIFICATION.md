@@ -3054,7 +3054,7 @@ a model shows no button — nothing else changes.
   Turning it on, or changing lanes, re-centres the turntable on everything and refits the camera so the
   whole aisle is in view. Every vehicle with a 3D model, including the ML2, shows it. Display only — the
   quote and the gates do not read it.
-- **Drive route** (2026-12-22) — starts with the vehicle's dimensions hidden (*Size and specs → Show dimensions* brings them back; leaving
+- **Drive route** (2026-12-22) — starts with the vehicle's dimensions hidden (*Dimensions* brings them back; leaving
   the route restores them). The sidebar's *Try it* group has *Drive route* (Off, or the turn; its radius or pick height sits under it) for a vehicle whose
   `display.model3d` declares `pivotXFt`. The vehicle runs a short route on one timeline, with a choice of turn
   (owner, 2026-12-22). Maths: `src/calc/driveRoute.ts` (pure).
@@ -3151,17 +3151,19 @@ a model shows no button — nothing else changes.
   for what you look at, set up and try, and a **view bar along the bottom** for the camera (¾, side, front, rear, top,
   *Fit to screen*, *Turntable*, *Pan*). *Fit to screen* brings everything shown back into frame (a route included) without
   changing the side it is seen from. Both appear once the model has loaded; the vehicle's name and ✕ sit at the sidebar's top.
-  - Sidebar: icon, category and its current choice, in three groups. **Look** — *Size and specs* (dimensions, spec
-    sheet), *Parts*, *Aisle width* (noted *ANSI B56.5*). **Set up** — *Load*, *Accessories*, *Carts*, *Forks* (length). **Try it** —
+  - Sidebar: icon, category and its current choice, in three groups. **Look** — *Dimensions* and *Spec sheet* (each an on/off
+    button), *Components*, *Aisle width* (noted *ANSI B56.5*). **Set up** — *Load*, *Accessories*, *Carts*, *Forks* (length). **Try it** —
     *Lift* (height slider, run a lift cycle), *Drive route*, *Compare*. A category shows only if the vehicle has it.
   - Clicking a category opens its options under it, one category at a time. The round arrow folds the sidebar to
     icons; options then open beside their icon and close on a choice that starts something moving or a click on the
     model. At 900 px and narrower it is always folded. Esc closes the open category, then the spec sheet, then the viewer.
-  - **Parts** (owner's lists, 2026-12-23) — from `display.model3d.parts`: name, a sentence on what it does, and where each one sits
-    (`atFt`, model frame, ft; empty when not known: listed without a dot). Open, every part has a dot, faint on the vehicle's far
-    side, and the size labels step aside. Picking a part (in the list or its dot) highlights and names it, shows its sentence and
-    turns the view to it; it stays marked after the list closes, until picked again. Dots ride the carriage or lift table (`on`) and
-    follow the fork length (`forkTip`). The part a topper mounts on (`mount`) becomes the topper fitted. Hidden during a route.
+  - **Components** (owner's lists, 2026-12-23) — from `display.model3d.parts`: name, a sentence on what it does, where each one
+    sits (`atFt`, model frame, ft) and half the box around it (`halfFt`). Open, every component has a dot with its number in the
+    list, faint on the vehicle's far side, and the size labels step aside. Picking one (in the list or its dot) turns the view to
+    it, takes the dots away and fades the rest of the vehicle: what is inside its boxes stays solid, with its name above.
+    *Show all*, picking it again or opening another category brings the vehicle back. Boxes ride the carriage or lift table
+    (`on`) and follow the fork length (`forkTip`). The one a topper mounts on (`mount`) becomes the topper fitted. On a phone
+    the list closes on a pick. Hidden during a route.
   - The model, view bar and route timeline centre in the space the sidebar (and an open spec sheet) leave.
   - What they show: *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
@@ -3170,7 +3172,7 @@ a model shows no button — nothing else changes.
   relabelled live when they change, as are the fork-height readout and the spec pane). Dimensions and turntable start **on**; the load starts **off**. Camera distance, zoom limits
   and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows. It starts
-  **collapsed**; *Size and specs → Spec sheet* opens it, and again (or Esc) folds it.
+  **collapsed**; *Spec sheet* in the sidebar opens it, and again (or Esc) folds it.
 - **Loading** — three.js and the model download when the pointer or focus reaches *View in 3D*, or when the viewer opens (dynamic
   import); the card grid is unchanged in weight. Models and vehicle photos are cached for an hour (`next.config.ts`), so a replaced
   file can take that long to reach a returning visitor. Vehicle photos are PNG, at most 800 px, under 250 KB (a test checks). While it downloads the viewer shows a percentage; a model that fails

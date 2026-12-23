@@ -19,10 +19,10 @@
     "model3d": {
       "src": "/models/ml2.glb", "pivotXFt": 0,
       "parts": [
-        { "id": "estop", "name": "E-stops", "note": "Stops the vehicle at once when pressed.", "atFt": [[-1.62, 0.38, 0], [1.62, 0.38, 0]] },
-        { "id": "hmi", "name": "HMI", "note": "Shows status and faults. Used for setup and manual control.", "atFt": [[-1.27, 0.87, 0]] },
-        { "id": "scan", "name": "Safety scanners", "note": "Slow or stop the vehicle when a person or object is in its path.", "atFt": [[-1.4, 0.53, 0.84], [1.4, 0.53, -0.84]] },
-        { "id": "top", "name": "Topper", "note": "Where a conveyor or pin mounts. Choose one under Accessories.", "atFt": [[0, 0.9, 0]], "mount": true }
+        { "id": "estop", "name": "E-stops", "note": "Stops the vehicle at once when pressed.", "atFt": [[-1.62, 0.38, 0], [1.62, 0.38, 0]], "halfFt": [0.2, 0.2, 0.2] },
+        { "id": "hmi", "name": "HMI", "note": "Shows status and faults. Used for setup and manual control.", "atFt": [[-1.27, 0.87, 0]], "halfFt": [0.35, 0.2, 0.45] },
+        { "id": "scan", "name": "Safety scanners", "note": "Slow or stop the vehicle when a person or object is in its path.", "atFt": [[-1.4, 0.53, 0.84], [1.4, 0.53, -0.84]], "halfFt": [0.3, 0.12, 0.3] },
+        { "id": "top", "name": "Topper", "note": "Where a conveyor or pin mounts. Choose one under Accessories.", "atFt": [[0, 0.9, 0]], "halfFt": [1.4, 0.07, 1.1], "mount": true }
       ],
       "toppers": [
         {

@@ -118,7 +118,7 @@ export interface SceneApi {
   setAisle: (aisle: AisleDraw | null) => void
   /** Fit a top (null: none). `sec`: how long it takes to hand a load over. */
   setTopper: (topper: Topper3d | null, sec?: number) => void
-  /** Point out parts on the vehicle (null: none), the picked one by name; `turn`: bring it round to the front. */
+  /** Point out parts on the vehicle (null: none), each with its number, or only the picked one with the rest of the vehicle faded; `turn`: bring it round to the front. */
   setParts: (parts: Part3d[] | null, picked: string | null, turn: boolean) => void
   /** Show what the top works with: a floor conveyor beside it, or the cart over it. */
   setStation: (on: boolean) => void
@@ -527,31 +527,94 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     for (const g of [topper.g, topper.station]) { g.removeFromParent(); g.traverse(m => (m as THREE.Mesh).geometry?.dispose()) }
     topper = null
   }
-  // ---- parts: a marker on each, the picked one named ----
-  const markers: { el: HTMLButtonElement; p: THREE.Vector3; part: Part3d }[] = []
-  /** Where a part's marker is now, in the vehicle's frame: it rides the carriage or deck, and the fork tips. */
-  const partAt = (m: { p: THREE.Vector3; part: Part3d }) => {
-    const on = m.part.on && part[m.part.on], rest = on && partRest[m.part.on!]
-    tmp.copy(m.p); if (m.part.forkTip) tmp.x -= forkD
+  // ---- components: a numbered dot on each; the picked one stays solid while the rest of the vehicle fades ----
+  type Marker = { el: HTMLElement; p: THREE.Vector3; part: Part3d }
+  const markers: Marker[] = []
+  let partsOn = false, spot: Part3d | null = null
+  const MAX_SPOTS = 4
+  /** The boxes around the picked component, in the world: shared by every solid piece's material. */
+  const spotBoxes = { spotAt: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Vector3()) }, spotHalf: { value: new THREE.Vector3() } }
+  /** What the fade changed: each mesh with its own material, the materials made for it, and the meshes added. */
+  let faded: { mesh: THREE.Mesh; own: THREE.Material | THREE.Material[] }[] = [], fadeMats: THREE.Material[] = [], extras: THREE.Mesh[] = []
+  /** Marks where the vehicle's nearest surface is without drawing it, so the fade shows the shell and not its insides. */
+  const shellMat = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, side: THREE.DoubleSide })
+  /** Where a component is now, in the vehicle's frame: it rides the carriage or deck, and the fork tips. */
+  const partAt = (p: THREE.Vector3, pt: Part3d) => {
+    const on = pt.on && part[pt.on], rest = on && partRest[pt.on!]
+    tmp.copy(p); if (pt.forkTip) tmp.x -= forkD
     return on && rest ? tmp.add(on.position).sub(rest) : tmp
   }
-  /** Sizes step aside while parts are pointed out: both are dots on the vehicle. */
-  const showDimSets = () => { for (const set of dimSets) { set.g.visible = showDims && !markers.length; if (!set.g.visible) for (const d of set.labels) d.el.hidden = true } }
+  const placeSpot = () => {
+    if (!spot) return
+    const at = spot.atFt
+    spotBoxes.spotHalf.value.set(...spot.halfFt)
+    spotBoxes.spotAt.value.forEach((v, n) => v.copy(truck.localToWorld(partAt(mid.set(...at[Math.min(n, at.length - 1)]), spot!))))
+  }
+  /** Put the vehicle back as it was. Call before copying or rebuilding any of it. */
+  function unfade() {
+    for (const { mesh, own } of faded) { mesh.material = own; mesh.renderOrder = 0; mesh.castShadow = true }
+    for (const m of extras) m.removeFromParent()          // they share the vehicle's geometry
+    for (const m of fadeMats) m.dispose()
+    faded = []; fadeMats = []; extras = []
+  }
+  /** Fade the vehicle around the picked component: a solid copy of each mesh, cut to the component's boxes, is drawn
+   *  first; then the vehicle's outer shell goes over it, see-through. */
+  function fade() {
+    unfade()
+    if (!spot) return
+    const home = spot.on === 'top' ? topper?.g : spot.on && part[spot.on]
+    const within = (m: THREE.Object3D, root: THREE.Object3D) => { for (let n: THREE.Object3D | null = m; n; n = n.parent) if (n === root) return true; return false }
+    const ghosts = new Map<THREE.Material, THREE.Material>(), solid = new Map<THREE.Material, THREE.Material>()
+    const made = (cache: Map<THREE.Material, THREE.Material>, from: THREE.Material, set: (m: THREE.Material) => void) => {
+      let m = cache.get(from)
+      if (!m) { m = from.clone(); set(m); cache.set(from, m); fadeMats.push(m) }
+      return m
+    }
+    const meshes: THREE.Mesh[] = []
+    truck.traverse(m => { if ((m as THREE.Mesh).isMesh && !within(m, mainDims.g)) meshes.push(m as THREE.Mesh) })
+    for (const mesh of meshes) {
+      const own = mesh.material
+      if (Array.isArray(own)) continue
+      faded.push({ mesh, own })
+      mesh.material = made(ghosts, own, m => { m.transparent = true; m.opacity = 0.16; m.depthWrite = false }); mesh.renderOrder = 2
+      mesh.castShadow = false                          // or the shadow on the floor shows through
+      const shell = new THREE.Mesh(mesh.geometry, shellMat); shell.renderOrder = 1; mesh.add(shell); extras.push(shell)
+      if (home ? !within(mesh, home) : spot.on || !Object.values(part).some(p => within(mesh, p))) continue
+      const copy = new THREE.Mesh(mesh.geometry, made(solid, own, m => {
+        m.onBeforeCompile = sh => {
+          Object.assign(sh.uniforms, spotBoxes)
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
+            .replace('#include <project_vertex>', '#include <project_vertex>\nvSpot = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vSpot;\nuniform vec3 spotAt[${MAX_SPOTS}];\nuniform vec3 spotHalf;`)
+            .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+              bool inSpot = false;
+              for (int i = 0; i < ${MAX_SPOTS}; i++) if (all(lessThan(abs(vSpot - spotAt[i]), spotHalf))) inSpot = true;
+              if (!inSpot) discard;`)
+        }
+        m.customProgramCacheKey = () => 'spot'
+      }))
+      copy.receiveShadow = true; mesh.add(copy); extras.push(copy)
+    }
+  }
+  /** Sizes step aside while components are pointed out: both are marks on the vehicle. */
+  const showDimSets = () => { for (const set of dimSets) { set.g.visible = showDims && !partsOn; if (!set.g.visible) for (const d of set.labels) d.el.hidden = true } }
   function setParts(parts: Part3d[] | null, picked: string | null, turn: boolean) {
     for (const m of markers) m.el.remove()
-    markers.length = 0; redraw()
-    for (const pt of parts ?? []) pt.atFt.forEach((at, n) => {
-      const el = document.createElement('button'), on = pt.id === picked
-      el.type = 'button'; el.className = `v3d-part${on ? ' on' : ''}`; el.title = pt.name; el.tabIndex = -1    // the list has the same buttons
-      if (on && n === 0) el.dataset.name = pt.name
+    markers.length = 0; partsOn = !!parts?.length
+    spot = parts?.find(p => p.id === picked) ?? null
+    if (spot) {
+      const el = document.createElement('div'); el.className = 'v3d-tag v3d-part-name'; el.textContent = spot.name
+      host.appendChild(el); markers.push({ el, part: spot, p: new THREE.Vector3(...spot.atFt[0]).setY(spot.atFt[0][1] + Math.min(spot.halfFt[1], 1.2)) })
+    } else parts?.forEach((pt, n) => pt.atFt.forEach(at => {
+      const el = document.createElement('button')
+      el.type = 'button'; el.className = 'v3d-part'; el.textContent = String(n + 1); el.title = pt.name; el.tabIndex = -1    // the list has the same buttons
       el.onclick = () => o.onPart(pt.id)
       host.appendChild(el); markers.push({ el, part: pt, p: new THREE.Vector3(...at) })
-    })
-    showDimSets()
-    const first = turn && box0 && markers.find(m => m.part.id === picked)
-    if (!first) return
+    }))
+    fade(); showDimSets(); redraw(true)
+    if (!turn || !spot || !box0) return
     // Come round to the side it is on; from above for one in the middle.
-    const d = partAt(first).sub(box0!.getCenter(new THREE.Vector3())).setY(0), iso = viewPos('iso').sub(ctl.target.set(0, aimY, 0)), far = iso.length()
+    const d = partAt(markers[0].p, spot).sub(box0.getCenter(new THREE.Vector3())).setY(0), iso = viewPos('iso').sub(ctl.target.set(0, aimY, 0)), far = iso.length()
     if (d.length() < 0.5) d.copy(iso).setY(0)
     camGoal.p.copy(d.normalize().setY(0.5).setLength(far)).add(ctl.target); camGoal.t.copy(ctl.target); camGoal.on = true
     guide = false; zoomGoal = null; stopSpin()
@@ -568,7 +631,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       aisleG.position.z = (box0.min.z + box0.max.z) / 2
       standDocks()
       showStation()
-      swapDeck(); seatLoad(); showLoads(); drawDims(mainDims, box0); drawAisle(); settle()
+      swapDeck(); seatLoad(); showLoads(); drawDims(mainDims, box0); drawAisle(); fade(); settle()
       if (topper && stationOn && !route) {
         // Look from the side the work happens on.
         const d = viewPos('iso'); if (topper.spec.kind === 'conveyor') d.z *= topper.spec.side === '-z' ? -1 : 1; else d.copy(pinView())
@@ -808,12 +871,14 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       let g = cmp, b = cmpBox
       if (!g || !b) {
         g = new THREE.Group()
+        unfade()
         for (const n of [...Object.values(part), ...(topper ? [topper.g] : [])]) if (n.parent === truck) g.add(n.clone())
         b = box0; truck.add(g); twin = g
       }
       // Turned half a turn about y: a local point (x, z) lands at (pos.x − x, pos.z − z).
       g.rotation.y = Math.PI
       g.position.set(xm + (b.min.x + b.max.x) / 2, 0, laneZ + (b.min.z + b.max.z) / 2)
+      fade()
     }
     redraw(true)
   }
@@ -1173,6 +1238,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   /** After the vehicles or the route change: the route laid out, or everyone back on the turntable. */
   function settle() { if (route) buildRoute(); else { placePasser(); recentre() } }
   function setRoute(next: RouteDraw | null) {
+    unfade()
     const was = !!route
     if (next && route && next.turn !== route.turn) clock = 0
     if (!next && !was) return
@@ -1246,7 +1312,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       box0.getCenter(mid); box0.getSize(half).multiplyScalar(0.5)
       eye.copy(camera.position); truck.worldToLocal(eye).sub(mid).normalize()
       for (const m of markers) {
-        partAt(m)
+        partAt(m.p, m.part)
         // On the far side of the vehicle: shown faint.
         m.el.classList.toggle('is-behind', out.copy(tmp).sub(mid).divide(half).dot(eye) < -0.15)
         truck.localToWorld(tmp); tmp.project(camera)
@@ -1287,6 +1353,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (ctl.update()) dirty = true
     if (dirty) {
       dirty = false
+      placeSpot()
       renderer.render(scene, camera)
       if (showDims || tags.length || aisleLabels.length || routeLabels.length || markers.length) placeLabels()
     }
@@ -1298,13 +1365,13 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     setLift(ft) { then = null; goal = THREE.MathUtils.clamp(ft, 0, maxAll()); stopSpin() },
     runCycle() { goal = maxAll(); then = 0 },
     setLoad(on) {
-      showLoad = on; showLoads(); buildTrain()
+      showLoad = on; showLoads(); buildTrain(); fade()
       buildRoute(); redraw(true)
     },
     setLoadSize(size) {
-      loadSize = size
+      loadSize = size; unfade()
       for (const g of [loadG, cmpLoad]) if (g?.parent) fillLoad(g)
-      standDocks(); buildTrain()
+      standDocks(); buildTrain(); fade()
       buildRoute(); redraw(true)
     },
     setDims(on) {
@@ -1380,7 +1447,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       for (const t of tags) t.el.remove()
       for (const m of markers) m.el.remove()
       for (const l of aisleLabels) l.el.remove()
-      stripeTex.dispose(); pinMat.dispose(); rackMat.dispose(); standMat.dispose(); steel.dispose(); tyre.dispose(); pathMat.dispose(); lastMat.dispose(); wallMat.dispose()
+      stripeTex.dispose(); pinMat.dispose(); rackMat.dispose(); standMat.dispose(); steel.dispose(); tyre.dispose(); shellMat.dispose(); pathMat.dispose(); lastMat.dispose(); wallMat.dispose()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
   }

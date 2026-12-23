@@ -1,11 +1,13 @@
 # Changelog
 
-## 2026-12-23 — Parts in 3D
+## 2026-12-23 — Components in 3D
 
-- The 3D viewer's sidebar has *Parts*: what is where on the CB18, ML2, E7, 8TB50A and 8HBC40A (owner's lists): e-stops, scanners, HMI,
-  battery, charging coil and so on. Opening it puts a dot on each; picking one names it, says what it does and turns the vehicle to it.
+- The 3D viewer's sidebar has *Components* (first called *Parts*): what is where on the CB18, ML2, E7, 8TB50A and 8HBC40A (owner's
+  lists). Each has a numbered dot, matching the list. Picking one turns the vehicle to it and fades everything else; the dots go.
 - With a topper fitted, the ML2's *Topper* and the E7's *Lift table* show the one chosen under *Accessories*.
-- The CB18's battery compartment is behind the side panel on the right, seen facing the forks (owner).
+- CB18 (owner): a flap sensor at the back of each fork, the ifm camera between the forks, and the battery compartment behind the
+  side panel on the right, seen facing the forks.
+- *Dimensions* and *Spec sheet* are two on/off buttons in the sidebar, in place of *Size and specs*.
 
 ## 2026-12-23 — Faster photos and 3D models
 
