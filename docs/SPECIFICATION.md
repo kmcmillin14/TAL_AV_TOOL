@@ -89,19 +89,20 @@ with every price removed — `calc.priceRange` and `calc.msrp` (`withoutPricing`
 The root route (`app/page.tsx`) is the first screen: the brand bar (with the light/dark toggle), then the headline *TAL Autonomous Vehicle
 Sales Tool*, one line on what the tool does, and the two actions as wide buttons —
 no step strips here. Beside them, the **steps animation** (`StepsAnimation`, owner 2026-12-12; revised 2026-12-23): one
-2D drawing that says what the tool is for in about 19 s, a picture and one line per step, played once on load:
+2D drawing that says what the tool is for in about 21 s, a picture and one line per step, played once on load:
 
 | Step | Line | Picture |
 |---|---|---|
 | Intake | *Describe the site* | a rack aisle, its load, aisle width and lift height measured |
 | Vehicles | *See which vehicles fit* | the six library vehicles; the CB18 is ticked and comes forward as the rest leave |
-| Sizing | *Size the fleet* | the site from above: routes draw and a CB18 joins on each, up to 5 |
+| Sizing | *Size the fleet* | the site from above: three one-way loops (receiving → racking → production → shipping) draw, each with its pallets per hour (28 + 24 + 16); the total, 68 pallets/hr, then brings on the 5 CB18s it needs |
 | Pricing | *Build the estimate* | vehicles + software + services, and the range counting up |
 | ROM presentation | *Present it to the customer* | a cover slide |
 
 The slide's TAL logo then grows out of it to fill the frame and stays. The strip under it names the current step
-(`STEP_LABEL`) and leaves with the slide. The CB18s drive body first and enter every pick and drop point forks first,
-pivoting at the last corner. No replay button; after 30 s with no mouse, key, touch or scroll activity it replays itself
+(`STEP_LABEL`) and leaves with the slide. The CB18s drive body first; at a stop
+they turn 90° in the aisle, back in, take or leave the pallet and drive out, as in the 3D viewer. The rates and the fleet of 5
+agree with the Sizing calculation (400 / 400 / 350 ft, medium layout, 14 ft lift at the racking). No replay button; after 30 s with no mouse, key, touch or scroll activity it replays itself
 (not with reduced motion, which plays it as fades only). Figures are illustrative. On a phone the animation is hidden.
 
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project

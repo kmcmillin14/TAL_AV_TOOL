@@ -2,8 +2,10 @@
 
 ## 2026-12-23 — Shorter opening animation
 
-- The opening animation runs about 19 s (was 57 s): one picture and one line per step, named as the app's tabs are. The flow
+- The opening animation runs about 21 s (was 57 s): one picture and one line per step, named as the app's tabs are. The flow
   calc, fleet check and purchase order cards are gone. It still ends on the TAL logo, which now grows out of the cover slide.
+- *Size the fleet* shows pallets per hour on each route and the total that sets the fleet (68 pallets/hr → 5 × CB18). The routes
+  are redrawn as one-way loops, and the CB18s turn 90° at each stop and back in.
 
 ## 2026-12-23 — 8TB50A load size
 
