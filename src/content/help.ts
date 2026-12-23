@@ -45,7 +45,7 @@ const OVERVIEW_STEPS: [number, string, string][] = [
   [2, 'Vehicles', 'browse and compare TAL’s vehicles. Once Intake has answers, each one shows whether it fits (traffic lights). You don’t pick a vehicle here.'],
   [3, 'Fleet Engine', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
   [5, 'ROM Pricing', 'the investment summary: hardware, software, professional services and options.'],
-  [6, 'Presentation', 'review each slide the customer will see, set the return-on-investment inputs, then download the presentation, a PDF, the workbook or the project file.'],
+  [6, 'Presentation', 'review each slide the customer will see, set the return-on-investment inputs, then download the presentation, the workbook or the project file.'],
 ]
 
 /** ? → Common questions. */
@@ -57,7 +57,7 @@ export const QUESTIONS: { q: string; a: string }[] = [
   { q: 'Why is a vehicle not compatible?', a: 'At least one must-pass check failed, such as load weight or lift height. In Vehicles, click Review fit to see which one.' },
   { q: 'How is the fleet size worked out?', a: 'From each flow’s distance, moves per hour and vehicle speed, with room for charging and busy times. In Sizing, click Show the math.' },
   { q: 'Why is there no price yet?', a: 'Software and professional services wait for a few answers. In ROM Pricing, click Inputs for pricing.' },
-  { q: 'How do I send it to the customer?', a: 'In Presentation, check the slides, then download the PowerPoint or the PDF.' },
+  { q: 'How do I send it to the customer?', a: 'In Presentation, check the slides, then download the PowerPoint.' },
 ]
 
 export const HELP: HelpSection[] = [
@@ -220,7 +220,7 @@ export const HELP: HelpSection[] = [
       'Click a slide in the list to preview it. Untick a slide to leave it out; the product slides list only the vehicles in the fleet.',
       'A slide marked Needs input says what is missing, with a link to the step that fixes it.',
       'On the Financials and ROI slides, set the inputs below the preview — operators, labor rate, operating days, maintenance and service life — and the slide redraws. CAPEX is the ROM Pricing total.',
-      'Download the PowerPoint (editable, in the TAL template), a PDF (choose Save as PDF in the print dialog), or the Internal model workbook. Save revision keeps the project itself, to open again later.',
+      'Download the PowerPoint (editable, in the TAL template) or the Internal model workbook. Save revision keeps the project itself, to open again later.',
     ],
     tips: [
       'If the quote is withheld for missing answers, the presentation still builds and reads “Not priced” where a figure would be.',

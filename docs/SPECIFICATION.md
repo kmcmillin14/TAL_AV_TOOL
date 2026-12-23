@@ -189,10 +189,8 @@ exports it**. Pricing stays Step 05; this step follows it.
   fillers use** (`src/lib/pptx/slideContent.ts`), so the preview cannot drift from the export. It
   updates as soon as an answer changes. Not a picture of the .pptx (option A, owner 2026-12-10).
 - **Export bar (bottom):** **Presentation (.pptx)** — editable, the included sections only;
-  **Presentation (PDF)** — the included slides' previews through the browser's print dialog (*Save as
-  PDF*), no server; **Internal model (.xlsx)**; **Project file (.json)**. A note on the bar says it
-  plainly: *Same slides in both · PDF for sending, PowerPoint for editing* (owner, 2026-12-10: no
-  format picker — both carry the same slides).
+  **Internal model (.xlsx)**; *Save revision*. PowerPoint is the only presentation export: the PDF button
+  was removed because it printed the cover's empty brackets (owner, 2026-12-23).
 - **Page through the slides** (owner, 2026-12-10): *Previous · n / N · Next* under the preview, the
   ← / → (Page Up / Down) keys when not typing in a field, and the **mouse wheel over the slide** (one
   slide per scroll gesture; a slide whose table overflows scrolls itself first; not on phones). The list
@@ -232,7 +230,7 @@ export menu is gone: every export lives on **Presentation**, where the deck can 
 - **Then: Continue as the next revision, or stay.** The panel offers `nextRevision` (v1.0 → v1.1, B → C), so further
   edits don't carry a revision name already sent. Nothing changes REV without that click; a name with nothing to count
   offers only *Stay*.
-- **Exports** (Presentation's bar): **Presentation (.pptx)** first, then PDF and **Internal model** (`.xlsx`). After
+- **Exports** (Presentation's bar): **Presentation (.pptx)** first, then **Internal model** (`.xlsx`). After
   the PowerPoint downloads, the bar's note suggests saving the revision too.
 - The `.pdf` **import** path is unchanged (it reads the questionnaire's branded PDF); `exportProjectPdf` survives as the
   builder behind that round-trip's tests.
@@ -2392,6 +2390,13 @@ can point to them: vehicle screening verdicts (why each vehicle was ruled out) �
 (raw fleet / charging / fleet build-up) · methodology (**split over pages of 4 stages** so it never runs
 off the slide) · per-flow cycle math (9 flows a page) · cost detail · **ROM sell price — internal detail**, which is **off by default** (2026-12-16): it is TAL's
 internal price build-up and must be ticked on deliberately.
+
+**Slides around the story (owner, 2026-12-23), each an S18 clone.** *Executive summary*, right after the cover:
+vehicles, loads an hour, hours a day, total investment, payback and labor offset, each only when known (prices withheld:
+*Site survey sets your investment range*, no payback). *Project assumptions*, after the investment
+summary: eight short points (price and schedule; what the customer provides), shortened from TAL's list, with a link to TAL's terms and conditions. *Project timeline*: six standard
+phases, titled with Intake's install month when given; weeks show only once TAL enters a typical length. That wording is
+fixed in `src/content/deck-scope.json`.
 
 **Cover and Thank you.** Filled from the project (rep name, project line, customer). Title, email and
 phone have no project field and stay as the template's editable brackets; the slide list marks Cover

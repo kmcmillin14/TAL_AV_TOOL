@@ -6,13 +6,13 @@
 import type PizZip from 'pizzip'
 import {
   type TextRun,
-  textBox, rect, pill, addImage, containRect, pngSize, nextShapeId, appendShapesToSlide, TAL_RED,
+  textBox, rect, pill, addImage, containRect, pngSize, nextShapeId, appendShapesToSlide, addLink, TAL_RED, BULLET_GAP_PT,
 } from './ooxml'
 import { frame, setTitle, wrapLines, BODY, GAP, GRAY, PT, type Frame } from './layout'
 import {
   STATUS_COLOR, tierBands, scorePos, cxText,
   type SlideContent, type Fact, type InfoGroup, type VehicleCard, type FleetBlock, type WorkRow, type CxPanel,
-  type InvestBlock, type PillTone,
+  type InvestBlock, type Phase, type BulletList, type PillTone,
 } from './slideContent'
 
 /** The pictures a slide may need, as PNG bytes (any may be missing — the slide degrades to text). */
@@ -43,6 +43,9 @@ export function renderSlide(zip: PizZip, slide: number, c: SlideContent, media: 
   if (c.map && media.map) f.image(media.map, 3600000)
   if (c.cx) drawComplexity(zip, slide, f, c.cx)
   if (c.invest) drawInvest(zip, slide, f, c.invest, media.chart ?? null)
+  if (c.phases) drawPhases(zip, slide, f, c.phases)
+  if (c.lists) drawLists(zip, slide, f, c.lists)
+  if (c.link) drawLink(zip, slide, f, c.link)
   if (c.table) f.table(c.table.colW, c.table.rows, { rowH: c.table.rowH })
   if (c.caption) f.caption(c.caption)
 }
@@ -61,13 +64,14 @@ function drawFacts(zip: PizZip, slide: number, f: Frame, facts: Fact[]): void {
   const w = Math.round((BODY.cx - (cols - 1) * GAP * 2) / cols)
   const rowH = PT + 80000 + FACT_VALUE_H + FACT_LABEL_H
   const rowGap = 300000
+  const sz = facts.some(x => x.value.length > 14) ? 2600 : 3600   // one size across the grid
   facts.forEach((fact, i) => {
     const x = BODY.x + (i % cols) * (w + GAP * 2)
     const y = f.y + Math.floor(i / cols) * (rowH + rowGap)
     add(zip, slide, rect({ id: id(zip, slide), x, y, cx: w, cy: PT, color: HAIR }))
     add(zip, slide, textBox({
       id: id(zip, slide), x, y: y + PT + 80000, cx: w, cy: FACT_VALUE_H,
-      paras: [[{ t: fact.value, sz: fact.value.length > 14 ? 2600 : 3600, bold: true, color: INK }]],
+      paras: [[{ t: fact.value, sz, bold: true, color: INK }]],
     }))
     add(zip, slide, textBox({
       id: id(zip, slide), x, y: y + PT + 80000 + FACT_VALUE_H, cx: w, cy: FACT_LABEL_H,
@@ -383,4 +387,54 @@ function drawInvest(zip: PizZip, slide: number, f: Frame, inv: InvestBlock, char
     used = Math.max(used, box.cy + 200000)
   }
   f.skip(used)
+}
+
+// ── Project timeline: numbered phases along one line ────────────────────────────
+
+function drawPhases(zip: PizZip, slide: number, f: Frame, phases: Phase[]): void {
+  const w = Math.round((BODY.cx - (phases.length - 1) * GAP) / phases.length)
+  const y = f.y + 300000, dot = 420000
+  add(zip, slide, rect({ id: id(zip, slide), x: BODY.x + 91440, y: y + dot / 2 - PT, cx: BODY.cx - 182880, cy: PT * 2, color: TAL_RED }))
+  let used = 0
+  phases.forEach((p, i) => {
+    const x = BODY.x + i * (w + GAP)
+    add(zip, slide, pill({ id: id(zip, slide), x: x + 91440, y, cx: dot, cy: dot, text: String(i + 1), fill: TAL_RED, line: TAL_RED, color: 'FFFFFF', sz: 1400, bold: true }))
+    const nameH = textH(p.name, 1500, w, 1.15), detailH = textH(p.detail, 1200, w)
+    const weeksH = p.weeks ? 320000 : 0
+    // Names share one height, so the details start on one line.
+    const top = Math.max(...phases.map(q => textH(q.name, 1500, w, 1.15)))
+    const ty = y + dot + 120000
+    add(zip, slide, textBox({ id: id(zip, slide), x, y: ty, cx: w, cy: nameH, paras: [[{ t: p.name, sz: 1500, bold: true, color: INK }]] }))
+    if (p.weeks) add(zip, slide, textBox({ id: id(zip, slide), x, y: ty + top, cx: w, cy: weeksH, paras: [[{ t: `${p.weeks} weeks`, sz: 1300, bold: true, color: TAL_RED }]] }))
+    add(zip, slide, textBox({ id: id(zip, slide), x, y: ty + top + weeksH, cx: w, cy: detailH, paras: [[{ t: p.detail, sz: 1200, color: GRAY }]] }))
+    used = Math.max(used, 300000 + dot + 120000 + top + weeksH + detailH)
+  })
+  f.skip(used)
+}
+
+// ── Project assumptions: titled columns of bullets, then the terms link ─────────
+
+function drawLists(zip: PizZip, slide: number, f: Frame, lists: BulletList[]): void {
+  const w = Math.round((BODY.cx - (lists.length - 1) * GAP * 2) / lists.length)
+  let used = 0
+  lists.forEach((l, i) => {
+    const x = BODY.x + i * (w + GAP * 2)
+    add(zip, slide, textBox({ id: id(zip, slide), x, y: f.y, cx: w, cy: 380000, paras: [[{ t: l.title, sz: 1600, bold: true, color: INK }]] }))
+    add(zip, slide, rect({ id: id(zip, slide), x: x + 91440, y: f.y + 380000, cx: w - 182880, cy: PT * 2, color: INK }))
+    const h = l.points.reduce((s, t) => s + textH(t, 1500, w - 200000, 1.2) - 91440 + BULLET_GAP_PT * PT, 91440)
+    add(zip, slide, textBox({
+      id: id(zip, slide), x, y: f.y + 460000, cx: w, cy: h, shrink: false, bullets: true,
+      paras: l.points.map(t => [{ t, sz: 1500, color: INK }]),
+    }))
+    used = Math.max(used, 460000 + h)
+  })
+  f.skip(used)
+}
+
+function drawLink(zip: PizZip, slide: number, f: Frame, link: { label: string; url: string }): void {
+  add(zip, slide, textBox({
+    id: id(zip, slide), x: BODY.x, y: f.y, cx: BODY.cx, cy: 300000,
+    paras: [[{ t: link.label, sz: 1200, link: addLink(zip, slide, link.url) }]],
+  }))
+  f.skip(300000)
 }

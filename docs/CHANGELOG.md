@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — Deck: executive summary, assumptions, timeline; PowerPoint only
+
+- **Executive summary** (new, after the cover): fleet, loads, hours, investment, payback and labor offset on one page.
+- **Project assumptions** (new): eight short points from TAL's list, with a link to the terms and conditions.
+- **Project timeline** (new): six phases from site survey to go-live, titled with Intake's install date. Weeks appear once
+  they are entered in `src/content/deck-scope.json`, which also holds the assumptions.
+- The **PDF** button is gone from Presentation: PowerPoint is the only presentation export. No figures change.
+
 ## 2026-12-23 — Steps renamed: ROM Pricing, Presentation
 
 - *Pricing* is now **ROM Pricing** and *ROM Presentation* is now **Presentation**, in the tabs, page titles, buttons, tags

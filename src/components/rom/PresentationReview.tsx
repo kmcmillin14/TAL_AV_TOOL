@@ -3,8 +3,8 @@
 // 06 Presentation (owner, 2026-12-10; was 06 Export). The apps engineer reviews what the customer
 // will see, slide by slide, then exports it. The slide list (include box + Ready / Needs input) sits
 // beside an on-screen preview of the selected slide. The preview draws the SAME content the PowerPoint
-// fillers write (src/lib/pptx/slideContent.ts), so the two can't drift. PDF = the included previews
-// through the browser's print dialog — no server. The Investment and payback slide carries its inputs
+// fillers write (src/lib/pptx/slideContent.ts), so the two can't drift. PowerPoint is the one
+// presentation export (owner, 2026-12-23). The Investment and payback slide carries its inputs
 // (operators, labor rate, operating days, maintenance, service life) beside the preview.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -26,7 +26,7 @@ import AssumptionsPanel from './AssumptionsPanel'
 import { RomFinanceDetail } from './RomView'
 import {
   requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
-  complexitySlide, investSlide, investmentDetailSlide, appendixSlides, appendixTitle, slideTitle,
+  complexitySlide, investSlide, investmentDetailSlide, summarySlide, assumptionsSlide, timelineSlide, appendixSlides, appendixTitle, slideTitle,
   tierBands, scorePos, cxText, type SlideContent, type CxPanel,
 } from '@/src/lib/pptx/slideContent'
 
@@ -101,7 +101,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   )
   const appendixContent = useMemo(() => new Map(appendix.map(a => [a.key, a.c] as const)), [appendix])
 
-  // Deck order: cover · company · product overviews (fleet only) · data sections · closing · appendix.
+  // Deck order: cover · summary · company · product overviews (fleet only) · data sections · closing · appendix.
   // Every slide has a box (owner, 2026-12-10) — nothing is forced in.
   const items = useMemo<Item[]>(() => {
     const out: Item[] = []
@@ -123,12 +123,12 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const fixFor = (key: string): Fix | null => {
     if ((key === 'appReq' || key === 'compat') && content.appReq.empty) return { why: 'No requirements answered yet', href: `${base}/step1`, where: 'Intake' }
     if (key === 'matrix' && !content.matrix.cards?.length) return { why: 'No vehicles assigned — the slide is left out', href: `${base}/step3`, where: 'Sizing' }
-    if ((key === 'fleetEngine' || key === 'flowMap' || key === 'materialFlow') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
+    if ((key === 'summary' || key === 'fleetEngine' || key === 'flowMap' || key === 'materialFlow') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
     if (key === 'complexity') {
       const n = content.complexity.cx?.reduce((s, p) => s + p.rows.filter(r => r.outcome === 'confirm').length, 0) ?? 0
       if (n > 0) return { why: `${n} answer${n === 1 ? '' : 's'} to confirm`, href: `${base}/step5`, where: 'ROM Pricing' }
     }
-    if ((key === 'investment' || key === 'investDetail') && model.gate.blocked) {
+    if ((key === 'summary' || key === 'investment' || key === 'investDetail') && model.gate.blocked) {
       return { why: `Prices withheld: ${model.gate.missingAll.join(', ')}`, href: `${base}/step5`, where: 'ROM Pricing' }
     }
     // Title, email and phone have no project field — they stay as editable brackets in the deck.
@@ -317,12 +317,9 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         </Link>
         {error ? <span className="pres-error">{error}</span>
           : sent ? <span className="pres-bar-note" role="status">Presentation downloaded. Save the revision too, to open it again later.</span>
-          : <span className="pres-bar-note">Same slides in both · PDF for sending, PowerPoint for editing</span>}
+          : <span className="pres-bar-note" />}
         <button type="button" className="btn primary" data-tour="download" onClick={downloadPptx} disabled={busy}>
           <Icon name="download" size={14} /> {busy ? 'Building…' : 'Presentation (.pptx)'}
-        </button>
-        <button type="button" className="btn ghost" onClick={() => window.print()} title="Opens the print dialog — choose Save as PDF">
-          <Icon name="export" size={14} /> Presentation (PDF)
         </button>
         <button type="button" className="btn ghost" onClick={() => downloadXlsx(project)} title="Live-formula workbook for internal review">
           <Icon name="formula" size={14} /> Internal model (.xlsx)
@@ -330,21 +327,18 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         <SaveRevisionButton projectId={project.id} className="btn ghost" up />
       </footer>
 
-      {/* Print only: every included slide, one per page — the PDF. */}
-      <div className="pres-print" aria-hidden="true">
-        {shown.flatMap(it => Array.from({ length: it.native?.length ?? 1 }, (_, i) => (
-          <div key={`${it.key}:${i}`} className="pres-print-page">{slide(it, i)}</div>
-        )))}
-      </div>
     </div>
   )
 }
 
-type DataKey = 'appReq' | 'matrix' | 'compat' | 'fleetEngine' | 'flowMap' | 'materialFlow' | 'complexity' | 'investment' | 'investDetail'
+type DataKey = 'summary' | 'assumptions' | 'timeline' | 'appReq' | 'matrix' | 'compat' | 'fleetEngine' | 'flowMap' | 'materialFlow' | 'complexity' | 'investment' | 'investDetail'
 type Contents = Record<DataKey, SlideContent> & { appReq: SlideContent & { empty: boolean } }
 
 function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle[], names: Record<string, string>): Contents {
   return {
+    summary: summarySlide(project, model, names),
+    assumptions: assumptionsSlide(),
+    timeline: timelineSlide(project),
     appReq: requirementsSlide(project, model),
     matrix: vehiclesSlide(project, vehicles),
     compat: compatSlide(project, vehicles),
@@ -493,6 +487,17 @@ function DataSlide({ c, pics, title }: { c: SlideContent; pics?: Pics; title?: s
           {chartUrl && <img className="pres-chart" src={chartUrl} alt="Payback curve" />}
         </div>
       )}
+      {c.phases && (
+        <ol className="pres-phases">
+          {c.phases.map((p, i) => <li key={p.name}><i>{i + 1}</i><b>{p.name}</b>{p.weeks && <em>{p.weeks} weeks</em>}<span>{p.detail}</span></li>)}
+        </ol>
+      )}
+      {c.lists && (
+        <div className="pres-lists">
+          {c.lists.map(l => <div key={l.title}><h4>{l.title}</h4><ul>{l.points.map(t => <li key={t}>{t}</li>)}</ul></div>)}
+        </div>
+      )}
+      {c.link && <a className="pres-link" href={c.link.url} target="_blank" rel="noopener noreferrer">{c.link.label}</a>}
       {c.table && <SlideTableView rows={c.table.rows} />}
       {c.caption && <p className="pres-caption">{[c.caption].flat().join(' ')}</p>}
     </div>

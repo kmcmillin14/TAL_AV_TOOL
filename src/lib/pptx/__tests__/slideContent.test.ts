@@ -5,7 +5,7 @@ import { loadVehicleLibrary, type Vehicle } from '../../vehicleLibrary'
 import { computeFleetModel, type FleetModel } from '../../fleetModel'
 import {
   requirementsSlide, investmentDetailSlide, compatSlide, complexitySlide, materialFlowSlide,
-  fleetSizingSlide, vehiclesSlide, appendixSlides, appendixTitle, slideTitle,
+  fleetSizingSlide, vehiclesSlide, summarySlide, assumptionsSlide, timelineSlide, appendixSlides, appendixTitle, slideTitle,
 } from '../slideContent'
 import type { StoredProject } from '@/src/lib/storage'
 
@@ -33,10 +33,31 @@ describe('one source for the deck and the 06 Presentation preview', () => {
     const exporter = read('src/lib/pptxTemplateExport.ts')
     const preview = read('src/components/rom/PresentationReview.tsx')
     for (const fn of ['requirementsSlide', 'vehiclesSlide', 'compatSlide', 'fleetSizingSlide', 'flowMapSlide',
-      'materialFlowSlide', 'complexitySlide', 'investSlide', 'investmentDetailSlide', 'appendixSlides', 'appendixTitle']) {
+      'materialFlowSlide', 'complexitySlide', 'investSlide', 'investmentDetailSlide',
+      'summarySlide', 'assumptionsSlide', 'timelineSlide', 'appendixSlides', 'appendixTitle']) {
       expect(exporter).toContain(fn)
       expect(preview).toContain(fn)
     }
+  })
+
+  it('summary: the fleet and the work; no price or payback while the pricing questions are open', () => {
+    const model = computeFleetModel(PROJECT, vehicles)
+    const facts = Object.fromEntries(summarySlide(PROJECT, model, names).facts!.map(f => [f.label, f.value]))
+    expect(facts['CB18 AGF']).toBe(`${model.fleet.totalFleetSold} vehicle${model.fleet.totalFleetSold === 1 ? '' : 's'}`)
+    expect(facts).toMatchObject({ 'An hour, on 2 routes': '35 loads', 'A day, in 2 shifts': '16 hours', 'Sets your investment range': 'Site survey' })
+    expect(facts.Payback).toBeUndefined()
+    expect(facts['Total investment']).toBeUndefined()
+  })
+
+  it('assumptions: one short slide with the terms link', () => {
+    const c = assumptionsSlide()
+    expect(c.lists!.flatMap(l => l.points).length).toBeLessThanOrEqual(8)
+    expect(c.link!.url).toMatch(/^https:/)
+  })
+
+  it('timeline: the title names the month asked for, whatever the time zone', () => {
+    expect(slideTitle(timelineSlide({ desiredInstallDate: '2027-03-01' } as StoredProject))).toBe('Target go-live: March 2027')
+    expect(slideTitle(timelineSlide({ desiredInstallDate: 'soon' } as StoredProject))).toBe('From site survey to go-live')
   })
 
   it('application: three labelled columns, only answered rows; an empty intake is flagged', () => {

@@ -3,6 +3,7 @@
 // and the on-screen preview on 06 Presentation (PresentationReview.tsx draws it). So the
 // preview can't drift from the export. Pure: no zip, no DOM, no fetch.
 //
+// An executive summary opens the deck and assumptions + timeline follow the prices (2026-12-23).
 // The body is one customer story in nine slides (spec: Branded PowerPoint, 2026-12-16):
 // application · vehicle fit · every vehicle checked · fleet · route diagram · route table ·
 // complexity · investment and payback · investment summary. The appendix list is built here too (appendixSlides), so
@@ -18,6 +19,7 @@ import { appRequirementsFromProject } from '@/src/lib/appRequirements'
 import { money } from '@/src/lib/vehicleDisplay'
 import { stackingSummary } from '@/src/lib/constants/enums'
 import { METHODOLOGY } from '@/src/content/methodology'
+import SCOPE from '@/src/content/deck-scope.json'
 import type { RomSellPriceLine } from '@/src/lib/romSellPriceLine'
 import { resolveFleetComplexityBaseline, resolveFleetTiers } from '@/src/lib/romSellPriceLine'
 import type { FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
@@ -32,7 +34,7 @@ import { VEHICLE_SLIDE, type AppendixKey } from './sections'
 import { narrowestAisleFt, transferSets } from '../pickDrop'
 import { flowMapLayout, flowShares, routeName, type FlowMapLayout } from './flowMap'
 import {
-  requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, investmentTitle, complexityTitle, FALLBACK_TITLE,
+  requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, investmentTitle, complexityTitle, timelineTitle, FALLBACK_TITLE,
 } from './takeaways'
 
 export interface SlideTable {
@@ -98,6 +100,12 @@ export interface InvestBlock {
   chart: boolean
 }
 
+/** One step of the project timeline; no `weeks` until TAL sets a typical length. */
+export interface Phase { name: string; detail: string; weeks: string | null }
+
+/** A titled column of bullet points. */
+export interface BulletList { title: string; points: string[] }
+
 export interface SlideContent {
   /** The takeaway claim, or null when it isn't computable (the fallback title is used). */
   claim: string | null
@@ -110,11 +118,17 @@ export interface SlideContent {
   map?: FlowMapLayout
   cx?: CxPanel[]
   invest?: InvestBlock
+  phases?: Phase[]
+  lists?: BulletList[]
+  /** A web address under the content. */
+  link?: { label: string; url: string }
   table?: SlideTable
   caption?: string | string[]
 }
 
 export const slideTitle = (c: SlideContent): string => c.claim ?? c.fallback
+
+const BUDGETARY = 'Budgetary estimate from TAL standard options. Final pricing follows a site survey; this is not a quote.'
 
 const BODY_W = 10820400
 const ft = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} ft`
@@ -555,7 +569,7 @@ export function investSlide(model: FleetModel): SlideContent {
       total: usdRange(total.band.lowTotal, total.band.highTotal),
       parts, offset, chart: rom.pricing.totalMid > 0,
     },
-    caption: 'Budgetary estimate from TAL standard options. Final pricing follows a site survey; this is not a quote. Labor offset is gross of operating cost; payback is simple and undiscounted.',
+    caption: `${BUDGETARY} Labor offset is gross of operating cost; payback is simple and undiscounted.`,
   }
 }
 
@@ -603,7 +617,43 @@ export function investmentDetailSlide(model: FleetModel): SlideContent {
   return {
     claim: null, fallback: FALLBACK_TITLE.investDetail,
     table: { colW: [4200000, 1200000, 2710200, 2710200], rows, rowH: 340000 },
-    caption: 'Budgetary estimate from TAL standard options. Final pricing follows a site survey; this is not a quote.',
+    caption: BUDGETARY,
+  }
+}
+
+/** Executive summary — the fleet, the work, the price and the payback on one page, each only when known. */
+export function summarySlide(project: StoredProject, model: FleetModel, names: Record<string, string>): SlideContent {
+  const { fleet, flows, rom } = model
+  const { total } = model.quote
+  const facts: Fact[] = []
+  if (fleet.totalFleetSold > 0) {
+    const units = fleet.groups.map(g => names[g.vehicleId] ?? g.vehicleId)
+    facts.push({ value: plural(fleet.totalFleetSold, 'vehicle'), label: units.join(', ') })
+  }
+  const thru = Math.round(flows.reduce((s, f) => s + (f.thruPerHr || 0), 0))
+  if (thru > 0) facts.push({ value: plural(thru, 'load'), label: `An hour, on ${plural(flows.length, 'route')}` })
+  const hours = Math.min(24, (project.shiftsPerDay ?? 0) * (project.hoursPerShift ?? 0))
+  if (hours > 0) facts.push({ value: plural(hours, 'hour'), label: `A day, in ${plural(project.shiftsPerDay!, 'shift')}` })
+  const isPriced = !model.gate.blocked && total.band.highTotal > 0
+  if (isPriced) facts.push({ value: usdRange(total.band.lowTotal, total.band.highTotal), label: 'Total investment' })
+  else if (model.gate.blocked) facts.push({ value: 'Site survey', label: 'Sets your investment range' })
+  if (isPriced && rom.payback.paybackYears != null) facts.push({ value: `${rom.payback.paybackYears.toFixed(1)} years`, label: 'Payback' })
+  if (rom.payback.annualLaborOffset > 0) facts.push({ value: usd(rom.payback.annualLaborOffset), label: 'Labor offset a year' })
+  return { claim: null, fallback: FALLBACK_TITLE.summary, facts, caption: BUDGETARY }
+}
+
+/** Project assumptions — TAL's fixed wording and a link to its terms (deck-scope.json). */
+export const assumptionsSlide = (): SlideContent =>
+  ({ claim: null, fallback: FALLBACK_TITLE.assumptions, lists: SCOPE.assumptions, link: SCOPE.terms })
+
+/** Project timeline — TAL's standard phases (deck-scope.json); durations show once TAL sets them. */
+export function timelineSlide(project: StoredProject): SlideContent {
+  const phases: Phase[] = SCOPE.phases
+  return {
+    claim: timelineTitle(project), fallback: FALLBACK_TITLE.timeline, phases,
+    caption: phases.some(p => p.weeks)
+      ? 'Typical durations. The schedule is confirmed after the site survey.'
+      : 'Durations are set after the site survey.',
   }
 }
 

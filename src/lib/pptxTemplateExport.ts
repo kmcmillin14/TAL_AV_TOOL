@@ -1,5 +1,5 @@
-// Branded ROM PowerPoint export: load the TAL template deck, clone the body slides the template
-// lacks (every vehicle checked · route diagram · complexity · investment summary) and one shell per appendix slide,
+// Branded ROM PowerPoint export: load the TAL template deck, clone the slides the template
+// lacks (the `clone` sections) and one shell per appendix slide,
 // remove unselected and retired slides, move the clones into place, fill every slide with native
 // content, and download. S19 is dropped when no vehicles are assigned — the tool never picks a
 // vehicle. This is the only fetch/DOM site in the pptx pipeline; src/lib/pptx/* is pure and never
@@ -14,7 +14,7 @@ import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderSlide } from '@/src/lib/pptx/tables'
 import {
   requirementsSlide, vehiclesSlide, compatSlide, fleetSizingSlide, flowMapSlide, materialFlowSlide,
-  complexitySlide, investSlide, investmentDetailSlide, appendixSlides, appendixTitle, assignedVehicleIds,
+  complexitySlide, investSlide, investmentDetailSlide, summarySlide, assumptionsSlide, timelineSlide, appendixSlides, appendixTitle, assignedVehicleIds,
 } from '@/src/lib/pptx/slideContent'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
 import { renderFlowMapPng } from '@/src/lib/pptx/flowMap'
@@ -76,7 +76,7 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
   const names = Object.fromEntries(vehicles.map(v => [v.id, v.name]))
   const vehicleById = new Map(vehicles.map(v => [v.id, v]))
 
-  // ── Shells, cloned from S18 BEFORE anything is filled: the four body slides the template has
+  // ── Shells, cloned from S18 BEFORE anything is filled: the sections the template has
   // no slide for, then one per included appendix slide (appended after the end slide, in order).
   const on = (key: string) => !!selection.sections[key]
   // Section key → its cloned slide number, for every included `clone` section.
@@ -85,7 +85,8 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
     const n = s.clone && on(s.key) ? cloneSlide(zip, ROM_SLIDE.requirements) : null
     if (n != null) clones.set(s.key, n)
   }
-  const [compatN, mapN, cxN, detailN] = ['compat', 'flowMap', 'complexity', 'investDetail'].map(k => clones.get(k))
+  const [summaryN, compatN, mapN, cxN, detailN, assumeN, timelineN] =
+    ['summary', 'compat', 'flowMap', 'complexity', 'investDetail', 'assumptions', 'timeline'].map(k => clones.get(k))
   const appendix = appendixSlides(project, model, vehicles, names)
     .filter(a => appendixOn(selection, a.key))
     .map(a => ({ ...a, slide: cloneSlide(zip, ROM_SLIDE.requirements) }))
@@ -109,6 +110,7 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
   await Promise.all(photoIds.map(async id => { photos[id] = await fetchPng(vehicleById.get(id)?.display.heroImage) }))
 
   // ── The story, in deck order. renderSlide no-ops on a removed slide; the guards skip the work.
+  if (summaryN) renderSlide(zip, summaryN, summarySlide(project, model, names))
   if (kept(ROM_SLIDE.requirements)) renderSlide(zip, ROM_SLIDE.requirements, requirementsSlide(project, model))
   if (kept(ROM_SLIDE.vehicles)) renderSlide(zip, ROM_SLIDE.vehicles, vehiclesSlide(project, vehicles), { photos })
   if (compatN) renderSlide(zip, compatN, compatSlide(project, vehicles))
@@ -124,6 +126,8 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
     renderSlide(zip, ROM_SLIDE.investment, c, { chart: c.invest?.chart ? renderPaybackChartPng(model.rom) : null })
   }
   if (detailN) renderSlide(zip, detailN, investmentDetailSlide(model))
+  if (assumeN) renderSlide(zip, assumeN, assumptionsSlide())
+  if (timelineN) renderSlide(zip, timelineN, timelineSlide(project))
 
   // ── The appendix: numbered A1, A2… in deck order, after a titled divider.
   if (kept(ROM_SLIDE.divider)) {

@@ -29,5 +29,5 @@ export const TOUR_STOPS: TourStop[] = [
 
   { step: 6, at: 'slides', title: 'Check the slides', body: 'Untick any you do not want. Needs input means an answer is missing.' },
   { step: 6, at: 'preview', title: 'See what the customer sees', body: 'The preview is the deck. If something is missing, a link takes you to it.' },
-  { step: 6, at: 'download', title: 'Download the deck', body: 'PowerPoint to edit, PDF to send. Save revision keeps the project to open later.' },
+  { step: 6, at: 'download', title: 'Download the deck', body: 'It opens in PowerPoint, ready to edit or send. Save revision keeps the project to open later.' },
 ]

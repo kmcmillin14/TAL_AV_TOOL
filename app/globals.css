@@ -5044,9 +5044,10 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-pill.is-pass { color: #2E7D32; border-color: #2E7D32; background: #EAF4EB; }
 .pres-pill.is-review { color: #C77700; border-color: #C77700; background: #FDF3E3; }
 .pres-pill.is-fail { color: #C62828; border-color: #C62828; background: #FBEAEA; }
+.pres-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.5cqw; margin: 0 0 1.6cqw; }
 .pres-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3cqw; margin: 0 0 1.6cqw; }
 .pres-groups dl { margin: 0; }
-.pres-groups h4 { margin: 0 0 0.8cqw; padding-bottom: 0.6cqw; border-bottom: 2px solid var(--s-ink); font-size: max(13px, 1.6cqw); color: var(--s-ink); }
+.pres-groups h4, .pres-lists h4 { margin: 0 0 0.8cqw; padding-bottom: 0.6cqw; border-bottom: 2px solid var(--s-ink); font-size: max(13px, 1.6cqw); color: var(--s-ink); }
 .pres-groups dl div { margin-bottom: 0.9cqw; }
 .pres-groups dt { font-size: max(10px, 1cqw); color: var(--s-gray); }
 .pres-groups dd { margin: 0.1cqw 0 0; font-size: max(12px, 1.4cqw); font-weight: 700; color: var(--s-ink); }
@@ -5110,6 +5111,15 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-table th { padding: 0.6cqw 0.8cqw; border-bottom: 2px solid var(--s-ink); font-weight: 700; color: var(--s-ink); }
 .pres-table td { padding: 0.55cqw 0.8cqw; border-bottom: 1px solid var(--s-line); }
 .pres-table .is-bold { font-weight: 700; }
+.pres-lists ul { margin: 0; padding-left: 1.8cqw; list-style: disc; }
+.pres-lists li { margin-bottom: 0.7cqw; font-size: max(12px, 1.6cqw); line-height: 1.35; color: var(--s-ink); }
+.pres-link { font-size: max(11px, 1.2cqw); color: var(--accent); text-decoration: underline; }
+.pres-phases { position: relative; display: flex; gap: 1.8cqw; margin: 2.8cqw 0 1.8cqw; padding: 0; list-style: none; }
+.pres-phases::before { content: ''; position: absolute; left: 0; right: 0; top: 1.6cqw; height: 2px; background: var(--accent); }
+.pres-phases li { position: relative; flex: 1 1 0; min-width: 0; color: var(--s-gray); font-size: max(10px, 1.2cqw); }
+.pres-phases i { display: grid; place-items: center; width: 3.2cqw; height: 3.2cqw; margin-bottom: 1cqw; border-radius: 50%; background: var(--accent); color: #fff; font-style: normal; font-weight: 700; }
+.pres-phases b { display: block; min-height: 2.5em; font-size: max(12px, 1.5cqw); line-height: 1.25; color: var(--s-ink); }
+.pres-phases em { display: block; margin-bottom: 0.3cqw; font-style: normal; font-weight: 700; color: var(--accent); }
 .pres-caption { margin: 1.4cqw 0 0; font-size: max(10px, 1.1cqw); color: var(--s-gray); }
 .pres-sheet.is-native { padding: 0; overflow: hidden; }
 .pres-sheet.is-native img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -5123,7 +5133,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-back { margin-right: auto; }
 .pres-bar-note { align-self: center; margin-right: 8px; font-size: 12.5px; color: var(--text-tertiary); }
 .pres-error { align-self: center; font-size: 12.5px; color: var(--bad); }
-.pres-print { display: none; }
 @media (max-width: 900px) {
   /* A phone scrolls: the slide list, the slide, its inputs, then the bar. */
   .pres { grid-template-columns: 1fr; grid-template-areas: "list" "stage" "bar"; height: auto; gap: 16px; }
@@ -5138,15 +5147,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   .pres-bar .btn { flex: 1 1 calc(50% - 10px); justify-content: center; }
 }
 /* The PDF: print only the included slides, one landscape page each. */
-@media print {
-  @page { size: landscape; margin: 0; }
-  body * { visibility: hidden; }
-  .pres-print, .pres-print * { visibility: visible; }
-  .pres-print { display: block; position: absolute; inset: 0 auto auto 0; width: 100%; }
-  .pres-print-page { break-after: page; }
-  html, body { background: #fff !important; }
-  .pres-print .pres-sheet { aspect-ratio: auto; height: 100vh; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; }
-}
 .req-met { margin-top: 32px; }
 .rv-assume2-edit { margin: 0; width: 200px; }
 

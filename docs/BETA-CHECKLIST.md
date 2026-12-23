@@ -132,12 +132,13 @@ The features the beta needs. Each starts with the owner's answer to its question
         cutsheet figure.
 - [x] **Stacking on the deck and PDF** requirement tables (owner, 2026-12-11).
 - [ ] **Sizing page title** says *Fleet Engine* while its tab says *Sizing*. *Owner:* rename or keep.
-- [ ] **PDF tuned for sending** (agreed 2026-12-10: same slides as the PowerPoint, format suited to
+- [x] **PDF removed** (owner, 2026-12-23): PowerPoint is the only presentation export. Was: *PDF tuned for sending* (agreed 2026-12-10: same slides as the PowerPoint, format suited to
       sending): sharper template-slide pictures (2× or vector) and a fixed 16:9 page with bookmarks,
       instead of the browser's print dialog. Word was considered and not chosen — PowerPoint is the
       editable copy.
 - [x] **Export UI with preview and selection** — done as *06 Presentation* (above): all four
       outputs, slide choice, on-screen preview; PDF through the browser's print dialog.
+- [ ] **Deck wording** (`src/content/deck-scope.json`): confirm the timeline phases and give typical weeks per phase. *Owner.*
 - [ ] **Vehicle data on the cards:** speeds (loaded / unloaded), acceleration, deceleration, lift speed,
       shown on the Step 2 cards and spec sheet. The fields exist for all 6 vehicles
       (`src/content/vehicles/*.json`); acceleration and deceleration are estimates today (`calc.sim.dataNote`).

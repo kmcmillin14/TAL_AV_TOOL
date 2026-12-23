@@ -27,6 +27,7 @@ the **code** (`src/lib/pptx/tokenMap.ts`). Keep them in sync.
 | 29–32 | `services` | static |
 | 33 | `whyTal` | static |
 | 34 | `contact` | always; bracket placeholders |
+| — | `summary` · `assumptions` · `timeline` | S18 clones (2026-12-23): after the cover, and after the investment summary |
 | 35 | — | trailing; always kept |
 
 **Appendix chain** (all cloned after S35, in order): vehicle verdict table →

@@ -1,0 +1,59 @@
+{
+  "_note": "Fixed wording for the customer deck's Project assumptions (one slide, kept short: the finer points belong in the firm proposal) and Project timeline. TAL owns this text (owner, 2026-12-23); edit it here. `weeks` is a phase's typical length, e.g. \"2–3\"; leave it null and the slide says durations are set after the site survey.",
+  "assumptions": [
+    {
+      "title": "Price and schedule",
+      "points": [
+        "This ROM is not a binding quote. Final price, scope and schedule follow detailed engineering and a firm proposal.",
+        "Fleet size is preliminary. Changes to the layout or material flows may change the fleet, price and schedule.",
+        "Installation runs continuously, Monday–Friday, 7 AM–5 PM, with non-union labor.",
+        "Freight, taxes, permits and fees are excluded unless specifically identified."
+      ]
+    },
+    {
+      "title": "Provided by you, unless included",
+      "points": [
+        "Electrical power, Ethernet drops and reliable network access, including secure remote access for TAL.",
+        "Facility changes, floor repairs and other skilled-trade work.",
+        "Changes to your PLC, WMS and other existing systems.",
+        "Floors, aisles and loads suitable for the proposed vehicles."
+      ]
+    }
+  ],
+  "terms": {
+    "label": "Toyota Automated Logistics | Terms & Conditions",
+    "url": "https://www.bastiansolutions.com/service/terms/"
+  },
+  "phases": [
+    {
+      "name": "Site survey",
+      "detail": "Confirm loads, routes, floor and Wi-Fi",
+      "weeks": null
+    },
+    {
+      "name": "Detailed engineering",
+      "detail": "Layout, routes and system connections",
+      "weeks": null
+    },
+    {
+      "name": "Firm proposal and order",
+      "detail": "Final scope, price and schedule",
+      "weeks": null
+    },
+    {
+      "name": "Vehicle build",
+      "detail": "Build and factory test",
+      "weeks": null
+    },
+    {
+      "name": "Install and commission",
+      "detail": "On-site setup and testing with your loads",
+      "weeks": null
+    },
+    {
+      "name": "Go live",
+      "detail": "Operator training and handover",
+      "weeks": null
+    }
+  ]
+}

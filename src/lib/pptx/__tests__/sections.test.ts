@@ -17,13 +17,15 @@ describe('sections (customer-deck body)', () => {
     for (const n of [18, 19, 21, 24, 27, 35]) expect(removed).not.toContain(n)
   })
 
-  it('the story is nine body sections, four of them clones placed before a surviving slide', () => {
-    const body = ['appReq', 'matrix', 'compat', 'fleetEngine', 'flowMap', 'materialFlow', 'complexity', 'investment', 'investDetail']
+  it('the summary opens the deck, the story is nine body sections, then assumptions and timeline; clones go before a surviving slide', () => {
+    const body = ['summary', 'appReq', 'matrix', 'compat', 'fleetEngine', 'flowMap', 'materialFlow', 'complexity', 'investment', 'investDetail', 'assumptions', 'timeline']
     const keys = PPTX_SECTIONS.map(s => s.key)
     expect(keys.filter(k => body.includes(k))).toEqual(body)
     const clones = PPTX_SECTIONS.filter(s => s.clone).map(s => s.key)
-    expect(clones).toEqual(['compat', 'flowMap', 'complexity', 'investDetail'])
+    expect(clones).toEqual(['summary', 'compat', 'flowMap', 'complexity', 'investDetail', 'assumptions', 'timeline'])
     for (const k of clones) expect(cloneBefore(k).at(-1)).toBe(35)
+    // Ahead of the vehicle overviews too, so it still leads when Company is left out.
+    expect(cloneBefore('summary').slice(0, 11)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
     expect(cloneBefore('compat')).toEqual([21, 24, 27, 29, 30, 31, 32, 33, 34, 35])
     expect(cloneBefore('investDetail')).toEqual([29, 30, 31, 32, 33, 34, 35])
     const owned = PPTX_SECTIONS.flatMap(s => s.slides)

@@ -2,10 +2,11 @@
 // selectable section, and which slide is each vehicle chassis's overview.
 // This is TEMPLATE structure (slide indices), not vehicle data — vehicle names
 // come from the JSON library at render time.
-// The body tells one story in nine slides (2026-12-16): application · vehicle fit ·
+// An executive summary opens the deck; assumptions and the timeline follow the prices (2026-12-23).
+// Between them the body tells one story in nine slides (2026-12-16): application · vehicle fit ·
 // every vehicle checked · fleet · route diagram · route table · complexity ·
-// investment and payback · investment summary. Four of them have no template slide of their own —
-// they are S18 clones moved into place (`clone` sections). S20, S22, S23, S25,
+// investment and payback · investment summary. The sections with no template slide of their own
+// are S18 clones moved into place (`clone` sections). S20, S22, S23, S25,
 // S26 and S28 are retired.
 
 export interface PptxSection {
@@ -22,6 +23,7 @@ export interface PptxSection {
  *  clones S18 and moves it before the first surviving slide of `before`. */
 export const PPTX_SECTIONS: readonly PptxSection[] = [
   { key: 'cover',        label: 'Cover',                    slides: [1] },
+  { key: 'summary',      label: 'Executive summary',        slides: [], clone: true },
   { key: 'company',      label: 'Company & Approach',       slides: [2, 3, 4, 5, 6, 7, 8, 9, 10] },
   { key: 'appReq',       label: 'Your application',         slides: [18] },
   { key: 'matrix',       label: 'The vehicle that fits',    slides: [19] },
@@ -32,17 +34,19 @@ export const PPTX_SECTIONS: readonly PptxSection[] = [
   { key: 'complexity',   label: 'What shapes the project',  slides: [], clone: true },
   { key: 'investment',   label: 'Investment and payback',   slides: [27] },
   { key: 'investDetail', label: 'Investment summary',       slides: [], clone: true },
+  { key: 'assumptions',  label: 'Project assumptions',      slides: [], clone: true },
+  { key: 'timeline',     label: 'Project timeline',         slides: [], clone: true },
   { key: 'services',     label: 'Services & Support',       slides: [29, 30, 31, 32] },
   { key: 'whyTal',       label: 'Why TAL',                  slides: [33] },
   { key: 'contact',      label: 'Thank You / Contact',      slides: [34] },
 ]
 
 /** Where a cloned body slide goes: before the first of these template slides still in the deck —
- *  every template slide of the sections after it, then S35 (the appendix divider, never removed).
+ *  every template slide of the sections after it (the vehicle overviews sit after Company), then S35 (the appendix divider, never removed).
  *  Derived from the section order, so a reordered or added section can't misplace a clone. */
 export function cloneBefore(key: string): number[] {
   const i = PPTX_SECTIONS.findIndex(s => s.key === key)
-  return [...PPTX_SECTIONS.slice(i + 1).flatMap(s => s.slides), 35]
+  return [...PPTX_SECTIONS.slice(i + 1).flatMap(s => s.key === 'company' ? [...s.slides, ...ALL_VEHICLE_SLIDES] : s.slides), 35]
 }
 
 /** app vehicleId → its overview slide number. Cleanfix (S17) has no app vehicle

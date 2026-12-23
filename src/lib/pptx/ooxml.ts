@@ -144,6 +144,7 @@ export interface TextRun {
   bold?: boolean
   sz?: number              // hundredths of a point (1800 = 18pt)
   color?: string           // 6-hex srgb (e.g. 'EB0A1E') or theme scheme name ('accent1')
+  link?: string            // relationship id from addLink
 }
 
 /** Next free shape id on a slide (max existing `id="N"` + 1). */
@@ -160,7 +161,7 @@ const fillXml = (color?: string) =>
 
 /** A run's `<a:rPr>` — minimal so unset props inherit the placeholder/layout style. */
 const runXml = (r: TextRun) =>
-  `<a:r><a:rPr lang="en-US"${r.sz ? ` sz="${r.sz}"` : ''}${r.bold ? ' b="1"' : ''} dirty="0">${fillXml(r.color)}</a:rPr><a:t>${escapeXml(r.t)}</a:t></a:r>`
+  `<a:r><a:rPr lang="en-US"${r.sz ? ` sz="${r.sz}"` : ''}${r.bold ? ' b="1"' : ''} dirty="0">${fillXml(r.color)}${r.link ? `<a:hlinkClick r:id="${r.link}"/>` : ''}</a:rPr><a:t>${escapeXml(r.t)}</a:t></a:r>`
 
 /** Paragraphs `<a:p>…</a:p>` from rows of runs (empty row → blank line). */
 function parasXml(paras: TextRun[][]): string {
@@ -261,14 +262,21 @@ export function pill(opts: {
 
 /** A native, editable text box `<p:sp>` (rect, theme font). EMU units. Kept for
  *  free-standing content (e.g. images/graphics) where no placeholder exists. */
+/** Space under each bullet (pt). */
+export const BULLET_GAP_PT = 5
+
 export function textBox(opts: {
   id: number; x: number; y: number; cx: number; cy: number; paras: TextRun[][]
   /** Paragraph alignment for every paragraph (default left). */
   align?: 'l' | 'ctr' | 'r'
+  /** Every paragraph is a bullet, with a gap under it. */
+  bullets?: boolean
   /** false = never shrink the text to fit the box (a list whose height is only estimated). */
   shrink?: boolean
 }): string {
-  const paras = opts.align && opts.align !== 'l'
+  const paras = opts.bullets
+    ? parasXml(opts.paras).replace(/<a:p>/g, `<a:p><a:pPr marL="200000" indent="-200000"><a:spcAft><a:spcPts val="${BULLET_GAP_PT * 100}"/></a:spcAft><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr>`)
+    : opts.align && opts.align !== 'l'
     ? parasXml(opts.paras).replace(/<a:p>/g, `<a:p><a:pPr algn="${opts.align}"/>`)
     : parasXml(opts.paras)
   return `<p:sp><p:nvSpPr><p:cNvPr id="${opts.id}" name="ROM Content ${opts.id}"/>`
@@ -420,6 +428,17 @@ export function addImage(
     + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`
   zip.file(slidePath, slide.asText().replace('</p:spTree>', `${pic}</p:spTree>`))
   return true
+}
+
+/** Register a web address on a slide; returns the relationship id for `TextRun.link`. */
+export function addLink(zip: PizZip, slideNum: number, url: string): string | undefined {
+  const path = `ppt/slides/_rels/slide${slideNum}.xml.rels`
+  const rels = zip.file(path)?.asText()
+  if (!rels) return undefined
+  const rId = nextRId(rels)
+  zip.file(path, rels.replace('</Relationships>',
+    `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${url.replace(/&/g, '&amp;')}" TargetMode="External"/></Relationships>`))
+  return rId
 }
 
 /** Insert raw shape XML before `</p:spTree>` on a slide (no-op if slide absent). */
