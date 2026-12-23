@@ -3,7 +3,8 @@
 ## 2026-12-23 — Opening animation reworked, Home in the ribbon
 
 - The opening animation runs at about half the pace (21 → 44 s).
-- Its CB18s no longer drive in circles: a two-way main aisle, dead-end rack and line-side aisles and dock lanes, each on one fixed route.
+- Its CB18s no longer drive in circles: a two-way main aisle, dead-end rack and line-side aisles and dock lanes, joined
+  in one network, each on one fixed route.
 - Sizing shows the reasoning: pallets per hour × distance = vehicles for each flow, then + charging & buffer = 5 × CB18. The
   figures are the Sizing step's own.
 - The opening page is the ribbon's first tab, *Home* (a house, no number), on every page. The animation lights each step's tab as

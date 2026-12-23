@@ -100,7 +100,7 @@ Sales Tool*, one line on what the tool does, and the two actions as wide buttons
 
 The slide's TAL logo then grows out of it to fill the frame and stays. While a step plays, its tab lights in the ribbon.
 The CB18s work like a real site, not in loops: two-way main aisle, keeping right, dead-end rack and line-side aisles, dock
-lanes. Each repeats one fixed route, out loaded and back empty: it drives body first, turns 90° in the aisle, backs in, takes or
+lanes, drawn as one connected network. Each repeats one fixed route, out loaded and back empty: it drives body first, turns 90° in the aisle, backs in, takes or
 leaves the pallet and drives out, as in the 3D viewer. Start times are set so no two meet. The figures are the Sizing
 calculation's own (CB18, medium layout, 14 ft lift at the racking, 16 h/day, 85% target). No replay button; after 30 s with no mouse, key, touch or scroll activity it replays itself
 (not with reduced motion, which plays it as fades only). Figures are illustrative. On a phone the animation is hidden.

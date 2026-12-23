@@ -135,14 +135,14 @@ const feed = (k: number): Stop => ({ aisle: 400, x: 450, y: slot(k) }), pull = (
 // The flows: what the customer needs moved, how far, and the vehicles that takes: the Sizing step's own figures (CB18,
 // medium layout, 14 ft lift at the racking, 16 h/day at 85%). `cars`: each CB18's one route, and how far into it it starts
 // (chosen so no two CB18s meet while the scene shows).
-const FLOWS: { name: string; rate: number; feet: number; needs: number; cars: { from: Stop; to: Stop; start: number }[] }[] = [
-  { name: 'Receiving → Racking', rate: 28, feet: 400, needs: 1.7, cars: [
+const FLOWS: { name: string; rate: number; feet: number; needs: number; /** Its stretch of the main aisle: they join up end to end. */ along: [number, number]; cars: { from: Stop; to: Stop; start: number }[] }[] = [
+  { name: 'Receiving → Racking', rate: 28, feet: 400, needs: 1.7, along: [70, 188], cars: [
     { from: dock(70), to: rack(104, 1, 2), start: 0 }, { from: dock(154), to: rack(188, 1, 1), start: 0.5 },
   ] },
-  { name: 'Racking → Production', rate: 24, feet: 400, needs: 1.5, cars: [
+  { name: 'Racking → Production', rate: 24, feet: 400, needs: 1.5, along: [188, 400], cars: [
     { from: rack(272, 1, 1), to: feed(1), start: 0 }, { from: rack(272, -1, 4), to: feed(4), start: 0.45 },
   ] },
-  { name: 'Production → Shipping', rate: 16, feet: 350, needs: 0.8, cars: [{ from: pull(2), to: dock(460), start: 0 }] },
+  { name: 'Production → Shipping', rate: 16, feet: 350, needs: 0.8, along: [400, 520], cars: [{ from: pull(2), to: dock(460), start: 0 }] },
 ]
 const RATE = FLOWS.reduce((a, f) => a + f.rate, 0), MOVING = FLOWS.reduce((a, f) => a + f.needs, 0)
 const FLEET = FLOWS.reduce((a, f) => a + f.cars.length, 0)      // MOVING, plus charging and buffer
@@ -176,6 +176,7 @@ function program(from: Stop, to: Stop) {
   const visit = (s: Stop, on: boolean) => {
     const away = s.aisle ? Math.sign(s.aisle - s.x) : 0
     pivot(s.aisle ? (away > 0 ? 0 : 180) : -90)
+    runs.push(`M${x} ${y} L${s.x} ${s.y}`)                // the way in, right up to the pallet
     creep(s.x + away * FORKS, s.y - (s.aisle ? 0 : FORKS))
     const px = x, py = y, r = rot
     swaps.push({ at: total() + DWELL / 2, spot: s, on })
@@ -270,9 +271,11 @@ function build(svg: SVGSVGElement, reduce: boolean) {
   el('path', { d: 'M470 140 v110', stroke: 'var(--border-strong)', 'stroke-dasharray': '4 4' }, floor)
   for (const x of [70, 112, 154, 426, 460, 494]) el('rect', { x: x - 11, y: DOCK_Y - 11, width: 22, height: 26, rx: 2, fill: 'none', stroke: 'var(--border-strong)', 'stroke-dasharray': '3 3' }, floor)
   el('path', { d: `M42 ${(EAST + WEST) / 2} H598`, stroke: 'var(--border-strong)', 'stroke-dasharray': '10 8' }, floor)
+  const line = (d: string) => el('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, $('routes'))
+  const lanes = FLOWS.map(({ along: [a, b] }) => [line(`M${a} ${EAST} H${b}`), line(`M${b} ${WEST} H${a}`)])
   const crews = FLOWS.map(f => f.cars.map(c => {
     const prog = program(c.from, c.to), pallets = prog.swaps.map(w => ({ ...w, e: wood(w.spot, floor) }))
-    const paths = prog.runs.map(d => el('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, $('routes')))
+    const paths = prog.runs.map(line)
     // the CB18 (forks at its local −x) and the pallet it carries on them
     const car = el('g', { opacity: 0 }, $('movers'))
     el('image', { href: TOP, x: -23, y: -9, width: 46, height: 18 }, car)
@@ -328,8 +331,8 @@ function build(svg: SVGSVGElement, reduce: boolean) {
     cards.forEach(({ g, feet, needs }, i) => {
       show(g, seg(t, asks(i), asks(i) + FADE), 8); set(feet, 'opacity', seg(t, asks(i) + 0.8, asks(i) + 1.2)); set(needs, 'opacity', seg(t, joins(i), joins(i) + FADE))
     })
-    if (scene[2] > 0) crews.forEach((crew, i) => crew.forEach(({ prog, pallets, paths, car, load, from }) => {
-      paths.forEach(p => set(p, 'stroke-dashoffset', 1 - seg(t, asks(i) + 0.8, asks(i) + 2.2, easeInOut)))
+    crews.forEach((crew, i) => [...lanes[i], ...crew.flatMap(c => c.paths)].forEach(p => set(p, 'stroke-dashoffset', 1 - seg(t, asks(i) + 0.8, asks(i) + 2.2, easeInOut))))
+    if (scene[2] > 0) crews.forEach((crew, i) => crew.forEach(({ prog, pallets, car, load, from }) => {
       const at = from + M * Math.max(0, t - joins(i)), now = prog.pose(at)
       set(car, 'opacity', seg(t, joins(i), joins(i) + FADE)); set(load, 'opacity', now.load ? 1 : 0)
       set(car, 'transform', `translate(${now.x} ${now.y}) rotate(${now.rot})`)
