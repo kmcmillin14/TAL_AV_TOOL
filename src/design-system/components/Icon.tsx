@@ -44,7 +44,7 @@ const paths = {
   rotate:   <><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></>,
   move:     <><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></>,
   pause:    <path d="M8 5v14M16 5v14"/>,
-  carts:    <g strokeWidth="1.4"><path d="M2.8 9.8L12.6 5 23 9.9 13.2 16.6z"/><path d="M3.4 9.6V4.4c0-1.5 1-2 2.2-1.4L9 4.9c1.3.8 1.9 2 1.9 3.6v6.6"/><path d="M7.6 12.9l-4 2.9"/><circle cx="2.4" cy="16.7" r="1.5"/><circle cx="13.2" cy="19.2" r="2.1"/><circle cx="21.2" cy="13.9" r="1.7"/></g>,
+  carts:    <g strokeWidth="1.3"><path d="M3 8.6L12.8 3.9 22.6 8.4 13.4 14z"/><path d="M3 8.6v1.8L13.4 16l9.2-5.8V8.4M13.4 14v2"/><path d="M4.4 7.9V3.2c0-1.3.9-1.7 1.9-1.1l2.7 1.6c1.1.6 1.6 1.6 1.6 2.9v5.8"/><path d="M8.8 13.6L5.2 18.2M10.8 14.7L5.2 18.2"/><ellipse cx="4" cy="19.2" rx="1.7" ry="1.1"/><circle r="1.9" transform="matrix(.84 -.16 0 1 4.4 12.9)" fill="currentColor" stroke="none"/><circle r="1.9" transform="matrix(.84 -.16 0 1 13.4 17.8)" fill="currentColor" stroke="none"/><circle r="1.9" transform="matrix(.84 -.16 0 1 21.3 12.7)" fill="currentColor" stroke="none"/></g>,
   route:    <><circle cx="5" cy="19" r="2"/><path d="M7 19h6a5 5 0 0 0 5-5V5"/><path d="M14.5 8.5L18 5l3.5 3.5"/></>,
   aisle:    <><path d="M4 3v18M20 3v18"/><path d="M12 4v3M12 10.5v3M12 17v3"/></>,
   lift:     <><path d="M5 3v18M5 17h14"/><path d="M14 13V4M11 7l3-3 3 3"/></>,
