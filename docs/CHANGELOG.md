@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 — Cantilevered load detection
+
+- 8TB50A and 8HBC40A: the *Detection scanner* component in 3D is now *Cantilevered load detection* (owner).
+
 ## 2026-12-23 — 8TB50A and 8HBC40A height
 
 - Height is 4.5 ft on both, was 2.69 ft (owner). 2.69 ft is the cutsheet's power unit height (32.32 in); the handle reaches
