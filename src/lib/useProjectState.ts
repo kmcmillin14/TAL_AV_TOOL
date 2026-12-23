@@ -6,7 +6,7 @@
 // hydration pass see `undefined` (loading), then React reads the browser's copy.
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { getProject, subscribeProjects, type StoredProject } from './storage'
+import { getProject, getStorageError, subscribeProjects, type StoredProject } from './storage'
 import { fetchVehiclesCached } from './vehicleCache'
 import { useHydrated } from './useHydrated'
 import type { Vehicle } from './vehicleLibrary'
@@ -16,6 +16,9 @@ import type { Vehicle } from './vehicleLibrary'
 export function useStoredProject(id: string): StoredProject | null | undefined {
   return useSyncExternalStore(subscribeProjects, () => getProject(id), () => undefined)
 }
+
+/** What to warn about saving, if anything (storage.ts `getStorageError`). */
+export const useStorageError = (): string | null => useSyncExternalStore(subscribeProjects, getStorageError, () => null)
 
 /** A page's own working copy of a project: read from storage once the page is in the browser (and
  *  again if `id` changes), then edited with `setProject`. Pages that want storage's later changes

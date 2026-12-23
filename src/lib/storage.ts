@@ -1,4 +1,4 @@
-import { flowSchema, loadSchema, partialProjectSchema, SCHEMA_VERSION, type PartialProjectFormData } from './validations/schemas'
+import { flowSchema, loadSchema, partialProjectSchema, SCHEMA_VERSION, transferSetSchema, type PartialProjectFormData } from './validations/schemas'
 import { projectFilename } from './projectFilename'
 import { questionnaireSources } from './answerSources'
 import { DEFAULT_TARGET_UTILIZATION } from '@/src/calc/types'
@@ -6,8 +6,9 @@ import { DEFAULT_TARGET_UTILIZATION } from '@/src/calc/types'
 const STORAGE_KEY = 'tal:projects'
 /** The saved projects as they were when a page last opened or closed, in case the main copy is ever damaged. */
 const BACKUP_KEY = 'tal:projects-backup'
-/** A damaged copy no backup could replace, kept so it can still be rescued by hand. */
-const DAMAGED_KEY = 'tal:projects-damaged'
+/** A damaged copy no backup could replace, kept so it can still be rescued by hand. Its name is no longer than the
+ *  main copy's, so moving it here always fits. */
+const DAMAGED_KEY = 'tal:damaged'
 
 export { SCHEMA_VERSION }
 
@@ -26,6 +27,8 @@ export interface StoredProject extends PartialProjectFormData {
   exampleCopy?: true
   /** When the project was last downloaded as a file; later edits aren't in that file. */
   revisionSavedAt?: string
+  /** When Clear emptied the project; gone with the next save or undo. */
+  clearedAt?: string
 }
 
 const defaultFields = (): Omit<StoredProject, 'id' | 'createdAt' | 'updatedAt'> => ({
@@ -173,11 +176,16 @@ function readAll(): StoredProject[] {
     if (saved?.length) window.localStorage.setItem(BACKUP_KEY, raw!)
     if (!saved) {
       const kept = parseProjects(window.localStorage.getItem(BACKUP_KEY)) ?? []
-      if (!kept.length) window.localStorage.setItem(DAMAGED_KEY, raw!)
       damageNotice = kept.length
         ? 'Your saved projects were damaged, so an earlier backup was opened. Check your latest changes.'
         : 'Your saved projects were damaged and could not be opened. Import your last saved revision from Home.'
-      return (cache = kept)
+      cache = kept
+      if (!kept.length) {   // moved, not copied: there may be no room for two
+        window.localStorage.removeItem(STORAGE_KEY)
+        lastRaw = null
+        window.localStorage.setItem(DAMAGED_KEY, raw!)
+      }
+      return kept
     }
   } catch { /* no room for a backup */ }
   return (cache = saved ?? [])
@@ -315,18 +323,21 @@ export function getProject(id: string): StoredProject | null {
   return readAll().find(p => p.id === id) ?? null
 }
 
-const NOT_CONTENT = new Set(['id', 'createdAt', 'updatedAt', '_undoSnapshot', 'exampleCopy', 'revisionSavedAt'])
+/** The record's own bookkeeping, not answers. */
+export const RECORD_FIELDS: ReadonlySet<string> = new Set<keyof StoredProject>(['id', 'createdAt', 'updatedAt', '_undoSnapshot', 'exampleCopy', 'revisionSavedAt', 'clearedAt'])
+/** Are the latest changes in the last file saved or opened? */
+const isInFile = (p: Pick<StoredProject, 'updatedAt' | 'revisionSavedAt'>) => (p.revisionSavedAt ?? '') >= p.updatedAt
 const isEmpty = (v: unknown) => v == null || v === '' || (typeof v === 'object' && Object.keys(v).length === 0)
 
 /** Nothing filled in. */
 function isBlank(p: object): boolean {
   const blank = defaultFields() as Record<string, unknown>
-  return Object.entries(p).every(([k, v]) => NOT_CONTENT.has(k) || isEmpty(v) || v === blank[k])
+  return Object.entries(p).every(([k, v]) => RECORD_FIELDS.has(k) || isEmpty(v) || v === blank[k])
 }
 
 /** Cleared and not used since: its undo still holds the whole project. */
 const isCleared = (p: StoredProject): boolean =>
-  !p.exampleCopy && !!p._undoSnapshot && isBlank(p) && !isBlank(p._undoSnapshot)
+  !p.exampleCopy && !!p.clearedAt && !!p._undoSnapshot && !isBlank(p._undoSnapshot)
 
 export interface RecentProject { id: string; project: Omit<StoredProject, '_undoSnapshot'>; cleared: boolean; changedSinceFile: boolean }
 
@@ -336,7 +347,7 @@ export function recentProjects(): RecentProject[] {
     const cleared = isCleared(p)
     const project = cleared ? p._undoSnapshot! : p
     if (isBlank(project)) return []
-    return [{ id: p.id, project, cleared, changedSinceFile: !project.revisionSavedAt || project.updatedAt > project.revisionSavedAt }]
+    return [{ id: p.id, project, cleared, changedSinceFile: !isInFile(project) }]
   })
 }
 
@@ -427,7 +438,7 @@ function migrateTierOverrides(input: PartialProjectFormData): PartialProjectForm
   return { ...rest, ...(Object.keys(out).length ? { romTierOverrides: out } : {}) } as PartialProjectFormData
 }
 
-const ROW_SCHEMAS = { flows: flowSchema, loads: loadSchema }
+const ROW_SCHEMAS = { flows: flowSchema, loads: loadSchema, extraTransfers: transferSetSchema }
 
 /** A list of rows without its bad values: each goes back to what was stored for that row, and the rest is kept. */
 function salvageRows(key: keyof typeof ROW_SCHEMAS, rows: unknown[], stored: StoredProject | undefined, drops: SaveDrop[]): unknown[] {
@@ -555,9 +566,12 @@ export function updateProject(
   const { valid: validated, drops } = salvageParse(input, existing)
   // Starting again in a cleared project would overwrite the one undo that still holds it: set that aside as its own.
   if (isCleared(existing)) {
-    all.push({ ...existing._undoSnapshot!, id: generateId() })
+    const aside = generateId(), drawing = drawings.get(id)
+    all.push({ ...existing._undoSnapshot!, id: aside })
+    if (drawing) drawings.set(aside, drawing)
     existing._undoSnapshot = undefined
   }
+  existing.clearedAt = undefined
   stashDrawing(id, validated)
   // Capture the pre-change state for single-level undo, coalescing bursts of
   // rapid edits (e.g. typing in a field) into one snapshot so Undo reverts the
@@ -588,7 +602,7 @@ export function updateProject(
   updated.updatedAt = new Date().toISOString()
   updated.versionNumber = meta?.versionNumber ?? existing.versionNumber
   // Renaming the revision alone changes nothing the saved file lacks.
-  if (Object.keys(input).length === 0 && existing.revisionSavedAt && existing.revisionSavedAt >= existing.updatedAt) updated.revisionSavedAt = updated.updatedAt
+  if (Object.keys(input).length === 0 && isInFile(existing)) updated.revisionSavedAt = updated.updatedAt
   all[idx] = updated
   writeAll(all)
   notifyDrops(drops)
@@ -654,6 +668,7 @@ export function clearProject(id: string): StoredProject | null {
     createdAt: existing.createdAt,
     updatedAt: new Date().toISOString(),
     ...(existing.exampleCopy && { exampleCopy: true }),
+    clearedAt: new Date().toISOString(),
     _undoSnapshot: snapshot,
   }
   all[idx] = cleared

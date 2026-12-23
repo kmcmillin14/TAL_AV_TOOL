@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { TrafficLightStatus } from '@/src/calc/types'
 
-/** One filter, set from the header's tally, the toolbar's *All results* list or the phone's tabs. */
 export type StatusFilter = TrafficLightStatus | 'ALL'
 export type FitCounts = Record<TrafficLightStatus, number>
 const FIT_FILTERS: ReadonlyArray<{ id: StatusFilter; label: string; tone: string }> = [
@@ -13,10 +12,19 @@ const FIT_FILTERS: ReadonlyArray<{ id: StatusFilter; label: string; tone: string
   { id: 'RED', label: 'Not Compatible', tone: 'bad' },
   { id: 'INCOMPLETE', label: 'In Progress', tone: 'neutral' },
 ]
-/** The results to filter by, each with its count (null for All); *In Progress* only while there are any. */
-export const fitFilters = (counts: FitCounts) => FIT_FILTERS
-  .filter(f => f.id !== 'INCOMPLETE' || counts.INCOMPLETE > 0)
-  .map(f => ({ ...f, n: f.id === 'ALL' ? null : counts[f.id] }))
+
+/** The fit results, each with its count; picking one filters the vehicles. *In Progress* only while there are any. */
+export function FitTabs({ value, counts, onChange }: { value: StatusFilter; counts: FitCounts; onChange: (v: StatusFilter) => void }) {
+  return (
+    <div className="fit-tabs" role="group" aria-label="Fit result">
+      {FIT_FILTERS.filter(f => f.id !== 'INCOMPLETE' || counts.INCOMPLETE > 0).map(f => (
+        <button key={f.id} type="button" aria-pressed={value === f.id} className={value === f.id ? 'is-sel' : undefined} onClick={() => onChange(f.id)}>
+          {f.label}{f.id !== 'ALL' && <span className={f.tone}> {counts[f.id]}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export interface CompareOption {
   id: string
@@ -81,11 +89,7 @@ export default function VehicleFilters({
         onChange={e => onSearchChange(e.target.value)}
       />
 
-      {statusFilter && (
-        <select className="vf-select" aria-label="Fit result" value={statusFilter} onChange={e => onStatusFilterChange(e.target.value as StatusFilter)}>
-          {fitFilters(counts).map(f => <option key={f.id} value={f.id}>{f.id === 'ALL' ? 'All Results' : f.label}</option>)}
-        </select>
-      )}
+      {statusFilter && <FitTabs value={statusFilter} counts={counts} onChange={onStatusFilterChange} />}
 
       <select
         className="vf-select"

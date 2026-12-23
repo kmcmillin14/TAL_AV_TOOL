@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useRef, useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import type { UnitSystem } from '@/src/lib/utils/units'
-import { getProject, updateProject, canUndo, undoLastChange, clearProject, subscribeProjects, getStorageError } from '@/src/lib/storage'
+import { useStorageError } from '@/src/lib/useProjectState'
+import { getProject, updateProject, canUndo, undoLastChange, clearProject, subscribeProjects } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import HelpDrawer from './HelpDrawer'
 import GuidedTour from './GuidedTour'
@@ -147,7 +148,7 @@ export default function PersistentHeader({
   }, [project.id])
 
   // A failed disk write (quota/serialization) must not read as "Saved ✓" — say so until it works again.
-  const storageError = useSyncExternalStore(subscribeProjects, getStorageError, () => null)
+  const storageError = useStorageError()
 
   // Warm every step route + the vehicle library so step-dot navigation is
   // instant. router.prefetch on a non-current route triggers Next.js to

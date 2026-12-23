@@ -5,6 +5,8 @@ import { useMemo } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import PersistentHeader from '@/src/components/PersistentHeader'
+import StepHead from '@/src/components/StepHead'
+import { SHOW_OPERATIONS } from '@/src/lib/features'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
@@ -24,7 +26,6 @@ import BufferPipeline from '@/src/components/engine/BufferPipeline'
 import { pricingGate } from '@/src/lib/romComplexityFromProject'
 import { projectFleetSettings } from '@/src/lib/fleetModel'
 import { RomOperations } from '@/src/components/rom/RomView'
-import { lastStepNumber, SHOW_OPERATIONS } from '@/src/lib/features'
 import { roadStatus } from '@/src/lib/roadStatus'
 
 export default function FleetEnginePage() {
@@ -80,12 +81,7 @@ export default function FleetEnginePage() {
       />
 
       <div className="workspace">
-        <div className="engine-head">
-          <div className="eh-text">
-            <span className="eh-eyebrow mono">Step 03 / {lastStepNumber()}</span>
-            <h1 className="eh-title">Fleet Engine</h1>
-          </div>
-        </div>
+        <StepHead step={3} title="Fleet Engine" />
 
         {/* One note, however many flows: the first named, the rest one click away. */}
         {road && road.misfits.length > 0 && (

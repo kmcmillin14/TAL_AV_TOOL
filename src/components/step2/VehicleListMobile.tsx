@@ -6,7 +6,7 @@ import Icon from '@/src/design-system/components/Icon'
 import BottomSheet from '@/src/components/mobile/BottomSheet'
 import VehicleSheet from './VehicleSheet'
 import { checkCount, fitChecks, type InPlay } from '@/src/lib/fitChecks'
-import { fitFilters, type FitCounts, type StatusFilter } from './VehicleFilters'
+import { FitTabs, type FitCounts, type StatusFilter } from './VehicleFilters'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
@@ -71,20 +71,7 @@ export default function VehicleListMobile(props: Props) {
         </button>
       </div>
 
-      {showFit && <div className="m-segbar" role="tablist" aria-label="Status filter">
-        {fitFilters(counts).map(f => (
-          <button
-            key={f.id}
-            type="button"
-            role="tab"
-            aria-selected={statusFilter === f.id}
-            className={`m-seg${statusFilter === f.id ? ' is-sel' : ''}`}
-            onClick={() => onStatusFilter(f.id)}
-          >
-            {f.label}{f.n != null && <span className={`mono ${f.tone}`}> {f.n}</span>}
-          </button>
-        ))}
-      </div>}
+      {showFit && <FitTabs value={statusFilter} counts={counts} onChange={onStatusFilter} />}
 
       {/* List */}
       {entries.length === 0 ? (

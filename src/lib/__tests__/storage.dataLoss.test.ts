@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  clearProject, createProject, findOrCreateEntryProject, getProject, getStorageError, latestProject, recentProjects,
+  clearProject, createProject, findOrCreateEntryProject, getDrawingData, getProject, getStorageError, latestProject, recentProjects,
   resetProjectsCache, salvageAnswers, updateProject, type StoredProject,
 } from '../storage'
 import { seenOf, takeChanged } from '../formPatch'
@@ -40,6 +40,10 @@ describe('one bad value never costs the others', () => {
     updateProject(p.id, { flows: [flow('1', { thruPerHr: -5 }), flow('2', { origin: 'Dock' })] })
     expect(getProject(p.id)!.flows!.map(f => [f.origin, f.thruPerHr])).toEqual([['A', 10], ['Dock', 10]])
   })
+  it('keeps the added moves when one has a bad height', () => {
+    const kept = salvageAnswers({ extraTransfers: [{ id: 'a', pickHeightFt: -5, pickContext: 'Rack' }, { id: 'b', pickHeightFt: 6 }] } as never)
+    expect(kept.extraTransfers).toEqual([{ id: 'a', pickContext: 'Rack' }, { id: 'b', pickHeightFt: 6 }])
+  })
   it('opens a questionnaire draft without its bad answers', () => {
     const kept = salvageAnswers({ customerName: 'Acme', dockDoors: 2.5, breaksPerShift: null } as never)
     expect(kept).toEqual({ customerName: 'Acme' })
@@ -65,6 +69,25 @@ describe('starting again never hides or overwrites a project', () => {
   })
 })
 
+describe('only Clear counts as cleared', () => {
+  it('erasing the one answer and typing again makes no second project', () => {
+    const p = createProject({})
+    updateProject(p.id, { customerName: 'Acme' }); vi.advanceTimersByTime(60_000)
+    updateProject(p.id, { customerName: '' }); vi.advanceTimersByTime(60_000)
+    expect(recentProjects()).toEqual([])
+    updateProject(p.id, { customerName: 'Beta' })
+    expect(recentProjects().map(r => r.project.customerName)).toEqual(['Beta'])
+  })
+  it('a project set aside keeps its drawing', () => {
+    const p = createProject({ projectName: 'Drawn', simLayout: { points: [], segments: [], background: { kind: 'image', fileName: 'plan.png', fingerprint: 'f', data: 'data:image/png;base64,AA==' } } } as never)
+    expect(getDrawingData(p.id)).toBeTruthy()
+    clearProject(p.id)
+    updateProject(p.id, { projectName: 'New work' })
+    const aside = recentProjects().find(r => r.project.projectName === 'Drawn')!
+    expect(getDrawingData(aside.id)).toBe('data:image/png;base64,AA==')
+  })
+})
+
 describe('storage shared with another tab, or damaged', () => {
   it('a save keeps what another tab wrote meanwhile', () => {
     const mine = createProject({ projectName: 'Mine' })
@@ -82,5 +105,20 @@ describe('storage shared with another tab, or damaged', () => {
     resetProjectsCache()
     expect(getProject(p.id)?.projectName).toBe('Safe')
     expect(getStorageError()).toMatch(/backup/)
+  })
+  it('with no backup and no room for two copies, keeps the damaged one and says so', () => {
+    const bad = '[' + 'x'.repeat(3000)
+    store.set(KEY, bad)
+    const ls = (slot.window as { localStorage: { setItem: (k: string, v: string) => void } }).localStorage
+    ls.setItem = (k, v) => {
+      const used = [...store].reduce((n, [key, val]) => n + (key === k ? 0 : key.length + val.length), 0)
+      if (used + k.length + v.length > KEY.length + bad.length) throw new Error('QuotaExceededError')
+      store.set(k, v)
+    }
+    expect(recentProjects()).toEqual([])
+    expect(getStorageError()).toMatch(/damaged/)
+    createProject({ projectName: 'New' }); vi.runAllTimers()
+    expect([...store.values()]).toContain(bad)
+    expect(getStorageError()).toMatch(/not saved/)
   })
 })

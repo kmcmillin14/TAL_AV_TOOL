@@ -357,16 +357,9 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   .hero-top > .hero-meta-line { padding: 2px 0; flex-wrap: wrap; row-gap: 4px; }
   .hero-meta-item, .hero-meta-item.is-long { padding: 4px 8px; flex-shrink: 0; justify-content: center; }
   .hero-meta-sep { display: none; }
-  /* Page titles read centered on a phone (Vehicle library, Pricing…). */
-  .page-header { align-items: center; text-align: center; }
-  .page-title { align-items: center; text-align: center; }
-  .page-title h1, .page-title .desc, .page-title .step-num { text-align: center; }
-  .engine-head, .eh-text { text-align: center; }
-  .page-title .desc { margin-left: auto; margin-right: auto; }
-  .status-tally { justify-content: center; }
   /* NOT centered: the requirements strip is nowrap + overflow-x, and centering
      an overflowing flex row makes the first items unreachable by scrolling. */
-  .req-summary { justify-content: flex-start; padding-left: 16px; padding-right: 16px; }
+  .req-summary { justify-content: flex-start; }
   /* The page-header's absolutely-pinned action row (save/units chip) returns to
      normal flow, centered under the title, so it doesn't overlap on a phone. */
   .page-header > .row { position: static; justify-content: center; }
@@ -461,18 +454,16 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 
 /* ============================================ PAGE HEADER ============================================ */
 
-/* Compact page header — matches Step 3/4's `.engine-head` (no surface banner /
-   border / heavy padding) so every step uses the same space-saving title block. */
+/* Compact page header, the same on every step (StepHead) and on the questionnaire. */
 .page-header {
   display: flex; flex-direction: column; align-items: flex-start; text-align: left;
   position: relative;
-  margin-bottom: 24px; gap: 6px;
+  padding-top: 20px; margin-bottom: 24px; gap: 6px;
 }
 .page-title { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; }
-.page-title h1, .page-title .desc, .page-title .step-num { text-align: left; }
 /* Step 1's save-status + unit pill: keep top-right of the header row. */
-.page-header > .row { position: absolute; top: 0; right: 0; }
-.step-num { font-family: var(--tal-font-numeric); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.page-header > .row { position: absolute; top: 20px; right: 0; }
+.step-num { font-size: 13px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--accent); }
 .page-title h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); margin: 0; line-height: 1.05; }
 .page-title .desc { font-size: 14px; color: var(--text-secondary); margin-top: 2px; line-height: 1.5; max-width: 760px; }
 
@@ -1121,29 +1112,27 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
    `nowrap` + `overflow-x` is the guarantee — short labels below keep it from
    actually needing to scroll on a normal desktop. */
 .req-summary {
-  display: flex; align-items: center; gap: 8px; padding: 10px 40px;
-  background: var(--bg-surface-2); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px;
   flex-wrap: nowrap; overflow-x: auto; min-height: 42px;
   scrollbar-width: thin;
 }
 .req-summary > * { flex: 0 0 auto; }
 .req-summary-label {
-  font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 700;
-  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary);
+  font-size: 12.5px; font-weight: 700; color: var(--text-secondary);
   display: flex; align-items: center; gap: 6px; margin-right: 4px;
 }
 .req-tag {
   display: inline-flex; align-items: baseline; gap: 6px;
   font-size: 12.5px; color: var(--text-secondary);
-  padding: 3px 9px; background: var(--bg-surface); border: 1px solid var(--border);
+  padding: 3px 9px; background: var(--bg-surface-2); border: 1px solid var(--border);
   border-radius: 4px; white-space: nowrap;
 }
 /* The gate name, demoted. It used to sit at the same size and weight as its
    value, so "Operating Environment: Indoor" spent most of its width on the
-   label. Small, tracked and tertiary — the VALUE is what gets scanned. */
+   label. Small and tertiary — the VALUE is what gets scanned. */
 .req-k {
-  font-family: var(--tal-font-numeric); font-size: 9px; font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
+  font-size: 11.5px; color: var(--text-tertiary);
 }
 .req-tag strong {
   color: var(--text-primary); font-weight: 600;
@@ -1165,55 +1154,19 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   padding: 0 5px; font-size: 10px; letter-spacing: 0;
 }
 
-/* ---- Status tally ----
-   The vehicle counts, which double as the status filter: one control that
-   reports and acts. Set as a numeral rule — big tabular figure over a tracked
-   caps label — so it speaks the same number language as the hero KPI row,
-   instead of the tinted capsules it replaced. Those capsules were the app's
-   only soft-filled rounded pills and they carried its loudest colour on its
-   least detailed row. Colour is now one square swatch, the shape TrafficLight
-   already uses on every card below; the active filter is marked by an accent
-   underline, not by a fill. */
-.status-tally { display: flex; align-items: stretch; flex-wrap: wrap; }
-.status-tally .tally {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-  padding: 2px 16px 6px; border: none; background: none; font: inherit;
-  cursor: pointer; text-align: left;
-  border-bottom: 2px solid transparent;
-}
-.status-tally .tally + .tally { border-left: 1px solid var(--border); }
-.status-tally .tally:first-child { padding-left: 0; }
-.status-tally .tally:last-child { padding-right: 0; }
-.tally-n {
-  font-family: var(--tal-font-numeric); font-size: 22px; font-weight: 700;
-  line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums;
-}
-.tally-k {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--text-tertiary); white-space: nowrap;
-}
-/* 7px square, not a dot: the traffic light on the cards below is a square, and
-   two shapes for one meaning read as two meanings. */
-.tally-dot { width: 7px; height: 7px; flex-shrink: 0; background: currentColor; }
-.status-tally .tally.good .tally-dot { color: var(--good); }
-.status-tally .tally.warn .tally-dot { color: var(--warn-mark); }
-.status-tally .tally.bad  .tally-dot { color: var(--bad); }
-.status-tally .tally.neutral .tally-dot { color: var(--text-disabled); }
-/* A zero count is not news. It stays legible and stays clickable, but it does
-   not compete with the counts that have something in them. */
-.status-tally .tally.is-zero .tally-n { color: var(--text-disabled); }
-.status-tally .tally.is-zero .tally-dot { opacity: 0.4; }
-.status-tally .tally:hover .tally-k { color: var(--text-secondary); }
-.status-tally .tally:hover { border-bottom-color: var(--border-strong); }
-.status-tally .tally.is-active { border-bottom-color: var(--accent); }
-.status-tally .tally.is-active .tally-k { color: var(--text-primary); }
-.status-tally .tally:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Fit results: counts and filter in one control, in the toolbar and on a phone. */
+.fit-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: 9px; }
+.fit-tabs button { flex: 1 0 auto; padding: 7px 12px; white-space: nowrap; border: none; background: none; border-radius: 6px; font: 600 13px var(--tal-font-family); color: var(--text-secondary); cursor: pointer; }
+.fit-tabs button:hover { color: var(--text-primary); }
+.fit-tabs button.is-sel { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+.fit-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fit-tabs span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.fit-tabs .good { color: var(--good); } .fit-tabs .warn { color: var(--warn); } .fit-tabs .bad { color: var(--bad); }
+@media (max-width: 700px) { .fit-tabs { margin-bottom: 10px; } .fit-tabs button { padding: 8px 6px; font-size: 12px; } }
 
 /* Filter toolbar */
 .veh-filter-toolbar {
-  display: flex; align-items: center; gap: 12px; padding: 16px 40px;
-  background: var(--bg-surface); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  display: flex; align-items: center; gap: 12px; padding: 16px 0; flex-wrap: wrap;
 }
 .vf-search {
   background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px;
@@ -1234,7 +1187,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 
 /* Vehicle grid — always 3 columns */
 .veh-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 28px 40px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 4px 0 28px;
   align-items: start;
 }
 @media (max-width: 1000px) { .veh-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -2007,7 +1960,6 @@ div.v3d-size input { width: 46px; }
 /* ===== Step 00 — page wrapper ===== */
 .entry-wrap {
   width: 100%;
-  padding: 8px 0 0;
 }
 
 .step0-fill { display: flex; flex-direction: column; }
@@ -3511,8 +3463,6 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 
 /* ===== Fleet Engine — one cohesive iOS-grade surface ===== */
 
-/* Left-aligned large title (replaces the centered header on this page only). */
-.engine-head { margin-bottom: 24px; }
 /* A number input with its unit inside the box (Pricing's economic assumptions). */
 .unit-input { display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); transition: border-color 0.2s, box-shadow 0.2s; }
 .unit-input:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-soft); }
@@ -3521,21 +3471,6 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 /* Two-way street: one faint travel path per direction, either side of the dashed centre line. */
 
 /* Second half of the editor: objects, footprints, handles, box select, B56.5 overlay. */
-/* Compact, low-key page actions (ROM Save / Export) — smaller + lighter than the
-   old full-width Save Revision / Export to Customer pair. */
-.eh-eyebrow {
-  display: block;
-  font-family: var(--tal-font-numeric);
-  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--accent);
-}
-.eh-title {
-  margin: 6px 0 6px;
-  font-family: var(--tal-font-family);
-  font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.05;
-  color: var(--text-primary);
-}
-
 /* Hero summary card — the single source of "the answer". */
 /* Summary now lives in the content column (aligned with the sections); it sticks
    at the same top as the side nav so the two line up while the sections scroll. */
@@ -4673,7 +4608,7 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .q-status-bad { color: var(--bad); }
 /* The questionnaire's workspace: full width like a step page; a little top air
    since there is no step road under the header. */
-.workspace.q-form { padding-top: 28px; }
+.workspace.q-form { padding-top: 8px; }
 
 /* Section scroller offset: below the sticky header bar (no step road here). */
 .q-page-nav .section-nav { top: 108px; max-height: calc(100vh - 132px); }
@@ -4747,19 +4682,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
   .q-export-btn, .q-send-btn { width: 100%; justify-content: center; }
 }
 /* ---- Header — Save Revision / Export to Customer + autosave chip ---- */
-.save-status.chip {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 100px;
-  border: 1px solid var(--border);
-  color: var(--text-tertiary);
-  white-space: nowrap;
-  min-width: 0;
-}
-.save-status.chip.saved { color: var(--good); border-color: var(--good-soft); }
-.save-status.chip.saving { color: var(--warn); border-color: var(--warn-soft); }
-.save-status.chip.error { color: var(--bad); border-color: var(--bad-soft); }
 /* The labeled buttons only render on the last step; never let them squeeze
    the meta line into overlap. */
 .hero-actions { flex-shrink: 0; }
@@ -4864,10 +4786,6 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .m-search-x { background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 4px; }
 .m-filterbtn { display: flex; align-items: center; gap: 5px; padding: 10px 12px; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); font-family: var(--tal-font-family); font-size: 13px; cursor: pointer; white-space: nowrap; }
 .m-filterbtn.is-on { border-color: var(--accent); color: var(--accent); }
-.m-segbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 10px; }
-.m-seg { flex: 1 0 auto; padding: 8px 6px; white-space: nowrap; border: none; background: none; border-radius: 6px; font-family: var(--tal-font-family); font-size: 12px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
-.m-seg.is-sel { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
-.m-seg .good { color: var(--good); } .m-seg .warn { color: var(--warn); } .m-seg .bad { color: var(--bad); }
 .m-vehrows { display: flex; flex-direction: column; }
 .m-vrow { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--border); padding: 11px 2px; cursor: pointer; font-family: var(--tal-font-family); }
 .m-vrow:active { background: var(--bg-hover); }

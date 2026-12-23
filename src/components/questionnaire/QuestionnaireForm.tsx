@@ -310,8 +310,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const draft = useRef<{ raw: string | null; seen: Seen }>({ raw: null, seen: {} })
   useEffect(() => {
     const load = () => {
+      let raw: string | null = null
       try {
-        const raw = localStorage.getItem(DRAFT_KEY)
+        raw = localStorage.getItem(DRAFT_KEY)
         if (raw === draft.current.raw) return
         if (!raw) { onRequestRemount(); return }   // cleared in another window
         const saved = salvageAnswers(JSON.parse(raw))
@@ -319,14 +320,13 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
         draft.current = { raw, seen: seenOf(next) }
         reset(next)
         if ((saved.flows?.length ?? 0) > 0) setThruMode('flows')
-      } catch { /* unreadable draft: start blank */ }
+      } catch { draft.current.raw = raw }   // unreadable: start blank, and the next change saves over it
     }
     load()
-    const onOther = (e: StorageEvent) => { if ((e.key === DRAFT_KEY || e.key === null) && !isTyping()) load() }
-    const onReturn = () => { if (!isTyping()) load() }
-    window.addEventListener('storage', onOther)
-    window.addEventListener('focus', onReturn)
-    return () => { window.removeEventListener('storage', onOther); window.removeEventListener('focus', onReturn) }
+    const catchUp = () => { if (!isTyping()) load() }
+    window.addEventListener('storage', catchUp)
+    window.addEventListener('focus', catchUp)
+    return () => { window.removeEventListener('storage', catchUp); window.removeEventListener('focus', catchUp) }
   }, [reset, onRequestRemount])
 
   // Autosave: only what changed here, on top of what another window may have saved meanwhile.

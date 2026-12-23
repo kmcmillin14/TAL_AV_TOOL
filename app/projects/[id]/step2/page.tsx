@@ -1,14 +1,14 @@
 'use client'
 
-import { lastStepNumber } from '@/src/lib/features'
 import { useProjectState, useVehicleLibrary } from '@/src/lib/useProjectState'
 import { useState, useMemo } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import PersistentHeader from '@/src/components/PersistentHeader'
+import StepHead from '@/src/components/StepHead'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
-import VehicleFilters, { fitFilters, type FitCounts, type StatusFilter } from '@/src/components/step2/VehicleFilters'
+import VehicleFilters, { type FitCounts, type StatusFilter } from '@/src/components/step2/VehicleFilters'
 import VehicleCard from '@/src/components/step2/VehicleCard'
 import VehicleListMobile from '@/src/components/step2/VehicleListMobile'
 import ComparisonModal from '@/src/components/step2/ComparisonModal'
@@ -174,37 +174,9 @@ export default function Step2Page() {
       />
 
       <div className="workspace">
-        {/* Page header */}
-        <div className="page-header">
-          <div className="page-title">
-            <span className="step-num">Step 02 / {lastStepNumber()}</span>
-            {/* One step (02 Vehicles), two modes: the heading says which (spec: Step 02). */}
-            <h1>{hasRequirements ? 'Vehicle fit' : 'Vehicle library'}</h1>
-            <div className="desc">
-              {hasRequirements ? 'Every vehicle, checked against this site’s answers.' : 'TAL’s standard vehicles — browse and compare.'}
-            </div>
-          </div>
-          {/* The counts, as a tally rule rather than tinted capsules. The
-              capsules were the only soft-filled rounded pills in the app, and
-              they put the page's loudest colour on its least detailed row —
-              directly above a requirements strip we had just de-coloured.
-              Colour survives as the status square alone, which is the same
-              shape TrafficLight uses on every card below. */}
-          {hasRequirements && <div className="status-tally">
-            {fitFilters(counts).filter(f => f.id !== 'ALL').map(({ id: filter, tone, n, label }) => (
-              <button
-                key={label} type="button"
-                className={`tally ${tone}${n === 0 ? ' is-zero' : ''}${statusFilter === filter ? ' is-active' : ''}`}
-                aria-pressed={statusFilter === filter}
-                onClick={() => setStatusFilter(statusFilter === filter ? 'ALL' : filter)}
-                title={statusFilter === filter ? 'Show all vehicles' : `Show only ${label.toLowerCase()}`}
-              >
-                <span className="tally-n mono">{n}</span>
-                <span className="tally-k"><span className="tally-dot" aria-hidden="true" />{label}</span>
-              </button>
-            ))}
-          </div>}
-        </div>
+        {/* One step (02 Vehicles), two modes: the heading says which (spec: Step 02). */}
+        <StepHead step={2} title={hasRequirements ? 'Vehicle fit' : 'Vehicle library'}
+          desc={hasRequirements ? 'Every vehicle, checked against this site’s answers.' : 'TAL’s standard vehicles — browse and compare.'} />
 
         {/* Requirements summary — every live gate, derived from GATES so the
             strip cannot drift from what is actually being checked. */}

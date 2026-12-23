@@ -1,8 +1,8 @@
 'use client'
 
-import { lastStepNumber, stepNumber } from '@/src/lib/features'
 import { useParams } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
+import StepHead from '@/src/components/StepHead'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import { useFleetData } from '@/src/lib/useFleetData'
@@ -27,10 +27,7 @@ export default function ExportPage() {
     <div className="app-shell">
       <PersistentHeader project={headerFromProject(project)} currentStep={6} unitSystem={unitSystem} onUnitToggle={toggleUnitSystem} />
       <div className="workspace">
-        <div className="engine-head">
-          <span className="eh-eyebrow mono">Step {stepNumber(6)} / {lastStepNumber()}</span>
-          <h1 className="eh-title">Presentation</h1>
-        </div>
+        <StepHead step={6} title="Presentation" />
 
         {/* Its bottom bar carries Back to Pricing and the exports — one bar, so the step fits the window. */}
         <PresentationReview project={project} onPatch={patch} backHref={`/projects/${id}/step5`} />

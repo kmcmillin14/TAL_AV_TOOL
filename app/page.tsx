@@ -2,8 +2,9 @@
 
 import { useEffect, useReducer, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { findOrCreateEntryProject, getStorageError, latestProject, recentProjects, subscribeProjects, undoLastChange } from '@/src/lib/storage'
+import { findOrCreateEntryProject, latestProject, recentProjects, subscribeProjects, undoLastChange } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
+import { useStorageError } from '@/src/lib/useProjectState'
 import { useHydrated } from '@/src/lib/useHydrated'
 import { useProjectImport } from '@/src/components/useProjectImport'
 import { leaveExample } from '@/src/lib/tour'
@@ -40,7 +41,7 @@ export default function HomePage() {
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   useEffect(() => subscribeProjects(refresh), [])
   const recent = hydrated ? recentProjects() : []
-  const storageError = hydrated ? getStorageError() : null
+  const storageError = useStorageError()
   const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {

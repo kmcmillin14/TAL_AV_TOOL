@@ -15,6 +15,14 @@ const END = 44
 const IDLE_MS = 30_000                            // replay after this long on the logo with no activity
 const FADE = 0.5                                  // a beat's entrance and exit
 
+/** Where the cover slide sits, in line with the headline. Drawn 480 wide from (80, 76). */
+const SLIDE = { x: 30, y: 60, k: 580 / 480 }
+/** Its logo's scale and corner on the slide. */
+const LOGO = { k: 0.27 * SLIDE.k, x: SLIDE.x + 32 * SLIDE.k, y: SLIDE.y + 28 * SLIDE.k }
+
+/** The vehicle library's own pictures, sharp at any size the drawing shows them. */
+const photo = (v: string) => `/images/vehicles/${v}.png`
+
 // Static parts of the drawing; build() adds the repeated parts and frame() poses everything.
 const label = (x: number, y: number, text: string, more = '') => `<text x="${x}" y="${y}" font-size="13" fill="var(--text-secondary)" ${more}>${text}</text>`
 const fact = (x: number, y: number, text: string, more = '') => `<text x="${x}" y="${y}" font-size="20" font-weight="700" fill="var(--text-primary)" ${more}>${text}</text>`
@@ -47,10 +55,10 @@ const MARKUP = `
     <line x1="60" y1="296" x2="580" y2="296" stroke="var(--border-strong)" stroke-width="1.5"/>
     <text data-k="price" class="sa-num" x="320" y="350" text-anchor="middle" font-size="42" font-weight="700" fill="var(--text-primary)"></text>
   </g>
-  <g data-k="slide"><g transform="translate(30 60) scale(1.2083) translate(-80 -76)">
+  <g data-k="slide"><g transform="translate(${SLIDE.x} ${SLIDE.y}) scale(${SLIDE.k}) translate(-80 -76)">
     <rect x="80" y="76" width="480" height="270" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
     <rect x="80" y="76" width="7" height="270" fill="var(--accent)"/>
-    <image href="${'/images/anim/cb18.png'}" x="330" y="126" width="206" height="186"/>
+    <image href="${photo('cb18')}" x="330" y="126" width="206" height="186"/>
     <text x="112" y="200" font-size="34" font-weight="700" fill="var(--text-primary)">5 × CB18</text>
     <text class="sa-num" x="112" y="238" font-size="22" font-weight="700" fill="var(--text-primary)">$1.4M – $1.7M</text>
     ${label(112, 262, 'Budgetary estimate')}
@@ -62,8 +70,7 @@ type Attrs = Record<string, string | number>
 type Ease = (x: number) => number
 
 const NS = 'http://www.w3.org/2000/svg'
-const side = (v: string) => `/images/anim/${v}.png`
-const TOP = side('cb18-top')
+const TOP = '/images/sprites/cb18.png'
 // the library; only the first, the CB18, lifts a pallet to 14 ft
 const LIBRARY = ['cb18', '8hbc40a', '8tb50a', 'ml2', 'm10', 'ebase7']
 // CB18 motion, in drawing units (4.6 to the foot) and seconds: one cruising speed, slowing for curves so it never turns
@@ -240,7 +247,7 @@ function build(svg: SVGSVGElement, reduce: boolean) {
   const tiles = LIBRARY.map((v, i) => {
     const cx = 125 + (i % 3) * 195, cy = 138 + Math.floor(i / 3) * 166
     const g = el('g', { opacity: 0 }, $('fit'))
-    el('image', { href: side(v), x: cx - 78, y: cy - 66, width: 156, height: 132, preserveAspectRatio: 'xMidYMid meet' }, g)
+    el('image', { href: photo(v), x: cx - 78, y: cy - 66, width: 156, height: 132, preserveAspectRatio: 'xMidYMid meet' }, g)
     return g
   })
 
@@ -286,7 +293,7 @@ function build(svg: SVGSVGElement, reduce: boolean) {
   // 4 Pricing: the three parts of the price, as pictures
   const parts = ['Vehicles', 'Software', 'Prof. Services'].map((name, i) => {
     const cx = 120 + i * 200, g = el('g', { opacity: 0 }, $('parts'))
-    if (i === 0) el('image', { href: side('cb18'), x: cx - 74, y: 88, width: 148, height: 134 }, g)
+    if (i === 0) el('image', { href: photo('cb18'), x: cx - 74, y: 88, width: 148, height: 134 }, g)
     else el('path', { d: i === 1 ? SOFTWARE : SERVICES, transform: `translate(${cx - 60} 96) scale(5)`, fill: 'none', stroke: 'var(--text-primary)', 'stroke-width': 1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g)
     if (i) el('path', { d: `M${cx - 109} 156 h18 M${cx - 100} 147 v18`, stroke: 'var(--accent)', 'stroke-width': 4, 'stroke-linecap': 'round' }, g)
     el('text', { x: cx, y: 260, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: 'var(--text-primary)' }, g).textContent = name
@@ -349,10 +356,10 @@ function build(svg: SVGSVGElement, reduce: boolean) {
 
     // 5 ROM: the cover slide; its logo then grows out of it and stays
     show($('slide'), seg(t, BEATS[4].at, BEATS[4].at + FADE), 16); set($('slide'), 'opacity', scene[4])
-    const grow = seg(t, LOGO_AT - 0.3, END - 0.1, easeInOut), k = 0.326 + 0.674 * (M ? grow : Number(t >= LOGO_AT))
+    const grow = M ? seg(t, LOGO_AT - 0.3, END - 0.1, easeInOut) : Number(t >= LOGO_AT), to = (from: number, end: number) => from + (end - from) * grow
     set($('logo'), 'opacity', M ? seg(t, BEATS[4].at, BEATS[4].at + FADE) : t < LOGO_AT ? scene[4] : seg(t, LOGO_AT, LOGO_AT + 0.5))
-    // from the slide's top left corner (69, 94) to the middle of the frame
-    set($('logo'), 'transform', `translate(${69 + (110 - 69) * (k - 0.326) / 0.674} ${94 + (131 - 94) * (k - 0.326) / 0.674}) scale(${k}) translate(-110 -131)`)
+    // from the slide's top left corner to the middle of the frame
+    set($('logo'), 'transform', `translate(${to(LOGO.x, 110)} ${to(LOGO.y, 131)}) scale(${to(LOGO.k, 1)}) translate(-110 -131)`)
 
     return t < LOGO_AT ? BEATS.filter(b => t >= b.at).at(-1)!.step : null
   }

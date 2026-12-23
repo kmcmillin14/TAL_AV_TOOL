@@ -2539,7 +2539,7 @@ Three-column card grid (2 at 1000 px, 1 at 600 px). Each card is one vehicle fro
 `src/content/vehicles/*.json`. The grid updates live as Step 1 fields change.
 
 **Before Intake (owner, 2026-12-10).** With no live gate answered, the library is a plain catalogue:
-no verdict, gate bar, tally, requirements strip, status filter or comparison status row — specs, spec
+no verdict, gate bar, result counts, requirements strip, status filter or comparison status row — specs, spec
 sheet and comparison only, and one line *No site answers yet, so no fit verdicts · Answer the intake
 questions to check fit*. (It used to show every vehicle as compatible, implying a check that never ran.) Verdicts
 appear as soon as one gate is answered. Display only — gates, sizing and prices are unaffected.
@@ -2548,17 +2548,10 @@ appear as soon as one gate is answered. Display only — gates, sizing and price
 deck, PDF and Sizing's fit note use (it previously built its own copy, which left out declared loads and
 pallet entry / stacking).
 
-**Status tally (2026-10-10).** The Compatible / Review / Not Compatible counts in
-the page header double as the status filter — one control that reports and acts
-— and are set as a **numeral rule**: a large tabular figure over a tracked-caps
-label, cells divided by hairlines, speaking the same number language as the hero
-KPI row. It replaced soft-tinted rounded capsules (`.pill`, now removed), which
-were the app's only fill-tinted pills and put its loudest colour on its least
-detailed row, directly above a requirements strip that had just been
-de-coloured. Colour survives as **one 7 px square swatch** per cell — the same
-shape `TrafficLight` uses on every card below, since two shapes for one meaning
-read as two meanings. A count of zero dims its figure and swatch but stays
-clickable. The active filter is marked by a 2 px accent underline, never a fill.
+**Fit results (2026-12-23).** One control, `FitTabs`, in the toolbar and on a phone: *All · Compatible 1 · Review 0 ·
+Not Compatible 5*. It shows the counts and filters by them. It replaced the count tiles under the heading and the
+toolbar's *All Results* list, which did the same job twice. The requirements strip, toolbar and cards line up with the
+heading, and the page's labels are in Toyota Type.
 
 ### Card visual design
 
@@ -2910,8 +2903,8 @@ Text beside the count says how many are left out, so they add up to every check:
 still one row: the worst result, naming the load or move. A check that fails only on a load or move the vehicle leaves to
 another reads *Some loads* / *Some moves* and counts as N/A; when no move is left that the vehicle can do, it is a fail. The verdict rules are unchanged.
 
-**Filter by result.** *Compatible*, *Review*, *Not Compatible* (and *In Progress* while there are any) filter the vehicles from
-the header's count tiles, from *All Results* in the toolbar, or from the phone's tabs: one filter, set in any of them.
+**Filter by result.** *Compatible*, *Review*, *Not Compatible* (and *In Progress* while there are any) filter the vehicles
+from one set of tabs (*Fit results*, above).
 
 **Questions added for it** (Intake and questionnaire): *Boards across the bottom?* for pallets, and for a tow-cart move
 the train: carts, total loaded weight, clear height and width under the cart, and the cart's size unless a *Cart* load

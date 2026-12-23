@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
+import StepHead from '@/src/components/StepHead'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import EntryCards from '@/src/components/EntryCards'
 import { useProjectImport } from '@/src/components/useProjectImport'
 import { updateProject } from '@/src/lib/storage'
 import { useStoredProject } from '@/src/lib/useProjectState'
-import { lastStepNumber } from '@/src/lib/features'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 
 type MetaField = 'versionNumber' | 'opportunityType' | 'opportunityNumber' | 'customerName' | 'projectName' | 'bastianRep'
@@ -81,15 +81,7 @@ export default function Step0Page() {
 
       <div className="workspace step0-fill">
         <div className="entry-wrap">
-          <div className="page-header">
-            <div className="page-title">
-              <span className="step-num">Step 00 / {lastStepNumber()}</span>
-              <h1>Project Setup</h1>
-              <div className="desc">
-                Add the project details, then pick how to start.
-              </div>
-            </div>
-          </div>
+          <StepHead step={0} title="Project Setup" desc="Add the project details, then pick how to start." />
 
           <section className="title-block" data-tour="details" aria-label="Project details">
             <div className="tb-main">

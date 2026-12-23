@@ -1,9 +1,9 @@
 'use client'
 
-import { lastStepNumber, stepNumber } from '@/src/lib/features'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
+import StepHead from '@/src/components/StepHead'
 import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
@@ -38,10 +38,7 @@ export default function RomConfigurationPage() {
       />
 
       <div className="workspace">
-        <div className="engine-head">
-          <span className="eh-eyebrow mono">Step {stepNumber(5)} / {lastStepNumber()}</span>
-          <h1 className="eh-title">ROM Pricing</h1>
-        </div>
+        <StepHead step={5} title="ROM Pricing" />
 
         <RomFleetSellPrice project={project} fleet={fleet} vehicleById={vehicleById} onPatch={patch} />
 

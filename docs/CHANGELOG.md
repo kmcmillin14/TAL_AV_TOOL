@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-23 — One step heading, Vehicle fit restyled, sharper intro, save fixes
+
+- **Step heading:** *Step 02 / 05*, the title and the line under it sit in the same place on every step (`StepHead`), with
+  room above and in Toyota Type. Start sat lower, and Sizing, ROM Pricing and Presentation used a second style.
+- **Vehicle fit:** the counts and the *All Results* list are one set of tabs, *All · Compatible · Review · Not Compatible*,
+  the same as on a phone. Requirements, filters and cards line up with the heading.
+- **Intro:** uses the vehicle library's own pictures, so the CB18 is sharp. The small copies (`public/images/anim`) are gone.
+- **Saving:** only *Clear* makes a project count as cleared (`clearedAt`), so erasing its one answer no longer leaves a
+  second project. A cleared project set aside keeps its drawing. A damaged save with no backup is moved aside and always
+  reported. Intake takes in another window's change once you leave the box you are typing in. A damaged questionnaire
+  draft no longer blocks saving, and one bad height no longer drops the added moves.
+- **Cleanup:** one hook for the storage warning, one list of record fields, dead styles removed. Prices and fit results are unchanged.
+
 ## 2026-12-23 — Work is never lost without warning
 
 - **Intake and the questionnaire save only what changed**, so they no longer undo an edit made in the header or in a

@@ -1,7 +1,6 @@
 'use client'
 
-import { lastStepNumber } from '@/src/lib/features'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { reportError } from '@/src/lib/notify'
 import { useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -10,9 +9,10 @@ import FormSection from './FormSection'
 import UnitInput from '@/src/components/UnitInput'
 import { cToF, fToC, ftToM, mToFt } from '@/src/lib/questionnaire/useQUnit'
 import Icon from '@/src/design-system/components/Icon'
+import StepHead from '@/src/components/StepHead'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
-import { createProject, updateProject, getProject, getStorageError, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
+import { createProject, updateProject, getProject, RECORD_FIELDS, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
 import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
@@ -30,7 +30,7 @@ import { bindingFields, QUESTIONS } from '@/src/lib/complexityMatrix'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { withSource } from '@/src/lib/answerSources'
 import { qualificationFields } from '@/src/lib/intakeFields'
-import { useVehicleLibrary } from '@/src/lib/useProjectState'
+import { useStorageError, useVehicleLibrary } from '@/src/lib/useProjectState'
 import type { StoredProject } from '@/src/lib/storage'
 
 
@@ -107,7 +107,7 @@ function initialFlowRows(initialData?: Partial<ProjectFormData>): ProjectFormDat
 // `answerSources` is kept by the save path itself (withSource), never by the form's stale copy.
 const NOT_STEP1 = new Set(['simLayout', 'simSettings', 'answerSources'])
 /** The record's own bookkeeping: a change to it is not a change to an answer. */
-const NOT_FORM = new Set([...NOT_STEP1, 'id', 'createdAt', 'updatedAt', 'versionNumber', '_undoSnapshot', 'exampleCopy', 'revisionSavedAt'])
+const NOT_FORM = new Set<string>([...NOT_STEP1, ...RECORD_FIELDS, 'versionNumber'])
 
 export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFormData> {
   const cleanValue = (v: unknown): unknown => {
@@ -162,6 +162,12 @@ function TierBand({ label, hint }: { label: string; hint?: string }) {
   )
 }
 
+// Remount the form from storage so unit-converted inputs re-render through their
+// `defaultValue` transform. Programmatic injection (insert/setValue) otherwise
+// leaves the raw imperial number in a metric-labelled field, which then re-parses
+// (÷ factor) into a corrupted value on the next edit. The Step-1 page listens.
+const reloadForm = () => window.dispatchEvent(new Event('tal:form-reload'))
+
 export default function ApplicationForm({ initialData, projectId, unitSystem }: Props) {
   const router = useRouter()
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'check'>('idle')
@@ -202,7 +208,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   /** The fields as last loaded or saved, so a save sends only what changed here. */
   const [seen] = useState(() => seenOf(mirrorFirstLoad(cleanFormData(getValues()))))
   const saving = useRef(false)
-  const storageError = useSyncExternalStore(subscribeProjects, getStorageError, () => null)
+  const storageError = useStorageError()
   const dropped = useRef(false)
 
   // Note: RHF's field snapshots overwrite `id` with its internal key (fine as a
@@ -219,11 +225,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     onBlurSave()
   }
 
-  // Remount the form from storage so unit-converted inputs re-render through their
-  // `defaultValue` transform. Programmatic injection (insert/setValue) otherwise
-  // leaves the raw imperial number in a metric-labelled field, which then re-parses
-  // (÷ factor) into a corrupted value on the next edit. The Step-1 page listens.
-  const reloadForm = () => window.dispatchEvent(new Event('tal:form-reload'))
   const saveAndReload = () => { onBlurSave(); reloadForm() }
 
   const duplicateFlowRow = (i: number) => {
@@ -302,23 +303,27 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // Edits made elsewhere — the header, another window — come into the form, so it never shows or saves old values.
   useEffect(() => {
     if (!projectId) return
-    let was = getProject(projectId)
-    return subscribeProjects(() => {
+    let was = getProject(projectId), reload = false
+    // Never under someone typing: a reload that has to wait runs once they leave the box.
+    const reloadWhenIdle = () => { if (reload && !isTyping()) { reload = false; reloadForm() } }
+    const onLeaveBox = () => { setTimeout(reloadWhenIdle) }
+    window.addEventListener('focusout', onLeaveBox)
+    const unsubscribe = subscribeProjects(() => {
       const before = was as Record<string, unknown> | null
       const next = was = getProject(projectId)
       if (!before || !next || saving.current) return
-      let reload = false
       for (const k of new Set([...Object.keys(before), ...Object.keys(next)])) {
         if (NOT_FORM.has(k)) continue
         const v = (next as unknown as Record<string, unknown>)[k], old = before[k]
-        if (JSON.stringify(v) === JSON.stringify(old)) continue
+        if (v === old || JSON.stringify(v) === JSON.stringify(old)) continue
         const isText = (x: unknown) => x == null || typeof x === 'string'
         if (!isText(v) || !isText(old)) { reload = true; continue }
         seen[k] = JSON.stringify(v === '' ? undefined : v)
         setValue(k as keyof ProjectFormData, (v ?? '') as never)
       }
-      if (reload && !isTyping()) window.dispatchEvent(new Event('tal:form-reload'))
+      reloadWhenIdle()
     })
+    return () => { unsubscribe(); window.removeEventListener('focusout', onLeaveBox) }
   }, [projectId, seen, setValue])
 
   // Load version on mount if editing
@@ -446,19 +451,14 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <div className="page-header">
-        <div className="page-title">
-          <span className="step-num">Step 01 / {lastStepNumber()}</span>
-          <h1>Application Requirements</h1>
-          <div className="desc">What you&rsquo;re moving, how, and where.</div>
-        </div>
+      <StepHead step={1} title="Application Requirements" desc="What you’re moving, how, and where.">
         <div className="row" style={{ gap: 10 }}>
           {/* A failed save is the header's one warning (storage error), never "Saved" beside it. */}
           <span className={`save-status${saveStatus === 'check' ? ' error' : saveStatus === 'saved' && !storageError ? ' saved' : ''}`}>
             {saveStatus === 'check' ? 'Check the marked field' : saveStatus === 'saved' && !storageError ? 'Saved ✓' : versionNumber}
           </span>
         </div>
-      </div>
+      </StepHead>
 
       <div className="form-with-nav">
         <SectionNav values={formValues} projectId={projectId} />
