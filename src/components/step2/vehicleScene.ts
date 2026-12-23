@@ -83,7 +83,7 @@ export type TrainDraw = CartSpec & { deckFt: number; load: LoadKind; pin: boolea
 /** The route to drive: the turn, its radius, the pick height, and how to write its space on the floor. */
 export type RouteDraw = { turn: TurnKind; radiusFt: number; pickFt: number; spaceText: (ft: number) => string }
 /** What the control bar needs once a route is laid out. */
-export type RouteInfo = { sec: number; spaceFt: number; train: { cutInFt: number; touch: boolean } | null; legs: { kind: LegKind; start: number; sec: number }[] }
+export type RouteInfo = { /** Where the first vehicle starts. */ first: RoutePose; sec: number; spaceFt: number; train: { cutInFt: number; touch: boolean } | null; legs: { kind: LegKind; start: number; sec: number }[] }
 
 export type LoadSize = { lengthIn: number; widthIn: number; heightIn: number }
 
@@ -1059,7 +1059,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       runs.push(addRun(cmp, cmpBox, cmpMotion, cmpLift, cmpLoad, !!cmpLift.parts.car, a.zEnd - 1))
     }
     const main = runs[0].route
-    o.onRoute({ sec: Math.max(...runs.map(r => r.route.sec)), spaceFt: main.spaceFt, train: runs[0].towing ?? null, legs: main.legs.map(({ kind, start, sec }) => ({ kind, start, sec })) })
+    o.onRoute({ sec: Math.max(...runs.map(r => r.route.sec)), spaceFt: main.spaceFt, train: runs[0].towing ?? null, first: poseAt(main, 0), legs: main.legs.map(({ kind, start, sec }) => ({ kind, start, sec })) })
     driveTo(clock); fitRoute()
   }
   /** Put every vehicle where it is at `t` seconds. */

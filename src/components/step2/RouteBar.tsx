@@ -34,7 +34,7 @@ export default function RouteBar({ ref, info, speedText, clearanceText, facts, l
   onSeek: (sec: number) => void
 }) {
   const [now, setNow] = useState<{ sec: number; leg: LegKind; fps: number; clearanceFt: number; playing: boolean }>(
-    { sec: 0, leg: 'arrive', fps: 0, clearanceFt: 0.5, playing: false })
+    { sec: 0, leg: 'arrive', fps: info.first.speedFps, clearanceFt: info.first.clearanceFt, playing: false })
   useImperativeHandle(ref, () => ({
     tick: (sec, leg, pose, playing) => setNow({ sec, leg, fps: pose.speedFps, clearanceFt: pose.clearanceFt, playing }),
   }), [])

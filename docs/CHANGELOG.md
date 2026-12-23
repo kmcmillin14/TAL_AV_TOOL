@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — 3D routes run to full speed
+
+- *Drive route* in the 3D viewer starts at the vehicle's full speed and drives on until it is back at it (the CB18 used to top out at
+  about 6.4 of its 9.84 ft/s and brake at the end of the path). Its straights are longer, 26 ft each way. Aisle figures are unchanged.
+
 ## 2026-12-23 — Shorter opening animation
 
 - The opening animation runs about 21 s (was 57 s): one picture and one line per step, named as the app's tabs are. The flow

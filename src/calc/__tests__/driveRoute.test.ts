@@ -27,10 +27,10 @@ describe('driveRoute', () => {
       }
     }
   })
-  it('starts and ends in the aisle, stopped, and leaves with the load', () => {
+  it('starts and ends in the aisle at full speed, and leaves with the load', () => {
     const r = driveRoute(CB18), a = poseAt(r, 0), z = poseAt(r, r.sec)
-    expect(a).toMatchObject({ speedFps: 0, loaded: false }); expect(a.x).toBeCloseTo(-r.runFt)
-    expect(z.x).toBeCloseTo(r.runFt); expect(z.speedFps).toBeCloseTo(0); expect(z.loaded).toBe(true)
+    expect(a).toMatchObject({ speedFps: 9.84, loaded: false }); expect(a.x).toBeCloseTo(-r.runFt)
+    expect(z.x).toBeCloseTo(r.runFt); expect(z.speedFps).toBeCloseTo(9.84); expect(z.loaded).toBe(true)
   })
   it('backs in until the load meets the fork face', () => {
     const r = driveRoute(CB18), i = r.legs.findIndex(l => l.kind === 'pick'), p = poseAt(r, r.legs[i].start)
@@ -50,8 +50,16 @@ describe('driveRoute', () => {
   it('uses the 0.5 m clearance only at or above 1.2 m/s', () => {
     const r = driveRoute(CB18), mid = poseAt(r, r.legs[0].sec / 2)
     expect(mid.speedFps).toBeGreaterThan(3.94); expect(mid.clearanceFt).toBeCloseTo(19.69 / 12)
-    expect(poseAt(r, 0).clearanceFt).toBeCloseTo(0.5)
+    expect(poseAt(r, 0).clearanceFt).toBeCloseTo(19.69 / 12)
     expect(poseAt(r, r.legs[1].start + 1).clearanceFt).toBeCloseTo(0.5)
+  })
+  it('every route starts at full speed and drives on until it is back at it', () => {
+    const train = { lengthFt: 21, halfWidthFt: 2 }, station = { kind: 'beside' as const, gapFt: 0.125, sec: 3 }
+    for (const x of [{}, { turn: 'radius' }, { turn: 'about' }, { train }, { train, turn: 'about', radiusFt: 10 }, { station }, { speedFps: 2.72 }, { accelFps2: 1, decelFps2: 3 }] as Partial<RouteInput>[]) {
+      const i = { ...CB18, ...x }, r = driveRoute(i)
+      expect(poseAt(r, 0).speedFps).toBeCloseTo(i.speedFps); expect(poseAt(r, r.sec).speedFps).toBeCloseTo(i.speedFps)
+      const turn = r.legs[1]; if (i.turn !== 'radius' && turn.kind !== 'loop') expect(poseAt(r, turn.start).speedFps).toBeCloseTo(0)
+    }
   })
   it('drives a vehicle without forks wholly onto the pick point', () => {
     const r = driveRoute({ ...CB18, load: null, forkFaceFt: null, tipFt: 1.69, rearFt: 1.69, halfWidthFt: 1, maxLiftFt: 0 })

@@ -1,5 +1,5 @@
 // src/calc/driveRoute.ts — the short routes shown in the 3D viewer. PURE.
-// Three turns, each between two straight runs: `pick` (turn square on the pivot, back in, pick up, drive
+// Three turns, each between two straight runs long enough for full speed (it arrives at it, and leaves until it is back at it): `pick` (turn square on the pivot, back in, pick up, drive
 // out, turn back), `radius` (roll round a corner on an arc) and `about` (turn 180° on the pivot and drive
 // back). With a topper (`station`), `pick` stops where that works: beside a conveyor, facing one, or under a cart. Towing carts, `pick` stops alongside and `about` loops round. The pivot is the point the vehicle turns about: the fixed-axle centre of a steered truck, the
 // centre of one that spins in place. It follows the path and the vehicle points along it, so the pivot
@@ -19,6 +19,8 @@ export const CORNER_FPS = 3.28
 const STOP_SEC = 5
 /** Lift speed when the vehicle file has none, ft/s. */
 const DEFAULT_LIFT_FPS = 0.5
+/** Time held at full speed at the start and end of a route, s, so it can be read. */
+const HOLD_SEC = 0.5
 /** How far the load is raised clear of the pick point, ft. */
 export const PICK_RISE_FT = 0.33
 
@@ -95,7 +97,9 @@ function straight(d: number, v: number, a: number, b: number, v0 = 0, v1 = 0) {
 export function driveRoute(i: RouteInput): DriveRoute {
   const a = i.accelFps2 || 2, b = i.decelFps2 || a, rev = i.reverseFps || i.speedFps, up = i.liftFps || DEFAULT_LIFT_FPS
   const slow = B56_5_RULE.lowSpeedIn / 12, Q = Math.PI / 2
-  const runFt = i.tipFt + i.rearFt + 8
+  const V = i.speedFps
+  // Each straight: far enough to brake from full speed, or to reach it, and never less than the vehicle plus 8 ft.
+  const runFt = Math.max(i.tipFt + i.rearFt + 8, (V * V) / (2 * Math.min(a, b)) + V * HOLD_SEC)
   const wide = Math.max(i.halfWidthFt, i.load?.halfWidthFt ?? 0)
   const rise = Math.min(PICK_RISE_FT, i.maxLiftFt)
   const legs: Leg[] = []
@@ -106,7 +110,7 @@ export function driveRoute(i: RouteInput): DriveRoute {
   // A train can't turn on the spot or back up: it stops alongside, rolls round corners and loops round 180°.
   const trainFt = i.train?.lengthFt ?? 0, loop = i.turn === 'about' && !!i.train
   if (i.turn === 'pick' && i.train) {
-    const up1 = straight(runFt, i.speedFps, a, b), off = straight(runFt + trainFt, i.speedFps, a, b)
+    const up1 = straight(runFt, V, a, b, V, 0), off = straight(runFt + trainFt, V, a, b, 0, V)
     const pass = Math.max(wide, i.train.halfWidthFt) + aisleClearance(0, off.top, 'one').clearanceIn / 12
     add('arrive', up1.sec, t => { const p = up1.at(t); return { x: p.s - runFt, speedFps: p.v } })
     add('stop', STOP_SEC, () => ({}))
@@ -119,9 +123,9 @@ export function driveRoute(i: RouteInput): DriveRoute {
   }
 
   if (i.turn === 'pick' && i.station?.kind === 'beside') {
-    const off = straight(runFt, i.speedFps, a, b), sec = i.station.sec
+    const up1 = straight(runFt, V, a, b, V, 0), off = straight(runFt, V, a, b, 0, V), sec = i.station.sec
     const pass = wide + aisleClearance(0, off.top, 'one').clearanceIn / 12, x1 = runFt + i.rearFt + 2, lx = x1 - 1
-    add('arrive', off.sec, t => { const p = off.at(t); return { x: p.s - runFt, speedFps: p.v } })
+    add('arrive', up1.sec, t => { const p = up1.at(t); return { x: p.s - runFt, speedFps: p.v } })
     add('stop', sec, t => ({ loaded: t >= sec }))
     add('leave', off.sec, t => { const p = off.at(t); return { x: p.s, speedFps: p.v, loaded: true } })
     return {
@@ -131,9 +135,9 @@ export function driveRoute(i: RouteInput): DriveRoute {
   }
 
   if (i.turn === 'radius' || loop) {
-    const r = Math.max(0.1, i.radiusFt ?? 0), v = Math.min(CORNER_FPS, i.speedFps), sweep = loop ? 2 * Q : Q
+    const r = Math.max(0.1, i.radiusFt ?? 0), v = Math.min(CORNER_FPS, V), sweep = loop ? 2 * Q : Q
     const offFt = runFt + trainFt                      // far enough for the last cart to come round
-    const up1 = straight(runFt, i.speedFps, a, b, 0, v), away = straight(offFt, i.speedFps, a, b, v, 0)
+    const up1 = straight(runFt, V, a, b, V, v), away = straight(offFt, V, a, b, v, V)
     const held = { loaded: !!i.load, liftFt: i.load ? rise : 0 }
     const at = (f: number) => ({ x: r * Math.sin(f), z: -r * (1 - Math.cos(f)) })
     const end = at(sweep), out1 = (d: number) => ({ x: end.x + d * Math.cos(sweep), z: end.z - d * Math.sin(sweep) })
@@ -154,7 +158,7 @@ export function driveRoute(i: RouteInput): DriveRoute {
   }
 
   // Turning on the pivot. Each side has to clear the turn (slowly) and the drive past at the speed it reaches.
-  const run = straight(runFt, i.speedFps, a, b), x1 = runFt + i.rearFt + 2
+  const run = straight(runFt, V, a, b, V, 0), off = straight(runFt, V, a, b, 0, V), x1 = runFt + i.rearFt + 2
   const pass = wide + aisleClearance(0, run.top, 'one').clearanceIn / 12
   const front = Math.max(Math.hypot(i.tipFt, i.halfWidthFt), i.load ? Math.hypot(i.load.tipFt, i.load.halfWidthFt) : 0)
   const faceFt = Math.max(front + slow, pass), backFt = Math.max(Math.hypot(i.rearFt, i.halfWidthFt) + slow, i.load?.rearFt ? Math.hypot(i.load.rearFt, i.load.halfWidthFt) + slow : 0, pass)
@@ -164,7 +168,7 @@ export function driveRoute(i: RouteInput): DriveRoute {
     const held = { loaded: !!i.load, liftFt: i.load ? rise : 0 }, sec = 2 * TURN_SEC
     add('arrive', run.sec, t => { const p = run.at(t); return { ...held, x: p.s - runFt, speedFps: p.v } })
     add('about', sec, t => ({ ...held, turn: -2 * Q * ease(t / sec), turning: true }))
-    add('leave', run.sec, t => { const p = run.at(t); return { ...held, x: -p.s, turn: -2 * Q, speedFps: p.v } })
+    add('leave', off.sec, t => { const p = off.at(t); return { ...held, x: -p.s, turn: -2 * Q, speedFps: p.v } })
     const end = Math.max(faceFt, backFt), lx = end + 1.5
     return {
       legs, sec: start, runFt, ...none, spaceFt: faceFt + backFt,
@@ -186,7 +190,7 @@ export function driveRoute(i: RouteInput): DriveRoute {
   add('out', slot.sec, t => { const p = slot.at(t); return { turn: -Q, z: p.s - inFt, speedFps: p.v, liftFt: pickFt + rise, loaded: true } })
   if (pickFt > 0) add('lower', pickFt / up, t => ({ turn: -Q, liftFt: pickFt + rise - up * t, loaded: true }))
   add('turnBack', TURN_SEC, t => ({ turn: -Q * (1 - ease(t / TURN_SEC)), turning: true, liftFt: rise, loaded: true }))
-  add('leave', run.sec, t => { const p = run.at(t); return { x: p.s, speedFps: p.v, liftFt: rise, loaded: true } })
+  add('leave', off.sec, t => { const p = off.at(t); return { x: p.s, speedFps: p.v, liftFt: rise, loaded: true } })
   // The aisle is open at the pick point.
   const m = wide + 0.25, lx = Math.max(faceFt, backFt) + 1.5
   return {

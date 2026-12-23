@@ -3065,6 +3065,9 @@ a model shows no button — nothing else changes.
     radius starts at the vehicle's `turningRadiusFt` and can be typed; E7 and ML2 (0: spin in place) start at
     4 ft, marked *assumed*. A compared vehicle takes the same corner, never tighter than its own radius.
   - **180° turn** — turn round on the pivot and drive back down the same aisle.
+  - **Full speed** (owner, 2026-12-23) — each route starts at the vehicle's full speed and drives on until it is back at it:
+    the straights are as long as its own speed and acceleration need, plus half a second held at full speed, and never less than the
+    vehicle's length plus 8 ft. CB18: 26 ft each way to reach 9.84 ft/s.
   - **On the floor:** the **pivot's path** (red), everything the **vehicle and load sweep** (grey) and the
     **B56.5 clearance** (amber): 19.7 in per side while at or above 1.2 m/s, 6 in below it and all round while
     turning. An outline of the current clearance travels with the vehicle. The static *Aisle* bands are hidden
