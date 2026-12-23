@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — 3D viewer: cleanup after the sidebar
+
+- On a phone or tablet, opening the spec sheet no longer leaves a grey block over the model. From 761 to 900 px wide the sheet
+  now sits along the bottom, as on a phone (it used to cover the model's right side without the view making room).
+- The sidebar's icons scroll in a short window, a route's timeline is no longer under the spec sheet on a small screen, and the
+  radius note and custom load fields fit the sidebar.
+- Behind the scenes: one source for the panel widths, options are built only while open, and the shared unit conversion is used.
+
 ## 2026-12-23 — 3D viewer: sidebar and view bar
 
 - The 3D viewer's toolbar and pop-ups are now a sidebar on the left: icon, category and current choice, in three groups (*Look*,

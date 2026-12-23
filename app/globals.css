@@ -1665,14 +1665,14 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-stage { position: absolute; inset: 0; overflow: hidden; }
 .v3d-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .v3d-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--text-secondary); pointer-events: none; }
+/* A hair under opaque: Chromium stops painting the 3D canvas around a solid panel that scrolls (a grey block over the model). */
 .v3d-panel {
-  position: absolute; z-index: 2; background: var(--bg-surface); border: 1px solid var(--border);
+  opacity: .999; position: absolute; z-index: 2; background: var(--bg-surface); border: 1px solid var(--border);
   border-radius: 12px; box-shadow: var(--shadow-card);
 }
 /* The sidebar: name + ✕, then the categories. Folded (and always on a phone) it is icons only, and the
    options open beside their icon (.v3d-fly). --side and --spec are the panels' widths with margins; the bars centre between them. */
-.v3d-side { top: 16px; left: 16px; width: 288px; max-height: calc(100% - 32px); display: flex; flex-direction: column; border-radius: 14px; z-index: 3; }
-.v3d-side.is-folded { width: 48px; }
+.v3d-side { top: 16px; left: 16px; width: calc(var(--side) - 32px); max-height: calc(100% - 32px); display: flex; flex-direction: column; border-radius: 14px; z-index: 3; }
 .v3d-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 10px 10px 18px; border-bottom: 1px solid var(--border); }
 .is-folded .v3d-head { justify-content: center; padding: 8px 0; }
 .v3d-fold {
@@ -1700,9 +1700,9 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-opts { display: flex; flex-direction: column; gap: 2px; }
 .v3d-cats .v3d-opts { margin: 4px 2px 8px 19px; padding-left: 10px; border-left: 1.5px solid var(--border-strong); }
 .v3d-opts > :not(.v3d-row) { margin: 6px 8px; }
-.v3d-fly { left: 76px; width: min(288px, calc(100vw - 92px)); max-height: calc(100% - 32px); overflow-y: auto; padding: 10px 8px; z-index: 4; }
+.v3d-fly { left: calc(var(--side) - 4px); width: min(288px, calc(100% - var(--side) - 12px)); max-height: calc(100% - 32px); overflow-y: auto; padding: 10px 8px; z-index: 4; }
 .v3d-fly h3 { font-size: 13px; font-weight: 700; }
-.v3d-name { top: 16px; left: 80px; margin: 0; padding: 9px 14px; font-size: 15px; font-weight: 700; }
+.v3d-name { top: 16px; left: var(--side); margin: 0; padding: 9px 14px; font-size: 15px; font-weight: 700; }
 .v3d-row {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; min-height: 32px; padding: 6px 8px; text-align: left;
   font: inherit; color: var(--text-primary); background: none; border: 0; border-radius: 7px; cursor: pointer;
@@ -1718,12 +1718,14 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 }
 .v3d-run:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 :is(.v3d-cat, .v3d-row, .v3d-run, .v3d-fold):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.v3d-size { display: flex; align-items: center; gap: 8px; padding: 4px 2px 0; }
+.v3d-size { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 0 0; }
 .v3d-size label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
 .v3d-size input, .v3d-cart-size input {
   width: 62px; min-height: 32px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px;
   font: inherit; font-feature-settings: var(--tal-numeric-features); color: var(--text-primary); background: var(--bg-surface);
 }
+div.v3d-size { gap: 4px 6px; }
+div.v3d-size input { width: 46px; }
 .v3d-size em { font-style: normal; font-size: 12px; color: var(--text-tertiary); }
 .v3d-notice { top: 16px; left: 50%; transform: translateX(-50%); padding: 10px 14px; font-size: 13px; color: var(--text-primary); }
 .v3d-note { margin: 2px 0 0; font-size: 12px; color: var(--warn); }
@@ -1749,9 +1751,10 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-dim.v3d-aisle-tag { border-color: #f2a900; }
 .v3d-dim.v3d-aisle-tag.is-total { font-weight: 700; }
 .v3d-dim.v3d-aisle-tag.is-lane { border-style: dashed; color: var(--text-secondary); }
+.v3d-route, .v3d-toolbar { left: calc((100% + var(--side) - var(--spec)) / 2); transform: translateX(-50%); }
 /* Drive route: the timeline bar above the view bar. */
 .v3d-route {
-  left: calc((100% + var(--side) - var(--spec)) / 2); bottom: 72px; transform: translateX(-50%); width: min(860px, calc(100% - var(--side) - var(--spec) - 32px));
+  bottom: 72px; width: min(860px, calc(100% - var(--side) - var(--spec) - 32px));
   padding: 10px 14px 8px; display: flex; flex-direction: column; gap: 6px;
 }
 .v3d-route-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
@@ -1760,7 +1763,7 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-route dt { font-size: 11px; color: var(--text-tertiary); }
 .v3d-route dd { margin: 0; min-width: 62px; font-size: 13px; font-weight: 700; white-space: nowrap; font-feature-settings: var(--tal-numeric-features); }
 .v3d-route .seg-btn { min-height: 32px; padding: 4px 10px; white-space: nowrap; }
-.v3d-route-pick { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.v3d-route-pick { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
 .v3d-route-line input { display: block; width: 100%; margin: 0; accent-color: var(--accent); }
 .v3d-lines { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--text-secondary); }
 .v3d-line::before { content: ''; display: inline-block; width: 22px; margin-right: 7px; vertical-align: middle; border-top: 2px solid var(--accent); }
@@ -1774,11 +1777,10 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-route-legs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .v3d-route-legs button.on { color: var(--accent); border-color: var(--accent); font-weight: 600; }
 .v3d-toolbar {
-  left: calc((100% + var(--side) - var(--spec)) / 2); bottom: 16px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px;
+  bottom: 16px; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px;
 }
 .v3d-tool {
-  min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center;
+  position: relative; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center;
   font: inherit; font-size: 12px; font-weight: 600; color: var(--text-secondary);
   background: none; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
 }
@@ -1787,7 +1789,6 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-tool.is-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .v3d-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--border); }
 /* Hover / keyboard-focus label: above a view button, beside a folded category (replaces the slow native tooltip). */
-.v3d-tool { position: relative; }
 :is(.v3d-tool, .v3d-cat)[data-tip]::after {
   content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 2px);
   padding: 4px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none;
@@ -1810,12 +1811,20 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
   border-radius: 6px; padding: 3px 8px; font-feature-settings: var(--tal-numeric-features);
 }
 .v3d-tag::first-line { font-size: 13px; font-weight: 700; }
-@media (max-width: 760px) {
-  .v3d-spec { top: auto; bottom: 68px; left: 80px; width: auto; max-height: 32%; }
+/* Same width as the sidebar's folding (Vehicle3DViewer): the spec sheet drops to the bottom. */
+@media (max-width: 900px) {
+  .v3d-spec { top: auto; bottom: 68px; left: var(--side); width: auto; max-height: 32%; }
+  /* A route's timeline takes the bottom: the sheet moves up. */
+  .v3d-overlay:has(.v3d-route) .v3d-spec { top: 16px; bottom: auto; }
   .v3d-toolbar { bottom: 12px; }
   .v3d-tool { min-width: 34px; padding: 0 6px; }
   .v3d-route { bottom: 64px; }
   .v3d-route dl { gap: 12px; }
+}
+/* A short window (a phone held sideways): the folded icons scroll, without their hover labels, which would be cut off. */
+@media (max-height: 560px) {
+  .is-folded .v3d-cats { overflow-y: auto; scrollbar-width: none; }
+  .is-folded .v3d-cat[data-tip]::after { content: none; }
 }
 
 /* Step 2 loading/error states */

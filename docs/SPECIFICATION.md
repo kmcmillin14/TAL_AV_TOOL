@@ -3054,8 +3054,8 @@ a model shows no button — nothing else changes.
   Turning it on, or changing lanes, re-centres the turntable on everything and refits the camera so the
   whole aisle is in view. Every vehicle with a 3D model, including the ML2, shows it. Display only — the
   quote and the gates do not read it.
-- **Drive route** (2026-12-22) — starts with the vehicle's dimensions hidden (the ruler brings them back; leaving
-  the route restores them). the sidebar's *Try it* group has *Drive route* (Off, or the turn; its radius or pick height sits under it) for a vehicle whose
+- **Drive route** (2026-12-22) — starts with the vehicle's dimensions hidden (*Size and specs → Show dimensions* brings them back; leaving
+  the route restores them). The sidebar's *Try it* group has *Drive route* (Off, or the turn; its radius or pick height sits under it) for a vehicle whose
   `display.model3d` declares `pivotXFt`. The vehicle runs a short route on one timeline, with a choice of turn
   (owner, 2026-12-22). Maths: `src/calc/driveRoute.ts` (pure).
   - **Pick / drop** — drive up the aisle, turn 90° on its pivot, (raise), back in, pick, drive out, (lower),
@@ -3072,9 +3072,8 @@ a model shows no button — nothing else changes.
     turning. An outline of the current clearance travels with the vehicle. The static *Aisle* bands are hidden
     while a route shows.
   - **Timeline bar** above the view bar: play / pause, a scrubber, one button per leg (jumps to it), the speed
-    and clearance at that moment, playback at 1× (real time) or 3×, and for a stacking vehicle the pick height
-    (floor, half and full lift; above the floor the load waits on a rack). It starts playing, except with
-    reduced motion.
+    and clearance at that moment, playback at 1× (real time) or 3×. It starts playing, except with reduced motion.
+  - **Pick height** (a stacking vehicle, in the sidebar): floor, half and full lift; above the floor the load waits on a rack.
   - **Lane through the turn** (radius turn) = from the inside flank to the furthest outside corner of the
     vehicle or load round the arc, + 6 in each side.
   - **Right-angle aisle** (and the **180° turn aisle**, the same width) = swing radius of the body end + swing radius of the load end (or load) + 6 in each
@@ -3129,7 +3128,7 @@ a model shows no button — nothing else changes.
     aboard. The pin drives in **under** its cart, raises (2 s, assumed), backs out with it and takes it along; the
     aisle, sweep and clearance then cover the cart. The radius and 180° turns carry the loads or tow the cart. Beside a
     conveyor the aisle is the vehicle's drive-past width; the conveyor itself stands inside that clearance.
-  - On the turntable an aisle or a comparison keeps the topper and puts the floor conveyor or cart away. Fitting a topper turns the size labels off (the ruler brings them back); *None* restores them.
+  - On the turntable an aisle or a comparison keeps the topper and puts the floor conveyor or cart away. Fitting a topper turns the size labels off (*Show dimensions* brings them back); *None* restores them.
   - **Assumed:** the floor conveyor (4 ft long, or as long as the line; 1½ in gap), the pin's travel (0.22 ft, to just under the deck; the CAD
     shows it raised only), and the cart sequence's speeds and distances.
   - **Adding one:** `scripts/topper-from-step.py` turns the STEP file into `public/models/toppers/*.glb` (its CAD's own
@@ -3157,13 +3156,12 @@ a model shows no button — nothing else changes.
   - The model, view bar and route timeline centre in the space the sidebar (and an open spec sheet) leave.
   - What they show: *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
-  vehicle; a vehicle without a mast carries its pallet centred on the top deck), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
+  vehicle; a vehicle without a mast carries its pallet centred on the top deck), *Show dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
   on a mast vehicle — drawn on the model's measured extents, in the header's Imperial / Metric units and
   relabelled live when they change, as are the fork-height readout and the spec pane). Dimensions and turntable start **on**; the load starts **off**. Camera distance, zoom limits
   and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows. It starts
   **collapsed**; *Size and specs → Spec sheet* opens it, and again (or Esc) folds it.
-  Esc with the pane open folds the pane; a second Esc closes the viewer.
 - **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
   card grid is unchanged in weight. While it downloads the viewer shows a percentage; a model that fails
   to load or place says so (never an endless *Loading*). No WebGL → the viewer says so and shows the spec sheet. The

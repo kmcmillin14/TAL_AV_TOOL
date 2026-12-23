@@ -8,7 +8,7 @@ import Icon, { type IconName } from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
 import type { Topper3d, Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
-import { units } from '@/src/lib/utils/units'
+import { lengthToDisplay, parseImperialInput, units } from '@/src/lib/utils/units'
 import { lengthDisplay, loadDims, showIn, sizeDisplay } from '@/src/lib/vehicleDisplay'
 import { aisleClearance, B56_5_RULE, type AisleLanes } from '@/src/calc/aisleClearance'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
@@ -42,8 +42,9 @@ const VIEWS: [ViewName, string, string][] = [
 ]
 type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
 type CatId = 'size' | 'aisle' | 'load' | 'topper' | 'carts' | 'forks' | 'lift' | 'route' | 'compare'
-/** A sidebar category: its icon, name and current choice, and the options it opens. */
-type Category = { id: CatId; icon: IconName; label: string; sub?: string; value?: string; isOn?: boolean; body: React.ReactNode }
+/** A sidebar category: its icon, name and current choice, and the options it opens (built only while open). */
+type Category = { id: CatId; icon: IconName; label: string; sub?: string; value?: string; isOn?: boolean; body: () => React.ReactNode }
+const fullName = (k: Category) => (k.sub ? `${k.label} (${k.sub})` : k.label)
 /** The standard load drawn when no size is chosen (in). */
 const STANDARD: Record<'pallet' | 'tote', LoadSize> = {
   pallet: { lengthIn: 48, widthIn: 40, heightIn: 48 }, tote: { lengthIn: 24, widthIn: 16, heightIn: 12 },
@@ -130,9 +131,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const closeRef = useRef<HTMLButtonElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const api = useRef<SceneApi | null>(null)
-  const specOpenRef = useRef(false)
   /** Loading or error text; null once the model is up. */
   const [status, setStatus] = useState<string | null>('Loading the 3D model…')
+  const ready = status === null
   /** Something added to the view didn't load; the rest carries on. */
   const [notice, setNotice] = useState<string | null>(null)
   const [canLift, setCanLift] = useState(false)
@@ -164,15 +165,16 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [cat, setCat] = useState<CatId | null>(null)
   const [folded, setFolded] = useState(false)
   const narrow = useIsNarrow(900), wide = !folded && !narrow
-  const catRef = useRef(cat)
-  useEffect(() => { catRef.current = cat }, [cat])
   /** Folded, the options float over the model: put them away when a choice starts something moving. */
   const clearView = () => { if (!wide) setCat(null) }
   /** The spec pane starts folded away so the model has the whole view. */
   const [specOpen, setSpecOpen] = useState(false)
+  /** Esc closes the open sidebar category first, then folds the spec pane, then closes the viewer. */
+  const escRef = useRef(onClose)
+  useEffect(() => { escRef.current = () => { if (cat) setCat(null); else if (specOpen) setSpecOpen(false); else onClose() } }, [cat, specOpen, onClose])
   /** The sidebar's and the spec pane's widths with their margins (px): the model and the bars centre between them. */
   const sideW = wide ? 320 : 80, specW = specOpen && !narrow ? 336 : 0
-  useEffect(() => { api.current?.setInset(sideW, specW) }, [sideW, specW, status])
+  useEffect(() => { api.current?.setInset(sideW, specW) }, [sideW, specW, ready])
 
   const c = vehicle.calc
   // A forklift lifts to its max height; a lift table raises its deck by its stroke.
@@ -224,7 +226,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const loadShown = load ? loadSize ?? STANDARD[load] : null
   // The size picked, if any: the scene falls back to each vehicle's own standard load.
   const pickedSize = loadPick === 'std' ? null : loadSize
-  useEffect(() => { api.current?.setLoadSize(pickedSize) }, [pickedSize?.lengthIn, pickedSize?.widthIn, pickedSize?.heightIn, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.current?.setLoadSize(pickedSize) }, [pickedSize?.lengthIn, pickedSize?.widthIn, pickedSize?.heightIn, ready]) // eslint-disable-line react-hooks/exhaustive-deps
   const pickLoad = (id: string | null) => {
     if (id) setLoadPick(id)
     if (!!id !== on.setLoad) toggle('setLoad')
@@ -256,7 +258,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       count: carts, steer, lengthFt: cart.lengthIn / 12, widthFt: cart.widthIn / 12, deckFt: cart.deckIn / 12, barFt: cart.barIn / 12,
       load: towLoad ?? null, pin: !!vehicle.towingRequires,
     } : null)
-  }, [towing, carts, steer, cart, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [towing, carts, steer, cart, ready]) // eslint-disable-line react-hooks/exhaustive-deps
   const pickCarts = (n: number) => {
     setCarts(n)
     if (n && !carts && towLoad && !on.setLoad) toggle('setLoad')
@@ -277,9 +279,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const loadWider = on.setLoad && !!loadShown && (towing || !!ownLoad) && loadShown.widthIn > bodyIn
   const envelopeIn = loadWider ? loadShown!.widthIn : bodyIn
   // Two-way, the compared vehicle (if any) drives the passing lane; otherwise a second one of these.
-  const passer = others.find(o => o.id === cmpId)
-  const passEnvelopeIn = passer ? passer.calc.widthFt * 12 : envelopeIn
-  const fastest = Math.max(ratedFps, passer?.calc.speedLoadedFps ?? 0)
+  const cmpVehicle = others.find(o => o.id === cmpId)
+  const passEnvelopeIn = cmpVehicle ? cmpVehicle.calc.widthFt * 12 : envelopeIn
+  const fastest = Math.max(ratedFps, cmpVehicle?.calc.speedLoadedFps ?? 0)
   const canRunFast = fastest >= B56_5_RULE.thresholdFps
   const ac = aisleClearance(envelopeIn, slow ? 0 : fastest, lanes, passEnvelopeIn)
   const mps = (fps: number) => units.distance.toMetric(fps).toFixed(1)
@@ -291,7 +293,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       envelopeFt: ac.envelopeIn / 12, passEnvelopeFt: ac.passEnvelopeIn / 12, clearanceFt: ac.clearanceIn / 12, lanes,
       text: { clearance: inLabel(ac.clearanceIn), aisle: `${inLabel(ac.aisleIn)} aisle` },
     } : null)
-  }, [aisleOn, routeOn, ac.envelopeIn, ac.passEnvelopeIn, ac.clearanceIn, ac.aisleIn, lanes, unitSystem, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aisleOn, routeOn, ac.envelopeIn, ac.passEnvelopeIn, ac.clearanceIn, ac.aisleIn, lanes, unitSystem, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The floor conveyor or cart shows on the turntable (unless an aisle or a second vehicle needs its floor) and in a route.
   const stationOn = !!topper && (routeOn || (!aisleOn && !cmpId))
@@ -313,7 +315,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => {
     if (routeOn && !matchMedia('(prefers-reduced-motion: reduce)').matches) api.current?.playRoute(true)
   }, [routeOn, turn])
-  // A route starts without the vehicle's size labels, which would ride along over the path; the ruler brings
+  // A route starts without the vehicle's size labels, which would ride along over the path; *Show dimensions* brings
   // them up, and leaving the route puts them back as they were.
   const dimsBefore = useRef(false)
   const endRoute = () => { setRouteOn(false); if (dimsBefore.current && !on.setDims) toggle('setDims') }
@@ -342,13 +344,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     place()
     const ro = bar ? new ResizeObserver(place) : null
     if (bar) ro!.observe(bar)
-    // Esc closes the open sidebar category first, then folds the spec pane, then closes the viewer.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (catRef.current) setCat(null)
-      else if (specOpenRef.current) setSpecOpen(false)
-      else onClose()
-    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') escRef.current() }
     document.addEventListener('keydown', onKey)
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -357,7 +353,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       ro?.disconnect(); document.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow; opener?.focus()
     }
-  }, [onClose])
+  }, [])
 
   useEffect(() => {
     let live = true
@@ -386,8 +382,6 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => { specOpenRef.current = specOpen }, [specOpen])
-
   // The fork-height readout re-renders this view while the mast moves; the spec panel doesn't change.
   const spec = useMemo(() => <VehicleSpecSheet vehicle={vehicle} unitSystem={unitSystem} />, [vehicle, unitSystem])
   const toggle = (k: Toggle) => { const v = !on[k]; setOn(s => ({ ...s, [k]: v })); api.current?.[k](v) }
@@ -397,17 +391,15 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     : `Mast extending: inner stages up ${inLabel(liftIn - freeLiftFt * 12)}.`
   const sliderMaxIn = Math.round(Math.max(canLift ? maxLiftFt : 0, cmpMaxFt) * 12)
   const anyLift = sliderMaxIn > 0
-  const cmpVehicle = others.find(o => o.id === cmpId)
-  const shortName = (v: Vehicle) => v.name.split(' ')[0]
   const TURNS: [TurnKind, string][] = [['pick', towing ? 'Stop' : 'Pick / drop'], ['radius', 'Radius turn'], ['about', '180° turn']]
 
   // The sidebar's three groups. A category is here only when this vehicle has it.
   const look: Category[] = [
-    { id: 'size', icon: 'ruler', label: 'Size and specs', body: (<>
+    { id: 'size', icon: 'ruler', label: 'Size and specs', body: () => (<>
       <Row on={on.setDims} note={on.setDims ? 'On' : 'Off'} onClick={() => toggle('setDims')}>Show dimensions</Row>
       <Row on={specOpen} note={specOpen ? 'On' : 'Off'} onClick={() => { setSpecOpen(o => !o); clearView() }}>Spec sheet</Row>
     </>) },
-    { id: 'aisle', icon: 'aisle', label: 'Aisle width', sub: 'ANSI B56.5', isOn: aisleOn, value: aisleMode === 'off' ? 'Off' : aisleMode === 'one' ? 'One-way' : 'Two-way', body: (<>
+    { id: 'aisle', icon: 'aisle', label: 'Aisle width', sub: 'ANSI B56.5', isOn: aisleOn, value: aisleMode === 'off' ? 'Off' : aisleMode === 'one' ? 'One-way' : 'Two-way', body: () => (<>
       {([['off', 'Off'], ['one', 'One-way'], ['two', 'Two-way']] as const).map(([k, l]) => <Row key={k} on={aisleMode === k} onClick={() => setAisleMode(k)}>{l}</Row>)}
       {aisleOn && (
         <div className="v3d-aisle">
@@ -427,8 +419,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       )}
     </>) },
   ]
-  const setUp: Category[] = [
-    ...(load && (ownLoad || towing) && topper?.kind !== 'pin' ? [{ id: 'load', icon: 'box', label: 'Load', isOn: on.setLoad, value: !on.setLoad ? 'None' : loadPick === 'custom' ? 'Custom' : picked ? picked.unitType || 'Load' : 'Standard', body: (<>
+  const setUp: (Category | false | null)[] = [
+    load && (ownLoad || towing) && topper?.kind !== 'pin' && { id: 'load', icon: 'box', label: 'Load', isOn: on.setLoad, value: !on.setLoad ? 'None' : loadPick === 'custom' ? 'Custom' : picked ? picked.unitType || 'Load' : 'Standard', body: () => (<>
       <Row on={!on.setLoad} onClick={() => pickLoad(null)}>None</Row>
       {([['std', topTote ? 'Tote for this topper' : `Standard ${loadName}`, topTote ?? STANDARD[load]] as const,
         ...projectLoads.map(l => [l.id, l.unitType || 'Load', { lengthIn: l.lengthIn!, widthIn: l.widthIn!, heightIn: l.heightIn! }] as const),
@@ -444,8 +436,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
               <input type="number" inputMode="decimal" min={1} defaultValue={showIn(custom[k], unitSystem)}
                 aria-label={`Load ${k === 'lengthIn' ? 'length' : k === 'widthIn' ? 'width' : 'height'} (${units.dimension.label(unitSystem)})`}
                 onChange={e => {
-                  const v = parseFloat(e.target.value)
-                  if (v > 0) setCustom(cs => ({ ...cs, [k]: unitSystem === 'metric' ? units.dimension.toImperial(v) : v }))
+                  const inches = parseImperialInput(e.target.value, 'in', unitSystem)
+                  if (inches > 0) setCustom(cs => ({ ...cs, [k]: inches }))
                 }} />
             </label>
           ))}
@@ -453,8 +445,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         </div>
       )}
       {on.setLoad && loadNote && <p className="v3d-note">{loadNote}</p>}
-    </>) } satisfies Category] : []),
-    ...(toppers.length ? [{ id: 'topper', icon: 'topper', label: 'Topper', isOn: !!topper, value: !topper ? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: (<>
+    </>) },
+    toppers.length > 0 && { id: 'topper', icon: 'topper', label: 'Topper', isOn: !!topper, value: !topper ? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
       <Row on={!topper} onClick={() => pickTopper('')}>None</Row>
       {toppers.map(t => (
         <Row key={t.id} on={t.id === topperId} onClick={() => pickTopper(t.id)}
@@ -464,9 +456,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         <button type="button" className="v3d-run" onClick={() => { clearView(); api.current?.runTopper() }}><Icon name="play" size={14} />Run a transfer</button>
       )}
       <p className="v3d-note">{topper?.kind === 'conveyor' && `Rollers at ${inLabel(topper.loadsAtFt[0][1] * 12)}. `}For illustration: fit results and prices don&apos;t include a topper.</p>
-    </>) } satisfies Category] : []),
-    ...(canTow ? [{ id: 'carts', icon: 'carts', label: 'Carts', isOn: towing, value: carts ? String(carts) : 'None', body: (
-      <div className="v3d-aisle v3d-carts">
+    </>) },
+    canTow && { id: 'carts', icon: 'carts', label: 'Carts', isOn: towing, value: carts ? String(carts) : 'None', body: () => (
+      <div className="v3d-aisle">
         <Seg opts={Array.from({ length: MAX_CARTS + 1 }, (_, n) => [String(n), n ? String(n) : 'None'] as const)} value={String(carts)} onPick={k => pickCarts(+k)} />
         {towing && (<>
           <Seg opts={[['fixed', '2 fixed + 2 swivel'], ['quad', 'Quad steer']] as const} value={steer} onPick={setSteer} />
@@ -475,7 +467,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
               <label key={k}>{label}
                 <input type="number" inputMode="decimal" defaultValue={showIn(cart[k], unitSystem)}
                   onChange={e => {
-                    const v = parseFloat(e.target.value), inches = unitSystem === 'metric' ? units.dimension.toImperial(v) : v
+                    const inches = parseImperialInput(e.target.value, 'in', unitSystem)
                     if (inches >= min && inches <= max) setCart(s => ({ ...s, [k]: inches }))
                   }} />
                 <em>{units.dimension.label(unitSystem)}</em>
@@ -489,13 +481,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
           </p>
         </>)}
       </div>
-    ) } satisfies Category] : []),
-    ...(forkLengths.length > 1 ? [{ id: 'forks', icon: 'forks', label: 'Forks', value: inLabel(forkIn!), body: forkLengths.map(n => (
+    ) },
+    forkLengths.length > 1 && { id: 'forks', icon: 'forks', label: 'Forks', value: inLabel(forkIn!), body: () => forkLengths.map(n => (
       <Row key={n} on={n === forkIn} onClick={() => { setForkIn(n); api.current?.setForkLength(n) }}>{inLabel(n)}</Row>
-    )) } satisfies Category] : []),
+    )) },
   ]
-  const tryIt: Category[] = [
-    ...(anyLift ? [{ id: 'lift', icon: 'lift', label: 'Lift', value: inLabel(liftIn), body: (<>
+  const tryIt: (Category | false | null)[] = [
+    anyLift && { id: 'lift', icon: 'lift', label: 'Lift', value: inLabel(liftIn), body: () => (<>
       <div className="v3d-lift">
         <label htmlFor="v3d-h">{cmpVehicle ? 'Fork height' : liftLabel}</label>
         <output>{inLabel(liftIn)}</output>
@@ -507,16 +499,16 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         {cmpVehicle && <p>Both vehicles lift together; each stops at its own maximum.</p>}
       </div>
       <button type="button" className="v3d-run" onClick={() => { clearView(); leaveRoute(); setAim(null); api.current?.runCycle() }}><Icon name="play" size={14} />Run a lift cycle</button>
-    </>) } satisfies Category] : []),
-    ...(canRoute ? [{ id: 'route', icon: 'route', label: 'Drive route', isOn: routeOn, value: routeOn ? TURNS.find(t => t[0] === turn)?.[1] : 'Off', body: (<>
+    </>) },
+    canRoute && { id: 'route', icon: 'route', label: 'Drive route', isOn: routeOn, value: routeOn ? TURNS.find(t => t[0] === turn)?.[1] : 'Off', body: () => (<>
       <Row on={!routeOn} onClick={() => pickRoute(null)}>Off</Row>
       {TURNS.map(([k, l]) => <Row key={k} on={routeOn && turn === k} onClick={() => pickRoute(k)}>{l}</Row>)}
       {routeOn && (turn === 'radius' || (towing && turn === 'about')) && (
         <label className="v3d-size v3d-route-pick">Radius
           <input key={`${unitSystem}${towing}`} type="number" inputMode="decimal" min={1} step={0.5}
-            defaultValue={+(unitSystem === 'metric' ? units.distance.toMetric(cornerFt) : cornerFt).toFixed(2)}
+            defaultValue={+lengthToDisplay(cornerFt, unitSystem).toFixed(2)}
             onChange={e => {
-              const v = parseFloat(e.target.value), ft = unitSystem === 'metric' ? units.distance.toImperial(v) : v
+              const ft = parseImperialInput(e.target.value, 'ft', unitSystem)
               if (ft >= 1 && ft <= 60) (towing ? setTrainRadiusFt : setRadiusFt)(ft)
             }} />
           <em>{units.distance.label(unitSystem)}{towing || ownRadius ? '' : ' · assumed, it spins in place'}</em>
@@ -527,24 +519,29 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
           <Seg opts={pickHeights.map(h => [String(h), h ? lengthDisplay(h, unitSystem) : 'Floor'] as const)} value={String(pickFt)} onPick={k => setPickFt(+k)} />
         </div>
       )}
-    </>) } satisfies Category] : []),
-    ...(others.length ? [{ id: 'compare', icon: 'compare', label: 'Compare', isOn: !!cmpVehicle, value: cmpVehicle ? shortName(cmpVehicle) : 'None', body: (<>
+    </>) },
+    others.length > 0 && { id: 'compare', icon: 'compare', label: 'Compare', isOn: !!cmpVehicle, value: cmpVehicle ? cmpVehicle.name.split(' ')[0] : 'None', body: () => (<>
       <Row on={!cmpVehicle} onClick={() => pickCompare('')}>None</Row>
       {others.map(v => (
         <Row key={v.id} on={v.id === cmpId} note={sizeDisplay(v.calc, unitSystem)} onClick={() => { pickCompare(v.id); clearView() }}>{v.name}</Row>
       ))}
-    </>) } satisfies Category] : []),
+    </>) },
   ]
-  const groups = ([['Look', look], ['Set up', setUp], ['Try it', tryIt]] as const).filter(([, cs]) => cs.length)
+  const shown = (cs: (Category | false | null)[]) => cs.filter(k => !!k)
+  const groups = ([['Look', look], ['Set up', shown(setUp)], ['Try it', shown(tryIt)]] as const).filter(([, cs]) => cs.length)
   const openCat = groups.flatMap(([, cs]) => cs).find(k => k.id === cat)
-  /** Folded, the options open beside their icon, kept inside the window. */
-  const placeFly = (el: HTMLDivElement | null) => {
+  /** Folded, the options open beside their icon, kept inside the window as they or it change size. */
+  const placeFly = useCallback((el: HTMLDivElement | null) => {
     const root = rootRef.current, btn = document.getElementById(`v3d-cat-${cat}`)
     if (!el || !root || !btn) return
-    const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--root-zoom')) || 1
-    const y = (btn.getBoundingClientRect().top - root.getBoundingClientRect().top) / zoom
-    el.style.top = `${Math.max(16, Math.min(y, root.clientHeight - el.offsetHeight - 16))}px`
-  }
+    const ro = new ResizeObserver(() => {
+      const y = (btn.offsetParent as HTMLElement).offsetTop + btn.offsetTop - (btn.closest('.v3d-cats')?.scrollTop ?? 0)
+      el.style.top = `${Math.max(16, Math.min(y, root.clientHeight - el.offsetHeight - 16))}px`
+    })
+    ro.observe(el); ro.observe(root)
+    return () => ro.disconnect()
+  }, [cat])
+  const foldLabel = wide ? 'Show icons only' : 'Show names'
 
   return createPortal(
     <div ref={rootRef} className="v3d-overlay" style={{ '--side': `${sideW}px`, '--spec': `${specW}px` } as React.CSSProperties} role="dialog" aria-label={`${vehicle.name} in 3D`}>
@@ -562,7 +559,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
           </button>
         </div>
         {!narrow && (
-          <button type="button" className="v3d-fold" aria-expanded={wide} aria-label={wide ? 'Show icons only' : 'Show names'} title={wide ? 'Show icons only' : 'Show names'}
+          <button type="button" className="v3d-fold" aria-expanded={wide} aria-label={foldLabel} title={foldLabel}
             onClick={() => { setCat(null); setFolded(f => !f) }}>
             <Icon name="chevron" size={14} />
           </button>
@@ -575,13 +572,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
                 {cs.map(k => (
                   <div key={k.id}>
                     <button id={`v3d-cat-${k.id}`} type="button" className={`v3d-cat${cat === k.id ? ' is-open' : ''}${k.isOn ? ' is-on' : ''}`}
-                      aria-expanded={cat === k.id} aria-controls="v3d-opts" aria-label={`${k.label}${k.sub ? ` (${k.sub})` : ''}${k.value ? `: ${k.value}` : ''}`}
-                      data-tip={wide || cat === k.id ? undefined : `${k.label}${k.sub ? ` (${k.sub})` : ''}`}
+                      aria-expanded={cat === k.id} aria-controls="v3d-opts" aria-label={`${fullName(k)}${k.value ? `: ${k.value}` : ''}`}
+                      data-tip={wide || cat === k.id ? undefined : fullName(k)}
                       onClick={() => { setNotice(null); setCat(c => (c === k.id ? null : k.id)) }}>
                       <Icon name={k.icon} size={19} />
                       {wide && <><span>{k.label}{k.sub && <em>{k.sub}</em>}</span>{k.value && <small>{k.value}</small>}</>}
                     </button>
-                    {wide && cat === k.id && <div id="v3d-opts" className="v3d-opts" role="group" aria-label={k.label}>{k.body}</div>}
+                    {wide && cat === k.id && <div id="v3d-opts" className="v3d-opts" role="group" aria-label={k.label}>{k.body()}</div>}
                   </div>
                 ))}
               </div>
@@ -592,8 +589,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       {!wide && !openCat && <p className="v3d-panel v3d-name">{vehicle.name}</p>}
       {!wide && openCat && (
         <div id="v3d-opts" ref={placeFly} className="v3d-panel v3d-opts v3d-fly" role="group" aria-label={openCat.label}>
-          <h3>{openCat.label}{openCat.sub && ` (${openCat.sub})`}</h3>
-          {openCat.body}
+          <h3>{fullName(openCat)}</h3>
+          {openCat.body()}
         </div>
       )}
 
@@ -606,7 +603,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             <div><dt>{spaceName}</dt><dd>{inLabel(routeInfo.spaceFt * 12)}</dd></div>
             {routeInfo.train && <div><dt>Last cart cuts in</dt><dd>{inLabel(routeInfo.train.cutInFt * 12)}</dd></div>}
           </>}
-          lines={routeInfo.train && <><span className="v3d-line is-lead">Tugger center line</span><span className="v3d-line is-last">Last cart center line</span></>}
+          lines={routeInfo.train && <><span className="v3d-line">Tugger center line</span><span className="v3d-line is-last">Last cart center line</span></>}
           warning={routeInfo.train?.touch
             ? 'Too tight: the vehicle and carts, or two carts, touch in this turn. Use a larger radius or a longer tow bar.' : null}
           onPlay={p => api.current?.playRoute(p, rate)} onSeek={s => api.current?.seekRoute(s)}>

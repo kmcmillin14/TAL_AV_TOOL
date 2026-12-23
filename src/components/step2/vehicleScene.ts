@@ -1145,7 +1145,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const resize = () => {
     w = host.clientWidth; h = host.clientHeight
     if (!w || !h) return
-    renderer.setSize(w, h, false); camera.aspect = w / h
+    renderer.setSize(w, h, false); camera.aspect = w / h; centreView()
+  }
+  /** Centre the model between the panels, at a field of view that fits what they leave. */
+  const centreView = () => {
+    if (!w || !h) return
     // Hold the horizontal field of view on portrait screens so the truck still fits a phone.
     const free = Math.max(1, w - inset[0] - inset[1]) / h
     camera.fov = free >= 1 ? 35 : Math.min(75, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(35) / 2) / free)))
@@ -1285,7 +1289,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       zoomGoal = null; stopSpin()
     },
     fitView() { guide = false; recentre() },
-    setInset(left, right) { inset = [left, right]; resize() },
+    setInset(left, right) { inset = [left, right]; centreView() },
     dispose() {
       disposed = true
       cancelAnimationFrame(raf); ro.disconnect(); themeWatch.disconnect(); ctl.dispose()
