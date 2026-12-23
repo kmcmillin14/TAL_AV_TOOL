@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — CB18 ifm camera
+
+- The CB18's 3D model has the ifm camera, under the carriage bar between the forks (owner's photo). The CAD leaves it out, so it
+  is drawn, sizes by eye (`scripts/cb18-ifm-camera.py`). *Components → ifm camera* points to it; before, it lit a bracket.
+
 ## 2026-12-23 — Cantilevered load detection
 
 - 8TB50A and 8HBC40A: the *Detection scanner* component in 3D is now *Cantilevered load detection* (owner).

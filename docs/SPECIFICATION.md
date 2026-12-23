@@ -3164,6 +3164,7 @@ a model shows no button — nothing else changes.
     *Show all*, picking it again or opening another category brings the vehicle back. Boxes ride the carriage or lift table
     (`on`) and follow the fork length (`forkTip`). The one a topper mounts on (`mount`) becomes the topper fitted. On a phone
     the list closes on a pick. Hidden during a route.
+    The CB18's ifm camera is not in its CAD: `scripts/cb18-ifm-camera.py` draws it into the model (run again if the model is replaced).
   - The model, view bar and route timeline centre in the space the sidebar (and an open spec sheet) leave.
   - What they show: *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
