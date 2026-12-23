@@ -717,7 +717,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vg-seg.soft { background: var(--warn-mark); }
 .vg-seg.skip { opacity: 0.35; }
 /* A load or move this vehicle doesn't take (mixed fleet): neutral, not a fault. */
-.vg-seg.off { background: transparent; box-shadow: inset 0 0 0 1px var(--text-tertiary); }
+.vg-seg.nodata { background: var(--text-tertiary); }
 .veh-gatebar:hover .vg-seg, .veh-gatebar-btn:focus-visible .vg-seg { transform: scaleY(1.6); }
 .veh-gatebar-count { font-size: 10px; font-weight: 700; color: var(--text-tertiary); }
 
@@ -780,7 +780,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vgt-dot.pass { background: var(--good); }
 .vgt-dot.fail { background: var(--bad); }
 .vgt-dot.soft { background: var(--warn-mark); }
-.vgt-dot.off { background: transparent; box-shadow: inset 0 0 0 1px var(--text-tertiary); }
+.vgt-dot.nodata { background: var(--text-tertiary); }
 .vgt-dot.skip { background: var(--text-disabled); }
 .vgt-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
 .vgt-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
@@ -796,7 +796,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vgt-badge.pass { color: var(--good); }
 .vgt-badge.fail { color: var(--bad); }
 .vgt-badge.soft { color: var(--warn); }
-.vgt-badge.off { color: var(--text-tertiary); }
+.vgt-badge.off, .vgt-badge.nodata { color: var(--text-tertiary); }
 .vgt-dot.off { background: var(--border-strong); }
 .vgt-row.is-off .vgt-name { color: var(--text-tertiary); font-weight: 400; }
 /* Verdict with, under it, how much of the site the vehicle covers ("1 of 3 loads"). */

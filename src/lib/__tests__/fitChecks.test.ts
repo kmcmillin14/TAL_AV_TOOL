@@ -44,7 +44,7 @@ describe('the fit checks', () => {
       expect(rows.every(c => c.site)).toBe(true)
       const has = (s: string) => rows.some(c => c.state === s), { status } = results[i], who = fleet[i].id
       expect(has('fail'), who).toBe(status === 'RED')
-      if (status === 'GREEN') expect(checkCount(rows).passed + checkCount(rows).off, who).toBe(checkCount(rows).of)
+      if (status === 'GREEN') expect(rows.every(c => ['pass', 'off', 'nodata'].includes(c.state)), who).toBe(true)
       if (status === 'YELLOW') expect(has('soft'), who).toBe(true)
       if (status === 'INCOMPLETE') expect(has('skip'), who).toBe(true)
     })
@@ -52,7 +52,7 @@ describe('the fit checks', () => {
 
   it('counts a missing figure apart from a check that does not apply', () => {
     const results = fleet.map(v => qualifyVehicle(v, base)), inPlay = checksInPlay(results)
-    expect(checkCount(fitChecks(results[fleet.findIndex(v => v.id === 'ml2')], inPlay)).text).toBe('10/18 · 2 N/A · 1 no data')
+    expect(checkCount(fitChecks(results[fleet.findIndex(v => v.id === 'ml2')], inPlay)).text).toBe('10/16 · 1 no data')
     expect(checkCount(fitChecks(results[fleet.findIndex(v => v.id === 'cb18')], inPlay)).text).toBe('18/18')
   })
 

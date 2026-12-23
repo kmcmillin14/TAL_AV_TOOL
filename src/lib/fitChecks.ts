@@ -4,9 +4,9 @@ import type { GateResult, QualificationResult } from '@/src/calc/types'
 import { CHECK_GROUPS, GATES } from '@/src/calc/gates'
 import { LOAD_COUPLED_GATES } from '@/src/calc/trafficLight'
 
-/** 'off' = neutral, never counted: the check doesn't apply to this vehicle, or it only fails on a load or move
+/** 'nodata' = it applies, but the vehicle file has no figure for it. 'off' = neutral, never counted: the check doesn't apply to this vehicle, or it only fails on a load or move
  *  the vehicle leaves to another while it takes one. */
-export type CheckState = 'pass' | 'fail' | 'soft' | 'skip' | 'off'
+export type CheckState = 'pass' | 'fail' | 'soft' | 'skip' | 'off' | 'nodata'
 export interface FitCheck {
   key: string
   name: string
@@ -26,8 +26,6 @@ export interface FitCheck {
   short: string
   /** It takes only some of the loads or moves on this check: what it is on the others. */
   partial?: 'fail' | 'soft'
-  /** It applies, but the vehicle file has no figure for it. */
-  noData?: boolean
 }
 
 /** Gate → the Step 1 section that asks it (FORM_SECTIONS ids). Anything unlisted is a site answer. */
@@ -64,7 +62,7 @@ export function checksInPlay(results: QualificationResult[]): InPlay {
   return site
 }
 
-const BADGE = { pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set' }
+const BADGE = { pass: 'Pass', fail: 'Fail', soft: 'Review', skip: 'Not set', nodata: 'No data' }
 /** Worst first: a check run on several loads or moves shows its worst result. */
 const WORST: CheckState[] = ['fail', 'soft', 'skip', 'off', 'pass']
 
@@ -84,7 +82,7 @@ export function fitChecks(result: QualificationResult, inPlay = checksInPlay([re
     const row = { key: id, name: GATES.find(g => g.id === id)!.name, section: SECTION[id] ?? 'section-03', group: title, site: inPlay.get(id)! }
     if (!used.length) {
       const noData = ran[0]?.noData
-      return { ...row, section: undefined, state: 'off', noData, reason: '', short: '', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? 'No data' : 'N/A' }
+      return { ...row, section: undefined, state: noData ? 'nodata' : 'off', reason: '', short: '', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? BADGE.nodata : 'N/A' }
     }
     const state = WORST.find(s => used.some(g => stateOf(g) === s))!
     const worst = used.filter(g => stateOf(g) === state)
@@ -100,10 +98,11 @@ export function fitChecks(result: QualificationResult, inPlay = checksInPlay([re
   }))
 }
 
-/** The count on a card: checks passed, of all in play, then those that don't apply and those with no figure on file. */
-export function checkCount(checks: FitCheck[]): { passed: number; of: number; off: number; rest: string; text: string } {
-  const n = (s: CheckState) => checks.filter(c => c.state === s).length, passed = n('pass'), off = n('off')
-  const noData = checks.filter(c => c.noData).length
-  const rest = [off - noData && `${off - noData} N/A`, noData && `${noData} no data`].filter(Boolean).join(' · ')
-  return { passed, of: checks.length, off, rest, text: `${passed}/${checks.length}${rest && ` · ${rest}`}` }
+/** The checks that count for this vehicle: the segments of a card's bar. */
+export const counted = (checks: FitCheck[]) => checks.filter(c => c.state !== 'off')
+/** The count on a card: checks passed, of those that count, and how many have no figure on file. */
+export function checkCount(checks: FitCheck[]): { passed: number; of: number; rest: string; text: string } {
+  const of = counted(checks).length, passed = checks.filter(c => c.state === 'pass').length
+  const noData = checks.filter(c => c.state === 'nodata').length, rest = noData ? `${noData} no data` : ''
+  return { passed, of, rest, text: `${passed}/${of}${rest && ` · ${rest}`}` }
 }

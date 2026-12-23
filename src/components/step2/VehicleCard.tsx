@@ -8,7 +8,7 @@ import { View3DButton } from './Vehicle3DViewer'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import FitReview from './FitReview'
 import { CHECK_GROUPS } from '@/src/calc/gates'
-import { checkCount, fitChecks, type InPlay } from '@/src/lib/fitChecks'
+import { checkCount, counted, fitChecks, type InPlay } from '@/src/lib/fitChecks'
 import type { QualificationResult } from '@/src/calc/types'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { TalLogo } from '@/src/components/TalLogo'
@@ -131,7 +131,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, inPlay, u
                     <span className="veh-gatebar-open">Review fit</span>
                   </span>
                   <span className="veh-gatebar-segs">
-                    {checks.map(c => <span key={c.key} className={`vg-seg ${c.state}`} />)}
+                    {counted(checks).map(c => <span key={c.key} className={`vg-seg ${c.state}`} />)}
                   </span>
                 </button>
 

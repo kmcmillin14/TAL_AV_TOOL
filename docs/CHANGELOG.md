@@ -1,9 +1,11 @@
 # Changelog
 
-## 2026-12-23 — No data counted apart from N/A
+## 2026-12-23 — N/A off the card's bar; no data counted
 
-- A card's count now separates checks that don't apply from those where the vehicle file has no figure: *10/18 · 2 N/A ·
-  1 no data*, on the card, the phone and *Review fit*. Verdicts are unchanged.
+- A check that doesn't apply to a vehicle no longer takes an empty segment in its bar or a place in its count. It stays
+  listed as *N/A* in the hover and *Review fit*, so every vehicle still lists the same checks.
+- A check with no figure in the vehicle file is a solid grey segment, counted apart: *10/16 · 1 no data*, on the card, the
+  phone and *Review fit*. Verdicts are unchanged.
 
 ## 2026-12-22 — Every check visible on every vehicle; review fixes
 

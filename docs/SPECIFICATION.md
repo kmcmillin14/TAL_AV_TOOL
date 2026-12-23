@@ -2879,8 +2879,8 @@ Intake section. A phone's vehicle sheet shows the same list (`src/lib/fitChecks.
 5. **Site** — Operating Environment · Temperature · Site Conditions · Wi-Fi · Special Applications · Certifications
 
 A check is listed when it applies to at least one vehicle in the library. On a vehicle it doesn't apply to, its row stays,
-outlined, as *N/A* (*No data* when the vehicle file has no figure), still showing the site's answer. The count is of every
-check listed, with those apart (*10/18 · 2 N/A · 1 no data*), so the total is the same on every vehicle. With several loads or moves a check is
+as *N/A*, in the hover list and *Review fit*, still showing the site's answer; the card's bar and count leave it out. A
+check the vehicle file has no figure for is *No data*: a solid grey segment, counted apart (*10/16 · 1 no data*). With several loads or moves a check is
 still one row: the worst result, naming the load or move. A check that fails only on a load or move the vehicle leaves to
 another reads *Some loads* / *Some moves* and counts as N/A; when no move is left that the vehicle can do, it is a fail. The verdict rules are unchanged.
 
