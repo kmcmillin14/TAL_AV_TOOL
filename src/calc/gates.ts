@@ -808,7 +808,8 @@ const REGISTRY: readonly GateSpec[] = [
       const weight = total || loadsOnly
       const under = !!vehicle.drivesUnderCart, highIn = round1((c.heightFt ?? 0) * 12), wideIn = round1(c.widthFt * 12)
       const L = c.maxLoadLengthIn, W = c.maxLoadWidthIn
-      const cartOver = (!!len && L != null && len > L) || (!!wid && W != null && wid > W)
+      // Only the vehicle that carries the cart on its back: a tugger's load size is what rides on its carts.
+      const cartOver = under && ((!!len && L != null && len > L) || (!!wid && W != null && wid > W))
       const need = [carts && `${carts} cart${carts === 1 ? '' : 's'}`, weight && lbs(weight), (len || wid) && `${len ? round1(len) : '—'} × ${wid ? round1(wid) : '—'} in`].filter(Boolean).join(', ')
       return needsGate('cart_train', 'Cart Train', vehicleValue, [
         weight > c.maxWeightLbs && { hard: true, need: '', why: `${lbs(weight - c.maxWeightLbs)} too heavy${total ? '' : ', before the carts'}` },

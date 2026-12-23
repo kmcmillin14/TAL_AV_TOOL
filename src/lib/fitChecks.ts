@@ -4,8 +4,8 @@ import type { GateResult, QualificationResult } from '@/src/calc/types'
 import { CHECK_GROUPS, GATES } from '@/src/calc/gates'
 import { LOAD_COUPLED_GATES } from '@/src/calc/trafficLight'
 
-/** 'nodata' = it applies, but the vehicle file has no figure for it. 'off' = neutral, never counted: the check doesn't apply to this vehicle, or it only fails on a load or move
- *  the vehicle leaves to another while it takes one. */
+/** Never counted: 'nodata' = it applies, but the vehicle file has no figure for it; 'off' = it doesn't apply to this
+ *  vehicle, or only fails on a load or move the vehicle leaves to another while it takes one. */
 export type CheckState = 'pass' | 'fail' | 'soft' | 'skip' | 'off' | 'nodata'
 export interface FitCheck {
   key: string
@@ -98,11 +98,7 @@ export function fitChecks(result: QualificationResult, inPlay = checksInPlay([re
   }))
 }
 
-/** The checks that count for this vehicle: the segments of a card's bar. */
-export const counted = (checks: FitCheck[]) => checks.filter(c => c.state !== 'off')
-/** The count on a card: checks passed, of those that count, and how many have no figure on file. */
-export function checkCount(checks: FitCheck[]): { passed: number; of: number; rest: string; text: string } {
-  const of = counted(checks).length, passed = checks.filter(c => c.state === 'pass').length
-  const noData = checks.filter(c => c.state === 'nodata').length, rest = noData ? `${noData} no data` : ''
-  return { passed, of, rest, text: `${passed}/${of}${rest && ` · ${rest}`}` }
-}
+/** The checks with an answer for this vehicle: the segments of a card's bar. N/A and No data are in the lists only. */
+export const counted = (checks: FitCheck[]) => checks.filter(c => c.state !== 'off' && c.state !== 'nodata')
+/** Checks passed, over the ones that count. */
+export const checkCount = (checks: FitCheck[]) => ({ passed: checks.filter(c => c.state === 'pass').length, of: counted(checks).length })

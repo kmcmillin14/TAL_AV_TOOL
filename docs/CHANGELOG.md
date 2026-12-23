@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 — 8TB50A load size
+
+- The 8TB50A's largest load is the CB18's, 60 × 81 × 72 in (owner). *Load Size* now gives a result instead of *No data*:
+  a bigger load, or one without its size, asks for a review. Cart sizes behind it are not limited, as before.
+
+## 2026-12-23 — No data on hover only
+
+- Like *N/A*, a check with no figure in the vehicle file no longer has a segment in the card's bar or a place in its count
+  (*10/15*). It is listed as *No data* in the hover and *Review fit*. Verdicts are unchanged.
+
 ## 2026-12-23 — N/A off the card's bar; no data counted
 
 - A check that doesn't apply to a vehicle no longer takes an empty segment in its bar or a place in its count. It stays

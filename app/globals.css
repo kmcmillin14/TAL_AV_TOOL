@@ -716,8 +716,6 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .vg-seg.fail { background: var(--bad); }
 .vg-seg.soft { background: var(--warn-mark); }
 .vg-seg.skip { opacity: 0.35; }
-/* A load or move this vehicle doesn't take (mixed fleet): neutral, not a fault. */
-.vg-seg.nodata { background: var(--text-tertiary); }
 .veh-gatebar:hover .vg-seg, .veh-gatebar-btn:focus-visible .vg-seg { transform: scaleY(1.6); }
 .veh-gatebar-count { font-size: 10px; font-weight: 700; color: var(--text-tertiary); }
 
