@@ -30,7 +30,7 @@ value appears without being added to its list of sourced values.
 | vehicle | sourced values | status |
 |---|---|---|
 | cb18 | `overallLengthFt` 9.63, `forkLengthFt` 3.5 | **[owner assumption]** 6.13 ft body + 42 in standard forks — confirm against the cutsheet |
-| all six | everything else | `null` — to source from BlueBotics ANT configuration, Bastian engineering or the OEM |
+| all six | everything else | `null` — to source from BlueBotics ANT configuration, TAL engineering or the OEM |
 
 Open: acceleration, deceleration, turn / approach / reverse speeds, path reference point,
 travel direction, preferred travel loaded/empty, transfer orientation per method, reorientation
@@ -148,12 +148,12 @@ replaced. Corrected 2026-05-27 from the cutsheets.
   Conveyor Cart 5/5). All placeholders.
 
 ## Per-vehicle estimate flags (beyond the above)
-- **CB18** (Bastian, TAL Integrated) — `liftSpeedFps`, `batteryKwh` (48 V, Ah not on sheet),
+- **CB18** (TAL Integrated) — `liftSpeedFps`, `batteryKwh` (48 V, Ah not on sheet),
   `tempMin/Max`, `outdoorCapable`, `maxRampGrade`, `maxLoad*In`.
-- **ML2** (Bastian, TAL Integrated) — `liftSpeedFps` (Lift appliance; not on sheet),
+- **ML2** (TAL Integrated) — `liftSpeedFps` (Lift appliance; not on sheet),
   `batteryKwh` (63 Ah, voltage not on sheet), `heightFt` (base w/o appliance), `maxLoad*In`,
   `maxRampGrade`.
-- **M10** (Bastian, TAL Integrated) — `batteryKwh` (28 Ah AGM — current 14 kWh is likely too
+- **M10** (TAL Integrated) — `batteryKwh` (28 Ah AGM — current 14 kWh is likely too
   high; revisit), `maxRampGrade`.
 - **E7 / Ebase7** (Oppent, TAL 3rd Party) — `liftSpeedFps`, `maxLiftHeightFt` null (stroke
   "customisable"). `batteryKwh` = [derived] 24 V × 100 Ah = 2.4; `chargeTimeMin` = [cutsheet]

@@ -1970,6 +1970,7 @@ div.v3d-size input { width: 46px; }
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .start-action:hover { border-color: var(--text-primary); }
+.start-action.is-drop { border: 2px dashed var(--accent); color: var(--accent); background: var(--accent-soft); }
 .start-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .start-action.is-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .start-action.is-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }

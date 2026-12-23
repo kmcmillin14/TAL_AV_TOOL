@@ -127,7 +127,7 @@ export default function Step2Page() {
       ) return false
     }
     if (categoryFilter && vehicle.display.category !== categoryFilter) return false
-    if (manufacturerFilter && vehicle.display.manufacturer !== manufacturerFilter) return false
+    if (manufacturerFilter && !vehicle.display.manufacturer.includes(manufacturerFilter)) return false // TAL also finds the ones it shares
     return true
   }), [qualifiedVehicles, statusFilter, search, categoryFilter, manufacturerFilter])
 

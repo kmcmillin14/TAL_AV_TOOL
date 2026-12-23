@@ -8,6 +8,7 @@ import Icon from '@/src/design-system/components/Icon'
 import EntryCards from '@/src/components/EntryCards'
 import { importProjectFromJson, updateProject } from '@/src/lib/storage'
 import { useStoredProject } from '@/src/lib/useProjectState'
+import { useFileDrop } from '@/src/lib/useFileDrop'
 import { importProjectFile } from '@/src/lib/projectImport'
 import { lastStepNumber } from '@/src/lib/features'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
@@ -90,24 +91,8 @@ export default function Step0Page() {
     }
   }
 
-  // Drag and drop: a file dragged anywhere over the page lights up the import card; dropping it
-  // imports like the button (preventDefault keeps the browser from opening the PDF in the tab).
-  // The depth counter ignores the enter/leave pairs fired as the pointer crosses child elements.
-  const [dragging, setDragging] = useState(false)
-  const dragDepth = useRef(0)
-  const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
-  const dropProps = {
-    onDragEnter: (e: React.DragEvent) => { if (hasFiles(e)) { dragDepth.current++; setDragging(true) } },
-    onDragLeave: (e: React.DragEvent) => { if (hasFiles(e) && --dragDepth.current <= 0) { dragDepth.current = 0; setDragging(false) } },
-    onDragOver: (e: React.DragEvent) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } },
-    onDrop: (e: React.DragEvent) => {
-      if (!hasFiles(e)) return
-      e.preventDefault(); dragDepth.current = 0; setDragging(false)
-      const file = e.dataTransfer.files[0]
-      if (file) importFile(file)
-    },
-  }
-
+  // A file dropped anywhere on the page imports like the button.
+  const { dragging, dropProps } = useFileDrop(importFile)
 
   if (!loaded) return (
     <div className="app-shell">

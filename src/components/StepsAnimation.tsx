@@ -284,7 +284,7 @@ function build(svg: SVGSVGElement, reduce: boolean) {
   }))
 
   // 4 Pricing: the three parts of the price, as pictures
-  const parts = ['Vehicles', 'Software', 'Services'].map((name, i) => {
+  const parts = ['Vehicles', 'Software', 'Prof. Services'].map((name, i) => {
     const cx = 120 + i * 200, g = el('g', { opacity: 0 }, $('parts'))
     if (i === 0) el('image', { href: side('cb18'), x: cx - 74, y: 88, width: 148, height: 134 }, g)
     else el('path', { d: i === 1 ? SOFTWARE : SERVICES, transform: `translate(${cx - 60} 96) scale(5)`, fill: 'none', stroke: 'var(--text-primary)', 'stroke-width': 1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g)

@@ -114,7 +114,8 @@ page, a step's tab opens the project last worked on at that step (a blank one if
 2. **Import previous revision** (outlined, down-arrow icon; was *Upload*, 2026-12-12) — a saved revision (`.json`, from *Save revision*) to keep
    iterating. It opens the **vehicle library (Step 02)** with fit verdicts, so a revision is re-checked
    against current vehicle data first. `.json` only: a questionnaire `.pdf` is refused with a pointer to
-   Step 00's *Import intake form*. The Rev field is left as uploaded. Parsing is shared with Step 00
+   Step 00's *Import intake form*. A file can also be **dropped anywhere on the page** (2026-12-23): the button turns
+   into a dashed *Drop to import* target (`useFileDrop`, shared with Step 00). The Rev field is left as uploaded. Parsing is shared with Step 00
    (`importProjectFile`, `src/lib/projectImport.ts`, 25 MB limit).
 
 **Clear** (header, any step) returns here; the page shows *Project cleared* with **Undo** (and

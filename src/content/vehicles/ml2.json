@@ -2,7 +2,7 @@
   "id": "ml2",
   "name": "ML2 Mini Load",
   "display": {
-    "manufacturer": "Bastian Solutions",
+    "manufacturer": "Toyota Automated Logistics (TAL)",
     "partnership": "TAL Integrated",
     "tOne": true,
     "fleetSoftware": "BlueBotics ANT",
