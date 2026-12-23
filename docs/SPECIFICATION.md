@@ -2976,7 +2976,7 @@ a model shows no button — nothing else changes.
 
 - **Data** — `display.model3d = { src }` is a GLB under `public/models/`
   (CB18: `/models/cb18.glb`, converted from TAL engineering's STEP, hardware stripped,
-  meshopt-compressed — 4.9 MB; three's inlined `MeshoptDecoder` unpacks it. Coloured and lettered to
+  meshopt-compressed — 2.4 MB; a model's JSON must carry no `extras`: the converter leaves megabytes of them, and a test checks; three's inlined `MeshoptDecoder` unpacks it. Coloured and lettered to
   match TAL's renderings: deep-blue covers and fork blades, black mast, carriage and chassis, a charcoal
   top cover with a grey band, yellow e-stop boxes and sensor-arm blocks; white decals for "CAUTION:
   48 VOLTS", the Bastian Solutions logo and "NO RIDING" on both sides, "CAUTION: AUTOMATIC VEHICLE" and
@@ -3152,11 +3152,16 @@ a model shows no button — nothing else changes.
   *Fit to screen*, *Turntable*, *Pan*). *Fit to screen* brings everything shown back into frame (a route included) without
   changing the side it is seen from. Both appear once the model has loaded; the vehicle's name and ✕ sit at the sidebar's top.
   - Sidebar: icon, category and its current choice, in three groups. **Look** — *Size and specs* (dimensions, spec
-    sheet), *Aisle width* (noted *ANSI B56.5*). **Set up** — *Load*, *Accessories*, *Carts*, *Forks* (length). **Try it** —
+    sheet), *Parts*, *Aisle width* (noted *ANSI B56.5*). **Set up** — *Load*, *Accessories*, *Carts*, *Forks* (length). **Try it** —
     *Lift* (height slider, run a lift cycle), *Drive route*, *Compare*. A category shows only if the vehicle has it.
   - Clicking a category opens its options under it, one category at a time. The round arrow folds the sidebar to
     icons; options then open beside their icon and close on a choice that starts something moving or a click on the
     model. At 900 px and narrower it is always folded. Esc closes the open category, then the spec sheet, then the viewer.
+  - **Parts** (owner's lists, 2026-12-23) — from `display.model3d.parts`: name, a sentence on what it does, and where each one sits
+    (`atFt`, model frame, ft; empty when not known: listed without a dot). Open, every part has a dot, faint on the vehicle's far
+    side, and the size labels step aside. Picking a part (in the list or its dot) highlights and names it, shows its sentence and
+    turns the view to it; it stays marked after the list closes, until picked again. Dots ride the carriage or lift table (`on`) and
+    follow the fork length (`forkTip`). The part a topper mounts on (`mount`) becomes the topper fitted. Hidden during a route.
   - The model, view bar and route timeline centre in the space the sidebar (and an open spec sheet) leave.
   - What they show: *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
@@ -3166,8 +3171,9 @@ a model shows no button — nothing else changes.
   and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows. It starts
   **collapsed**; *Size and specs → Spec sheet* opens it, and again (or Esc) folds it.
-- **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
-  card grid is unchanged in weight. While it downloads the viewer shows a percentage; a model that fails
+- **Loading** — three.js and the model download when the pointer or focus reaches *View in 3D*, or when the viewer opens (dynamic
+  import); the card grid is unchanged in weight. Models and vehicle photos are cached for an hour (`next.config.ts`), so a replaced
+  file can take that long to reach a returning visitor. Vehicle photos are PNG, at most 800 px, under 250 KB (a test checks). While it downloads the viewer shows a percentage; a model that fails
   to load or place says so (never an endless *Loading*). No WebGL → the viewer says so and shows the spec sheet. The
   scene draws a frame only while something moves (lift, camera, turntable), so an idle viewer costs
   no GPU time.

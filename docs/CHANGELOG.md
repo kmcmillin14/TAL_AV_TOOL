@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-23 — Parts in 3D
+
+- The 3D viewer's sidebar has *Parts*: what is where on the CB18, ML2, E7, 8TB50A and 8HBC40A (owner's lists): e-stops, scanners, HMI,
+  battery, charging coil and so on. Opening it puts a dot on each; picking one names it, says what it does and turns the vehicle to it.
+- With a topper fitted, the ML2's *Topper* and the E7's *Lift table* show the one chosen under *Accessories*.
+- Open: where the CB18's HMI battery compartment is (listed, no dot yet).
+
+## 2026-12-23 — Faster photos and 3D models
+
+- Vehicle photos are sized for the screen: 5.2 MB → 0.6 MB for all six (they were up to 2,090 px wide). The PowerPoint deck uses the same files.
+- 3D models are about half the size (CB18 4.9 → 2.4 MB): leftover data from the CAD conversion is gone, the geometry is unchanged.
+- Browsers keep photos and models for an hour, and pointing at *View in 3D* starts the download.
+- Measured on a 20 Mbps line: photos shown in 0.8–1.0 s (was 2.6–2.7 s); CB18 in 3D in 1.1–1.3 s (was 1.7–1.8 s).
+- The camera now turns around the vehicle between views instead of passing through it.
+
 ## 2026-12-23 — E7 conveyor toppers in 3D
 
 - The E7 has two conveyors under *Accessories*: *Front to back* and *Side to side*, one pallet each. They take the lift table's

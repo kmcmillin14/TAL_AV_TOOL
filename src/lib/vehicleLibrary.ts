@@ -123,6 +123,24 @@ interface Model3d {
   loadEnd?: '+x'
   /** Tops to fit on it in the viewer (display only: no gate or price reads them). One entry per variant. */
   toppers?: Topper3d[]
+  /** What is where on it: the viewer's *Parts* list. */
+  parts?: Part3d[]
+}
+
+/** A part of the vehicle to point out on its 3D model. */
+export interface Part3d {
+  id: string
+  name: string
+  /** What it does, in a sentence. */
+  note: string
+  /** Where each one sits, in the model's frame (ft). Empty: named, but its place is not known yet. */
+  atFt: [number, number, number][]
+  /** The moving part of the model it rides on: the carriage or platform, or the lift table. */
+  on?: 'car' | 'deck'
+  /** At the end of the forks: follows the fork length. */
+  forkTip?: boolean
+  /** Where a topper mounts: shows the one fitted instead. */
+  mount?: boolean
 }
 
 /** A top for a vehicle's 3D model, in the vehicle model's own frame (made by scripts/topper-from-step.py; the

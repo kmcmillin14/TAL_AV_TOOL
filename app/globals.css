@@ -1693,7 +1693,7 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .is-folded .v3d-cat { justify-content: center; padding: 0; }
 .v3d-cat svg { flex: none; color: var(--text-secondary); }
 .v3d-cat em { display: block; font-size: 11.5px; font-style: normal; font-weight: 400; color: var(--text-tertiary); }
-.v3d-cat small { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-tertiary); white-space: nowrap; font-feature-settings: var(--tal-numeric-features); }
+.v3d-cat small { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; color: var(--text-tertiary); white-space: nowrap; font-feature-settings: var(--tal-numeric-features); }
 .v3d-cat:hover { background: var(--bg-hover); }
 .v3d-cat.is-open { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .v3d-cat.is-open, .v3d-cat.is-open svg, .v3d-cat.is-on svg, .v3d-cat.is-on small { color: var(--accent); }
@@ -1810,6 +1810,20 @@ div.v3d-size input { width: 46px; }
   font-size: 12px; line-height: 1.35; background: var(--bg-surface); border: 1px solid var(--border);
   border-radius: 6px; padding: 3px 8px; font-feature-settings: var(--tal-numeric-features);
 }
+/* Parts: a dot on each; the picked one larger and named. Faint on the far side. */
+.v3d-part {
+  position: absolute; z-index: 1; left: 0; top: 0; width: 12px; height: 12px; padding: 0; border: 2px solid var(--bg-surface); border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 1px var(--accent); cursor: pointer;
+}
+.v3d-part::before { content: ''; position: absolute; inset: -9px; }
+.v3d-part.on { width: 18px; height: 18px; z-index: 2; background: #f2a900; box-shadow: 0 0 0 2px #1d2129; }
+.v3d-part[data-name] { z-index: 3; }
+.v3d-part.is-behind { opacity: 0.4; }
+.v3d-part[data-name]::after {
+  content: attr(data-name); position: absolute; left: 22px; top: 50%; transform: translateY(-50%); white-space: nowrap;
+  font: 700 12px var(--tal-font-family); color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px;
+}
+.v3d-part-note { font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
 .v3d-tag::first-line { font-size: 13px; font-weight: 700; }
 /* Same width as the sidebar's folding (Vehicle3DViewer): the spec sheet drops to the bottom. */
 @media (max-width: 900px) {

@@ -16,7 +16,17 @@
     "safetyNote": "Scanner: Dual LiDAR safety scanners (speed-based field). Count and coverage from the owner, 2026-12-14; cutsheet: dual LIDAR scanners, velocity drive LIDAR safety field; no coverage angle given (2026-12-14).",
     "cutsheet": "/cutsheets/8hbc40a.pdf",
     "order": 6,
-    "model3d": { "src": "/models/8hbc40a.glb", "pivotXFt": -5.02, "forkLengthIn": 84, "forkLengthsIn": [48, 72, 84, 96] }
+    "model3d": {
+      "src": "/models/8hbc40a.glb", "pivotXFt": -5.02, "forkLengthIn": 84, "forkLengthsIn": [48, 72, 84, 96],
+      "parts": [
+        { "id": "scan", "name": "Safety scanners", "note": "Slow or stop the vehicle when a person or object is in its path.", "atFt": [[4.8, 0.56, 1.51], [4.8, 0.56, -1.51]] },
+        { "id": "detect", "name": "Detection scanner", "note": "Spots objects ahead, above the safety scanners. Not safety-rated.", "atFt": [[3.8, 3.42, 0.45], [3.8, 3.42, -0.45]] },
+        { "id": "battery", "name": "Battery", "note": "Powers the vehicle.", "atFt": [[2.2, 1.54, 1.26]], "on": "car" },
+        { "id": "estop", "name": "E-stops", "note": "Stops the vehicle at once when pressed.", "atFt": [[3.48, 2.79, 0.52], [3.48, 2.79, -0.52], [0.18, 3.96, 1.13], [0.18, 3.96, -1.13]] },
+        { "id": "start", "name": "Start / pause buttons", "note": "Start or pause the vehicle's work.", "atFt": [[0.15, 3.55, 1.27], [0.15, 3.55, -1.27]] },
+        { "id": "hmi", "name": "HMI", "note": "Shows status and faults. Used for setup and manual control.", "atFt": [[3.98, 2.73, 0]] }
+      ]
+    }
   },
   "transferMethods": [
     {

@@ -35,7 +35,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { centreOffset, cornerAisle, followTrain, trainLengthFt, unitsTouch, WHEEL_INSET_FT, type CartPose, type CartSpec } from '@/src/calc/cartTrain'
-import type { Topper3d } from '@/src/lib/vehicleLibrary'
+import type { Part3d, Topper3d } from '@/src/lib/vehicleLibrary'
 import { STANDARD_LOAD, type LoadSize } from '@/src/lib/vehicleDisplay'
 import { driveRoute, legAt, PICK_RISE_FT, poseAt, type DriveRoute, type LegKind, type RoutePose, type TurnKind } from '@/src/calc/driveRoute'
 
@@ -62,6 +62,8 @@ export interface SceneOptions {
   onError: (message: string) => void
   /** A topper or a second vehicle didn't load: the viewer goes on without it. */
   onAddFailed: (what: 'topper' | 'compare') => void
+  /** A part's marker was clicked. */
+  onPart: (id: string) => void
   /** The compared vehicle's lift range in ft (0: none, or nothing compared). */
   onCompareLift?: (maxFt: number) => void
   motion: Motion | null
@@ -116,6 +118,8 @@ export interface SceneApi {
   setAisle: (aisle: AisleDraw | null) => void
   /** Fit a top (null: none). `sec`: how long it takes to hand a load over. */
   setTopper: (topper: Topper3d | null, sec?: number) => void
+  /** Point out parts on the vehicle (null: none), the picked one by name; `turn`: bring it round to the front. */
+  setParts: (parts: Part3d[] | null, picked: string | null, turn: boolean) => void
   /** Show what the top works with: a floor conveyor beside it, or the cart over it. */
   setStation: (on: boolean) => void
   /** Play the top's work once: drop off and pick up a load, or leave, collect and tow the cart. */
@@ -203,6 +207,8 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   const rig = new THREE.Group(); scene.add(rig)
   const truck = new THREE.Group(); rig.add(truck)
   const part: Record<string, THREE.Object3D> = {}
+  /** Where each stood when the model loaded (lift down). */
+  const partRest: Record<string, THREE.Vector3> = {}
   /** A pallet with a carton (on the forks), or an open tote (on the top deck): hidden until `setLoad`. */
   /** The load's size (in): the project's own, a typed one, or null for the standard pallet / tote. */
   let loadSize: LoadSize | null = null
@@ -387,7 +393,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (disposed) return
     for (const node of [...gltf.scene.children]) {
       prep(node)
-      part[node.name] = node; truck.add(node)
+      part[node.name] = node; partRest[node.name] = node.position.clone(); truck.add(node)
     }
     // A mast truck offering fork lengths: find its forks (the `car` mesh reaching furthest toward −x) and
     // hang them from a pivot at their back end, so a scale in x stretches them from the fork face.
@@ -521,6 +527,36 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     for (const g of [topper.g, topper.station]) { g.removeFromParent(); g.traverse(m => (m as THREE.Mesh).geometry?.dispose()) }
     topper = null
   }
+  // ---- parts: a marker on each, the picked one named ----
+  const markers: { el: HTMLButtonElement; p: THREE.Vector3; part: Part3d }[] = []
+  /** Where a part's marker is now, in the vehicle's frame: it rides the carriage or deck, and the fork tips. */
+  const partAt = (m: { p: THREE.Vector3; part: Part3d }) => {
+    const on = m.part.on && part[m.part.on], rest = on && partRest[m.part.on!]
+    tmp.copy(m.p); if (m.part.forkTip) tmp.x -= forkD
+    return on && rest ? tmp.add(on.position).sub(rest) : tmp
+  }
+  /** Sizes step aside while parts are pointed out: both are dots on the vehicle. */
+  const showDimSets = () => { for (const set of dimSets) { set.g.visible = showDims && !markers.length; if (!set.g.visible) for (const d of set.labels) d.el.hidden = true } }
+  function setParts(parts: Part3d[] | null, picked: string | null, turn: boolean) {
+    for (const m of markers) m.el.remove()
+    markers.length = 0; redraw()
+    for (const pt of parts ?? []) pt.atFt.forEach((at, n) => {
+      const el = document.createElement('button'), on = pt.id === picked
+      el.type = 'button'; el.className = `v3d-part${on ? ' on' : ''}`; el.title = pt.name; el.tabIndex = -1    // the list has the same buttons
+      if (on && n === 0) el.dataset.name = pt.name
+      el.onclick = () => o.onPart(pt.id)
+      host.appendChild(el); markers.push({ el, part: pt, p: new THREE.Vector3(...at) })
+    })
+    showDimSets()
+    const first = turn && box0 && markers.find(m => m.part.id === picked)
+    if (!first) return
+    // Come round to the side it is on; from above for one in the middle.
+    const d = partAt(first).sub(box0!.getCenter(new THREE.Vector3())).setY(0), iso = viewPos('iso').sub(ctl.target.set(0, aimY, 0)), far = iso.length()
+    if (d.length() < 0.5) d.copy(iso).setY(0)
+    camGoal.p.copy(d.normalize().setY(0.5).setLength(far)).add(ctl.target); camGoal.t.copy(ctl.target); camGoal.on = true
+    guide = false; zoomGoal = null; stopSpin()
+  }
+
   function setTopper(spec: Topper3d | null, sec = 3) {
     if (!bare) return
     if (!spec && !topper && !fitting) return
@@ -690,7 +726,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
         tag(truck, main, info.main); tag(g, cb, info.other)
         const set: DimSet = { g: new THREE.Group(), root: g, labels: [], text: info.dims,
           mast: !!g.getObjectByName('car'), stages: !!g.getObjectByName('st2') }
-        set.g.visible = showDims; g.add(set.g); dimSets.push(set); cmpDims = set
+        g.add(set.g); dimSets.push(set); cmpDims = set; showDimSets()
         drawDims(set, cb)
       }
       settle()
@@ -1188,9 +1224,9 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   }
   const ro = new ResizeObserver(resize); ro.observe(host); resize()
 
-  const tmp = new THREE.Vector3()
+  const tmp = new THREE.Vector3(), mid = new THREE.Vector3(), half = new THREE.Vector3(), eye = new THREE.Vector3(), out = new THREE.Vector3()
   function placeLabels() {
-    if (showDims) for (const set of dimSets) for (const d of set.labels) {
+    if (showDims) for (const set of dimSets) if (set.g.visible) for (const d of set.labels) {
       tmp.copy(d.p); set.root.localToWorld(tmp); tmp.project(camera)
       const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1
       d.el.hidden = !vis
@@ -1205,6 +1241,18 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       tmp.copy(l.p); rig.localToWorld(tmp); tmp.project(camera)
       l.el.hidden = !(tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1)
       if (!l.el.hidden) l.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
+    }
+    if (markers.length && box0) {
+      box0.getCenter(mid); box0.getSize(half).multiplyScalar(0.5)
+      eye.copy(camera.position); truck.worldToLocal(eye).sub(mid).normalize()
+      for (const m of markers) {
+        partAt(m)
+        // On the far side of the vehicle: shown faint.
+        m.el.classList.toggle('is-behind', out.copy(tmp).sub(mid).divide(half).dot(eye) < -0.15)
+        truck.localToWorld(tmp); tmp.project(camera)
+        m.el.hidden = !(tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1)
+        if (!m.el.hidden) m.el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px,${(1 - tmp.y) / 2 * h}px) translate(-50%,-50%)`
+      }
     }
     for (const t of tags) {
       tmp.copy(t.p); t.obj.localToWorld(tmp); tmp.project(camera)
@@ -1229,7 +1277,10 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       dirty = true
     }
     if (camGoal.on) {
+      // Round the vehicle, not through it: the distance eases on its own.
+      const far = THREE.MathUtils.lerp(camera.position.distanceTo(ctl.target), camGoal.p.distanceTo(camGoal.t), 0.08)
       camera.position.lerp(camGoal.p, 0.08); ctl.target.lerp(camGoal.t, 0.08)
+      camera.position.sub(ctl.target).setLength(far).add(ctl.target)
       if (camera.position.distanceTo(camGoal.p) < 0.05) camGoal.on = false
       dirty = true
     }
@@ -1237,7 +1288,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     if (dirty) {
       dirty = false
       renderer.render(scene, camera)
-      if (showDims || tags.length || aisleLabels.length || routeLabels.length) placeLabels()
+      if (showDims || tags.length || aisleLabels.length || routeLabels.length || markers.length) placeLabels()
     }
     raf = requestAnimationFrame(frame)
   }
@@ -1257,8 +1308,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       buildRoute(); redraw(true)
     },
     setDims(on) {
-      showDims = on; redraw()
-      for (const set of dimSets) { set.g.visible = on; if (!on) for (const d of set.labels) d.el.hidden = true }
+      showDims = on; showDimSets(); redraw()
     },
     setDimText(dims) {
       mainDims.text = dims                             // in case the model is still loading
@@ -1292,6 +1342,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       restWork(); stationOn = on; showStation()
       if (topper && !route) recentre()
     },
+    setParts,
     runTopper: startWork,
     setTrain(t) {
       train = t; buildTrain(); showLoads()
@@ -1327,6 +1378,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       dropTopper(); clearRoute(); release(scene)
       for (const set of dimSets) for (const d of set.labels) d.el.remove()
       for (const t of tags) t.el.remove()
+      for (const m of markers) m.el.remove()
       for (const l of aisleLabels) l.el.remove()
       stripeTex.dispose(); pinMat.dispose(); rackMat.dispose(); standMat.dispose(); steel.dispose(); tyre.dispose(); pathMat.dispose(); lastMat.dispose(); wallMat.dispose()
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()

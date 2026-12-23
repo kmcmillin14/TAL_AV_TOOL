@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams } from 'next/navigation'
 import { getProject } from '@/src/lib/storage'
 import Icon, { type IconName } from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
-import type { Topper3d, Vehicle } from '@/src/lib/vehicleLibrary'
+import type { Part3d, Topper3d, Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { lengthToDisplay, parseImperialInput, units } from '@/src/lib/utils/units'
 import { lengthDisplay, loadDims, showIn, sizeDisplay, STANDARD_LOAD, type LoadSize } from '@/src/lib/vehicleDisplay'
@@ -23,10 +23,13 @@ export function View3DButton({ vehicle, unitSystem, className = 'v3d-chip' }: {
 }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
-  if (!vehicle.display.model3d) return null
+  const src = vehicle.display.model3d?.src
+  if (!src) return null
+  // Reaching for the button starts the download, so the model is on its way before the click.
+  const warm = () => { void import('./vehicleScene').catch(() => {}); void fetch(src).catch(() => {}) }
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>
+      <button type="button" className={className} onPointerEnter={warm} onFocus={warm} onClick={() => setOpen(true)}>
         <Icon name="cube" size={13} /> View in 3D
       </button>
       {open && <Vehicle3DViewer vehicle={vehicle} unitSystem={unitSystem} onClose={close} />}
@@ -41,7 +44,7 @@ const VIEWS: [ViewName, string, string][] = [
   ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
 ]
 type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
-type CatId = 'size' | 'aisle' | 'load' | 'topper' | 'carts' | 'forks' | 'lift' | 'route' | 'compare'
+type CatId = 'size' | 'parts' | 'aisle' | 'load' | 'topper' | 'carts' | 'forks' | 'lift' | 'route' | 'compare'
 /** A sidebar category: its icon, name and current choice, and the options it opens (built only while open). */
 type Category = { id: CatId; icon: IconName; label: string; sub?: string; value?: string; isOn?: boolean; body: () => React.ReactNode }
 const fullName = (k: Category) => (k.sub ? `${k.label} (${k.sub})` : k.label)
@@ -190,6 +193,12 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const toppers = m3.toppers ?? []
   const [topperId, setTopperId] = useState('')
   const topper = toppers.find(t => t.id === topperId) ?? null
+  /** What is where on the vehicle; where a topper mounts, the one fitted stands in for the bare part. */
+  const parts = useMemo(() => (vehicle.display.model3d?.parts ?? []).map((p): Part3d => (!p.mount || !topper ? p : {
+    ...p, on: undefined, name: topper.kind === 'pin' ? 'Cart pin' : 'Conveyor', note: topper.kind === 'pin' ? 'Rises into a cart to tow it.' : `${topper.name}. Moves loads on and off.`,
+    atFt: topper.kind === 'pin' ? p.atFt : [topper.loadsAtFt[0]],
+  })), [vehicle, topper])
+  const [partId, setPartId] = useState('')
   const topSize = topper?.kind === 'conveyor' ? topper.sizeFt : undefined, topTote = topper?.kind === 'conveyor' ? topper.toteIn : undefined
   const dims = useMemo(() => {
     const top = vehicle.display.model3d?.toppers?.find(t => t.id === topperId)
@@ -311,6 +320,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => {
     api.current?.setRoute(routeOn ? { turn, radiusFt: cornerFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${towing && turn !== 'pick' ? 'minimum aisle' : turn === 'radius' ? 'lane' : 'aisle'}` } : null)
   }, [routeOn, turn, cornerFt, pickFt, towing, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Every part's marker while *Parts* is open; after that only the picked one's. A new pick turns the view to it.
+  const turnedTo = useRef('')
+  useEffect(() => {
+    const show = routeOn ? null : cat === 'parts' ? parts : parts.filter(p => p.id === partId)
+    api.current?.setParts(show, partId, !!partId && partId !== turnedTo.current)
+    turnedTo.current = partId
+  }, [cat, partId, parts, routeOn, ready])
   useEffect(() => {
     if (routeOn && !matchMedia('(prefers-reduced-motion: reduce)').matches) api.current?.playRoute(true)
   }, [routeOn, turn])
@@ -331,6 +347,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   }
   /** The lift tools work on the turntable: leave the route first. */
   const leaveRoute = () => { if (routeOn) { api.current?.setRoute(null); endRoute() } }
+  const pickPart = (id: string) => { leaveRoute(); setPartId(cur => (cur === id ? '' : id)); setCat('parts') }
+  const partRef = useRef(pickPart)
+  useEffect(() => { partRef.current = pickPart })
 
   // Sits under the sticky app header + step bar (.hero-bar), which stay in view. Focus moves to ✕ and
   // returns to *View in 3D* on close; Esc closes; the page behind doesn't scroll while it is open.
@@ -365,6 +384,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         dims: dimsRef.current,
         onLift: setLiftIn,
         onCompareLift: ft => setCmpMaxFt(ft),
+        onPart: id => partRef.current(id),
         onSpin: spin => setOn(s => ({ ...s, setSpin: spin })),
         onLiftRange: ft => { if (live) setOwnMaxFt(ft) },
         onReady: () => { if (live) { setStatus(null); api.current?.setDims(true) } },
@@ -419,6 +439,12 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       )}
     </>) },
   ]
+  if (parts.length) look.splice(1, 0, { id: 'parts', icon: 'info', label: 'Parts', isOn: !!partId, value: parts.find(p => p.id === partId)?.name ?? String(parts.length), body: () => parts.map(p => (
+    <Fragment key={p.id}>
+      <Row on={p.id === partId} note={p.atFt.length > 1 ? `× ${p.atFt.length}` : undefined} onClick={() => pickPart(p.id)}>{p.name}</Row>
+      {p.id === partId && <p className="v3d-part-note">{p.note}</p>}
+    </Fragment>
+  )) })
   const setUp: (Category | false | null)[] = [
     load && (ownLoad || towing) && topper?.kind !== 'pin' && { id: 'load', icon: 'box', label: 'Load', isOn: on.setLoad, value: !on.setLoad ? 'None' : loadPick === 'custom' ? 'Custom' : picked ? picked.unitType || 'Load' : 'Standard', body: () => (<>
       <Row on={!on.setLoad} onClick={() => pickLoad(null)}>None</Row>

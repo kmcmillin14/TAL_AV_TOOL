@@ -18,6 +18,11 @@
     "model3d": {
       "src": "/models/e7.glb",
       "pivotXFt": 0,
+      "parts": [
+        { "id": "estop", "name": "E-stops", "note": "Stops the vehicle at once when pressed.", "atFt": [[-2.19, 0.76, 1.25], [2.19, 0.76, -1.25]] },
+        { "id": "scan", "name": "Safety scanners", "note": "Slow or stop the vehicle when a person or object is in its path.", "atFt": [[-2.14, 0.44, -1.24], [2.14, 0.44, 1.24]] },
+        { "id": "top", "name": "Lift table", "note": "Raises the load off its stand.", "atFt": [[0, 1.2, 0]], "on": "deck", "mount": true }
+      ],
       "toppers": [
         {
           "id": "conveyor-end",

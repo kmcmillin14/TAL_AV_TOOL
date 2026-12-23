@@ -30,5 +30,5 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Run on app routes only; skip Next internals + public static assets so they
   // always serve (and so the proxy isn't invoked on every asset request).
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|assets|fonts|images|cutsheets|templates|pdf.worker.min.mjs).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|assets|fonts|images|models|cutsheets|templates|pdf.worker.min.mjs).*)'],
 }
