@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — Project bar centred on the page
+
+- REV · OPP · CUSTOMER · PROJECT · TAL ENGINEER now has its own row in the header at every width, so it stays centred
+  whatever is typed. On wide screens it was centred between the logo and the buttons, which are not the same width.
+
 ## 2026-12-23 — Drop a revision on Home; maker names say TAL
 
 - **Import previous revision** also takes a file dropped anywhere on Home, as Start already did (`useProjectImport`, one import flow

@@ -181,11 +181,9 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .hero-top {
   position: relative;
   display: grid;
-  /* Brand and actions keep their own width; the meta line takes the space between them and centres
-     in it, so it can never paint under either. (Equal 1fr side columns centred it on the page, but
-     collapsed below ~1600px and the actions covered the meta — fixed 2026-12-10.) Below 1440px the
-     meta drops to its own row (media query below). */
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* Brand and actions share the first row; the meta line has the second to itself, so it stays centred on the page
+     whatever is typed in it (sharing one row, it was centred between two unequal sides — owner, 2026-12-23). */
+  grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; grid-template-areas: "brand actions" "meta meta";
   align-items: stretch;
   padding: 0 32px;
   border-bottom: 1px solid var(--border);
@@ -196,6 +194,10 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .hero-top > .hero-actions { padding: 14px 0; align-self: center; min-width: 0; }
 .hero-top > .hero-brand { padding-right: 24px; justify-self: start; }
 .hero-top > .hero-actions { padding-left: 24px; justify-self: end; }
+.hero-top > .hero-brand { grid-area: brand; }
+.hero-top > .hero-actions { grid-area: actions; }
+.hero-top > .hero-meta-line { grid-area: meta; padding: 0 0 10px; }
+.hero-top > .hero-meta-line:empty { display: none; }
 
 .hero-brand { display: flex; align-items: center; gap: 18px; flex-shrink: 0; }
 .hero-brand .logo { height: 32px; width: auto; display: block; }
@@ -251,8 +253,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .avl-summary { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
 .avl-summary li { font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
 
-/* Meta line lives in the hero-top grid's middle column, so it is bounded by the
-   brand (left) and actions (right) and can never overlap them. All items flow as
+/* Meta line has the hero-top grid's second row to itself. All items flow as
    one centered, wrapping row — scales cleanly to any number of fields. */
 .hero-meta-line {
   display: flex;
@@ -321,26 +322,19 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   font-size: 14px;
   font-weight: 600;
   min-width: 80px;
+  margin: -4px 0;   /* the row keeps its height while editing */
 }
 .hero-meta-input:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
-/* Mid widths: brand and actions share the first row; the meta line gets the full second row. */
-@media (max-width: 1440px) and (min-width: 701px) {
-  .hero-top { grid-template-columns: auto 1fr; grid-template-areas: "brand actions" "meta meta"; }
-  .hero-top > .hero-brand { grid-area: brand; }
-  .hero-top > .hero-actions { grid-area: actions; }
-  .hero-top > .hero-meta-line { grid-area: meta; padding: 0 0 10px; }
-  .hero-top > .hero-meta-line:empty { display: none; }
-}
 @media (max-width: 700px) {
   /* Stack the three-column hero into centered decks: brand, then meta, then
      actions — the equal-1fr centering can't survive at phone width, so each row
      is centered on its own for a tidy, symmetric header. */
   .hero-top {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "brand" "meta" "actions";
     min-height: 0;
     padding: 8px 12px;
     row-gap: 4px;
@@ -356,13 +350,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     row-gap: 6px;
   }
   .hero-brand .logo { height: 24px; }
-  .hero-meta-line {
-    justify-content: center;
-    padding: 2px 0;
-    flex-wrap: wrap;
-    row-gap: 4px;
-    text-align: center;
-  }
+  .hero-top > .hero-meta-line { padding: 2px 0; }
   .hero-meta-item { padding: 4px 8px; flex-shrink: 0; justify-content: center; }
   .hero-meta-sep { display: none; }
   /* Page titles read centered on a phone (Vehicle library, Pricing…). */
@@ -1955,7 +1943,6 @@ div.v3d-size input { width: 46px; }
 .entry-drop svg { width: 18px; height: 18px; }
 /* Opening page (spec: Opening page) — headline and two actions on the left, an abstract floor plan
    (FloorPlanArt) on the right whose one route draws itself once on load. */
-.hero-top.start-top { grid-template-columns: auto 1fr; }
 .workspace.start-page {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: center; gap: 80px;
   max-width: 1480px; margin: 0 auto; padding: 48px 56px 56px;

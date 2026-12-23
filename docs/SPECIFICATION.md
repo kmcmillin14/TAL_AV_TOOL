@@ -136,9 +136,8 @@ Under 880 px the name takes its own row over the three cells; on a phone every c
 Each field saves on change via `updateProject`; `versionNumber` is saved as project metadata, the rest as
 form fields. **On Step 00 the persistent header hides its meta line** (Rev / Opp / Customer / Project /
 TAL Engineer) so the details appear once; every other step shows and edits them in the header, which
-mirrors the same saved values (`subscribeProjects`). The header meta line centres in the space
-between the brand and the actions, so it never runs under either; at 1440 px and below it takes its own
-row under them (owner, 2026-12-10).
+mirrors the same saved values (`subscribeProjects`). The header meta line has its own row under
+the brand and the actions at every width, so it is centred on the page whatever is typed (owner, 2026-12-23).
 
 **Ways in (owner, 2026-12-12; retitled 2026-12-14).** Below the title block, the heading **Choose a starting
 path** over two cards side by side, each an icon, a title, a one-line subtitle and its buttons:
