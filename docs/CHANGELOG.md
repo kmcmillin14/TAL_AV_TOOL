@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-23 — Pre-launch audit, last round: typed numbers, limits, imports
+
+**These can change numbers already quoted.**
+- **Decimals typed in a measurement box** are kept. 1250.75 lb was stored as 12,515, because the rounded figure was put
+  back on every key. Also in the height, money, facility-size and location boxes (`TypedInput`). **Check weights and sizes in
+  older projects**: a wrong one can't be told apart from a real one.
+- **Limits:** a transfer time is at most 3,600 seconds, a lift 100 ft, in the boxes and in opened files. A stored route past
+  a limit is set to it, with a note. An endless figure made an endless fleet and price.
+- **Repeated ids** in a file (routes, loads or moves copied by hand) are separated. Both routes took the last one's figures.
+- **Pasted routes** convert km, cm, mm, yards, miles and inches, and moves per minute or second, by the heading. A row over
+  the limits is skipped with the reason; it arrived as 0 ft and 0 moves.
+- **Cost per move** counts only routes with a vehicle, as the cost does (`costPerMove`, one source for screen and deck).
+
+**Shown wrong, no figure changes**
+- **What the fleet does** shows idle time: the work is demand ÷ fleet, and the rest of the available time is headroom.
+- **Step by step** names the charging formula in use.
+- **Ramp** rows stay out of the slide and PDFs once the answer is No.
+- **Presentation** keeps the ticked slides while the app is open; a vehicle added later is ticked.
+- **Height boxes** keep to 0–100 ft.
+- New: `PRE_LAUNCH_AUDIT.md`, `TEST_COVERAGE.md`, `REGRESSION_LOG.md`, `LAUNCH_READINESS.md`.
+
 ## 2026-12-23 — Launch checklist: undo, export, messages
 
 - **Undo** takes back one added or deleted route, load or option at a time. Changes within 1.5 seconds went together.

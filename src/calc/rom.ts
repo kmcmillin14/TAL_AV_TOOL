@@ -1,6 +1,6 @@
 // src/calc/rom.ts — ROM economics: CAPEX range, annual OPEX, simple payback. PURE.
 // No React, no fetch, no localStorage, no fs. (Type-only Vehicle import, as in fleet.ts.)
-import type { FleetSummary } from './types'
+import type { FleetSummary, Flow } from './types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { vehicleUnitPrice } from './sellPriceRom'
 
@@ -85,6 +85,15 @@ export function romPayback(
   const annualLaborOffset = costs.numberOfOperators * costs.fullyBurdenedRateUsdPerYear
   const paybackYears = annualLaborOffset > 0 ? capexMid / annualLaborOffset : null
   return { annualLaborOffset, paybackYears }
+}
+
+/** Total cost of ownership over the service life ÷ the moves the priced fleet makes in it; null without moves.
+ *  Routes with no vehicle are left out: the cost doesn't cover them. */
+export function costPerMove(rom: Pick<RomSummary, 'pricing' | 'opex'>, flows: Flow[], dailyOpHr: number, costs: RomCostInputs, years: number) {
+  const perHr = flows.reduce((s, f) => s + (f.vehicleId ? f.thruPerHr || 0 : 0), 0)
+  const lifetimeMoves = perHr * dailyOpHr * costs.operatingDaysPerYear * years
+  const tco = rom.pricing.totalMid + rom.opex.annualOpex * years
+  return { lifetimeMoves, costPerMove: lifetimeMoves > 0 ? tco / lifetimeMoves : null }
 }
 
 export interface RomSummary {

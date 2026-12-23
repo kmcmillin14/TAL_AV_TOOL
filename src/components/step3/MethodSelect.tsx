@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react'
 import type { Vehicle, TransferMethod } from '@/src/lib/vehicleLibrary'
-import { MAX_LIFT_FT } from '@/src/lib/validations/schemas'
+import { MAX_LIFT_FT, MAX_TRANSFER_SEC } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
+import TypedInput from '@/src/components/TypedInput'
 import { units } from '@/src/lib/utils/units'
 import FloatingPanel from './FloatingPanel'
 
@@ -75,7 +76,7 @@ export default function MethodSelect({
     if (input.trim() === '') return onOverrideChange(undefined)   // cleared → vehicle default
     const n = Number(input)
     if (!Number.isFinite(n) || n < 0) return onOverrideChange(undefined)
-    onOverrideChange(n)
+    onOverrideChange(Math.min(n, MAX_TRANSFER_SEC))
   }
 
   return (
@@ -118,14 +119,14 @@ export default function MethodSelect({
       >
         <div className="lift-panel-head">Transfer time</div>
         <div className="lift-panel-field">
-          <input
+          <TypedInput
             className="lift-panel-input mono"
             type="number"
             min="0"
             inputMode="decimal"
             placeholder={String(defaultSec(active))}
-            value={transferSecOverride ?? ''}
-            onChange={e => onOverride(e.target.value)}
+            shown={String(transferSecOverride ?? '')}
+            onText={onOverride}
             aria-label="Transfer time override (seconds)"
             autoFocus={!isLifting}
           />

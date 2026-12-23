@@ -225,3 +225,9 @@ export function reviewQuestions(axis: GateAxis, project: P, totalFleetSize: numb
 }
 
 export type { CxFollowUp, CxQuestion }
+
+/** A typed count (locations, square feet) as stored: whole, never negative; null when the box holds no number. */
+export function wholeCount(raw: string): number | null {
+  const n = raw.trim() === '' ? NaN : Math.round(Number(raw))
+  return Number.isFinite(n) ? Math.max(0, n) : null
+}

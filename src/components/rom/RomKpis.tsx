@@ -1,7 +1,7 @@
 'use client'
 
 import type { FleetSummary, Flow, FleetSettings } from '@/src/calc/types'
-import type { RomSummary, RomCostInputs } from '@/src/calc/rom'
+import { costPerMove, type RomSummary, type RomCostInputs } from '@/src/calc/rom'
 import { resilience } from '@/src/calc/romSensitivity'
 import { fleetTotals } from '@/src/calc/fleet'
 import { kpiDetails, type KpiId } from '@/src/lib/kpiDetails'
@@ -40,9 +40,7 @@ export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLif
   const opex = rom.opex.annualOpex
   const totalSold = fleet.groups.reduce((s, g) => s + g.fleetSold, 0)
   const tcoAtLife = rom.pricing.totalMid + opex * serviceLifeYears
-  const annualMoves = throughput * settings.dailyOpHr * costs.operatingDaysPerYear
-  const lifetimeMoves = annualMoves * serviceLifeYears
-  const costPerMove = lifetimeMoves > 0 ? tcoAtLife / lifetimeMoves : null
+  const { costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, serviceLifeYears)
   const res = resilience({ fleet })
   const pctChip = (n: number) => `${Math.round(n * 100)}%`
 
@@ -74,7 +72,7 @@ export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLif
     { id: 'offset', label: 'Labor offset / yr', value: usd(offset) },
     { id: 'opex', label: 'Annual OPEX', value: usd(opex) },
     { id: 'tco', label: `TCO @ ${serviceLifeYears}yr`, value: usd(tcoAtLife) },
-    { id: 'costPerMove', label: 'Cost / move', value: (costPerMove == null ? '—' : `$${costPerMove.toFixed(2)}`) },
+    { id: 'costPerMove', label: 'Cost / move', value: (perMove == null ? '—' : `$${perMove.toFixed(2)}`) },
   ]
 
   const byId = new Map(tiles.map((t, i) => [t.id, { ...t, colorIndex: i }]))

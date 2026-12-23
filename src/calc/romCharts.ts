@@ -1,6 +1,7 @@
 // src/calc/romCharts.ts — pure chart-series shape functions for the ROM dashboard.
 // No React, no fetch, no localStorage, no fs. (Type-only Flow/FleetSummary/Vehicle imports.)
 import { DEFAULT_DOD } from './types'
+import { fleetTotals } from './fleet'
 import type { ChargeMethod, CycleBreakdown, FleetSummary, Flow, FlowDerived } from './types'
 import type { RomSummary } from './rom'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -48,7 +49,7 @@ const DUTY_LABELS: Record<DutyKey, string> = {
 }
 
 /** Fleet-aggregate activity split. Operating-time fractions come from throughput-weighted
- *  cycle breakdowns; they are scaled by availability, and (1−availability) becomes charging. */
+ *  cycle breakdowns; they are scaled to the share of the day the fleet works; (1−availability) is charging and the rest is idle. */
 export function dutyCycleSeries(
   flows: Flow[],
   derivedByFlowId: Map<string, FlowDerived>,
@@ -82,7 +83,8 @@ export function dutyCycleSeries(
     return { segments: (['driveLoaded', 'driveEmpty', 'transfer', 'lift', 'charging', 'idle'] as DutyKey[])
       .map(key => ({ key, label: DUTY_LABELS[key], fraction: key === 'idle' ? 1 : 0 })) }
   }
-  const op = availability // operating share of wall time
+  // Working share of the staffed day: demand over the fleet. What is left of its available time is idle headroom.
+  const op = Math.min(availability, fleetTotals(fleet).raw / Math.max(1, fleet.totalFleetSold))
   const seg = (sec: number): number => (sec / wTotal) * op
   const driveLoaded = seg(wLoaded), driveEmpty = seg(wEmpty), transfer = seg(wTransfer), lift = seg(wLift)
   const idle = Math.max(0, 1 - (driveLoaded + driveEmpty + transfer + lift + chargingFrac))

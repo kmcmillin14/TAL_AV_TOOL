@@ -16,7 +16,7 @@ import ExportMenu from '@/src/components/ExportMenu'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { computeFleetModel, type FleetModel } from '@/src/lib/fleetModel'
-import { PPTX_SECTIONS, VEHICLE_SLIDE, APPENDIX_SLIDES, appendixOn, type AppendixKey } from '@/src/lib/pptx/sections'
+import { PPTX_SECTIONS, VEHICLE_SLIDE, APPENDIX_SLIDES, appendixOn, type AppendixKey, type PptxSelection } from '@/src/lib/pptx/sections'
 import { fleetVehicleIds, defaultSelection } from '@/src/lib/pptxTemplateExport'
 import { buildCoverTokens } from '@/src/lib/pptx/tokenMap'
 import { renderPaybackChartPng } from '@/src/lib/pptx/romChart'
@@ -50,13 +50,22 @@ const nativeSrc = (n: number) => `/templates/slides/${String(n).padStart(2, '0')
 /** Slides whose numbers rest on the economic assumptions — their inputs sit on the slide (owner, 2026-12-10). */
 const INPUT_SLIDES = new Set(['investment'])
 
+/** The slides ticked per project, kept while the app is open: a *Fix on…* link leaves this page and comes back. */
+const chosenSlides = new Map<string, PptxSelection>()
+
 export default function PresentationReview({ project, onPatch, backHref }: {
   project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void
   /** The step before — its link sits at the left of the one bottom bar. */
   backHref: string
 }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
-  const [sel, setSel] = useState(() => defaultSelection(project))
+  const [chosen, setChosen] = useState(() => chosenSlides.get(project.id))
+  // The defaults with the user's ticks over them, so a vehicle added since is in.
+  const sel = useMemo((): PptxSelection => {
+    const base = defaultSelection(project)
+    return chosen ? { ...chosen, vehicles: Object.fromEntries(Object.keys(base.vehicles).map(id => [id, chosen.vehicles[id] ?? true])) } : base
+  }, [project, chosen])
+  const setSel = (next: PptxSelection) => { chosenSlides.set(project.id, next); setChosen(next) }
   const [current, setCurrent] = useState('cover')
   /** Which of a multi-slide template section's pictures is showing (Company & Approach has nine). */
   const [sub, setSub] = useState(0)
@@ -132,17 +141,17 @@ export default function PresentationReview({ project, onPatch, backHref }: {
 
   const included = (it: Item) => it.appKey ? appendixOn(sel, it.appKey)
     : it.vehicleId ? !!sel.vehicles[it.vehicleId] : !!sel.sections[it.key]
-  const toggle = (it: Item) => setSel(s => it.appKey
-    ? { ...s, appendix: { ...s.appendix, [it.appKey]: !appendixOn(s, it.appKey) } }
+  const toggle = (it: Item) => setSel(it.appKey
+    ? { ...sel, appendix: { ...sel.appendix, [it.appKey]: !appendixOn(sel, it.appKey) } }
     : it.vehicleId
-      ? { ...s, vehicles: { ...s.vehicles, [it.vehicleId]: !s.vehicles[it.vehicleId] } }
-      : { ...s, sections: { ...s.sections, [it.key]: !s.sections[it.key] } })
+      ? { ...sel, vehicles: { ...sel.vehicles, [it.vehicleId]: !sel.vehicles[it.vehicleId] } }
+      : { ...sel, sections: { ...sel.sections, [it.key]: !sel.sections[it.key] } })
   /** Tick or clear every slide at once. */
-  const setAll = (on: boolean) => setSel(s => ({
+  const setAll = (on: boolean) => setSel({
     sections: Object.fromEntries(PPTX_SECTIONS.map(x => [x.key, on])),
-    vehicles: Object.fromEntries(Object.keys(s.vehicles).map(id => [id, on])),
+    vehicles: Object.fromEntries(Object.keys(sel.vehicles).map(id => [id, on])),
     appendix: Object.fromEntries(APPENDIX_SLIDES.map(a => [a.key, on])),
-  }))
+  })
 
   const shown = items.filter(included)
   /** Included appendix slides are numbered A1, A2… in deck order — exactly as the export titles them. */

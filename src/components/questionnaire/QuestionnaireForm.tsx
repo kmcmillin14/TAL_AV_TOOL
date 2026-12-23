@@ -10,6 +10,7 @@ import Icon from '@/src/design-system/components/Icon'
 import PickDropHeights from '@/src/components/PickDropHeights'
 import LoadTable from '@/src/components/LoadTable'
 import UnitInput from '@/src/components/UnitInput'
+import TypedInput from '@/src/components/TypedInput'
 import { hasRackingStop, pickDropLocations } from '@/src/lib/pickDrop'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import VehiclePicker from './VehiclePicker'
@@ -216,45 +217,25 @@ const emptyToNum = (v: unknown) => {
   return Number.isNaN(n) ? undefined : n
 }
 
-// Formatted number input: shows locale-formatted value (with commas) when blurred,
-// raw digits when focused. Integers only unless allowDecimals is set.
-function ThousandsInput({
-  name, control, placeholder, className, allowDecimals = false,
-}: {
+/** A dollar box: thousands separators when it isn't being typed in. */
+function ThousandsInput({ name, control, placeholder, className }: {
   name: keyof PartialProjectFormData
   control: Control<PartialProjectFormData>
   placeholder?: string
   className?: string
-  allowDecimals?: boolean
 }) {
-  const [focused, setFocused] = useState(false)
   return (
-    <Controller
-      name={name}
-      control={control}
-      render={({ field }) => {
-        const raw = field.value as number | undefined | null
-        const displayValue = focused
-          ? (raw != null ? String(raw) : '')
-          : (raw != null ? Number(raw).toLocaleString() : '')
-        return (
-          <input
-            type="text"
-            inputMode={allowDecimals ? 'decimal' : 'numeric'}
-            className={className}
-            placeholder={placeholder}
-            value={displayValue}
-            ref={field.ref}
-            onFocus={() => setFocused(true)}
-            onBlur={() => { setFocused(false); field.onBlur() }}
-            onChange={(e) => {
-              const stripped = e.target.value.replace(allowDecimals ? /[^0-9.]/g : /[^0-9]/g, '')
-              field.onChange(stripped === '' ? undefined : Number(stripped))
-            }}
-          />
-        )
-      }}
-    />
+    <Controller name={name} control={control} render={({ field }) => (
+      <TypedInput
+        type="text" inputMode="decimal" className={className} placeholder={placeholder}
+        shown={field.value == null ? '' : Number(field.value).toLocaleString('en-US')}
+        ref={field.ref} onBlur={field.onBlur}
+        onText={raw => {
+          const digits = raw.replace(/[^0-9.]/g, ''), n = Number(digits)
+          field.onChange(digits === '' || !Number.isFinite(n) ? undefined : n)
+        }}
+      />
+    )} />
   )
 }
 

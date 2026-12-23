@@ -2,6 +2,8 @@
 // Input: raw clipboard/CSV text. Output: typed rows + per-line skip reasons —
 // never guesses on unparseable data (spec 2026-07-18-workflow-friction-fixes).
 
+import { MAX_LIFT_FT, MAX_MOVES_PER_HR, MAX_ROUTE_FT } from './validations/schemas'
+
 export interface ParsedFlowRow {
   origin: string
   destination: string
@@ -14,7 +16,6 @@ export interface FlowImportResult {
   rows: ParsedFlowRow[]
   skipped: { line: number; reason: string }[]
   headerDetected: boolean
-  metersConverted: boolean
 }
 
 type Col = 'origin' | 'destination' | 'distance' | 'thru' | 'lift'
@@ -26,12 +27,29 @@ const SYNONYMS: Record<Col, RegExp> = {
   thru: /\b(moves?|thru|throughput|rate|trips?|cycles?)\b/i,
   lift: /\b(lift|height)\b/i,
 }
-const METERS = /\b(m|met(er|re)s?)\b/i
+/** Feet per unit, by how a heading names it. Feet are first: "Distance in ft" isn't inches. */
+const LENGTH_UNITS: [RegExp, number][] = [
+  [/\b(ft|feet|foot)\b/i, 1],
+  [/\b(km|kilomet(er|re)s?)\b/i, 3280.84],
+  [/\b(cm|centimet(er|re)s?)\b/i, 0.0328084],
+  [/\b(mm|millimet(er|re)s?)\b/i, 0.00328084],
+  [/\b(m|met(er|re)s?)\b/i, 3.28084],
+  [/\b(yds?|yards?)\b/i, 3],
+  [/\b(mi|miles?)\b/i, 5280],
+  [/\binch(es)?\b|\bin\W*$/i, 1 / 12],
+]
+const feetPer = (heading: string) => LENGTH_UNITS.find(([re]) => re.test(heading))?.[1]
+/** Moves an hour per unit of the heading. "Min moves" and "Moves (min)" are a minimum, not a rate. */
+const HOURLY = /\b(h|hrs?|hours?|hourly)\b/i
+const perHour = (heading: string) => HOURLY.test(heading) ? 1
+  : /(\/|\bper|\ba)\s*min(ute)?s?\b|\bminutes?\W*$/i.test(heading) ? 60
+  : /(\/|\bper|\ba)\s*s(ec(ond)?s?)?\b|\bsec(ond)?s?\W*$/i.test(heading) ? 3600 : 1
 const NOT_HOURLY = /\b(day|daily|shift|week|weekly|month|year)\b/i
 /** A heading as words: exports write `distance_m` and `DistanceFt`. */
 const words = (cell: string) => cell.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
 const DEFAULT_ORDER: Col[] = ['origin', 'destination', 'distance', 'thru', 'lift']
-const M_TO_FT = 3.28084
+/** Converted figures to the tenth, except a small one that would lose its value. */
+const scaled = (n: number, by: number) => (by === 1 ? n : +(n * by).toFixed(1) || n * by)
 
 /** Split one line on the delimiter, honoring double-quoted cells ("a, b"). */
 function splitLine(line: string, delim: string): string[] {
@@ -65,7 +83,7 @@ export function parseFlowImport(text: string): FlowImportResult {
   // it is a data row that happens to start with From/To location names.
   let colMap: Partial<Record<Col, number>> = {}
   let headerDetected = false
-  let metersConverted = false, liftInMeters = false, notHourly = false
+  let distanceBy = 1, liftBy = 1, thruBy = 1, notHourly = false
   let headerLineIdx = -1
   for (let i = 0; i < allLines.length; i++) {
     if (allLines[i].trim() === '') continue
@@ -86,8 +104,10 @@ export function parseFlowImport(text: string): FlowImportResult {
         headerLineIdx = i
         // Each column by its own heading: distance may be in meters beside a lift in feet.
         const heading = (c: Col) => (found[c] !== undefined ? words(cells[found[c]!]) : '')
-        metersConverted = METERS.test(heading('distance'))
-        liftInMeters = METERS.test(heading('lift')) || (metersConverted && !/\b(ft|feet|foot|in|inch(es)?)\b/i.test(heading('lift')))
+        distanceBy = feetPer(heading('distance')) ?? 1
+        // A lift with no unit is in the distance's when that is meters; kilometers or yards say nothing about a lift.
+        liftBy = feetPer(heading('lift')) ?? (distanceBy === 3.28084 ? distanceBy : 1)
+        thruBy = perHour(heading('thru'))
         notHourly = NOT_HOURLY.test(heading('thru'))
       }
     }
@@ -112,12 +132,12 @@ export function parseFlowImport(text: string): FlowImportResult {
     if (thru === null) { skipped.push({ line: lineNo, reason: 'throughput is not a number' }); continue }
     const lift = toNum(cell('lift'))
     if (lift === null) { skipped.push({ line: lineNo, reason: 'lift height is not a number' }); continue }
-    rows.push({
-      origin, destination,
-      distanceFt: metersConverted ? Math.round(dist * M_TO_FT * 10) / 10 : dist,
-      thruPerHr: thru,
-      liftHeightFt: liftInMeters ? Math.round(lift * M_TO_FT * 10) / 10 : lift,
-    })
+    const row = { origin, destination, distanceFt: scaled(dist, distanceBy), thruPerHr: scaled(thru, thruBy), liftHeightFt: scaled(lift, liftBy) }
+    const over = row.distanceFt > MAX_ROUTE_FT ? `distance is over ${MAX_ROUTE_FT.toLocaleString('en-US')} ft`
+      : row.thruPerHr > MAX_MOVES_PER_HR ? `moves are over ${MAX_MOVES_PER_HR.toLocaleString('en-US')} an hour`
+      : row.liftHeightFt > MAX_LIFT_FT ? `lift height is over ${MAX_LIFT_FT} ft` : null
+    if (over) { skipped.push({ line: lineNo, reason: over }); continue }
+    rows.push(row)
   }
-  return { rows, skipped, headerDetected, metersConverted }
+  return { rows, skipped, headerDetected }
 }

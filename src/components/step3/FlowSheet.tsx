@@ -6,8 +6,9 @@ import { methodIndex } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived, RouteLayout } from '@/src/calc/types'
 import { ROUTE_LAYOUT_FACTORS } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import { MAX_LIFT_FT, MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
+import { MAX_LIFT_FT, MAX_MOVES_PER_HR, MAX_ROUTE_FT, MAX_TRANSFER_SEC } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
+import TypedInput from '@/src/components/TypedInput'
 import { useDialog } from '@/src/lib/useDialog'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
@@ -82,7 +83,7 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
 
   const onOverride = (input: string) => {
     if (input.trim() === '') return onChange({ ...flow, transferSecOverride: undefined })
-    onChange({ ...flow, transferSecOverride: clampNum(input) })
+    onChange({ ...flow, transferSecOverride: Math.min(clampNum(input), MAX_TRANSFER_SEC) })
   }
 
   if (typeof document === 'undefined') return null
@@ -180,8 +181,8 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
         ))}
         <div className="m-sheet-fields">
           <div className="m-field"><label className="m-field-label">Transfer time (s){overridden ? ' · override' : ''}</label>
-            <input className="m-input mono" type="number" min="0" inputMode="decimal" placeholder={String(defaultSec)}
-              value={flow.transferSecOverride ?? ''} onChange={e => onOverride(e.target.value)} /></div>
+            <TypedInput className="m-input mono" type="number" min="0" inputMode="decimal" placeholder={String(defaultSec)}
+              shown={String(flow.transferSecOverride ?? '')} onText={onOverride} /></div>
           {isLifting && (
             <div className="m-field"><label className="m-field-label">Lift height ({metric ? 'm' : 'ft'})</label>
               <NumberBox className="m-input mono" value={toShown(flow.liftHeightFt)} decimals={metric ? 2 : 1} min={0} max={toShown(MAX_LIFT_FT)} blank={0} readOnly={fromLayout} title={fromLayout ? 'From layout — pick height + drop height' : undefined} onValue={n => onChange({ ...flow, liftHeightFt: metric ? units.distance.toImperial(n) : n })} /></div>

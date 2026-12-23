@@ -10,6 +10,7 @@
 // one vertical line and nothing shifts as questions are answered. On top: the priced range and the
 // tier scale, each tier with its price, so an answer's effect on the money is visible.
 import Link from 'next/link'
+import TypedInput from '@/src/components/TypedInput'
 import { bandFor, type CxFollowUp, type CxOption, type CxQuestion } from '@/src/calc/complexityInputs'
 import type { TierResult } from '@/src/calc/scoreTier'
 import type { PriceRange } from '@/src/calc/fleetSellPrice'
@@ -17,7 +18,7 @@ import { PRICING_ASSUMPTIONS, SCORING } from '@/src/lib/pricingContent'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import {
-  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, setAnswer, setPicks, shownAnswer,
+  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, setAnswer, setPicks, shownAnswer, wholeCount,
 } from '@/src/lib/complexityMatrix'
 import type { StoredProject } from '@/src/lib/storage'
 import { questionSource, type AnswerSource } from '@/src/lib/answerSources'
@@ -217,13 +218,9 @@ function ComplexityQuestions({ axis, result, project, onPatch, showSource, loadT
           <div className={`cx-row${scores(q) ? ' is-on' : ''}${value == null ? ' is-unanswered' : ''}`}>
             <span className="cx-name">{q.label}</span>
             <span className="cx-answer cx-num">
-              <input
+              <TypedInput
                 type="number" min={0} step={1} inputMode="numeric" aria-label={`${q.label}, exact`}
-                value={value ?? ''} placeholder="exact"
-                onChange={e => {
-                  const n = e.target.value === '' ? null : Math.max(0, Math.round(Number(e.target.value)))
-                  if (n === null || Number.isFinite(n)) onPatch({ [f]: n })
-                }}
+                shown={String(value ?? '')} placeholder="exact" onText={raw => onPatch({ [f]: wholeCount(raw) })}
               />
               {q.unit && <span className="cx-unit">{q.unit}</span>}
             </span>

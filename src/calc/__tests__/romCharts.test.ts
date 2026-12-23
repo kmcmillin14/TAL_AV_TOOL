@@ -59,6 +59,17 @@ describe('dutyCycleSeries', () => {
     expect(frac('driveLoaded') + frac('driveEmpty')).toBeCloseTo(0.6 * 0.8, 5)
     const sum = s.segments.reduce((a, x) => a + x.fraction, 0)
     expect(sum).toBeCloseTo(1, 5)
+    expect(frac('idle')).toBeCloseTo(0, 5)   // demand of one whole vehicle: no headroom
+  })
+  it('shows the headroom as idle: 7 vehicles of work on 10 sold', () => {
+    const f = fleetWith({ cb18: 10 })
+    f.groups[0].groupRaw = 7; f.groups[0].charging.availability = 0.9
+    const s = dutyCycleSeries([flow('f1', 'A', 'C', 100, 'cb18')], new Map<string, FlowDerived>([['f1', { cycleSeconds: 100, rawVehicles: 7,
+      breakdown: bd({ travelLoadedSec: 100, totalSec: 100 }) }]]), f)
+    const frac = (k: string) => s.segments.find(x => x.key === k)!.fraction
+    expect(frac('driveLoaded')).toBeCloseTo(0.7, 5)
+    expect(frac('charging')).toBeCloseTo(0.1, 5)
+    expect(frac('idle')).toBeCloseTo(0.2, 5)
   })
 })
 

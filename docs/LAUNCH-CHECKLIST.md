@@ -2,7 +2,7 @@
 
 What the app is made of, and every feature with how it was last checked (2026-12-23, production build,
 desktop Chromium unless noted). `BETA-CHECKLIST.md` holds the to-do list for release and hosting; this file
-says what works. Re-run a row when its code changes.
+says what works, and `LAUNCH_READINESS.md` whether it is ready. Re-run a row when its code changes.
 
 ## 1. Architecture map
 
@@ -99,9 +99,9 @@ flowchart LR
 | Same fleet and total on Sizing, ROM Pricing and the deck | ✅ 5 test projects |
 | Phone size, all six steps | ✅ No sideways scroll (emulated iPhone 13) |
 | 400 routes, very long names, damaged data, no network | ✅ |
-| Random user: 857 actions on the steps, 167 on the questionnaire | ✅ 0 problems |
+| Random user: 1,234 actions on the steps, 274 on the questionnaire | ✅ 0 problems |
 
-Automated: 855 tests pass, 1 skipped · types, architecture and lint clean of errors · production build works ·
+Automated: 865 tests pass, 1 skipped · types, architecture and lint clean of errors · production build works ·
 0 known package vulnerabilities.
 
 ## 4. Where tests are thin
@@ -119,4 +119,5 @@ Automated: 855 tests pass, 1 skipped · types, architecture and lint clean of er
 - [ ] Make the repository private. *Owner.*
 - [ ] Confirm the prices still marked as placeholders in `src/content/pricing/`, and the E7 price. *Owner.*
 - [ ] Replace the questionnaire's `bastiansolutions.com` email address. *Owner.*
+- [ ] In older projects, check weights, sizes and heights that were typed with decimals: some were stored ten times too large. *Owner.*
 - [ ] In older projects, check round-trip distances that were already halved by hand: they are halved again. *Owner.*

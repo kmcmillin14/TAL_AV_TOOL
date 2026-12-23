@@ -1,6 +1,7 @@
 'use client'
 
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form'
+import TypedInput from './TypedInput'
 
 // Unit-aware number input. Displays in the user's chosen unit system; stores in
 // imperial. toDisplay converts storage→display; toStorage converts display→storage.
@@ -8,7 +9,7 @@ import { Controller, type Control, type FieldValues, type Path } from 'react-hoo
 // commas: show thousands separators (uses text input so browser formatting is controlled).
 export default function UnitInput<T extends FieldValues>({
   name, control, imperialUnit, metricUnit, toDisplay, toStorage,
-  placeholder, step = '0.1', isMetric, iDec, mDec, commas, ariaLabel, empty, readOnly,
+  placeholder, step = '0.1', isMetric, iDec, mDec, commas, ariaLabel, empty, readOnly, min = -Infinity, max = Infinity,
 }: {
   name: Path<T>
   control: Control<T>
@@ -27,6 +28,9 @@ export default function UnitInput<T extends FieldValues>({
    *  and puts the default back. The field's schema must be nullable. */
   empty?: null
   readOnly?: boolean
+  /** Limits in the stored unit: a number past one is kept as the limit, shown on leaving the box. */
+  min?: number
+  max?: number
 }) {
   const stepDec = step.includes('.') ? step.split('.')[1].length : 0
   const imperialDec = iDec ?? stepDec
@@ -39,40 +43,21 @@ export default function UnitInput<T extends FieldValues>({
         ? (isMetric ? +toDisplay(stored).toFixed(metricDec) : +stored.toFixed(imperialDec))
         : null
 
-      const onChange = (raw: string) => {
+      const onText = (raw: string) => {
         const stripped = raw.replace(/,/g, '')
-        const n = stripped === '' ? undefined : Number(stripped)
-        field.onChange(n == null || isNaN(n) ? empty : (isMetric ? toStorage(n) : n))
+        const n = stripped === '' ? NaN : Number(stripped)
+        field.onChange(!Number.isFinite(n) ? empty : Math.min(max, Math.max(min, isMetric ? toStorage(n) : n)))
       }
-
-      if (commas) {
-        const displayStr = numVal != null
-          ? numVal.toLocaleString('en-US', { maximumFractionDigits: isMetric ? metricDec : imperialDec })
-          : ''
-        return (
-          <div className="input-with-unit">
-            <input
-              type="text" inputMode="numeric" className="mono"
-              placeholder={placeholder} aria-label={ariaLabel}
-              value={displayStr}
-              ref={field.ref} readOnly={readOnly}
-              onChange={(e) => onChange(e.target.value)}
-              onBlur={field.onBlur}
-            />
-            <div className="unit">{isMetric ? metricUnit : imperialUnit}</div>
-          </div>
-        )
-      }
+      const shown = numVal == null ? ''
+        : commas ? numVal.toLocaleString('en-US', { maximumFractionDigits: isMetric ? metricDec : imperialDec }) : String(numVal)
 
       return (
         <div className="input-with-unit">
-          <input
-            type="number" step={step} inputMode="decimal" className="mono"
+          <TypedInput
+            {...(commas ? { type: 'text' } : { type: 'number', step })} inputMode="decimal" className="mono"
             placeholder={placeholder} aria-label={ariaLabel}
-            value={numVal ?? ''}
-            ref={field.ref} readOnly={readOnly}
-            onChange={(e) => onChange(e.target.value)}
-            onBlur={field.onBlur}
+            shown={shown} onText={onText}
+            ref={field.ref} readOnly={readOnly} onBlur={field.onBlur}
           />
           <div className="unit">{isMetric ? metricUnit : imperialUnit}</div>
         </div>

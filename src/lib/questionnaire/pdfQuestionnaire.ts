@@ -342,8 +342,10 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   const guidanceLabels: Record<string, string> = { wire: 'Wire-guided', rail: 'Rail-guided' }
   row('VNA guidance type', p.guidanceType ? guidanceLabels[p.guidanceType] ?? p.guidanceType : '—')
   row('Ramps / grades', yn('rampRequired', p.rampRequired))
-  row('Max ramp grade', p.maxRampGrade ? `${p.maxRampGrade}%` : '—', true)
-  row('Ramp length', fmtFt(p.rampDistanceFt), true)
+  if (p.rampRequired !== false) {   // a grade typed before the answer became No is still stored
+    row('Max ramp grade', p.maxRampGrade ? `${p.maxRampGrade}%` : '—', true)
+    row('Ramp length', fmtFt(p.rampDistanceFt), true)
+  }
   row('Wi-Fi along the vehicle routes', yn('networkReady', p.networkReady))
   row('IT contact', fmt(p.itContact))
   row('Site walkthrough available', yn('siteWalkthroughAvailable', p.siteWalkthroughAvailable))

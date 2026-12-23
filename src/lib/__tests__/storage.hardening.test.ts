@@ -93,3 +93,27 @@ describe('schema array bounds (DoS guard)', () => {
     expect(partialProjectSchema.safeParse({ certifications: Array(51).fill('X') }).success).toBe(false)
   })
 })
+
+describe('routes that would break the sizing (pre-launch audit)', () => {
+  const file = (o: object) => JSON.stringify({ schemaVersion: 1, project: { projectName: 'P', ...o } })
+  const route = (id: string, o: object = {}) => ({ id, origin: 'A', destination: 'B', distanceFt: 100, thruPerHr: 10, routeLayout: 'medium', liftHeightFt: 0, ...o })
+  it('gives repeated row ids their own on import, never one already used', () => {
+    const p = importProjectFromJson(file({ flows: [route('f'), route('f_2'), route('f'), route('f')], loads: [{ id: 'l', unitType: 'Tote' }, { id: 'l', unitType: 'Tote' }], extraTransfers: [{ id: 't' }, { id: 't' }] }))
+    expect(p.flows!.map(f => f.id)).toEqual(['f', 'f_2', 'f_3', 'f_4'])
+    expect(p.loads!.map(l => l.id)).toEqual(['l', 'l_2'])
+    expect(p.extraTransfers!.map(t => t.id)).toEqual(['t', 't_2'])
+  })
+  it('leaves an endless lift or transfer time out of an import', () => {
+    const p = importProjectFromJson(file({ flows: [route('f', { liftHeightFt: 1e9, transferSecOverride: 1e300 })] }))
+    expect(p.flows![0]).toMatchObject({ distanceFt: 100, liftHeightFt: 0 })
+    expect(p.flows![0].transferSecOverride).toBeUndefined()
+  })
+  it('holds a stored route to the limits, separates repeated ids, and says so', () => {
+    const store = shim()
+    store.set('tal:projects', JSON.stringify([{ ...proj('a', '2026-01-01', 'A'), flows: [route('f', { distanceFt: 1e300 }), route('f', { liftHeightFt: 1e9 })] }]))
+    resetProjectsCache()
+    const flows = getProject('a')!.flows!
+    expect(flows.map(f => [f.id, f.distanceFt, f.liftHeightFt])).toEqual([['f', 100_000, 0], ['f_2', 100, 100]])
+    expect(getStorageError()).toMatch(/past the limit/)
+  })
+})

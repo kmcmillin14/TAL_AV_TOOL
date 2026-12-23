@@ -8,9 +8,10 @@
 // so the intake and Pricing ask the same thing into the same project field.
 import { Fragment, type ReactNode } from 'react'
 import Icon from '@/src/design-system/components/Icon'
+import TypedInput from './TypedInput'
 import { FollowUpMarker } from './SubQuestions'
 import type { CxBinding, CxOption } from '@/src/calc/complexityInputs'
-import { answerOf, fixedPicks, picksOf, setAnswer, setPicks, type CxQuestion } from '@/src/lib/complexityMatrix'
+import { answerOf, fixedPicks, picksOf, setAnswer, setPicks, wholeCount, type CxQuestion } from '@/src/lib/complexityMatrix'
 import type { StoredProject } from '@/src/lib/storage'
 
 type P = Partial<StoredProject>
@@ -96,10 +97,9 @@ export default function QuestionList({ questions, project, onPatch }: { question
           return (
             <QRow key={q.id} label={q.label} htmlFor={`q-${q.id}`}>
               <div className="input-with-unit">
-                <input
+                <TypedInput
                   id={`q-${q.id}`} type="number" min={0} step={1} inputMode="numeric" className="mono" placeholder="0"
-                  value={project[f] ?? ''}
-                  onChange={e => onPatch({ [f]: e.target.value === '' ? null : Math.max(0, Math.round(Number(e.target.value))) })}
+                  shown={String(project[f] ?? '')} onText={raw => onPatch({ [f]: wholeCount(raw) })}
                 />
                 {q.unit && <div className="unit">{q.unit}</div>}
               </div>

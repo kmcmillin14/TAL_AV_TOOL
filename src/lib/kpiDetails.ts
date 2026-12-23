@@ -6,6 +6,7 @@ import type { FleetModel } from '@/src/lib/fleetModel'
 import { money } from '@/src/lib/vehicleDisplay'
 import { resilience } from '@/src/calc/romSensitivity'
 import { staticUtilization } from '@/src/calc/fleet'
+import { costPerMove } from '@/src/calc/rom'
 
 /** A mini horizontal bar in a KPI popover (`frac` is 0–1 of the row's max). */
 export interface KpiBar { label: string; display: string; frac: number }
@@ -47,9 +48,7 @@ export function kpiDetails(
   const totalSold = fleet.groups.reduce((s, g) => s + g.fleetSold, 0)
   const avgUtil = totalSold > 0 ? totalRaw / totalSold : 0
   const tcoAtLife = rom.pricing.totalMid + opex * life
-  const annualMoves = throughput * settings.dailyOpHr * costs.operatingDaysPerYear
-  const lifetimeMoves = annualMoves * life
-  const costPerMove = lifetimeMoves > 0 ? tcoAtLife / lifetimeMoves : null
+  const { lifetimeMoves, costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, life)
   const res = resilience({ fleet })
 
   return {
@@ -129,7 +128,7 @@ export function kpiDetails(
         { label: 'TCO', value: money(tcoAtLife) },
         { label: 'Lifetime moves', value: Math.round(lifetimeMoves).toLocaleString() },
       ],
-      note: costPerMove == null ? 'Add throughput to compute cost per move.' : 'TCO ÷ lifetime moves delivered.',
+      note: perMove == null ? 'Add throughput to compute cost per move.' : 'TCO ÷ lifetime moves delivered.',
     },
   }
 }

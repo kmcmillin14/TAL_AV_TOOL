@@ -16,9 +16,9 @@ import { loadLabel } from '@/src/lib/fitLabels'
 import type { TransferType } from '@/src/calc/types'
 import { QRow } from './QuestionList'
 import UnitInput from './UnitInput'
-import { cmToIn, inToCm, kgToLbs, lbsToKg } from '@/src/lib/questionnaire/useQUnit'
+import { MAX_LIFT_FT } from '@/src/lib/validations/schemas'
+import { cmToIn, ftToM, inToCm, kgToLbs, lbsToKg, mToFt } from '@/src/lib/questionnaire/useQUnit'
 
-const FT_PER_M = 1 / 0.3048
 const TRANSFER_HINT = 'How the vehicle takes and places the load'
 const HEIGHT_HINT = 'The highest one, not the average'
 const FLOOR_HINT = 'On the floor — 0 ft'
@@ -147,8 +147,6 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, l
       <Controller control={control} name={path(s.location.name)} render={({ field: loc }) => {
         const location = (loc.value ?? '') as string
         const floor = isFloorLocation(location)
-        const stored = height.value as number | null | undefined
-        const shown = stored == null ? '' : isMetric ? +(stored / FT_PER_M).toFixed(2) : +stored.toFixed(1)
         const heightLabel = pickDropHeightLabel(s.side, location, transferType)
 
         const locationEl = (<>
@@ -170,15 +168,8 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, l
           )}
         </>)
         const heightEl = (
-          <div className="input-with-unit">
-            <input type="number" step="0.1" min="0" inputMode="decimal" className="mono" placeholder="0" aria-label={heightLabel}
-              value={shown} ref={height.ref} onBlur={height.onBlur}
-              onChange={e => {
-                const n = e.target.value === '' ? null : Number(e.target.value)
-                height.onChange(n == null || isNaN(n) ? null : isMetric ? n * FT_PER_M : n)
-              }} />
-            <div className="unit">{isMetric ? 'm' : 'ft'}</div>
-          </div>
+          <UnitInput empty={null} ariaLabel={heightLabel} name={path(s.height.name)} control={control} isMetric={isMetric}
+            imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder="0" iDec={1} mDec={2} min={0} max={MAX_LIFT_FT} />
         )
 
         // Rows: one line per side — where, then its height beside it once a location is chosen

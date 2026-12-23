@@ -22,7 +22,6 @@ describe('parseFlowImport', () => {
 
   it('converts meters to feet when the distance header says (m)', () => {
     const r = parseFlowImport('origin\tdest\tdistance (m)\trate\nA\tB\t100\t10')
-    expect(r.metersConverted).toBe(true)
     expect(r.rows[0].distanceFt).toBeCloseTo(328.1, 1)
   })
 
@@ -50,5 +49,42 @@ describe('parseFlowImport', () => {
     expect(r.headerDetected).toBe(false)
     expect(r.rows).toHaveLength(2)
     expect(r.rows[0]).toEqual({ origin: 'From Dock A', destination: 'To Rack 1', distanceFt: 300, thruPerHr: 55, liftHeightFt: 0 })
+  })
+})
+
+describe('units, rates and limits (pre-launch audit)', () => {
+  const one = (head: string, row: string) => parseFlowImport(`${head}\n${row}`)
+  it('converts the distance by the unit its heading names', () => {
+    const ft = (unit: string, n: number) => one(`From,To,Distance ${unit}`, `A,B,${n}`).rows[0].distanceFt
+    expect(ft('(km)', 0.5)).toBe(1640.4)
+    expect(ft('(yd)', 100)).toBe(300)
+    expect(ft('(cm)', 1000)).toBe(32.8)
+    expect(ft('(mm)', 10000)).toBe(32.8)
+    expect(ft('(in)', 120)).toBe(10)
+    expect(ft('inches', 120)).toBe(10)
+    expect(ft('(miles)', 1)).toBe(5280)
+    expect(ft('in feet', 100)).toBe(100)
+    expect(ft('in ft', 100)).toBe(100)
+    expect(ft('in meters', 100)).toBe(328.1)
+    expect(ft('', 100)).toBe(100)
+  })
+  it('a lift under a distance in km keeps feet; its own unit wins', () => {
+    expect(one('From,To,Distance (km),Lift height', 'A,B,1,10').rows[0].liftHeightFt).toBe(10)
+    expect(one('From,To,Distance (ft),Lift (in)', 'A,B,1,120').rows[0].liftHeightFt).toBe(10)
+  })
+  it('brings a rate to moves an hour, and reads "Min moves/hr" as a minimum', () => {
+    const thru = (h: string) => one(`From,To,Distance,${h}`, 'A,B,1,2').rows[0].thruPerHr
+    expect(thru('Moves per minute')).toBe(120)
+    expect(thru('Moves/min')).toBe(120)
+    expect(thru('Moves/sec')).toBe(7200)
+    expect(thru('Min moves/hr')).toBe(2)
+    expect(thru('Min moves')).toBe(2)
+    expect(thru('Moves (min)')).toBe(2)
+    expect(thru('Moves/hr')).toBe(2)
+  })
+  it('skips a row over the limits and says which', () => {
+    const r = parseFlowImport('From,To,Distance (ft),Moves/hr,Lift height\nA,B,100000,10000,100\nC,D,100001,1,0\nE,F,1,10001,0\nG,H,1,1,101')
+    expect(r.rows.map(x => x.origin)).toEqual(['A'])
+    expect(r.skipped.map(s => s.reason)).toEqual(['distance is over 100,000 ft', 'moves are over 10,000 an hour', 'lift height is over 100 ft'])
   })
 })

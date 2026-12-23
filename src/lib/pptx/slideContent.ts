@@ -8,6 +8,7 @@
 // application · vehicle fit · every vehicle checked · fleet · route diagram ·
 // complexity · investment and payback · investment summary. The appendix list is built here too (appendixSlides), so
 // the exporter and the preview number and order it the same way.
+import { costPerMove } from '@/src/calc/rom'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { FleetModel } from '@/src/lib/fleetModel'
@@ -204,7 +205,7 @@ export function requirementsSlide(project: StoredProject, model?: FleetModel): S
   row(where, 'Floor', project.floorCondition?.trim())
   const aisle = narrowestAisleFt(project)
   if (aisle) row(where, 'Narrowest aisle', ft(aisle))
-  if ((project.maxRampGrade ?? 0) > 0) row(where, 'Steepest ramp', `${project.maxRampGrade}%`)
+  if (project.rampRequired !== false && (project.maxRampGrade ?? 0) > 0) row(where, 'Steepest ramp', `${project.maxRampGrade}%`)
   else if (project.rampRequired != null) row(where, 'Ramps', project.rampRequired ? 'Yes' : 'None')
   if (project.certifications?.length) row(where, 'Standards', project.certifications.join(', '))
 
@@ -904,17 +905,15 @@ export function romSellPriceSlide(lines: RomSellPriceLine[], fleetTotal: FleetSe
 export function costDetailSlide(model: FleetModel, serviceLifeYears: number): SlideContent {
   const { rom, flows, settings, costs } = model
   const blocked = model.gate.blocked
-  const throughput = flows.reduce((s, fl) => s + (fl.thruPerHr || 0), 0)
   const opex = rom.opex.annualOpex
   const tcoAtLife = rom.pricing.totalMid + opex * serviceLifeYears
-  const lifetimeMoves = throughput * settings.dailyOpHr * costs.operatingDaysPerYear * serviceLifeYears
-  const costPerMove = lifetimeMoves > 0 ? tcoAtLife / lifetimeMoves : null
+  const { costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, serviceLifeYears)
   const rows: TableCell[][] = [[{ t: 'Metric' }, { t: 'Value', align: 'r' }]]
   const add = (k: string, v: string) => rows.push([{ t: k, bold: true }, { t: v, align: 'r' }])
   add('Net benefit / yr', priced(blocked, usd(rom.payback.annualLaborOffset - opex)))
   add('Annual operating cost', priced(blocked, usd(opex)))
   add(`TCO @ ${serviceLifeYears} yr`, priced(blocked, usd(tcoAtLife)))
-  add('Cost per move', priced(blocked, costPerMove == null ? '—' : `$${costPerMove.toFixed(2)}`))
+  add('Cost per move', priced(blocked, perMove == null ? '—' : `$${perMove.toFixed(2)}`))
   if (blocked) add('Still needed on Step 1', model.gate.missingAll.join(', '))
   return {
     claim: null, fallback: 'Cost model detail',

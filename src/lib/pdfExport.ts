@@ -411,8 +411,9 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     row('Operators / shift', project.operatorsPerShift)
 
     sec('Section 7 — Ramps & inclines')
-    row('Ramp distance', project.rampDistanceFt ? `${project.rampDistanceFt} ft` : null)
-    row('Max ramp grade', project.maxRampGrade ? `${project.maxRampGrade}%` : null)
+    const ramp = project.rampRequired !== false   // a grade typed before the answer became No is still stored
+    row('Ramp distance', ramp && project.rampDistanceFt ? `${project.rampDistanceFt} ft` : null)
+    row('Max ramp grade', ramp && project.maxRampGrade ? `${project.maxRampGrade}%` : null)
 
     sec('Section 8 — Opportunity & Contact')
     row('Vehicle in mind', project.vehicleInMind)
