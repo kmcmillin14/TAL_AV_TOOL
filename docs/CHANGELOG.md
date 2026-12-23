@@ -4,6 +4,7 @@
 
 - Section **04 Operations** (operation map, utilization, battery, redundancy) no longer shows. Fleet counts, prices and
   slides don't change. One switch brings it back: `SHOW_OPERATIONS` in `src/lib/features.ts`.
+- The Target Utilization heading now says 90% standard, matching the menu and the default (it said 80%).
 
 ## 2026-12-23 — Walkthrough and example project fixes
 

@@ -168,7 +168,7 @@ export default function FleetEnginePage() {
               id="engine-buffer"
               num="03"
               title="Target Utilization"
-              sub="Policy — size to a target utilization (80% standard) for demand & maintenance headroom"
+              sub="Policy — size to a target utilization (90% standard) for demand & maintenance headroom"
             >
               <BufferPipeline
                 flows={flows}
