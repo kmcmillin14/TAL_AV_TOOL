@@ -115,7 +115,7 @@ Automated: 855 tests pass, 1 skipped · types, architecture and lint clean of er
 
 - [ ] Open one exported deck in PowerPoint. *Owner.*
 - [ ] Run one real project start to finish in Safari and on a phone. *Owner.*
-- [ ] Decide on the address search: it sends the typed site address to a public service. *Owner.*
+- [x] Address search stays (owner, 2026-12-23). It sends the typed site address to a public service.
 - [ ] Make the repository private. *Owner.*
 - [ ] Confirm the prices still marked as placeholders in `src/content/pricing/`, and the E7 price. *Owner.*
 - [ ] Replace the questionnaire's `bastiansolutions.com` email address. *Owner.*
