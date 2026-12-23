@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
+import ProjectLoadState from '@/src/components/ProjectLoadState'
 import StepHead from '@/src/components/StepHead'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import EntryCards from '@/src/components/EntryCards'
@@ -21,7 +22,7 @@ export default function Step0Page() {
   const project = useStoredProject(id)   // live: the header bar, undo and other tabs all show here
   const loaded = project !== undefined
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
-  const { openPicker, dragging, dropProps, importView } = useProjectImport()
+  const { openPicker, dragging, dropProps, importView } = useProjectImport({ into: id })
   // Project header fields, fillable here and (live) in the bar above. Shown from the stored project,
   // except the field being typed in: its draft holds until blur, so an external update never clobbers
   // a keystroke.
@@ -58,17 +59,7 @@ export default function Step0Page() {
     },
   })
 
-  if (!loaded) return (
-    <div className="app-shell">
-      <div style={{ padding: 40, color: 'var(--text-tertiary)' }}>Loading…</div>
-    </div>
-  )
-
-  if (!project) return (
-    <div className="app-shell">
-      <div style={{ padding: 40, color: 'var(--bad)' }}>Project not found.</div>
-    </div>
-  )
+  if (!project) return <ProjectLoadState loading={!loaded} error={null} what="project" />
 
   return (
     <div className="app-shell" {...dropProps}>

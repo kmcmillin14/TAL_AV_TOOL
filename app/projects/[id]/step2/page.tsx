@@ -67,7 +67,7 @@ export default function Step2Page() {
   const library = useVehicleLibrary()
   const vehicles = library.vehicles
   const loading = !loaded || (!!project && library.loading)
-  const error = loaded && !project ? 'Project not found.' : library.error
+  const error = library.error
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
   const [search, setSearch] = useState('')

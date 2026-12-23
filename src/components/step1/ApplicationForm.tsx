@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { reportError } from '@/src/lib/notify'
-import { useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from 'react-hook-form'
+import { get, set, useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import FormSection from './FormSection'
@@ -109,6 +109,19 @@ const NOT_STEP1 = new Set(['simLayout', 'simSettings', 'answerSources'])
 /** The record's own bookkeeping: a change to it is not a change to an answer. */
 const NOT_FORM = new Set<string>([...NOT_STEP1, ...RECORD_FIELDS, 'versionNumber'])
 
+const checkAnswers = zodResolver(projectSchema) as unknown as Resolver<ProjectFormData, unknown, ProjectFormData>
+
+/** Checked as it will be saved, so an emptied number box is just blank, not an error. Text a number box can't read
+ *  (`1e`) also arrives as empty, so that one is asked for again. */
+const resolveForm: typeof checkAnswers = async (values, context, options) => {
+  const result = await checkAnswers(cleanFormData(values) as ProjectFormData, context, options)
+  const unread = (options.names ?? []).filter(n => (get(options.fields, n)?.ref as HTMLInputElement | undefined)?.validity?.badInput)
+  if (!unread.length) return result
+  const errors = { ...result.errors }
+  for (const n of unread) set(errors, n, { type: 'badInput', message: 'Enter a number' })
+  return { values: {}, errors }
+}
+
 export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFormData> {
   const cleanValue = (v: unknown): unknown => {
     if (typeof v === 'number' && Number.isNaN(v)) return undefined
@@ -176,7 +189,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const isNew = !projectId
 
   const { register, handleSubmit, watch, setValue, control, getValues, setError, clearErrors, formState: { errors } } = useForm<ProjectFormData, unknown, ProjectFormData>({
-    resolver: zodResolver(projectSchema) as unknown as Resolver<ProjectFormData, unknown, ProjectFormData>,
+    resolver: resolveForm,
     mode: 'onBlur',
     defaultValues: {
       ...initialData,

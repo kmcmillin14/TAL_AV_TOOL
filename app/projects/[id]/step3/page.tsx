@@ -36,7 +36,7 @@ export default function FleetEnginePage() {
   const library = useVehicleLibrary()
   const vehicles = library.vehicles
   const loading = !loaded || (!!project && library.loading)
-  const error = loaded && !project ? 'Project not found.' : library.error
+  const error = library.error
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
 
 

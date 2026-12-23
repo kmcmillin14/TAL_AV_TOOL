@@ -184,6 +184,11 @@ Below 880 px the cards stack.
 
 Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped accepted); every import
 mints a fresh project id and lands on the vehicle library. Import failures show an inline error note.
+On Start, a project that holds only its header details takes the import itself (same id, one undo), and details typed there win
+over the file's; one with answers is left alone and the import becomes its own project (2026-12-23). Values the file holds that are
+not valid are left out and named in the note (*Loaded, except…*), which waits for *Open project*. A `.json` with no project field is
+refused. Leaving the page before the import opens cancels the move to it. A step opened for a project that is not in this browser says
+so, with *Go to Home*.
 
 ### 06 Presentation (2026-12-10 — replaces *06 Export*)
 

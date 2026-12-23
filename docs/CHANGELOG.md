@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 — Edge cases on Home and Start (review round 1)
+
+- **Importing a questionnaire on Start fills the project you are in** and keeps the details you typed. A project that already has
+  answers is never imported over.
+- **A file with a bad value opens** without it, and the note names what was left out. It was refused with raw error text.
+- **An unrelated `.json` is refused** instead of opening as a blank project.
+- **Going to another page during an import** no longer pulls you to the imported project.
+- **Project not in this browser:** every step says so the same way, with *Go to Home*.
+- **Intake:** an emptied number box is blank again, not an error (*expected number, received NaN*). Unreadable text says *Enter a number*.
+
 ## 2026-12-23 — One step heading, Vehicle fit restyled, sharper intro, save fixes
 
 - **Step heading:** *Step 02 / 05*, the title and the line under it sit in the same place on every step (`StepHead`), with

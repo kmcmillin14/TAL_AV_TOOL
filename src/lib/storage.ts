@@ -335,6 +335,13 @@ function isBlank(p: object): boolean {
   return Object.entries(p).every(([k, v]) => RECORD_FIELDS.has(k) || isEmpty(v) || v === blank[k])
 }
 
+/** The details typed on Start (and in the header bar). */
+const HEADER_FIELDS = ['projectName', 'customerName', 'bastianRep', 'opportunityType', 'opportunityNumber', 'versionNumber'] as const
+
+/** The header details the user typed, without the untouched ones. */
+const typedHeader = (p: StoredProject): Partial<StoredProject> =>
+  Object.fromEntries(HEADER_FIELDS.map(k => [k, p[k]]).filter(([k, v]) => !isBlank({ [k as string]: v })))
+
 /** Cleared and not used since: its undo still holds the whole project. */
 const isCleared = (p: StoredProject): boolean =>
   !p.exampleCopy && !!p.clearedAt && !!p._undoSnapshot && !isBlank(p._undoSnapshot)
@@ -444,6 +451,7 @@ const ROW_SCHEMAS = { flows: flowSchema, loads: loadSchema, extraTransfers: tran
 function salvageRows(key: keyof typeof ROW_SCHEMAS, rows: unknown[], stored: StoredProject | undefined, drops: SaveDrop[]): unknown[] {
   const old = (stored?.[key] ?? []) as Array<Record<string, unknown>>
   return rows.flatMap((row, i) => {
+    if (row == null || typeof row !== 'object') { drops.push({ key: `${key}.${i}`, message: 'Invalid value' }); return [] }
     const first = ROW_SCHEMAS[key].safeParse(row)
     if (first.success) return [first.data]
     const kept = { ...(row as Record<string, unknown>) }
@@ -704,7 +712,14 @@ export function downloadProject(id: string): void {
  *  thread. Guards against a malicious/oversized import freezing the tab. */
 const MAX_IMPORT_JSON_CHARS = 8_000_000
 
-export function importProjectFromJson(json: string): StoredProject {
+export interface ImportOptions {
+  /** The project the import was started from: filled in place while it holds only its header details, which win over the file's. */
+  into?: string
+  /** Called with the values the file held that are not valid; everything else is imported. */
+  onSkipped?: (drops: SaveDrop[]) => void
+}
+
+export function importProjectFromJson(json: string, { into, onSkipped }: ImportOptions = {}): StoredProject {
   if (json.length > MAX_IMPORT_JSON_CHARS) {
     throw new Error('This file is too large to import.')
   }
@@ -735,12 +750,22 @@ export function importProjectFromJson(json: string): StoredProject {
     rawProject = parsed as Record<string, unknown>
   }
 
-  const data = partialProjectSchema.parse(migrateLegacyFields(rawProject as PartialProjectFormData))
+  if (rawProject == null || typeof rawProject !== 'object' || Array.isArray(rawProject)
+    || !Object.keys(migrateLegacyFields(rawProject as PartialProjectFormData)).some(k => k in partialProjectSchema.shape)) {
+    throw new Error('This is not a project file. Choose a saved revision (.json).')
+  }
+  const { valid, drops } = salvageParse(rawProject as PartialProjectFormData)
+  const data = valid as PartialProjectFormData
   // A customer questionnaire credits every complexity answer it carries to itself (Pricing shows it).
   if (isWrapped && (parsed as Record<string, unknown>).source === 'questionnaire') {
     data.answerSources = { ...questionnaireSources(data), ...data.answerSources }
   }
-  const id = generateId()
+  const all = readAll()
+  // A cleared project's undo still holds its answers, so it is never imported over.
+  const at = all.findIndex(p => p.id === into && !isCleared(p) && isBlank({ ...p, ...Object.fromEntries(HEADER_FIELDS.map(k => [k, undefined])) }))
+  const { _undoSnapshot: _old, ...host } = all[at] ?? {}
+  const typed = at < 0 ? {} : typedHeader(all[at])
+  const id = host.id ?? generateId()
   stashDrawing(id, data as Record<string, unknown>)
   const now = new Date().toISOString()
   const imported: StoredProject = {
@@ -754,13 +779,16 @@ export function importProjectFromJson(json: string): StoredProject {
       ? rawProject.versionNumber
       : '',
     projectName: data.projectName ?? '',
+    ...typed,
     id,
-    createdAt: now,
+    createdAt: host.createdAt ?? now,
     updatedAt: now,
-    revisionSavedAt: now,   // it came from a file
+    revisionSavedAt: isEmpty(typed) && !drops.length ? now : undefined,   // the file holds all of it
+    ...(at >= 0 && { _undoSnapshot: host as StoredProject['_undoSnapshot'] }),
   }
-  const all = readAll()
-  all.push(imported)
+  if (at < 0) all.push(imported)
+  else all[at] = imported
   writeAll(all)
+  if (drops.length) onSkipped?.(drops)
   return imported
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
+import ProjectLoadState from '@/src/components/ProjectLoadState'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import ApplicationForm from '@/src/components/step1/ApplicationForm'
 import { getProject } from '@/src/lib/storage'
@@ -71,17 +72,7 @@ export default function Step1Page() {
     if (p) { setProject(p); setFormKey(k => k + 1) }
   }
 
-  if (loading) return (
-    <div className="app-shell">
-      <div style={{ padding: 40, color: 'var(--text-tertiary)' }}>Loading…</div>
-    </div>
-  )
-
-  if (!project) return (
-    <div className="app-shell">
-      <div style={{ padding: 40, color: 'var(--bad)' }}>Project not found.</div>
-    </div>
-  )
+  if (!project) return <ProjectLoadState loading={loading} error={null} what="project" />
 
   return (
     <div className="app-shell">

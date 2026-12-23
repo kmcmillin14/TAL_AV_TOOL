@@ -1,4 +1,4 @@
-import { importProjectFromJson, type StoredProject } from './storage'
+import { importProjectFromJson, type ImportOptions, type StoredProject } from './storage'
 import { loadPdfjs, MAX_PDF_BYTES } from './pdfjs'
 
 const ATTACHMENT_NAME = 'project.json'
@@ -15,7 +15,7 @@ interface PdfAttachment {
  * Throws user-facing error strings for each failure mode so the caller
  * can surface them as-is.
  */
-export async function parseProjectPdf(file: File): Promise<StoredProject> {
+export async function parseProjectPdf(file: File, options?: ImportOptions): Promise<StoredProject> {
   if (!file.type.includes('pdf') && !file.name.toLowerCase().endsWith('.pdf')) {
     throw new Error('Selected file is not a PDF.')
   }
@@ -57,7 +57,7 @@ export async function parseProjectPdf(file: File): Promise<StoredProject> {
   }
 
   try {
-    return importProjectFromJson(jsonText)
+    return importProjectFromJson(jsonText, options)
   } catch (err) {
     if (err instanceof Error) throw err
     throw new Error('The embedded project data failed validation.')

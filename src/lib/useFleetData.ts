@@ -15,7 +15,7 @@ export function useFleetData(id: string) {
   const library = useVehicleLibrary()
   const vehicles = library.vehicles
   const loading = !loaded || (!!project && library.loading)
-  const error = loaded && !project ? 'Project not found.' : library.error
+  const error = library.error
 
   useProjectSync(id, setProject)
 

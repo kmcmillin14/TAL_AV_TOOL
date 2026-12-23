@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { importProjectFile } from '../projectImport'
+import { createProject, getProject, importProjectFromJson, listProjects, type SaveDrop } from '../storage'
+import { importProjectFile, skippedLabel } from '../projectImport'
 
 describe('importProjectFile with a file that is not a project', () => {
   const xlsx = new File(['PK..'], 'fleet.xlsx')
@@ -7,4 +8,41 @@ describe('importProjectFile with a file that is not a project', () => {
     expect(importProjectFile(xlsx, { jsonOnly: true })).rejects.toThrow('Choose a saved revision (.json).'))
   it('names both file types on Start', () =>
     expect(importProjectFile(xlsx)).rejects.toThrow('Choose a questionnaire (.pdf) or a saved revision (.json).'))
+})
+
+describe('importProjectFromJson with odd files', () => {
+  const file = (project: unknown) => JSON.stringify({ schemaVersion: 1, project })
+
+  it('imports everything but the values it cannot use, and names them', () => {
+    let skipped: SaveDrop[] = []
+    const p = importProjectFromJson(file({
+      projectName: 'P', shiftsPerDay: -4, loads: 'oops',
+      flows: [{ id: 'a', origin: 'Dock', distanceFt: -5, thruPerHr: 12 }, null],
+    }), { onSkipped: d => { skipped = d } })
+    expect(p.projectName).toBe('P')
+    expect(p.flows).toHaveLength(1)
+    expect(p.flows![0]).toMatchObject({ origin: 'Dock', thruPerHr: 12, distanceFt: 0 })
+    expect(skipped.map(skippedLabel).sort()).toEqual(['Loads', 'Route 1 distance', 'Route 2', 'Shifts per day'])
+  })
+
+  it.each(['null', '[]', '5', '{"hello":1}', file({ hello: 1 }), file([])])('refuses %s, adding no project', json => {
+    const before = listProjects().length
+    expect(() => importProjectFromJson(json)).toThrow('not a project file')
+    expect(listProjects()).toHaveLength(before)
+  })
+
+  it('fills the project it was started from, keeping the details typed there', () => {
+    const start = createProject({ projectName: 'Mine', bastianRep: 'Lee' })
+    const before = listProjects().length
+    const p = importProjectFromJson(file({ projectName: 'Theirs', customerName: 'Acme', shiftsPerDay: 2 }), { into: start.id })
+    expect(p).toMatchObject({ id: start.id, projectName: 'Mine', bastianRep: 'Lee', customerName: 'Acme', shiftsPerDay: 2 })
+    expect(listProjects()).toHaveLength(before)
+  })
+
+  it('never imports over a project that has answers', () => {
+    const start = createProject({ projectName: 'Mine', shiftsPerDay: 3 })
+    const p = importProjectFromJson(file({ projectName: 'Theirs', shiftsPerDay: 1 }), { into: start.id })
+    expect(p.id).not.toBe(start.id)
+    expect(getProject(start.id)).toMatchObject({ projectName: 'Mine', shiftsPerDay: 3 })
+  })
 })
