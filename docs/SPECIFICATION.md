@@ -3110,7 +3110,7 @@ a model shows no button — nothing else changes.
   - The carts carry the shown load (the vehicle doesn't). The *Aisle* bands take the cart's width.
   - **Assumed until TAL's cart drawings:** 60 × 48 in deck at 14 in, 24 in tow bar, wheels 6 in in from the ends,
     a 5 s stop, a pin topper (a plain stand-in at the vehicle's centre). Towing capacity is not checked. Display only.
-- **Topper** (2026-12-22) — for a vehicle with `display.model3d.toppers` (the ML2): the sidebar's *Topper* fits
+- **Topper** (2026-12-22) — for a vehicle with `display.model3d.toppers` (the ML2): the sidebar's *Accessories* (what gets added to a vehicle; owner, 2026-12-23) fits
   one of the listed tops, drawn from TAL's CAD, and plays its work once; *Run a transfer* (▶) plays it again. Display
   only: no gate, price or saved project reads it.
   - **Conveyor** (one entry per variant) — a floor conveyor stands on the side the topper hands over (`side`), one per
@@ -3148,7 +3148,7 @@ a model shows no button — nothing else changes.
   *Fit to screen*, *Turntable*, *Pan*). *Fit to screen* brings everything shown back into frame (a route included) without
   changing the side it is seen from. Both appear once the model has loaded; the vehicle's name and ✕ sit at the sidebar's top.
   - Sidebar: icon, category and its current choice, in three groups. **Look** — *Size and specs* (dimensions, spec
-    sheet), *Aisle width* (noted *ANSI B56.5*). **Set up** — *Load*, *Topper*, *Carts*, *Forks* (length). **Try it** —
+    sheet), *Aisle width* (noted *ANSI B56.5*). **Set up** — *Load*, *Accessories*, *Carts*, *Forks* (length). **Try it** —
     *Lift* (height slider, run a lift cycle), *Drive route*, *Compare*. A category shows only if the vehicle has it.
   - Clicking a category opens its options under it, one category at a time. The round arrow folds the sidebar to
     icons; options then open beside their icon and close on a choice that starts something moving or a click on the

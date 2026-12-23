@@ -187,7 +187,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const forkLengths = forkBase ? m3.forkLengthsIn ?? [] : []
   const [forkIn, setForkIn] = useState(forkBase)
   // Dimension labels follow the Imperial / Metric switch (and the fork length) without rebuilding the scene.
-  // Topper (sidebar): a top fitted to the vehicle, working with a floor conveyor or a cart.
+  // Topper (sidebar, *Accessories*): a top fitted to the vehicle, working with a floor conveyor or a cart.
   const toppers = m3.toppers ?? []
   const [topperId, setTopperId] = useState('')
   const topper = toppers.find(t => t.id === topperId) ?? null
@@ -446,16 +446,16 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       )}
       {on.setLoad && loadNote && <p className="v3d-note">{loadNote}</p>}
     </>) },
-    toppers.length > 0 && { id: 'topper', icon: 'topper', label: 'Topper', isOn: !!topper, value: !topper ? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
+    toppers.length > 0 && { id: 'topper', icon: 'topper', label: 'Accessories', isOn: !!topper, value: !topper ? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
       <Row on={!topper} onClick={() => pickTopper('')}>None</Row>
       {toppers.map(t => (
         <Row key={t.id} on={t.id === topperId} onClick={() => pickTopper(t.id)}
-          note={t.kind === 'pin' ? 'Tows a cart' : t.loadsAtFt.length === 1 ? '1 load' : `${t.loadsAtFt.length} loads`}>{t.name}</Row>
+          note={t.kind === 'pin' ? 'Tows a cart' : `Conveyor · ${t.loadsAtFt.length === 1 ? '1 load' : `${t.loadsAtFt.length} loads`}`}>{t.name}</Row>
       ))}
       {stationOn && !routeOn && (
         <button type="button" className="v3d-run" onClick={() => { clearView(); api.current?.runTopper() }}><Icon name="play" size={14} />Run a transfer</button>
       )}
-      <p className="v3d-note">{topper?.kind === 'conveyor' && `Rollers at ${inLabel(topper.loadsAtFt[0][1] * 12)}. `}For illustration: fit results and prices don&apos;t include a topper.</p>
+      <p className="v3d-note">{topper?.kind === 'conveyor' && `Rollers at ${inLabel(topper.loadsAtFt[0][1] * 12)}. `}For illustration: fit results and prices don&apos;t include accessories.</p>
     </>) },
     canTow && { id: 'carts', icon: 'carts', label: 'Carts', isOn: towing, value: carts ? String(carts) : 'None', body: () => (
       <div className="v3d-aisle">

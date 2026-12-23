@@ -6,6 +6,7 @@
   now sits along the bottom, as on a phone (it used to cover the model's right side without the view making room).
 - The sidebar's icons scroll in a short window, a route's timeline is no longer under the spec sheet on a small screen, and the
   radius note and custom load fields fit the sidebar.
+- *Topper* in the sidebar is now *Accessories* (owner): what gets added to a vehicle. *Forks* has a new icon.
 - Behind the scenes: one source for the panel widths, options are built only while open, and the shared unit conversion is used.
 
 ## 2026-12-23 — 3D viewer: sidebar and view bar

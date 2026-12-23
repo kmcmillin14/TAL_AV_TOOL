@@ -48,7 +48,7 @@ const paths = {
   route:    <><circle cx="5" cy="19" r="2"/><path d="M7 19h6a5 5 0 0 0 5-5V5"/><path d="M14.5 8.5L18 5l3.5 3.5"/></>,
   aisle:    <><path d="M4 3v18M20 3v18"/><path d="M12 4v3M12 10.5v3M12 17v3"/></>,
   lift:     <><path d="M5 3v18M5 17h14"/><path d="M14 13V4M11 7l3-3 3 3"/></>,
-  forks:    <><path d="M4 4v16"/><path d="M4 8h16M4 16h16"/></>,
+  forks:    <g strokeWidth="1.3"><path d="M2.6 6.4V15.5L12.6 21.5 15 20.2 5 14.1V5z"/><path d="M9.4 2.9V12L19.4 18 21.8 16.7 11.8 10.6V1.5z"/><path d="M5 9.3L9.4 7M5 12.2L9.4 9.9"/></g>,
   topper:   <><path d="M3 12h18v7H3z"/><path d="M9 4h6v5H9z"/><path d="M6 12V9.5h12V12"/></>,
   compare:  <><rect x="3" y="7" width="8" height="12" rx="1.5"/><rect x="13" y="4" width="8" height="15" rx="1.5"/></>,
 } as const
