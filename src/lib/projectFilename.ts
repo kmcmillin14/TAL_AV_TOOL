@@ -15,3 +15,11 @@ export function projectFilename(p: Pick<StoredProject,
   const base = parts.length ? parts.join(' ') : 'TAL ROM Proposal'
   return `${base.replace(/[/\\:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim()}.${ext}`
 }
+
+/** The revision after this one: its last number, or a lone letter, up by one (v1.0 → v1.1, B → C). Null when there is
+ *  nothing to count. */
+export function nextRevision(rev: string): string | null {
+  const m = rev.trim().match(/^(.*?)(\d+)(\D*)$/)
+  if (m) return `${m[1]}${Number(m[2]) + 1}${m[3]}`
+  return /^[A-Ya-y]$/.test(rev.trim()) ? String.fromCharCode(rev.trim().charCodeAt(0) + 1) : null
+}

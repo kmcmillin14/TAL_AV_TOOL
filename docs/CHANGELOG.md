@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Save revision in the header; exports only on ROM Presentation
+
+- The header's icon export menu is replaced by a labelled **Save revision** button on every step: name the revision, save
+  the project file, then continue as the next one (v1.0 → v1.1) or stay. The same button is on ROM Presentation.
+- The PowerPoint, PDF and workbook download from **ROM Presentation** only. After the PowerPoint, the bar suggests saving
+  the revision. `PptxSectionPicker` (the header's section dialog) is removed: the slide list does its job.
+
 ## 2026-12-23 — Opening animation reworked, Home in the ribbon
 
 - The opening animation runs at about half the pace (21 → 44 s).

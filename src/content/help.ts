@@ -66,7 +66,7 @@ export const HELP: HelpSection[] = [
     figure: { mock: 'app-flow', caption: 'The six steps, left to right — each feeds the next.' },
     tips: [
       'The Imperial / Metric toggle (top-right) only changes what’s displayed — every value is stored in imperial.',
-      'Use the accent Export button (top-right) any time to download the PowerPoint proposal, an Excel workbook, or a .json save file.',
+      'Use Save revision (top-right) any time to keep a copy of the project as a file. To open it later, choose Import previous revision on Home. The presentation and workbook download from ROM Presentation.',
       'The project header (REV / OPP / Customer / Project) is editable right in the top bar.',
     ],
   },
@@ -208,11 +208,11 @@ export const HELP: HelpSection[] = [
       'Click a slide in the list to preview it. Untick a slide to leave it out; the product slides list only the vehicles in the fleet.',
       'A slide marked Needs input says what is missing, with a link to the step that fixes it.',
       'On the Financials and ROI slides, set the inputs below the preview — operators, labor rate, operating days, maintenance and service life — and the slide redraws. CAPEX is the Pricing total.',
-      'Download the PowerPoint (editable, in the TAL template), a PDF (choose Save as PDF in the print dialog), the Internal model workbook, or the project file Step 00 imports.',
+      'Download the PowerPoint (editable, in the TAL template), a PDF (choose Save as PDF in the print dialog), or the Internal model workbook. Save revision keeps the project itself, to open again later.',
     ],
     tips: [
       'If the quote is withheld for missing answers, the presentation still builds and reads “Not priced” where a figure would be.',
-      'The header’s Export menu offers the same files on every step.',
+      'After Save revision you can carry on as the next revision, so the saved one stays as it was sent.',
     ],
   },
 ]

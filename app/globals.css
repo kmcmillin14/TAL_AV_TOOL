@@ -1576,19 +1576,6 @@ thead .cmp-rowhead { background: var(--bg-surface); }
   .cmp-modal { border-radius: 0; max-width: 100%; height: 100%; max-height: 100%; }
 }
 
-/* ── Branded-PPTX section picker (reuses .cmp-* modal shell + .chk checkboxes) ── */
-.pptx-pick-modal { max-width: 560px; }
-.pptx-pick-body { padding: 18px 24px; }
-.pptx-pick-hint { font-size: 12px; color: var(--text-tertiary); margin-bottom: 12px; }
-.pptx-pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
-.pptx-pick-subhead {
-  margin: 18px 0 8px; font-family: var(--tal-font-numeric); font-size: 10px; font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
-}
-.pptx-pick-always { color: var(--text-disabled); font-weight: 600; }
-.pptx-pick-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.pptx-pick-error { margin-right: auto; color: var(--bad); font-size: 12px; }
-@media (max-width: 700px) { .pptx-pick-grid { grid-template-columns: 1fr; } }
 
 /* Card body */
 .veh-body {
@@ -2261,12 +2248,35 @@ html[data-sky="dawn"]::view-transition-new(root) {
 }
 .tbtn-clear svg { width: 12px; height: 12px; flex-shrink: 0; }
 
-.header-menu-wrap { position: relative; display: inline-flex; }
-.header-menu-cap {
-  padding: 6px 12px 4px;
-  font-family: var(--tal-font-numeric); font-size: 9.5px; font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
+.tbtn-save {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; white-space: nowrap;
+  font: 700 12px var(--tal-font-family); color: var(--accent); background: var(--bg-surface);
+  border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; transition: background 0.15s;
 }
+.tbtn-save:hover, .tbtn-save[aria-expanded="true"] { background: var(--accent-soft); }
+.tbtn-save:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.save-rev { position: relative; display: inline-flex; }
+.save-rev-panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 100; width: 320px; max-width: calc(100vw / var(--root-zoom, 1) - 24px); padding: 16px;
+  font-size: 13px; text-align: left; color: var(--text-secondary); background: var(--bg-surface);
+  border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-card); animation: header-menu-in 0.12s ease;
+}
+.save-rev-panel.is-up { top: auto; bottom: calc(100% + 8px); }
+.save-rev-panel p { margin: 0; }
+.save-rev-panel label { display: block; margin-bottom: 6px; font-weight: 700; color: var(--text-primary); }
+.save-rev-row { display: flex; gap: 8px; }
+.save-rev-row input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; font: 700 15px var(--tal-font-family); color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 6px; }
+.save-rev-panel .save-rev-file { margin-top: 10px; font-size: 12px; overflow-wrap: anywhere; }
+.save-rev-panel .save-rev-done { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-weight: 700; color: var(--good); }
+.save-rev-done + p + .save-rev-row { margin-top: 14px; }
+@media (max-width: 700px) {
+  /* The header's buttons wrap on a phone: hang the panel from the row, centred, not from the button. */
+  .hero-actions { position: relative; }
+  .hero-actions .save-rev { position: static; }
+  .hero-actions .save-rev-panel { left: 0; margin: 0 auto; }
+}
+
+.header-menu-wrap { position: relative; display: inline-flex; }
 .header-menu-popover {
   position: absolute; top: calc(100% + 6px); right: 0;
   min-width: 200px;

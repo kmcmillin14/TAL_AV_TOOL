@@ -1,4 +1,4 @@
-// The internal-model download, shared by the header's Export menu and 06 Export. The workbook builder is
+// The internal-model download, used by ROM Presentation. The workbook builder is
 // loaded on demand so the page bundle stays small; a failure is reported once, the same way everywhere.
 
 import { fetchVehiclesCached } from './vehicleCache'

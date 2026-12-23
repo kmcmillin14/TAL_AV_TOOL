@@ -10,7 +10,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Icon from '@/src/design-system/components/Icon'
-import { downloadProject, type StoredProject } from '@/src/lib/storage'
+import { type StoredProject } from '@/src/lib/storage'
+import SaveRevisionButton from '@/src/components/SaveRevisionButton'
 import { downloadXlsx } from '@/src/lib/downloadXlsx'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -63,6 +64,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState(false)
+  const [sent, setSent] = useState(false)
 
   // The step fits the window (owner, 2026-12-10): no page scroll to reach the slide, its inputs or
   // the exports. The layout fills the height below wherever it starts.
@@ -204,7 +206,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
 
   const downloadPptx = async () => {
     setBusy(true); setError(null)
-    try { await exportBrandedRomPptx(project, sel) }
+    try { await exportBrandedRomPptx(project, sel); setSent(true) }
     catch (e) { setError(e instanceof Error ? e.message : 'Export failed') }
     finally { setBusy(false) }
   }
@@ -314,6 +316,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
           <Icon name="arrowL" size={13} /> Back to Pricing
         </Link>
         {error ? <span className="pres-error">{error}</span>
+          : sent ? <span className="pres-bar-note" role="status">Presentation downloaded. Save the revision too, to open it again later.</span>
           : <span className="pres-bar-note">Same slides in both · PDF for sending, PowerPoint for editing</span>}
         <button type="button" className="btn primary" onClick={downloadPptx} disabled={busy}>
           <Icon name="download" size={14} /> {busy ? 'Building…' : 'Presentation (.pptx)'}
@@ -324,9 +327,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
         <button type="button" className="btn ghost" onClick={() => downloadXlsx(project)} title="Live-formula workbook for internal review">
           <Icon name="formula" size={14} /> Internal model (.xlsx)
         </button>
-        <button type="button" className="btn ghost" onClick={() => downloadProject(project.id)} title="Re-import it from Step 00 → Import previous revision">
-          <Icon name="save" size={14} /> Project file (.json)
-        </button>
+        <SaveRevisionButton projectId={project.id} className="btn ghost" up />
       </footer>
 
       {/* Print only: every included slide, one per page — the PDF. */}

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import type { UnitSystem } from '@/src/lib/utils/units'
-import { updateProject, downloadProject, getProject, canUndo, undoLastChange, clearProject, subscribeProjects, subscribeStorageError, type StoredProject } from '@/src/lib/storage'
+import { updateProject, canUndo, undoLastChange, clearProject, subscribeProjects, subscribeStorageError } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import HelpDrawer from './HelpDrawer'
 import GuidedTour from './GuidedTour'
@@ -14,8 +14,7 @@ import { APP_VERSION } from '@/src/content/appVersions'
 import { prefetchVehicles } from '@/src/lib/vehicleCache'
 import { visibleSteps } from '@/src/lib/features'
 import StepRibbon from './StepRibbon'
-import PptxSectionPicker from './rom/PptxSectionPicker'
-import { downloadXlsx } from '@/src/lib/downloadXlsx'
+import SaveRevisionButton from './SaveRevisionButton'
 import HoldToClearButton from './HoldToClearButton'
 import type { HeaderData } from '@/src/lib/projectHeader'
 import { TalLogo } from '@/src/components/TalLogo'
@@ -55,12 +54,11 @@ export default function PersistentHeader({
   })
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [theme, setTheme] = useTheme()
-  /** The open header menu (Help ? or Export), if any. */
-  const [menu, setMenu] = useState<'help' | 'export' | null>(null)
+  /** The open header menu, if any. */
+  const [menu, setMenu] = useState<'help' | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
   const [versionLogOpen, setVersionLogOpen] = useState(false)
-  const [pptxProject, setPptxProject] = useState<StoredProject | null>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -147,23 +145,6 @@ export default function PersistentHeader({
       }
     }, 400)
   }, [project.id])
-
-  const handleExportJson = () => {
-    downloadProject(project.id)
-    setMenu(null)
-  }
-
-  const handleExportPptx = () => {
-    setMenu(null)
-    const current = getProject(project.id)
-    if (current) setPptxProject(current)
-  }
-
-  const handleExportXlsx = async () => {
-    setMenu(null)
-    const current = getProject(project.id)
-    if (current) await downloadXlsx(current)
-  }
 
   const [undoAvailable, setUndoAvailable] = useState(false)
   useEffect(() => {
@@ -286,10 +267,7 @@ export default function PersistentHeader({
     )
   }
 
-  // Quiet transient save text — the labeled Save Revision / Export to Customer
-  // actions live in the Fleet Engine and ROM Dashboard page headers
-  // (src/components/ExportActions.tsx), keeping this bar compact and the meta
-  // line exactly page-centered on every step.
+  // Quiet transient save text.
   const statusText =
     saveStatus === 'saving' ? 'Saving…' :
     saveStatus === 'saved'  ? 'Saved ✓' :
@@ -441,37 +419,7 @@ export default function PersistentHeader({
             )}
           </div>
 
-          <div className="header-menu-wrap">
-            <button
-              type="button"
-              className="tbtn-icon tbtn-export"
-              aria-label="Export"
-              aria-haspopup="menu"
-              aria-expanded={menu === 'export'}
-              title="Export proposal, workbook, or save file"
-              onClick={() => setMenu(m => (m === 'export' ? null : 'export'))}
-            >
-              <Icon name="export" size={15} />
-            </button>
-            {menu === 'export' && (
-              <div className="header-menu-popover" role="menu">
-                <div className="header-menu-cap">One format per audience</div>
-                <button type="button" className="header-menu-item" role="menuitem" onClick={handleExportPptx}>
-                  <span>Customer deck</span>
-                  <span className="hint">.pptx</span>
-                </button>
-                <button type="button" className="header-menu-item" role="menuitem" onClick={handleExportXlsx}>
-                  <span>Internal model</span>
-                  <span className="hint">.xlsx</span>
-                </button>
-                <button type="button" className="header-menu-item" role="menuitem" onClick={handleExportJson}>
-                  <span>Save revision</span>
-                  <span className="hint">.json</span>
-                </button>
-              </div>
-            )}
-          </div>
-
+          <SaveRevisionButton projectId={project.id} className="tbtn-save" />
           <HoldToClearButton onConfirm={handleClearAll} />
         </div>
       </div>
@@ -480,7 +428,6 @@ export default function PersistentHeader({
     </header>
     <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} currentStep={currentStep} />
     {tourOpen && <GuidedTour onClose={() => setTourOpen(false)} />}
-    {pptxProject && <PptxSectionPicker project={pptxProject} onClose={() => setPptxProject(null)} />}
     {versionLogOpen && <AppVersionLog onClose={() => setVersionLogOpen(false)} />}
     </>
   )

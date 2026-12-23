@@ -34,7 +34,7 @@ name for file compatibility and still means *Pricing reviewed*.
 | The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **Retired (2026-12-10).** The Investment and payback slide title carries the claim. |
 | Requirements met | **02 Vehicle library**, a *Requirements met by the sized fleet* disclosure below the cards once Sizing assigns vehicles |
 | Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* on 06 ROM Presentation's Investment and payback slide — where operators, labor rate, operating days, maintenance % and service life are edited in place |
-| Export bar (Customer deck, PDF, Internal model, Save revision) | **06 ROM Presentation** |
+| Export bar (Presentation .pptx and PDF, Internal model, Save revision) | **06 ROM Presentation** |
 | **Scenario drivers** (rail, Baseline / Scenario toggle, *Scenario vs baseline*, `src/lib/scenario.ts`) | **Removed (owner, 2026-11-18).** The baseline inputs they could edit live in Step 1 (operators, shifts, labor rate), Step 3 (target utilization) and 05 Pricing (maintenance, service life). Throughput boost had no baseline; a what-if on volume is now an edit to the flows in Sizing. |
 
 **Upstream → downstream (one figure each):**
@@ -51,10 +51,9 @@ name for file compatibility and still means *Pricing reviewed*.
   same `computeFleetModel`, so 05 and 06 can never disagree.
 
 **Export (06):** the step opens on the **customer presentation** — its sections listed in deck
-order with the section picker inline (`PptxSectionPicker` without `onClose`; the header menu still
-opens it as a dialog), a pricing-gate notice when the quote is withheld, and **Download
+order with the slide list inline, a pricing-gate notice when the quote is withheld, and **Download
 presentation** (`.pptx`) as the one primary action. *Internal model* (`.xlsx`) and *Save revision*
-(`.json`) sit beside it. The header's export menu keeps working on every step. The deck gains a *Fleet size verification* line on its sizing slide (state and count),
+(`.json`) sit beside it. The deck gains a *Fleet size verification* line on its sizing slide (state and count),
 so a verified fleet says so to the customer.
 
 ---
@@ -229,19 +228,21 @@ exports it**. Pricing stays Step 05; this step follows it.
   (`computeFleetModel` → `rom.pricing` totals = the sell-price band), so Pricing, the deck and ROI
   quote one number.
 
-### Persistent header — Save Revision / Export to Customer
+### Persistent header — Save revision
 
-The hero bar stays compact and identical on every step. **Exports are one format
-per audience** (2026-07-21) — the icon export menu shows exactly three:
-**Customer deck** (`.pptx`), **Internal model** (`.xlsx`), **Save revision**
-(`.json`). The main-app PDF export was retired; the `.pdf` **import** path on
-Step 00 is unchanged (it reads the questionnaire's branded PDF), and
-`exportProjectPdf` survives as the pure builder behind that round-trip's tests.
-On **06 Export** (was the Dashboard, 2026-11-18) the page itself is the set of labelled actions
-(`src/components/rom/ExportPanel.tsx`): the **customer presentation** with its section picker in place
-and **Download presentation**, then **Internal model** (`.xlsx`) and **Save revision** (`.json`, the
-file Step 00's *Import Previous Revision* reads; no auto-bump of Rev — the export filename carries it).
-The former page-head *Save* / *Export ▾* pair (`ExportActions`) is gone: it repeated the page.
+The hero bar stays compact and identical on every step. It **saves**; it does not export (2026-12-23). The former icon
+export menu is gone: every export lives on **ROM Presentation**, where the deck can be read before it is sent.
+
+- **Save revision** (`SaveRevisionButton`, a labelled button in the header, and the same one on ROM Presentation's bar)
+  opens a small panel: the revision name, prefilled from REV and editable, and the file name it will have. **Save** writes
+  REV and downloads the project file (`.json`), the one Home's *Import previous revision* opens.
+- **Then: Continue as the next revision, or stay.** The panel offers `nextRevision` (v1.0 → v1.1, B → C), so further
+  edits don't carry a revision name already sent. Nothing changes REV without that click; a name with nothing to count
+  offers only *Stay*.
+- **Exports** (ROM Presentation's bar): **Presentation (.pptx)** first, then PDF and **Internal model** (`.xlsx`). After
+  the PowerPoint downloads, the bar's note suggests saving the revision too.
+- The `.pdf` **import** path is unchanged (it reads the questionnaire's branded PDF); `exportProjectPdf` survives as the
+  builder behind that round-trip's tests.
 
 - **Autosave chip** — next to the buttons, driven by the existing `saveStatus`
   state: **`✓ Saved`** (green) · **`● Saving…`** (warn) · **`⚠ Save failed`** (bad),
@@ -2401,7 +2402,7 @@ internal price build-up and must be ticked on deliberately.
 phone have no project field and stay as the template's editable brackets; the slide list marks Cover
 and Thank you *Needs input* when the rep name is blank.
 
-A **Section Picker** (the slide list on 06 ROM Presentation, and `PptxSectionPicker` from the header menu)
+A **Section Picker** (the slide list on 06 ROM Presentation)
 chooses which sections to include; **Product Overview slides are auto-limited to the
 engineer-assigned fleet chassis** (Cleanfix always dropped). The builder removes unselected and
 retired slides via OOXML (`presentation.xml` sldIdLst + rels + `[Content_Types]`). New body slides
