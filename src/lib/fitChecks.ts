@@ -26,6 +26,8 @@ export interface FitCheck {
   short: string
   /** It takes only some of the loads or moves on this check: what it is on the others. */
   partial?: 'fail' | 'soft'
+  /** It applies, but the vehicle file has no figure for it. */
+  noData?: boolean
 }
 
 /** Gate → the Step 1 section that asks it (FORM_SECTIONS ids). Anything unlisted is a site answer. */
@@ -82,7 +84,7 @@ export function fitChecks(result: QualificationResult, inPlay = checksInPlay([re
     const row = { key: id, name: GATES.find(g => g.id === id)!.name, section: SECTION[id] ?? 'section-03', group: title, site: inPlay.get(id)! }
     if (!used.length) {
       const noData = ran[0]?.noData
-      return { ...row, section: undefined, state: 'off', reason: '', short: '', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? 'No data' : 'N/A' }
+      return { ...row, section: undefined, state: 'off', noData, reason: '', short: '', vehicle: noData ? 'Not on file' : "Doesn't apply", badge: noData ? 'No data' : 'N/A' }
     }
     const state = WORST.find(s => used.some(g => stateOf(g) === s))!
     const worst = used.filter(g => stateOf(g) === state)
@@ -98,8 +100,10 @@ export function fitChecks(result: QualificationResult, inPlay = checksInPlay([re
   }))
 }
 
-/** The count on a card: checks passed, of all in play, and how many don't count for this vehicle. */
-export function checkCount(checks: FitCheck[]): { passed: number; of: number; off: number; text: string } {
+/** The count on a card: checks passed, of all in play, then those that don't apply and those with no figure on file. */
+export function checkCount(checks: FitCheck[]): { passed: number; of: number; off: number; rest: string; text: string } {
   const n = (s: CheckState) => checks.filter(c => c.state === s).length, passed = n('pass'), off = n('off')
-  return { passed, of: checks.length, off, text: `${passed}/${checks.length}${off ? ` · ${off} N/A` : ''}` }
+  const noData = checks.filter(c => c.noData).length
+  const rest = [off - noData && `${off - noData} N/A`, noData && `${noData} no data`].filter(Boolean).join(' · ')
+  return { passed, of: checks.length, off, rest, text: `${passed}/${checks.length}${rest && ` · ${rest}`}` }
 }

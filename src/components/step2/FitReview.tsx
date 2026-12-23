@@ -18,7 +18,8 @@ const TALLY: Array<{ tone: string; text: (n: number) => string; has: (c: FitChec
   { tone: 'soft', text: n => `${n} to review`, has: c => c.state === 'soft' && !c.unanswered },
   { tone: 'skip', text: n => `${n} not answered`, has: c => c.state === 'skip' || !!c.unanswered },
   { tone: 'pass', text: n => (n === 1 ? '1 passes' : `${n} pass`), has: c => c.state === 'pass' },
-  { tone: 'off', text: n => `${n} N/A`, has: c => c.state === 'off' },
+  { tone: 'off', text: n => `${n} N/A`, has: c => c.state === 'off' && !c.noData },
+  { tone: 'off', text: n => `${n} no data`, has: c => !!c.noData },
 ]
 
 export function FitList({ checks, vehicleName }: { checks: FitCheck[]; vehicleName: string }) {
@@ -27,7 +28,7 @@ export function FitList({ checks, vehicleName }: { checks: FitCheck[]; vehicleNa
     <div className="fit-list">
       <div className="fit-tally">
         {TALLY.map(t => ({ ...t, n: checks.filter(t.has).length })).filter(t => t.n > 0).map(t => (
-          <span key={t.tone}><span className={`vgt-dot ${t.tone}`} aria-hidden="true" />{t.text(t.n)}</span>
+          <span key={t.text(t.n)}><span className={`vgt-dot ${t.tone}`} aria-hidden="true" />{t.text(t.n)}</span>
         ))}
       </div>
       <div className="fit-row fit-cols" aria-hidden="true"><span /><span /><span>This site</span><span>{vehicleName}</span><span /></div>

@@ -52,7 +52,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, inPlay, u
   // The bar shows every check in play, in the same order on every card (src/lib/fitChecks.ts).
   // Hovering lists them; clicking opens the review panel.
   const checks = showFit ? fitChecks(result, inPlay) : []
-  const { passed: passedCount, of: checkTotal, off, text: countText } = checkCount(checks)
+  const { passed: passedCount, of: checkTotal, rest, text: countText } = checkCount(checks)
   const byLoad = (result.perLoad?.length ?? 0) > 1 ? result.perLoad! : null
   const byTransfer = result.perTransfer ?? null
   const loadsTaken = byLoad?.filter(l => l.passed).length ?? 0
@@ -124,7 +124,7 @@ export default function VehicleCard({ vehicle, result, showFit = true, inPlay, u
             {checks.length > 0 && (
               <div className="veh-gatebar">
                 <button type="button" className="veh-gatebar-btn" onClick={() => setReviewing(true)}
-                  aria-label={`${passedCount} of ${checkTotal} requirement checks pass${off ? `, ${off} not applicable` : ''}. Review ${vehicle.name}'s fit`}>
+                  aria-label={`${passedCount} of ${checkTotal} requirement checks pass${rest && `, ${rest}`}. Review ${vehicle.name}'s fit`}>
                   <span className="veh-gatebar-top">
                     <span className="veh-gatebar-cap">Requirement checks</span>
                     <span className="veh-gatebar-count mono">{countText}</span>

@@ -50,6 +50,12 @@ describe('the fit checks', () => {
     })
   })
 
+  it('counts a missing figure apart from a check that does not apply', () => {
+    const results = fleet.map(v => qualifyVehicle(v, base)), inPlay = checksInPlay(results)
+    expect(checkCount(fitChecks(results[fleet.findIndex(v => v.id === 'ml2')], inPlay)).text).toBe('10/18 · 2 N/A · 1 no data')
+    expect(checkCount(fitChecks(results[fleet.findIndex(v => v.id === 'cb18')], inPlay)).text).toBe('18/18')
+  })
+
   it('names the load a check fails on, without counting it when the vehicle takes another', () => {
     const ml2 = fleet.find(v => v.id === 'ml2')!
     const weight = fitChecks(qualifyVehicle(ml2, SITES['a tote and a pallet'])).find(c => c.key === 'weight')!
