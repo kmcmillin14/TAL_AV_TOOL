@@ -18,6 +18,8 @@ export interface StoredProject extends PartialProjectFormData {
   step4Complete: boolean
   /** Snapshot of the project as it was BEFORE the most recent updateProject call. Single-level undo. */
   _undoSnapshot?: Omit<StoredProject, '_undoSnapshot'>
+  /** A walkthrough's copy of the example: never offered as the user's own work, and removed when no tab has it open (tour.ts). */
+  exampleCopy?: true
 }
 
 const defaultFields = (): Omit<StoredProject, 'id' | 'createdAt' | 'updatedAt'> => ({
@@ -158,13 +160,15 @@ function readAll(): StoredProject[] {
 /** Reconcile another tab's persisted array with our in-memory copy, PER PROJECT:
  *  the newer updatedAt wins; ties keep ours (we may hold unflushed edits). This
  *  prevents the whole-array clobber where one tab's write erased another tab's
- *  edits to a *different* project. Exported for unit tests. */
-export function mergeProjects(local: StoredProject[], disk: StoredProject[]): StoredProject[] {
+ *  edits to a *different* project. An example copy missing from disk was deleted by its tab, so it stays deleted
+ *  unless this tab has it open (`openExample`). Exported for unit tests. */
+export function mergeProjects(local: StoredProject[], disk: StoredProject[], openExample: string | null = null): StoredProject[] {
   const byId = new Map<string, StoredProject>()
   for (const p of disk) if (p && typeof p.id === 'string') byId.set(p.id, p)
   for (const p of local) {
     if (!p || typeof p.id !== 'string') continue
     const other = byId.get(p.id)
+    if (!other && p.exampleCopy && p.id !== openExample) continue
     if (!other || (p.updatedAt ?? '') >= (other.updatedAt ?? '')) byId.set(p.id, p)
   }
   return [...byId.values()]
@@ -236,12 +240,26 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', e => {
     if (e.key === STORAGE_KEY || e.key === null) {
       const disk = readDisk()
-      cache = cache ? mergeProjects(cache, disk) : disk
+      cache = cache ? mergeProjects(cache, disk, openExample) : disk
       if (dirty) scheduleFlush()
       notify()
     }
   })
 }
+
+// ---- The walkthrough's example copies (tour.ts owns when they come and go) ----
+
+/** The example copy this tab has open, if any. */
+let openExample: string | null = null
+export function setOpenExample(id: string | null): void { openExample = id }
+
+export function importExampleCopy(json: string): StoredProject {
+  const copy = importProjectFromJson(json)
+  copy.exampleCopy = true
+  return copy
+}
+
+export const exampleCopies = (): string[] => readAll().filter(p => p.exampleCopy).map(p => p.id)
 
 export function listProjects(): StoredProject[] {
   return [...readAll()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -253,12 +271,13 @@ export function getProject(id: string): StoredProject | null {
 
 /** The project last worked on, if any. */
 export function latestProject(): StoredProject | null {
-  return readAll().reduce<StoredProject | null>((a, p) => (!a || p.updatedAt > a.updatedAt ? p : a), null)
+  return readAll().filter(p => !p.exampleCopy).reduce<StoredProject | null>((a, p) => (!a || p.updatedAt > a.updatedAt ? p : a), null)
 }
 
 export function findOrCreateEntryProject(): StoredProject {
   const all = readAll()
   const empty = all.find(p =>
+    !p.exampleCopy &&
     !p.projectName &&
     !p.customerName &&
     !p.facilityLocation &&
@@ -537,6 +556,7 @@ export function clearProject(id: string): StoredProject | null {
     id: existing.id,
     createdAt: existing.createdAt,
     updatedAt: new Date().toISOString(),
+    ...(existing.exampleCopy && { exampleCopy: true }),
     _undoSnapshot: snapshot,
   }
   all[idx] = cleared

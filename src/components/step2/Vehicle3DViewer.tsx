@@ -574,7 +574,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const foldLabel = wide ? 'Show icons only' : 'Show names'
 
   return createPortal(
-    <div ref={rootRef} className="v3d-overlay" style={{ '--side': `${sideW}px`, '--spec': `${specW}px` } as React.CSSProperties} role="dialog" aria-label={`${vehicle.name} in 3D`}>
+    <div ref={rootRef} className="v3d-overlay" style={{ '--side': `${sideW}px`, '--spec': `${specW}px` } as React.CSSProperties} role="dialog" aria-modal="true" aria-label={`${vehicle.name} in 3D`}>
       {/* A click on the model puts floating options away (the drag still turns the view). */}
       <div className="v3d-stage" ref={stageRef} onPointerDown={clearView} />
       {status && <div className="v3d-status">{status}</div>}

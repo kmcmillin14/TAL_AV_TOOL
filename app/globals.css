@@ -291,7 +291,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   color: var(--text-tertiary);
   font-weight: 700;
 }
-.hero-meta-left > *, .hero-meta-item > :not(.value) { flex-shrink: 0; }
+.hero-meta-left > *, .hero-meta-item > :not(.value, .hero-meta-input) { flex-shrink: 0; }
 .hero-meta-item .value {
   min-width: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis;
   font-size: 14px;
@@ -320,7 +320,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   padding: 2px 6px;
   font-size: 14px;
   font-weight: 600;
-  min-width: 80px;
+  min-width: 60px;   /* a long name's box gives up room before it reaches the buttons */
   margin: -4px 0;   /* the row keeps its height while editing */
 }
 .hero-meta-input:focus {

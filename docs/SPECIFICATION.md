@@ -2474,9 +2474,11 @@ The header's **?** opens three items. Nothing opens on its own.
 
 - **Full walkthrough** — all six steps, 18 stops, in a fresh copy of the example project. The user's own project is not
   touched. Closing it, or *Back to my project* on the last stop, returns to the page it was opened from. The copy is
-  removed as soon as Home or another project opens. It carries on after a reload, or from the step picked in the ribbon.
+  removed as soon as Home or another project opens, once no tab has it open; one left by a closed tab goes the next time
+  a page opens. It is never offered as the user's last or blank project, and clearing it offers no Undo. The walkthrough
+  belongs to its tab: it carries on after a reload, or from the step picked in the ribbon.
 - **Show me this step** — the current step's three stops, in the user's own project. The last one offers the next step.
-  Leaving by the ribbon closes it. Inside the full walkthrough it jumps to that step's first stop.
+  Leaving by the ribbon, Home included, closes it. Inside the full walkthrough it jumps to that step's first stop.
 - **Common questions** — eight short answers, one open at a time (`QUESTIONS` in `help.ts`), with *Open the full guide*.
 
 The example (`src/content/samples/company-a-project.json`) is a finished project with made-up answers: the CB18 AGF is
@@ -2485,7 +2487,8 @@ green and runs every flow, the price shows a total, and no slide says *Needs inp
 One list of stops serves both (`src/content/tour.ts`); each names the `data-tour` control it points at.
 `GuidedTour.tsx` rings that control and puts the card beside it, with no scrim: the page stays usable. On phones the card
 sits at the bottom, or at the top when it would cover the control. A control the layout does not show gets the card without
-a ring. Escape closes.
+a ring. Escape closes it while the focus is in the card, where each stop puts it; a pop-up over the page hides the card
+and keeps its own Escape.
 
 Known limitation: iOS Safari may open blob downloads (PDF/PPTX) in a viewer rather than
 saving directly — the file is still retrievable via the viewer's share sheet.

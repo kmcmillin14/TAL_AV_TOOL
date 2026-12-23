@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — Walkthrough and example project fixes
+
+- Escape in a pop-up no longer ends the walkthrough; its card hides while a pop-up is open.
+- *Show me this step* no longer comes back after going Home.
+- A second tab no longer deletes the example another tab is using, or brings a deleted one back.
+- Clearing the example no longer offers an Undo that does nothing. The full walkthrough's file can't fail to load.
+- Editing a long name in the header no longer runs under the buttons.
+
 ## 2026-12-23 — One Export button: PowerPoint, project file, or both
 
 - **ROM Pricing** and **Presentation** share one **Export** button: Presentation (.pptx), Project file (.json) or Both.

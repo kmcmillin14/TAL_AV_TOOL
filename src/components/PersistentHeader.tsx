@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import type { UnitSystem } from '@/src/lib/utils/units'
-import { updateProject, canUndo, undoLastChange, clearProject, subscribeProjects, subscribeStorageError } from '@/src/lib/storage'
+import { getProject, updateProject, canUndo, undoLastChange, clearProject, subscribeProjects, subscribeStorageError } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import HelpDrawer from './HelpDrawer'
 import GuidedTour from './GuidedTour'
@@ -121,9 +121,9 @@ export default function PersistentHeader({
   }, [menu])
 
   const closeHelp = useCallback(() => setHelp(null), [])
-  const openFullTour = async () => {
+  const openFullTour = () => {
     setMenu(null)
-    router.push(await startFullTour(project.id, window.location.pathname + window.location.search))
+    router.push(startFullTour(project.id, window.location.pathname + window.location.search))
   }
 
   const saveMeta = useCallback((patch: Partial<typeof editValues>) => {
@@ -204,11 +204,13 @@ export default function PersistentHeader({
 
 
   const handleClearAll = () => {
+    const isExample = getProject(project.id)?.exampleCopy
     if (!clearProject(project.id)) return
     // Step 1's form holds its own state; the undo event remounts it if it is still on screen.
     window.dispatchEvent(new CustomEvent('tal:undo', { detail: project.id }))
-    // Back to the opening page, which shows *Project cleared* with Undo (spec: Opening page).
-    try { sessionStorage.setItem(CLEARED_KEY, project.id) } catch { /* toast is a convenience */ }
+    // Back to the opening page, which shows *Project cleared* with Undo (spec: Opening page) — but not for the
+    // walkthrough's example: leaving it removes it, so there is nothing to bring back.
+    if (!isExample) try { sessionStorage.setItem(CLEARED_KEY, project.id) } catch { /* toast is a convenience */ }
     router.push('/')
   }
 

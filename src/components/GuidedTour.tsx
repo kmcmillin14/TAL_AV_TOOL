@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
@@ -19,6 +19,7 @@ const findTarget = (at: string) =>
  *  2026-12-07). The page stays visible and usable. */
 export default function GuidedTour({ tour, step }: { tour: Tour; step: number }) {
   const router = useRouter()
+  const root = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const ring = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
@@ -43,8 +44,11 @@ export default function GuidedTour({ tour, step }: { tour: Tour; step: number })
     const draw = () => {
       frame = requestAnimationFrame(draw)
       const c = card.current, r = ring.current
-      if (!c || !r) return
+      if (!c || !r || !root.current) return
       const el = findTarget(stop.at)
+      // A pop-up over the page hides the walkthrough until it closes, unless the control is in it.
+      const popup = document.querySelector('[aria-modal="true"]')
+      root.current.style.visibility = popup && !(el && popup.contains(el)) ? 'hidden' : ''
       if (el && el !== shown) {
         const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: still ? 'auto' : 'smooth' })
@@ -77,17 +81,10 @@ export default function GuidedTour({ tour, step }: { tour: Tour; step: number })
     return () => cancelAnimationFrame(frame)
   }, [here, stop.at])
 
-  const close = useCallback(() => {
+  const close = () => {
     if (back) router.push(back)
     else endStepTour()
-  }, [back, router])
-
-  useEffect(() => {
-    if (!here) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [here, close])
+  }
 
   if (!here) return null
 
@@ -101,9 +98,11 @@ export default function GuidedTour({ tour, step }: { tour: Tour; step: number })
   const leaving = !back && after && after.step !== step   // one step's last stop offers the next step
 
   return createPortal(
-    <div className="tour-root">
+    <div className="tour-root" ref={root}>
       <div className="tour-ring" ref={ring} style={{ display: 'none' }} />
-      <div className="tour-card" ref={card} role="dialog" aria-label="Walkthrough">
+      <div className="tour-card" ref={card} role="dialog" aria-label="Walkthrough"
+        /* Only with the focus in the card (each stop puts it there): elsewhere Escape belongs to the page's own pop-ups. */
+        onKeyDown={e => { if (e.key === 'Escape') close() }}>
         <div className="tour-card-head">
           <span>{STEP_LABEL[step]}, {back ? `${i + 1} of ${TOUR_STOPS.length}` : `${i - first + 1} of ${inStep}`}</span>
           <button type="button" className="tour-close" onClick={close}>Close<Icon name="x" size={13} /></button>
