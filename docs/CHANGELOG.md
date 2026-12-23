@@ -2,9 +2,11 @@
 
 ## 2026-12-23 — Drop a revision on Home; maker names say TAL
 
-- **Import previous revision** also takes a file dropped anywhere on Home, as Start already did (`useFileDrop`, one hook for both).
+- **Import previous revision** also takes a file dropped anywhere on Home, as Start already did (`useProjectImport`, one import flow
+  for both).
 - **Maker names:** CB18, ML2 and M10 read *Toyota Automated Logistics (TAL)* (was Bastian Solutions); 8TB50A and 8HBC40A read
-  *Toyota Material Handling & Toyota Automated Logistics (TAL)*. Filtering the library by TAL shows all five.
+  *Toyota Material Handling & Toyota Automated Logistics (TAL)*. The maker filter lists each maker once:
+  TAL shows all five, Toyota Material Handling the two it shares.
 - The opening animation's pricing scene says *Prof. Services* (was Services).
 - The deck template no longer carries two hidden SharePoint links (picture descriptions on slides 7 and 12).
 

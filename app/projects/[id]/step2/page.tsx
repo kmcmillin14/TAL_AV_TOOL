@@ -111,8 +111,9 @@ export default function Step2Page() {
     () => [...new Set(vehicles.map(v => v.display.category))].sort(),
     [vehicles]
   )
+  // A vehicle two makers share ("A & B") is listed under each.
   const manufacturers = useMemo(
-    () => [...new Set(vehicles.map(v => v.display.manufacturer))].sort(),
+    () => [...new Set(vehicles.flatMap(v => v.display.manufacturer.split(' & ')))].sort(),
     [vehicles]
   )
 
@@ -127,7 +128,7 @@ export default function Step2Page() {
       ) return false
     }
     if (categoryFilter && vehicle.display.category !== categoryFilter) return false
-    if (manufacturerFilter && !vehicle.display.manufacturer.includes(manufacturerFilter)) return false // TAL also finds the ones it shares
+    if (manufacturerFilter && !vehicle.display.manufacturer.split(' & ').includes(manufacturerFilter)) return false
     return true
   }), [qualifiedVehicles, statusFilter, search, categoryFilter, manufacturerFilter])
 

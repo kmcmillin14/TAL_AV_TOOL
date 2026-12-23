@@ -1,15 +1,14 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PersistentHeader from '@/src/components/PersistentHeader'
 import { headerFromProject } from '@/src/lib/projectHeader'
 import Icon from '@/src/design-system/components/Icon'
 import EntryCards from '@/src/components/EntryCards'
+import { useProjectImport } from '@/src/components/useProjectImport'
 import { importProjectFromJson, updateProject } from '@/src/lib/storage'
 import { useStoredProject } from '@/src/lib/useProjectState'
-import { useFileDrop } from '@/src/lib/useFileDrop'
-import { importProjectFile } from '@/src/lib/projectImport'
 import { lastStepNumber } from '@/src/lib/features'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import sampleProject from '@/src/content/samples/company-a-project.json'
@@ -20,15 +19,11 @@ export default function Step0Page() {
   const params = useParams()
   const router = useRouter()
   const id = params.id as string
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const project = useStoredProject(id)   // live: the header bar, undo and other tabs all show here
   const loaded = project !== undefined
   const [unitSystem, toggleUnitSystem] = useUnitSystem()
-  const [importError, setImportError] = useState<string | null>(null)
-  // Import progress: idle → loading (parsing) → success (loaded ✓, brief pause, then navigate).
-  const [importState, setImportState] = useState<'idle' | 'loading' | 'success'>('idle')
-  const [importedName, setImportedName] = useState<string>('')
+  const { openPicker, fail, dragging, dropProps, importView } = useProjectImport()
   // Project header fields, fillable here and (live) in the bar above. Shown from the stored project,
   // except the field being typed in: its draft holds until blur, so an external update never clobbers
   // a keystroke.
@@ -64,35 +59,6 @@ export default function Step0Page() {
       if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
     },
   })
-
-  const openPicker = () => {
-    setImportError(null)
-    fileRef.current?.click()
-  }
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (file) importFile(file)
-  }
-
-  const importFile = async (file: File) => {
-    setImportError(null)
-    setImportState('loading')
-    try {
-      const imported = await importProjectFile(file)
-      // Show the "loaded ✓" confirmation briefly before opening the project.
-      setImportedName(file.name)
-      setImportState('success')
-      setTimeout(() => router.push(`/projects/${imported.id}/step2`), 1000)
-    } catch (err) {
-      setImportState('idle')
-      setImportError(err instanceof Error ? err.message : 'Could not parse file.')
-    }
-  }
-
-  // A file dropped anywhere on the page imports like the button.
-  const { dragging, dropProps } = useFileDrop(importFile)
 
   if (!loaded) return (
     <div className="app-shell">
@@ -176,7 +142,7 @@ export default function Step0Page() {
                     const imported = importProjectFromJson(JSON.stringify(sampleProject))
                     router.push(`/projects/${imported.id}/step2`)
                   } catch {
-                    setImportError('Could not load the sample project.')
+                    fail('Could not load the sample project.')
                   }
                 }}
               >
@@ -186,36 +152,8 @@ export default function Step0Page() {
             }
           />
 
-          {importState === 'loading' && (
-            <div className="decision-note" style={{ marginTop: 18 }}>
-              <Icon name="download" size={16} />
-              <div>Importing…</div>
-            </div>
-          )}
-
-          {importState === 'success' && (
-            <div className="decision-note" style={{ marginTop: 18, borderColor: 'var(--good)', color: 'var(--good)', background: 'var(--good-soft)' }}>
-              <Icon name="check" size={16} />
-              <div><strong>Loaded</strong> — {importedName} imported. Opening the vehicle library…</div>
-            </div>
-          )}
-
-          {importError && (
-            <div className="decision-note" style={{ marginTop: 18, borderColor: 'var(--bad)', color: 'var(--bad)', background: 'var(--bad-soft)' }}>
-              <Icon name="warn" size={16} />
-              <div>Could not import — {importError}</div>
-            </div>
-          )}
-
+          {importView}
         </div>
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".pdf,.json,application/pdf,application/json"
-          style={{ display: 'none' }}
-          onChange={handleFileChange}
-        />
       </div>
     </div>
   )

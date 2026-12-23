@@ -1,12 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { findOrCreateEntryProject, latestProject, undoLastChange } from '@/src/lib/storage'
-import { useFileDrop } from '@/src/lib/useFileDrop'
-import { importProjectFile } from '@/src/lib/projectImport'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
-import Icon from '@/src/design-system/components/Icon'
+import { useProjectImport } from '@/src/components/useProjectImport'
 import StepsAnimation from '@/src/components/StepsAnimation'
 import StepRibbon from '@/src/components/StepRibbon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
@@ -16,10 +14,7 @@ import { TalLogo } from '@/src/components/TalLogo'
 export default function HomePage() {
   const router = useRouter()
   const [theme, setTheme] = useTheme()
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [importState, setImportState] = useState<'idle' | 'loading' | 'success'>('idle')
-  const [importError, setImportError] = useState<string | null>(null)
-  const [importedName, setImportedName] = useState('')
+  const { openPicker, dragging, dropProps, importView } = useProjectImport({ jsonOnly: true })
   // Clear (header) lands here with the cleared project's id, so its Undo can bring the project back.
   const [clearedId, setClearedId] = useState<string | null>(null)
 
@@ -56,23 +51,6 @@ export default function HomePage() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const importFile = async (file: File) => {
-    if (importState !== 'idle') return
-    setImportError(null)
-    setImportState('loading')
-    try {
-      const imported = await importProjectFile(file, { jsonOnly: true })
-      setImportedName(file.name)
-      setImportState('success')
-      setTimeout(() => router.push(`/projects/${imported.id}/step2`), 1000)
-    } catch (err) {
-      setImportState('idle')
-      setImportError(err instanceof Error ? err.message : 'Could not read the file.')
-    }
-  }
-  // A file dropped anywhere on the page imports like the button.
-  const { dragging, dropProps } = useFileDrop(importFile)
-
   return (
     <div className="app-shell" {...dropProps}>
       <header className="hero-bar">
@@ -99,36 +77,15 @@ export default function HomePage() {
               <svg viewBox="0 0 24 24" aria-hidden><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><polyline points="14 3 14 9 20 9" /><line x1="12" y1="12" x2="12" y2="18" /><line x1="9" y1="15" x2="15" y2="15" /></svg>
               <span><strong>Create new project</strong><small>Start blank at Project Setup</small></span>
             </button>
-            <button type="button" className={`start-action${dragging ? ' is-drop' : ''}`}
-              onClick={() => { setImportError(null); fileRef.current?.click() }}>
+            <button type="button" className={`start-action${dragging ? ' is-drop' : ''}`} onClick={openPicker}>
               <svg viewBox="0 0 24 24" aria-hidden><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
               <span><strong>{dragging ? 'Drop to import' : 'Import previous revision'}</strong><small>Choose or drag in a saved .json file</small></span>
             </button>
           </div>
 
-        {importState === 'loading' && (
-          <div className="decision-note" style={{ marginTop: 18 }}>
-            <Icon name="download" size={16} />
-            <div>Importing…</div>
-          </div>
-        )}
-        {importState === 'success' && (
-          <div className="decision-note" style={{ marginTop: 18, borderColor: 'var(--good)', color: 'var(--good)', background: 'var(--good-soft)' }}>
-            <Icon name="check" size={16} />
-            <div><strong>Loaded</strong> — {importedName}. Opening the vehicle library…</div>
-          </div>
-        )}
-        {importError && (
-          <div className="decision-note" style={{ marginTop: 18, borderColor: 'var(--bad)', color: 'var(--bad)', background: 'var(--bad-soft)' }}>
-            <Icon name="warn" size={16} />
-            <div>Could not import — {importError}</div>
-          </div>
-        )}
-
+          {importView}
         </div>
         <StepsAnimation onStep={setPlaying} />
-        <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }}
-          onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) importFile(file) }} />
       </div>
 
       {clearedId && (
