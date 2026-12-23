@@ -622,6 +622,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
             <button key={v} type="button" className="v3d-tool" aria-label={label} data-tip={label} onClick={() => api.current?.view(v)}>{text}</button>
           ))}
           <span className="v3d-sep" aria-hidden />
+          <button type="button" className="v3d-tool" aria-label="Fit to screen" data-tip="Fit to screen" onClick={() => api.current?.fitView()}>
+            <Icon name="fit" size={17} />
+          </button>
           {([['setSpin', 'rotate', 'Turntable'], ['setPan', 'move', 'Pan (drag to move the view)']] as const).map(([k, icon, label]) => (
             <button key={k} type="button" className={`v3d-tool${on[k] ? ' is-on' : ''}`} aria-pressed={on[k]} aria-label={label} data-tip={label} onClick={() => toggle(k)}>
               <Icon name={icon} size={17} />

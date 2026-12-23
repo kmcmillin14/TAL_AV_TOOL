@@ -3146,7 +3146,8 @@ a model shows no button — nothing else changes.
   reads it. A model with neither `car` nor `deck` turns and zooms but has no lift controls.
 - **Controls** (2026-12-23) — drag to turn, wheel or pinch to zoom (the wheel eases). Two places: a **sidebar on the left**
   for what you look at, set up and try, and a **view bar along the bottom** for the camera (¾, side, front, rear, top,
-  *Turntable*, *Pan*). Both appear once the model has loaded; the vehicle's name and ✕ sit at the sidebar's top.
+  *Fit to screen*, *Turntable*, *Pan*). *Fit to screen* brings everything shown back into frame (a route included) without
+  changing the side it is seen from. Both appear once the model has loaded; the vehicle's name and ✕ sit at the sidebar's top.
   - Sidebar: icon, category and its current choice, in three groups. **Look** — *Size and specs* (dimensions, spec
     sheet), *Aisle width* (noted *ANSI B56.5*). **Set up** — *Load*, *Topper*, *Carts*, *Forks* (length). **Try it** —
     *Lift* (height slider, run a lift cycle), *Drive route*, *Compare*. A category shows only if the vehicle has it.

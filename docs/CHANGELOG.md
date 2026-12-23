@@ -5,7 +5,7 @@
 - The 3D viewer's toolbar and pop-ups are now a sidebar on the left: icon, category and current choice, in three groups (*Look*,
   *Set up*, *Try it*). A category opens its options under it; the arrow folds the sidebar to icons (always so on a phone).
 - *Forks* and *Lift* are separate; *Aisle width* names ANSI B56.5; the turn, radius and pick height of *Drive route* moved in from its bar.
-- Camera views, turntable and pan have their own bar along the bottom. Nothing the toolbar did is gone.
+- Camera views, turntable, pan and a new *Fit to screen* have their own bar along the bottom. *Carts* has a new icon (owner's drawing). Nothing the toolbar did is gone.
 
 ## 2026-12-23 — 3D routes run to full speed
 

@@ -130,6 +130,8 @@ export interface SceneApi {
   /** Pan mode: a one-finger / left-button drag pans instead of turning (right-drag always pans). */
   setPan: (on: boolean) => void
   view: (name: ViewName) => void
+  /** Bring everything shown (vehicle, carts, aisle, route) back into frame, from the side it is seen from. */
+  fitView: () => void
   /** Room the panels take on the left and right, px: the view centres in the rest. */
   setInset: (left: number, right: number) => void
   dispose: () => void
@@ -1282,6 +1284,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       if (route && name === 'top') { camGoal.p.multiplyScalar(1.3); camGoal.p.z += reach * 0.14; camGoal.t.z += reach * 0.14 }
       zoomGoal = null; stopSpin()
     },
+    fitView() { guide = false; recentre() },
     setInset(left, right) { inset = [left, right]; resize() },
     dispose() {
       disposed = true
