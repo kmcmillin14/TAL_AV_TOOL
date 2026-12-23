@@ -8,6 +8,13 @@ import { units, type UnitSystem } from '@/src/lib/utils/units'
 import { LIFT_CLASS_LABEL } from '@/src/calc/gates'
 import { vehicleUnitPrice } from '@/src/calc/sellPriceRom'
 
+/** A load's outside size (in). */
+export type LoadSize = { lengthIn: number; widthIn: number; heightIn: number }
+/** The standard load the 3D viewer draws when no size is chosen. */
+export const STANDARD_LOAD: Record<'pallet' | 'tote', LoadSize> = {
+  pallet: { lengthIn: 48, widthIn: 40, heightIn: 48 }, tote: { lengthIn: 24, widthIn: 16, heightIn: 12 },
+}
+
 /** Max weight capacity — `4,000 lbs` imperial / `1,814 kg` metric. */
 export function capacityDisplay(v: Vehicle, unit: UnitSystem): string {
   return unit === 'metric'

@@ -21,9 +21,8 @@ def build(length, opening, foot_u, foot_v, turn):
     """`length` along the travel, `opening` between the guides, feet at ±foot_u, ±foot_v, turned to face its exit."""
     parts = collections.defaultdict(list)
     add = lambda c, m, T=None: parts[c].append(m if T is None else m.apply_transform(T))
-    def box(c, u, y, v, T=None):                           # spans (from, to)
-        m = trimesh.creation.box([u[1] - u[0], y[1] - y[0], v[1] - v[0]])
-        add(c, m.apply_translation([(u[0] + u[1]) / 2, (y[0] + y[1]) / 2, (v[0] + v[1]) / 2]), T)
+    def box(c, u, y, v, T=None):                           # spans along each axis, either way round
+        add(c, trimesh.creation.box(bounds=list(zip(*map(sorted, (u, y, v))))), T)
     def cyl(c, r, a, b, n=20): add(c, trimesh.creation.cylinder(r, segment=[a, b], sections=n))
     L, O = length / 2, opening / 2
 
@@ -44,9 +43,9 @@ def build(length, opening, foot_u, foot_v, turn):
 
     # Side channels, rollers on shafts between them, a drive band beside one channel.
     for s in (-1, 1):
-        v = sorted((s * (O + .6), s * (O + .85)))
+        v = (s * (O + .6), s * (O + .85))
         box(STEEL, (-L, L), (top, ROLLERS + .3), v)
-        for y in (top, ROLLERS + .1): box(STEEL, (-L, L), (y, y + .2), sorted((s * (O + .6), s * (O + 1.9))))
+        for y in (top, ROLLERS + .1): box(STEEL, (-L, L), (y, y + .2), (s * (O + .6), s * (O + 1.9)))
     n = int((2 * L - 2.2) // 2.9)
     us = np.linspace(-L + 1.1, L - 1.1, n + 1)
     for k, u in enumerate(us):
@@ -59,16 +58,16 @@ def build(length, opening, foot_u, foot_v, turn):
     # Guides on posts, each end flared so a load finds its way in.
     gy, bend, flare = (ROLLERS + 2.2, ROLLERS + 4.6), L - 4.5, np.radians(20)
     for s in (-1, 1):
-        v = sorted((s * O, s * (O + .5)))
+        v = (s * O, s * (O + .5))
         box(RAIL, (-bend, bend), gy, v)
-        for e in (-1, 1): box(RAIL, sorted((0, e * 4.8)), gy, sorted((0, s * .5)), move([e * bend, 0, s * O]) @ rot(-e * s * flare, [0, 1, 0]))
+        for e in (-1, 1): box(RAIL, (0, e * 4.8), gy, (0, s * .5), move([e * bend, 0, s * O]) @ rot(-e * s * flare, [0, 1, 0]))
         for u in np.linspace(-bend + 1.5, bend - 1.5, 4):
-            box(FRAME, (u - .8, u + .8), (top + .6, gy[1] - .3), sorted((s * (O + .5), s * (O + 1))))
+            box(FRAME, (u - .8, u + .8), (top + .6, gy[1] - .3), (s * (O + .5), s * (O + 1)))
         for e in (-1, 1):                                  # a photo-eye at each end
-            box(BLACK, sorted((e * (L - 3), e * (L - 1.6))), (ROLLERS + .4, ROLLERS + 1.9), sorted((s * (O + .3), s * (O + 1.1))))
+            box(BLACK, (e * (L - 3), e * (L - 1.6)), (ROLLERS + .4, ROLLERS + 1.9), (s * (O + .3), s * (O + 1.1)))
     # A stop across the far end.
     box(RAIL, (-L, -L + .5), (ROLLERS + .8, ROLLERS + 3.2), (-O, O))
-    for s in (-1, 1): box(FRAME, (-L, -L + .5), (top + 1, ROLLERS + 3.2), sorted((s * (O - .4), s * (O + .9))))
+    for s in (-1, 1): box(FRAME, (-L, -L + .5), (top + 1, ROLLERS + 3.2), (s * (O - .4), s * (O + .9)))
 
     # Under the rollers: gearmotor and electrical box.
     cyl(FRAME, 1.9, [-6, top - 1.6, foot_v - 4], [3, top - 1.6, foot_v - 4], 28)

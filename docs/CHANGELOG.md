@@ -5,6 +5,8 @@
 - The E7 has two conveyors under *Accessories*: *Front to back* and *Side to side*, one pallet each. They take the lift table's
   place, so the table and *Lift* go while one is fitted. *Run a transfer* and *Drive route* work as on the ML2.
 - They are drawn by us in the style of the ML2's, sizes assumed, until Oppent's drawing is on file. Display only.
+- Fixes after review: the lift table always comes back with *None*; a floor conveyor is as long as the load needs; *Load* warns
+  when one is longer (or wider) than the topper; a compared forklift keeps its fork height. The standard pallet is drawn 48 in high, as labelled.
 
 ## 2026-12-23 — 3D viewer: cleanup after the sidebar
 

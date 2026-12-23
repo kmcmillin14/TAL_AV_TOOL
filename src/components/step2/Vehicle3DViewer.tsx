@@ -9,13 +9,13 @@ import VehicleSpecSheet from './VehicleSpecSheet'
 import type { Topper3d, Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { lengthToDisplay, parseImperialInput, units } from '@/src/lib/utils/units'
-import { lengthDisplay, loadDims, showIn, sizeDisplay } from '@/src/lib/vehicleDisplay'
+import { lengthDisplay, loadDims, showIn, sizeDisplay, STANDARD_LOAD, type LoadSize } from '@/src/lib/vehicleDisplay'
 import { aisleClearance, B56_5_RULE, type AisleLanes } from '@/src/calc/aisleClearance'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import RouteBar, { type RouteClock } from './RouteBar'
 import { MAX_CARTS, trainLengthFt, type CartSteer } from '@/src/calc/cartTrain'
 import type { TurnKind } from '@/src/calc/driveRoute'
-import type { DimText, LoadKind, LoadSize, Motion, RouteInfo, SceneApi, ViewName } from './vehicleScene'
+import type { DimText, LoadKind, Motion, RouteInfo, SceneApi, ViewName } from './vehicleScene'
 
 /** *View in 3D* button + its viewer. Renders nothing for a vehicle without `display.model3d`. */
 export function View3DButton({ vehicle, unitSystem, className = 'v3d-chip' }: {
@@ -45,10 +45,6 @@ type CatId = 'size' | 'aisle' | 'load' | 'topper' | 'carts' | 'forks' | 'lift' |
 /** A sidebar category: its icon, name and current choice, and the options it opens (built only while open). */
 type Category = { id: CatId; icon: IconName; label: string; sub?: string; value?: string; isOn?: boolean; body: () => React.ReactNode }
 const fullName = (k: Category) => (k.sub ? `${k.label} (${k.sub})` : k.label)
-/** The standard load drawn when no size is chosen (in). */
-const STANDARD: Record<'pallet' | 'tote', LoadSize> = {
-  pallet: { lengthIn: 48, widthIn: 40, heightIn: 48 }, tote: { lengthIn: 24, widthIn: 16, heightIn: 12 },
-}
 
 /** A row of pressable options (one chosen). */
 function Seg<K extends string | boolean>({ opts, value, onPick }: { opts: readonly (readonly [K, string])[]; value: K; onPick: (k: K) => void }) {
@@ -106,8 +102,10 @@ function topperNote(t: Extract<Topper3d, { kind: 'conveyor' }>, load: LoadSize, 
   if ((end ? load.widthIn : load.lengthIn) > t.openingIn) return `${end ? 'Wider' : 'Longer'} than the ${inLabel(t.openingIn)} opening between this topper's guides.`
   // Loads one behind the other in a lane: along the vehicle over the front, across it over a side.
   const [first, ...rest] = t.loadsAtFt, along = end ? 0 : 2, next = rest.find(l => l[2 - along] === first[2 - along])
-  const room = next ? Math.abs(next[along] - first[along]) * 12 : Infinity
-  return (end ? load.lengthIn : load.widthIn) > room ? `${end ? 'Longer' : 'Wider'} than the ${inLabel(room)} each load has in this topper's lane.` : null
+  // One load has the whole top.
+  const room = next ? Math.abs(next[along] - first[along]) * 12 : (end ? t.sizeFt.length : t.sizeFt.width) * 12
+  if ((end ? load.lengthIn : load.widthIn) <= room) return null
+  return `${end ? 'Longer' : 'Wider'} than ${next ? `the ${inLabel(room)} each load has in this topper's lane` : `this topper (${inLabel(room)})`}.`
 }
 
 /** How the vehicle drives, for *Drive route*; null without a pivot on its model. */
@@ -136,7 +134,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const ready = status === null
   /** Something added to the view didn't load; the rest carries on. */
   const [notice, setNotice] = useState<string | null>(null)
-  const [canLift, setCanLift] = useState(false)
+  /** How far this vehicle lifts as it stands (ft, 0 = it doesn't). */
+  const [ownMaxFt, setOwnMaxFt] = useState(0)
   const [liftIn, setLiftIn] = useState(0)
   /** Where the user put the slider; the thumb stays there until the mast catches up. */
   const [aim, setAim] = useState<number | null>(null)
@@ -219,11 +218,11 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     return (p?.loads ?? []).filter(l => l.lengthIn && l.widthIn && l.heightIn)
   })
   const [loadPick, setLoadPick] = useState('std')
-  const [custom, setCustom] = useState<LoadSize>(STANDARD[load === 'tote' ? 'tote' : 'pallet'])
+  const [custom, setCustom] = useState<LoadSize>(STANDARD_LOAD[load === 'tote' ? 'tote' : 'pallet'])
   const picked = projectLoads.find(l => l.id === loadPick)
   const loadSize: LoadSize | null = loadPick === 'custom' ? custom
     : picked ? { lengthIn: picked.lengthIn!, widthIn: picked.widthIn!, heightIn: picked.heightIn! } : topTote ?? null
-  const loadShown = load ? loadSize ?? STANDARD[load] : null
+  const loadShown = load ? loadSize ?? STANDARD_LOAD[load] : null
   // The size picked, if any: the scene falls back to each vehicle's own standard load.
   const pickedSize = loadPick === 'std' ? null : loadSize
   useEffect(() => { api.current?.setLoadSize(pickedSize) }, [pickedSize?.lengthIn, pickedSize?.widthIn, pickedSize?.heightIn, ready]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -302,7 +301,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => { api.current?.setTopper(topper, transferSec) }, [topper, transferSec])
   const dimsBeforeTop = useRef(false)
   const pickTopper = (id: string) => {
-    leaveRoute(); clearView(); setTopperId(id)
+    leaveRoute(); clearView(); setAim(null); setTopperId(id)
     if (id && !topperId) dimsBeforeTop.current = on.setDims
     if (id ? on.setDims : dimsBeforeTop.current && !on.setDims) toggle('setDims')
     // A conveyor needs something to hand over.
@@ -367,7 +366,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
         onLift: setLiftIn,
         onCompareLift: ft => setCmpMaxFt(ft),
         onSpin: spin => setOn(s => ({ ...s, setSpin: spin })),
-        onReady: lift => { if (live) { setCanLift(lift); setStatus(null); api.current?.setDims(true) } },
+        onLiftRange: ft => { if (live) setOwnMaxFt(ft) },
+        onReady: () => { if (live) { setStatus(null); api.current?.setDims(true) } },
         onError: msg => { if (live) setStatus(msg) },
         onAddFailed: what => {
           if (!live) return
@@ -389,9 +389,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const stage = liftIn <= freeLiftFt * 12
     ? `Free-lift: the carriage rises alone up to ${inLabel(freeLiftFt * 12)}.`
     : `Mast extending: inner stages up ${inLabel(liftIn - freeLiftFt * 12)}.`
-  // A conveyor topper takes the lift table's place.
-  const lifts = canLift && topper?.kind !== 'conveyor'
-  const sliderMaxIn = Math.round(Math.max(lifts ? maxLiftFt : 0, cmpMaxFt) * 12)
+  const sliderMaxIn = Math.round(Math.max(ownMaxFt, cmpMaxFt) * 12)
   const anyLift = sliderMaxIn > 0
   const TURNS: [TurnKind, string][] = [['pick', towing ? 'Stop' : 'Pick / drop'], ['radius', 'Radius turn'], ['about', '180° turn']]
 
@@ -424,7 +422,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const setUp: (Category | false | null)[] = [
     load && (ownLoad || towing) && topper?.kind !== 'pin' && { id: 'load', icon: 'box', label: 'Load', isOn: on.setLoad, value: !on.setLoad ? 'None' : loadPick === 'custom' ? 'Custom' : picked ? picked.unitType || 'Load' : 'Standard', body: () => (<>
       <Row on={!on.setLoad} onClick={() => pickLoad(null)}>None</Row>
-      {([['std', topTote ? 'Tote for this topper' : `Standard ${loadName}`, topTote ?? STANDARD[load]] as const,
+      {([['std', topTote ? 'Tote for this topper' : `Standard ${loadName}`, topTote ?? STANDARD_LOAD[load]] as const,
         ...projectLoads.map(l => [l.id, l.unitType || 'Load', { lengthIn: l.lengthIn!, widthIn: l.widthIn!, heightIn: l.heightIn! }] as const),
         ['custom', 'Custom size', custom] as const,
       ]).map(([id, name, d]) => (
@@ -497,7 +495,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
           id="v3d-h" type="range" min={0} max={sliderMaxIn} step={1} value={aim ?? liftIn}
           onChange={e => { leaveRoute(); setAim(+e.target.value); api.current?.setLift(+e.target.value / 12) }}
         />
-        {lifts && freeLiftFt > 0 && liftIn <= maxLiftFt * 12 && <p>{stage}</p>}
+        {freeLiftFt > 0 && liftIn <= ownMaxFt * 12 && <p>{stage}</p>}
         {cmpVehicle && <p>Both vehicles lift together; each stops at its own maximum.</p>}
       </div>
       <button type="button" className="v3d-run" onClick={() => { clearView(); leaveRoute(); setAim(null); api.current?.runCycle() }}><Icon name="play" size={14} />Run a lift cycle</button>
