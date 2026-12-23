@@ -109,7 +109,7 @@ It is on every page (`StepRibbon`), so any step can get back to it without *Clea
 page, a step's tab opens the project last worked on at that step (a blank one if there is none).
 
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
-   (`findOrCreateEntryProject`, which reuses an untouched blank project rather than piling up empties).
+   (`findOrCreateEntryProject`, which reuses a project only if nothing at all is filled in, named or not).
    Step 00 is unchanged: details, then its three ways in.
 2. **Import previous revision** (outlined, down-arrow icon; was *Upload*, 2026-12-12) — a saved revision (`.json`, from *Save revision*) to keep
    iterating. It opens the **vehicle library (Step 02)** with fit verdicts, so a revision is re-checked
@@ -117,6 +117,20 @@ page, a step's tab opens the project last worked on at that step (a blank one if
    Step 00's *Import intake form*. A file can also be **dropped anywhere on the page** (2026-12-23): the button turns
    into a dashed *Drop to import* target (`useProjectImport`, shared with Step 00). The Rev field is left as uploaded. Parsing is shared with Step 00
    (`importProjectFile`, `src/lib/projectImport.ts`, 25 MB limit).
+
+**Recent projects (2026-12-23).** Under the two actions, the projects in this browser (`recentProjects`), last changed first:
+three, then *Show all*. Each shows customer · project, REV, the time (today) or date, and *Saved as file* or *In this
+browser only* (`revisionSavedAt`: changes since the last download or import). A click opens its Step 00. A cleared project
+reads *Cleared: restore* until it is restored; new work typed into it first sets the old project aside as its own entry.
+
+**Saving, and what must never lose work (2026-12-23).**
+- Forms save **only the fields changed in them** (`src/lib/formPatch.ts`) and take in edits made in the header or another
+  window, unless someone is typing in them right then. If two windows change the same field or list, the later save wins.
+- A save first takes in what another tab wrote. A rejected value is dropped alone: in `flows` and `loads` its row keeps the
+  stored value; the questionnaire draft reopens without it.
+- Leaving a page (close, reload, back) takes focus off the box being typed in, so it saves, then writes.
+- `getStorageError` is the one warning (`.storage-warn`, every page) when the browser can't store changes, or when damaged
+  projects were replaced by the backup (`tal:projects-backup`, taken when a page opens and closes).
 
 **Clear** (header, any step) returns here; the page shows *Project cleared* with **Undo** (and
 Cmd/Ctrl+Z), which restores the project and opens its Step 00. Intake's *Back to start* also lands here.
@@ -236,7 +250,7 @@ export menu is gone: exports live on **ROM Pricing** and **Presentation**.
   builder behind that round-trip's tests.
 
 - **Autosave chip** — beside the app name, driven by the existing `saveStatus`
-  state: **`✓ Saved`** (green) · **`● Saving…`** (warn) · **`⚠ Save failed`** (bad),
+  state: **`✓ Saved`** (green) · **`⚠ Save failed`** (bad),
   always visible on desktop.
 
 Undo, theme, help, and clear-all remain quiet icon buttons. Cmd/Ctrl+Z triggers app Undo when focus is NOT in a text input/textarea/select/contentEditable (native text undo wins inside fields).

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
 import {
   createProject, updateProject, getProject, resetProjectsCache,
-  mergeProjects, subscribeStorageError, importProjectFromJson, type StoredProject,
+  mergeProjects, getStorageError, importProjectFromJson, type StoredProject,
 } from '../storage'
 import { partialProjectSchema } from '../validations/schemas'
 
@@ -45,21 +45,22 @@ describe('mergeProjects — per-project reconciliation (cross-tab)', () => {
 })
 
 describe('flush — failed disk write is surfaced, not silent', () => {
-  it('fires subscribeStorageError and keeps the in-memory copy on quota error', () => {
+  it('warns until it works again and keeps the in-memory copy on quota error', () => {
     vi.useFakeTimers()
     let fail = false
     shim((k, v) => { if (fail) { const e = new Error('exceeded quota'); e.name = 'QuotaExceededError'; throw e } void k; void v })
     resetProjectsCache()
-    const errors: string[] = []
-    const unsub = subscribeStorageError(m => errors.push(m))
     const p = createProject({ projectName: 'A' })
     fail = true
     updateProject(p.id, { projectName: 'B' })
     vi.runOnlyPendingTimers()           // debounced flush fires → setItem throws
-    expect(errors.length).toBeGreaterThan(0)
-    expect(errors[0]).toMatch(/not saved/i)
+    expect(getStorageError()).toMatch(/not saved/i)
     expect(getProject(p.id)?.projectName).toBe('B')  // still live in memory
-    unsub(); vi.useRealTimers()
+    fail = false
+    updateProject(p.id, { projectName: 'C' })
+    vi.runOnlyPendingTimers()
+    expect(getStorageError()).toBeNull()
+    vi.useRealTimers()
   })
 })
 

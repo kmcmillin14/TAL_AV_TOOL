@@ -47,14 +47,14 @@ const MARKUP = `
     <line x1="60" y1="296" x2="580" y2="296" stroke="var(--border-strong)" stroke-width="1.5"/>
     <text data-k="price" class="sa-num" x="320" y="350" text-anchor="middle" font-size="42" font-weight="700" fill="var(--text-primary)"></text>
   </g>
-  <g data-k="slide">
+  <g data-k="slide"><g transform="translate(30 60) scale(1.2083) translate(-80 -76)">
     <rect x="80" y="76" width="480" height="270" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
     <rect x="80" y="76" width="7" height="270" fill="var(--accent)"/>
     <image href="${'/images/anim/cb18.png'}" x="330" y="126" width="206" height="186"/>
     <text x="112" y="200" font-size="34" font-weight="700" fill="var(--text-primary)">5 × CB18</text>
     <text class="sa-num" x="112" y="238" font-size="22" font-weight="700" fill="var(--text-primary)">$1.4M – $1.7M</text>
     ${label(112, 262, 'Budgetary estimate')}
-  </g>
+  </g></g>
   <image data-k="logo" href="/assets/TAL-Logo-Original.svg" x="110" y="131" width="420" height="138"/>
 `
 
@@ -349,10 +349,10 @@ function build(svg: SVGSVGElement, reduce: boolean) {
 
     // 5 ROM: the cover slide; its logo then grows out of it and stays
     show($('slide'), seg(t, BEATS[4].at, BEATS[4].at + FADE), 16); set($('slide'), 'opacity', scene[4])
-    const grow = seg(t, LOGO_AT - 0.3, END - 0.1, easeInOut), k = 0.27 + 0.73 * (M ? grow : Number(t >= LOGO_AT))
+    const grow = seg(t, LOGO_AT - 0.3, END - 0.1, easeInOut), k = 0.326 + 0.674 * (M ? grow : Number(t >= LOGO_AT))
     set($('logo'), 'opacity', M ? seg(t, BEATS[4].at, BEATS[4].at + FADE) : t < LOGO_AT ? scene[4] : seg(t, LOGO_AT, LOGO_AT + 0.5))
-    // from the slide's top left corner (112, 104) to the middle of the frame
-    set($('logo'), 'transform', `translate(${112 + (110 - 112) * (k - 0.27) / 0.73} ${104 + (131 - 104) * (k - 0.27) / 0.73}) scale(${k}) translate(-110 -131)`)
+    // from the slide's top left corner (69, 94) to the middle of the frame
+    set($('logo'), 'transform', `translate(${69 + (110 - 69) * (k - 0.326) / 0.674} ${94 + (131 - 94) * (k - 0.326) / 0.674}) scale(${k}) translate(-110 -131)`)
 
     return t < LOGO_AT ? BEATS.filter(b => t >= b.at).at(-1)!.step : null
   }

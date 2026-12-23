@@ -1110,7 +1110,6 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 /* ── Gate indicator pills — inline calibration markers on Step 1 field labels ── */
 /* Hard gate (red): filling this field turns vehicles GREEN or RED in Step 2.     */
 /* Soft gate (amber): filling this field can turn vehicles YELLOW.                */
-.save-status.saving { color: var(--warn); }
 .save-status.saved { color: var(--good); }
 .save-status.error { color: var(--bad); }
 
@@ -1953,8 +1952,8 @@ div.v3d-size input { width: 46px; }
 /* Opening page (spec: Opening page) — headline and two actions on the left, an abstract floor plan
    (FloorPlanArt) on the right whose one route draws itself once on load. */
 .workspace.start-page {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: center; gap: 80px;
-  max-width: 1480px; margin: 0 auto; padding: 48px 56px 56px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-items: center; gap: 64px;
+  max-width: 2240px; margin: 0 auto; padding: 32px 56px 40px;
 }
 .start-copy h1 { margin: 0; font-size: 56px; line-height: 1.04; letter-spacing: -0.02em; font-weight: 800; color: var(--text-primary); text-wrap: balance; }
 .start-copy > p { margin: 20px 0 0; font-size: 19px; line-height: 1.5; color: var(--text-secondary); max-width: 44ch; }
@@ -1974,8 +1973,23 @@ div.v3d-size input { width: 46px; }
 .start-action strong { display: block; font-size: 18px; font-weight: 700; }
 .start-action small { display: block; margin-top: 3px; font-size: 14px; color: var(--text-secondary); }
 .start-action.is-primary small { color: rgba(255,255,255,0.85); }
+.storage-warn { padding: 10px 24px; text-align: center; font-size: 14px; font-weight: 600; color: var(--bad); background: var(--bad-soft); border-bottom: 1px solid var(--bad); }
+.recent { margin-top: 28px; max-width: 480px; }
+.recent h2 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--text-secondary); }
+.recent ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.recent ul.is-all { max-height: 260px; overflow-y: auto; }
+.recent li button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto 132px; align-items: baseline; gap: 14px; width: 100%; padding: 10px 4px; text-align: left;
+  font: inherit; font-size: 14px; color: var(--text-secondary); background: none; border: 0; border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.recent li button:hover { background: var(--bg-surface); }
+.recent li button:focus-visible, .recent-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.recent-name { font-size: 15px; font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-state { text-align: right; font-size: 13px; }
+.recent-state.is-saved { color: var(--good); }
+.recent-more { margin-top: 8px; padding: 4px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-secondary); background: none; border: 0; text-decoration: underline; cursor: pointer; }
 .steps-anim { margin: 0; }
-.steps-anim svg { display: block; width: 100%; height: auto; max-height: calc(100vh / var(--root-zoom, 1) - 260px); }
+.steps-anim svg { display: block; width: 100%; height: auto; max-height: calc(100vh / var(--root-zoom, 1) - 220px); }
 .steps-anim text { font-family: var(--tal-font-family); }
 .steps-anim .sa-num { font-variant-numeric: tabular-nums; }
 @media (max-width: 880px) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, useCallback, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react'
 import { useForm, useFieldArray, Controller, type Control, type Path, type SubmitHandler, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import FormSection from '@/src/components/step1/FormSection'
@@ -28,12 +28,15 @@ import {
 import { EXAMPLE_ANSWERS } from '@/src/lib/questionnaire/exampleAnswers'
 import { downloadQuestionnairePdf, exportQuestionnairePdf } from '@/src/lib/questionnaire/pdfQuestionnaire'
 import { questionnaireJsonBlob } from '@/src/lib/questionnaire/questionnaireExport'
+import { isTyping, seenOf, takeChanged, type Seen } from '@/src/lib/formPatch'
+import { salvageAnswers } from '@/src/lib/storage'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { derivedAnswers, seedLoads } from '@/src/lib/questionnaire/derivedAnswers'
 import { storedOptions, TRAFFIC_FOLLOWUPS, type StoredOption } from '@/src/lib/questionnaire/complexityOptions'
 import { useQUnit, ftToM, mToFt, sqftToM2, m2ToSqft, fToC, cToF } from '@/src/lib/questionnaire/useQUnit'
 
 const DRAFT_KEY = 'tal:questionnaire-draft'
+const NOT_SAVED = 'Your answers could not be saved in this browser. Export the PDF to keep them.'
 
 const SHIFT_CHOICES = [{ value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }] as const
 const ROI_CHOICES = [
@@ -302,24 +305,43 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     })
   }
 
-  // Restore a previously-saved draft (validated; corrupt/stale shapes dropped).
+  // The draft lives under its own key (never the app's tal:projects). It is read back on opening and whenever another
+  // window saves it; a bad value is left out, never the whole draft.
+  const draft = useRef<{ raw: string | null; seen: Seen }>({ raw: null, seen: {} })
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(DRAFT_KEY)
-      if (!raw) return
-      const parsed = partialProjectSchema.safeParse(JSON.parse(raw))
-      if (parsed.success) {
-        reset({ ...parsed.data, loads: seedLoads(parsed.data) })
-        if ((parsed.data.flows?.length ?? 0) > 0) setThruMode('flows')
-      }
-    } catch { /* ignore corrupt draft */ }
-  }, [reset])
+    const load = () => {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY)
+        if (raw === draft.current.raw) return
+        if (!raw) { onRequestRemount(); return }   // cleared in another window
+        const saved = salvageAnswers(JSON.parse(raw))
+        const next = { ...EMPTY_VALUES, ...saved, loads: seedLoads(saved) }
+        draft.current = { raw, seen: seenOf(next) }
+        reset(next)
+        if ((saved.flows?.length ?? 0) > 0) setThruMode('flows')
+      } catch { /* unreadable draft: start blank */ }
+    }
+    load()
+    const onOther = (e: StorageEvent) => { if ((e.key === DRAFT_KEY || e.key === null) && !isTyping()) load() }
+    const onReturn = () => { if (!isTyping()) load() }
+    window.addEventListener('storage', onOther)
+    window.addEventListener('focus', onReturn)
+    return () => { window.removeEventListener('storage', onOther); window.removeEventListener('focus', onReturn) }
+  }, [reset, onRequestRemount])
 
-  // Autosave draft to its own key (never touches the app's tal:projects).
+  // Autosave: only what changed here, on top of what another window may have saved meanwhile.
   // Also clears the "exported" status so re-edits don't show a stale success message.
   useEffect(() => {
     const sub = watch((values) => {
-      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(values)) } catch { /* quota */ }
+      const changed = takeChanged(values, draft.current.seen)
+      if (Object.keys(changed).length === 0) return
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY)
+        const next = JSON.stringify(raw === draft.current.raw || !raw ? values : { ...JSON.parse(raw), ...changed })
+        localStorage.setItem(DRAFT_KEY, next)
+        if (raw === draft.current.raw) draft.current.raw = next
+        setInvalidMsg(m => (m === NOT_SAVED ? null : m))
+      } catch { setInvalidMsg(NOT_SAVED) }
       setSubmitted(false)
     })
     return () => sub.unsubscribe()
@@ -1032,5 +1054,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 export default function QuestionnaireForm() {
   // A Clear remounts the inner form (key bump) for a guaranteed-pristine state.
   const [formKey, setFormKey] = useState(0)
-  return <QuestionnaireFormInner key={formKey} onRequestRemount={() => setFormKey(k => k + 1)} />
+  const remount = useCallback(() => setFormKey(k => k + 1), [])
+  return <QuestionnaireFormInner key={formKey} onRequestRemount={remount} />
 }

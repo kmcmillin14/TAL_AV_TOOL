@@ -1,9 +1,13 @@
-import { partialProjectSchema, SCHEMA_VERSION, type PartialProjectFormData } from './validations/schemas'
+import { flowSchema, loadSchema, partialProjectSchema, SCHEMA_VERSION, type PartialProjectFormData } from './validations/schemas'
 import { projectFilename } from './projectFilename'
 import { questionnaireSources } from './answerSources'
 import { DEFAULT_TARGET_UTILIZATION } from '@/src/calc/types'
 
 const STORAGE_KEY = 'tal:projects'
+/** The saved projects as they were when a page last opened or closed, in case the main copy is ever damaged. */
+const BACKUP_KEY = 'tal:projects-backup'
+/** A damaged copy no backup could replace, kept so it can still be rescued by hand. */
+const DAMAGED_KEY = 'tal:projects-damaged'
 
 export { SCHEMA_VERSION }
 
@@ -20,6 +24,8 @@ export interface StoredProject extends PartialProjectFormData {
   _undoSnapshot?: Omit<StoredProject, '_undoSnapshot'>
   /** A walkthrough's copy of the example: never offered as the user's own work, and removed when no tab has it open (tour.ts). */
   exampleCopy?: true
+  /** When the project was last downloaded as a file; later edits aren't in that file. */
+  revisionSavedAt?: string
 }
 
 const defaultFields = (): Omit<StoredProject, 'id' | 'createdAt' | 'updatedAt'> => ({
@@ -137,24 +143,44 @@ function notifyDrops(drops: SaveDrop[]): void {
   if (drops.length) for (const cb of dropListeners) cb(drops)
 }
 
-/** Parse the persisted array straight from localStorage (no cache). One corrupt
- *  blob falls back to [] rather than throwing. */
-function readDisk(): StoredProject[] {
-  if (typeof window === 'undefined') return []
+/** The stored text this tab last read or wrote; anything else on disk came from another tab. */
+let lastRaw: string | null = null
+const rawOnDisk = (): string | null => {
+  try { return window.localStorage.getItem(STORAGE_KEY) } catch { return null }
+}
+
+/** The projects in a stored blob, or null when it is damaged. */
+function parseProjects(raw: string | null): StoredProject[] | null {
+  if (!raw) return []
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
+    const parsed = JSON.parse(raw)
     // Saved projects are read without a parse, so run the same migrations here.
-    return Array.isArray(parsed) ? parsed.map(p => migrateLegacyFields(p) as StoredProject) : []
+    return Array.isArray(parsed)
+      ? parsed.filter(p => p && typeof p === 'object').map(p => migrateLegacyFields(p) as StoredProject)
+      : null
   } catch {
-    return []
+    return null
   }
 }
 
+/** First read of the session: keeps a backup of a good copy, or opens the backup of a damaged one. */
 function readAll(): StoredProject[] {
   if (cache) return cache
-  cache = readDisk()
-  return cache
+  if (typeof window === 'undefined') return (cache = [])
+  const raw = lastRaw = rawOnDisk()
+  const saved = parseProjects(raw)
+  try {
+    if (saved?.length) window.localStorage.setItem(BACKUP_KEY, raw!)
+    if (!saved) {
+      const kept = parseProjects(window.localStorage.getItem(BACKUP_KEY)) ?? []
+      if (!kept.length) window.localStorage.setItem(DAMAGED_KEY, raw!)
+      damageNotice = kept.length
+        ? 'Your saved projects were damaged, so an earlier backup was opened. Check your latest changes.'
+        : 'Your saved projects were damaged and could not be opened. Import your last saved revision from Home.'
+      return (cache = kept)
+    }
+  } catch { /* no room for a backup */ }
+  return (cache = saved ?? [])
 }
 
 /** Reconcile another tab's persisted array with our in-memory copy, PER PROJECT:
@@ -178,15 +204,13 @@ export function mergeProjects(local: StoredProject[], disk: StoredProject[], ope
 // of falsely reporting "Saved" — the in-memory cache always succeeds; the disk
 // write may not.
 let lastStorageError: string | null = null
-const errorListeners = new Set<(msg: string) => void>()
-export function subscribeStorageError(cb: (msg: string) => void): () => void {
-  errorListeners.add(cb)
-  return () => { errorListeners.delete(cb) }
-}
-export function getStorageError(): string | null { return lastStorageError }
-function notifyStorageError(msg: string): void {
+let damageNotice: string | null = null
+/** What to warn the user about: changes that aren't being saved, or projects opened from the backup. */
+export function getStorageError(): string | null { return lastStorageError ?? damageNotice }
+function setStorageError(msg: string | null): void {
+  if (msg === lastStorageError) return
   lastStorageError = msg
-  for (const cb of errorListeners) cb(msg)
+  notify()
 }
 
 function scheduleFlush(): void {
@@ -199,18 +223,37 @@ function scheduleFlush(): void {
 function flush(): boolean {
   if (flushTimer) { clearTimeout(flushTimer); flushTimer = null }
   if (!dirty || cache == null || typeof window === 'undefined') return true
+  adoptDisk()   // another tab may have saved since this one last looked
+  const next = JSON.stringify(cache)
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cache))
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next)
+    } catch {
+      window.localStorage.removeItem(BACKUP_KEY)   // the live copy matters more than the backup
+      window.localStorage.setItem(STORAGE_KEY, next)
+    }
   } catch (err) {
     const quota = err instanceof Error && /quota|exceeded/i.test(`${err.name} ${err.message}`)
-    notifyStorageError(quota
-      ? 'Storage is full — your latest changes are NOT saved. Export this project to a file, then free up space.'
-      : 'Saving failed — your latest changes are NOT saved. Export this project to a file as a backup.')
+    setStorageError(quota
+      ? 'Browser storage is full, so your latest changes are not saved. Click Save revision to keep them as a file.'
+      : 'Your latest changes could not be saved in this browser. Click Save revision to keep them as a file.')
     return false // keep `dirty`; the next edit or page-unload retries
   }
+  lastRaw = next
   dirty = false
-  lastStorageError = null
+  setStorageError(null)
   return true
+}
+
+/** Take in what another tab saved, project by project (newest wins). */
+function adoptDisk(): void {
+  const raw = rawOnDisk()
+  if (!cache || raw === lastRaw) return
+  lastRaw = raw
+  const disk = parseProjects(raw)
+  if (!disk) dirty = true   // damaged under us: write our good copy back
+  cache = mergeProjects(cache, disk ?? [], openExample)
+  notify()
 }
 
 // Updates the in-memory cache immediately (so the current session reads live
@@ -228,23 +271,26 @@ function writeAll(projects: StoredProject[]): void {
  *  any forced re-sync. */
 export function resetProjectsCache(): void {
   cache = null
+  lastRaw = null
+  damageNotice = null
 }
 
 if (typeof window !== 'undefined') {
-  // The coalesced write may still be pending when the tab closes/reloads.
-  window.addEventListener('beforeunload', flush)
-  window.addEventListener('pagehide', flush)
-  // Another tab wrote storage → reconcile per project (newest wins) instead of
-  // dropping our cache, so an unflushed local edit isn't lost; re-persist if we
-  // still hold pending changes after the merge.
-  window.addEventListener('storage', e => {
-    if (e.key === STORAGE_KEY || e.key === null) {
-      const disk = readDisk()
-      cache = cache ? mergeProjects(cache, disk, openExample) : disk
-      if (dirty) scheduleFlush()
-      notify()
-    }
-  })
+  // Leaving the page: a box still being typed in saves when it loses focus, so take focus off it first, then write.
+  const leave = () => {
+    (document.activeElement as HTMLElement | null)?.blur?.()
+    adoptDisk()
+    if (flush() && cache?.length) try { window.localStorage.setItem(BACKUP_KEY, JSON.stringify(cache)) } catch { /* no room for a backup */ }
+  }
+  window.addEventListener('beforeunload', leave)
+  window.addEventListener('pagehide', leave)
+  window.addEventListener('popstate', leave)
+  // Another tab wrote storage → take it in, keeping our own unsaved edits. A tab that was asleep misses the event,
+  // so look again when the user comes back to it.
+  const catchUp = () => { adoptDisk(); if (dirty) scheduleFlush() }
+  window.addEventListener('storage', e => { if (e.key === STORAGE_KEY || e.key === null) catchUp() })
+  window.addEventListener('focus', catchUp)
+  window.addEventListener('pageshow', catchUp)
 }
 
 // ---- The walkthrough's example copies (tour.ts owns when they come and go) ----
@@ -269,22 +315,39 @@ export function getProject(id: string): StoredProject | null {
   return readAll().find(p => p.id === id) ?? null
 }
 
-/** The project last worked on, if any. */
-export function latestProject(): StoredProject | null {
-  return readAll().filter(p => !p.exampleCopy).reduce<StoredProject | null>((a, p) => (!a || p.updatedAt > a.updatedAt ? p : a), null)
+const NOT_CONTENT = new Set(['id', 'createdAt', 'updatedAt', '_undoSnapshot', 'exampleCopy', 'revisionSavedAt'])
+const isEmpty = (v: unknown) => v == null || v === '' || (typeof v === 'object' && Object.keys(v).length === 0)
+
+/** Nothing filled in. */
+function isBlank(p: object): boolean {
+  const blank = defaultFields() as Record<string, unknown>
+  return Object.entries(p).every(([k, v]) => NOT_CONTENT.has(k) || isEmpty(v) || v === blank[k])
 }
 
+/** Cleared and not used since: its undo still holds the whole project. */
+const isCleared = (p: StoredProject): boolean =>
+  !p.exampleCopy && !!p._undoSnapshot && isBlank(p) && !isBlank(p._undoSnapshot)
+
+export interface RecentProject { id: string; project: Omit<StoredProject, '_undoSnapshot'>; cleared: boolean; changedSinceFile: boolean }
+
+/** The user's projects in this browser, last changed first. A cleared one shows what it held, to restore. */
+export function recentProjects(): RecentProject[] {
+  return listProjects().filter(p => !p.exampleCopy).flatMap(p => {
+    const cleared = isCleared(p)
+    const project = cleared ? p._undoSnapshot! : p
+    if (isBlank(project)) return []
+    return [{ id: p.id, project, cleared, changedSinceFile: !project.revisionSavedAt || project.updatedAt > project.revisionSavedAt }]
+  })
+}
+
+/** The project last worked on, if any. */
+export function latestProject(): StoredProject | null {
+  return listProjects().find(p => !p.exampleCopy && !isCleared(p)) ?? null
+}
+
+/** A blank project to start in: an untouched one if there is one, else a new one. */
 export function findOrCreateEntryProject(): StoredProject {
-  const all = readAll()
-  const empty = all.find(p =>
-    !p.exampleCopy &&
-    !p.projectName &&
-    !p.customerName &&
-    !p.facilityLocation &&
-    !p.bastianRep
-  )
-  if (empty) return empty
-  return createProject({})
+  return readAll().find(p => !p.exampleCopy && !isCleared(p) && isBlank(p)) ?? createProject({})
 }
 
 /** Validate a patch without letting one bad field poison the rest. The Step 1
@@ -364,7 +427,32 @@ function migrateTierOverrides(input: PartialProjectFormData): PartialProjectForm
   return { ...rest, ...(Object.keys(out).length ? { romTierOverrides: out } : {}) } as PartialProjectFormData
 }
 
-function salvageParse(inputRaw: PartialProjectFormData): { valid: Record<string, unknown>; drops: SaveDrop[] } {
+const ROW_SCHEMAS = { flows: flowSchema, loads: loadSchema }
+
+/** A list of rows without its bad values: each goes back to what was stored for that row, and the rest is kept. */
+function salvageRows(key: keyof typeof ROW_SCHEMAS, rows: unknown[], stored: StoredProject | undefined, drops: SaveDrop[]): unknown[] {
+  const old = (stored?.[key] ?? []) as Array<Record<string, unknown>>
+  return rows.flatMap((row, i) => {
+    const first = ROW_SCHEMAS[key].safeParse(row)
+    if (first.success) return [first.data]
+    const kept = { ...(row as Record<string, unknown>) }
+    const was = old.find(o => o.id === kept.id)
+    for (const issue of first.error.issues) {
+      const field = String(issue.path[0])
+      if (was?.[field] === undefined) delete kept[field]
+      else kept[field] = was[field]
+      drops.push({ key: `${key}.${i}.${field}`, message: issue.message })
+    }
+    const again = ROW_SCHEMAS[key].safeParse(kept)
+    return again.success ? [again.data] : []
+  })
+}
+
+/** The valid part of saved answers: one bad value never costs the others. */
+export const salvageAnswers = (input: PartialProjectFormData): PartialProjectFormData =>
+  salvageParse(input).valid as PartialProjectFormData
+
+function salvageParse(inputRaw: PartialProjectFormData, stored?: StoredProject): { valid: Record<string, unknown>; drops: SaveDrop[] } {
   const input = migrateLegacyFields(inputRaw)
   const full = partialProjectSchema.safeParse(input)
   if (full.success) return { valid: full.data as Record<string, unknown>, drops: [] }
@@ -372,7 +460,9 @@ function salvageParse(inputRaw: PartialProjectFormData): { valid: Record<string,
   const drops: SaveDrop[] = []
   const raw = input as Record<string, unknown>
   for (const key of Object.keys(input)) {
-    const single = partialProjectSchema.safeParse({ [key]: raw[key] })
+    const rows = key in ROW_SCHEMAS && Array.isArray(raw[key])
+      ? salvageRows(key as keyof typeof ROW_SCHEMAS, raw[key], stored, drops) : raw[key]
+    const single = partialProjectSchema.safeParse({ [key]: rows })
     if (single.success && key in (single.data as Record<string, unknown>)) {
       valid[key] = (single.data as Record<string, unknown>)[key]
     } else if (!single.success) {
@@ -458,11 +548,16 @@ export function updateProject(
   input: PartialProjectFormData,
   meta?: MetaOverrides,
 ): StoredProject | null {
-  const { valid: validated, drops } = salvageParse(input)
   const all = readAll()
   const idx = all.findIndex(p => p.id === id)
   if (idx === -1) return null
   const existing = all[idx]
+  const { valid: validated, drops } = salvageParse(input, existing)
+  // Starting again in a cleared project would overwrite the one undo that still holds it: set that aside as its own.
+  if (isCleared(existing)) {
+    all.push({ ...existing._undoSnapshot!, id: generateId() })
+    existing._undoSnapshot = undefined
+  }
   stashDrawing(id, validated)
   // Capture the pre-change state for single-level undo, coalescing bursts of
   // rapid edits (e.g. typing in a field) into one snapshot so Undo reverts the
@@ -492,6 +587,8 @@ export function updateProject(
   updated.createdAt = meta?.createdAt ?? existing.createdAt
   updated.updatedAt = new Date().toISOString()
   updated.versionNumber = meta?.versionNumber ?? existing.versionNumber
+  // Renaming the revision alone changes nothing the saved file lacks.
+  if (Object.keys(input).length === 0 && existing.revisionSavedAt && existing.revisionSavedAt >= existing.updatedAt) updated.revisionSavedAt = updated.updatedAt
   all[idx] = updated
   writeAll(all)
   notifyDrops(drops)
@@ -571,8 +668,11 @@ export function exportProjectJson(id: string): string | null {
 }
 
 export function downloadProject(id: string): void {
-  const project = getProject(id)
-  if (!project) return
+  const all = readAll()
+  const idx = all.findIndex(p => p.id === id)
+  if (idx === -1) return
+  const project = all[idx] = { ...all[idx], revisionSavedAt: new Date().toISOString() }
+  writeAll(all)
   const filename = projectFilename(project, 'json')
   const blob = new Blob([JSON.stringify(withDrawing(project), null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -642,6 +742,7 @@ export function importProjectFromJson(json: string): StoredProject {
     id,
     createdAt: now,
     updatedAt: now,
+    revisionSavedAt: now,   // it came from a file
   }
   const all = readAll()
   all.push(imported)

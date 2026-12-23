@@ -1,15 +1,27 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { findOrCreateEntryProject, latestProject, undoLastChange } from '@/src/lib/storage'
+import { findOrCreateEntryProject, getStorageError, latestProject, recentProjects, subscribeProjects, undoLastChange } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
+import { useHydrated } from '@/src/lib/useHydrated'
 import { useProjectImport } from '@/src/components/useProjectImport'
 import { leaveExample } from '@/src/lib/tour'
 import StepsAnimation from '@/src/components/StepsAnimation'
 import StepRibbon from '@/src/components/StepRibbon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import { TalLogo } from '@/src/components/TalLogo'
+
+/** The time for today's work, the date for older. */
+const when = (iso: string) => {
+  const d = new Date(iso)
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+    : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+/** Recent projects listed before *Show all*. */
+const RECENT_SHOWN = 3
 
 /** Opening page (spec: *Opening page*): start a blank project or keep iterating on a saved revision. */
 export default function HomePage() {
@@ -23,6 +35,13 @@ export default function HomePage() {
   const [playing, setPlaying] = useState<number | null>(null)
 
   useEffect(() => leaveExample(null), [])
+
+  const hydrated = useHydrated()
+  const [, refresh] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => subscribeProjects(refresh), [])
+  const recent = hydrated ? recentProjects() : []
+  const storageError = hydrated ? getStorageError() : null
+  const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {
     let id: string | null = null
@@ -38,12 +57,13 @@ export default function HomePage() {
     return () => { clearTimeout(shown); clearTimeout(hidden) }
   }, [])
 
-  const undoClear = () => {
-    if (!clearedId) return
-    const restored = undoLastChange(clearedId)
+  const restore = (id: string) => {
+    const restored = undoLastChange(id)
     setClearedId(null)
     if (restored) router.push(`/projects/${restored.id}/step0`)
   }
+
+  const undoClear = () => { if (clearedId) restore(clearedId) }
 
   useEffect(() => {
     if (!clearedId) return
@@ -68,6 +88,7 @@ export default function HomePage() {
         {/* A tab opens the project last worked on, at that step. */}
         <StepRibbon current="home" playing={playing} onGo={to => { if (to !== 'home') router.push(`/projects/${(latestProject() ?? findOrCreateEntryProject()).id}/step${to}`) }} />
       </header>
+      {storageError && <div className="storage-warn" role="alert">{storageError}</div>}
 
       <div className="workspace start-page">
         <div className="start-copy">
@@ -87,6 +108,25 @@ export default function HomePage() {
           </div>
 
           {importView}
+
+          {recent.length > 0 && (
+            <section className="recent" aria-label="Recent projects">
+              <h2>Recent projects</h2>
+              <ul className={showAll ? 'is-all' : undefined}>
+                {(showAll ? recent : recent.slice(0, RECENT_SHOWN)).map(({ id, project: p, cleared, changedSinceFile }) => (
+                  <li key={id}>
+                    <button type="button" onClick={() => (cleared ? restore(id) : router.push(`/projects/${id}/step0`))}>
+                      <span className="recent-name">{[p.customerName, p.projectName].map(s => s?.trim()).filter(Boolean).join(' · ') || 'Untitled project'}</span>
+                      <span className="recent-rev">{p.versionNumber}</span>
+                      <span className="recent-when">{when(p.updatedAt)}</span>
+                      <span className={`recent-state${changedSinceFile ? '' : ' is-saved'}`}>{cleared ? 'Cleared: restore' : changedSinceFile ? 'In this browser only' : 'Saved as file'}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {recent.length > RECENT_SHOWN && <button type="button" className="recent-more" aria-expanded={showAll} onClick={() => setShowAll(a => !a)}>{showAll ? 'Show fewer' : `Show all ${recent.length}`}</button>}
+            </section>
+          )}
         </div>
         <StepsAnimation onStep={setPlaying} />
       </div>

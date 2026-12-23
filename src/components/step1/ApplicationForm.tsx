@@ -1,7 +1,7 @@
 'use client'
 
 import { lastStepNumber } from '@/src/lib/features'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { reportError } from '@/src/lib/notify'
 import { useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -12,7 +12,8 @@ import { cToF, fToC, ftToM, mToFt } from '@/src/lib/questionnaire/useQUnit'
 import Icon from '@/src/design-system/components/Icon'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
-import { createProject, updateProject, getProject, subscribeSaveDrops } from '@/src/lib/storage'
+import { createProject, updateProject, getProject, getStorageError, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
+import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
 import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
@@ -105,6 +106,8 @@ function initialFlowRows(initialData?: Partial<ProjectFormData>): ProjectFormDat
 // every blur would re-validate the layout and could write an old copy over a newer one.
 // `answerSources` is kept by the save path itself (withSource), never by the form's stale copy.
 const NOT_STEP1 = new Set(['simLayout', 'simSettings', 'answerSources'])
+/** The record's own bookkeeping: a change to it is not a change to an answer. */
+const NOT_FORM = new Set([...NOT_STEP1, 'id', 'createdAt', 'updatedAt', 'versionNumber', '_undoSnapshot', 'exampleCopy', 'revisionSavedAt'])
 
 export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFormData> {
   const cleanValue = (v: unknown): unknown => {
@@ -161,7 +164,7 @@ function TierBand({ label, hint }: { label: string; hint?: string }) {
 
 export default function ApplicationForm({ initialData, projectId, unitSystem }: Props) {
   const router = useRouter()
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle')
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'check'>('idle')
   const [versionNumber, setVersionNumber] = useState(initialData ? 'loading…' : 'v1.0')
   const [proposalDate, setProposalDate] = useState(initialData?.createdAt || new Date().toISOString())
   const isNew = !projectId
@@ -195,6 +198,12 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
       loads: initialLoadRows(initialData),
     },
   })
+
+  /** The fields as last loaded or saved, so a save sends only what changed here. */
+  const [seen] = useState(() => seenOf(mirrorFirstLoad(cleanFormData(getValues()))))
+  const saving = useRef(false)
+  const storageError = useSyncExternalStore(subscribeProjects, getStorageError, () => null)
+  const dropped = useRef(false)
 
   // Note: RHF's field snapshots overwrite `id` with its internal key (fine as a
   // React key); the flow's REAL id lives in form values — handlers must read it
@@ -271,19 +280,46 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // immediately, so Step 2 mounted and read storage before the timer fired.
   const autoSave = useCallback((data: Partial<ProjectFormData>) => {
     if (!projectId) return
-    const cleaned = mirrorFirstLoad(cleanFormData(data))
+    const patch = takeChanged(mirrorFirstLoad(cleanFormData(data)), seen)
+    const stored = getProject(projectId)
+    if (!stored || Object.keys(patch).length === 0) return
+    saving.current = true
+    dropped.current = false
     try {
-      const stored = getProject(projectId)
-      const updated = updateProject(projectId, stored ? withSource(stored, cleaned, 'intake') : cleaned)
+      const updated = updateProject(projectId, withSource(stored, patch, 'intake'))
       if (updated) {
         setVersionNumber(updated.versionNumber)
-        setSaveStatus('saved')
-        setTimeout(() => setSaveStatus('idle'), 2000)
+        setSaveStatus(dropped.current ? 'check' : 'saved')
+        if (!dropped.current) setTimeout(() => setSaveStatus(s => (s === 'saved' ? 'idle' : s)), 2000)
       }
     } catch {
       setSaveStatus('idle')
+    } finally {
+      saving.current = false
     }
-  }, [projectId])
+  }, [projectId, seen])
+
+  // Edits made elsewhere — the header, another window — come into the form, so it never shows or saves old values.
+  useEffect(() => {
+    if (!projectId) return
+    let was = getProject(projectId)
+    return subscribeProjects(() => {
+      const before = was as Record<string, unknown> | null
+      const next = was = getProject(projectId)
+      if (!before || !next || saving.current) return
+      let reload = false
+      for (const k of new Set([...Object.keys(before), ...Object.keys(next)])) {
+        if (NOT_FORM.has(k)) continue
+        const v = (next as unknown as Record<string, unknown>)[k], old = before[k]
+        if (JSON.stringify(v) === JSON.stringify(old)) continue
+        const isText = (x: unknown) => x == null || typeof x === 'string'
+        if (!isText(v) || !isText(old)) { reload = true; continue }
+        seen[k] = JSON.stringify(v === '' ? undefined : v)
+        setValue(k as keyof ProjectFormData, (v ?? '') as never)
+      }
+      if (reload && !isTyping()) window.dispatchEvent(new Event('tal:form-reload'))
+    })
+  }, [projectId, seen, setValue])
 
   // Load version on mount if editing
   useEffect(() => {
@@ -321,6 +357,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // Surface salvage-parse drops (silently discarded out-of-range fields) inline,
   // via RHF's error slot — the form already renders errors under fields.
   useEffect(() => subscribeSaveDrops(drops => {
+    dropped.current = true
     for (const d of drops) {
       setError(d.key as Parameters<typeof setError>[0], { type: 'saveDrop', message: `Not saved — ${d.message}` })
     }
@@ -416,8 +453,9 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           <div className="desc">What you&rsquo;re moving, how, and where.</div>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <span className={`save-status${saveStatus === 'saved' ? ' saved' : ''}`}>
-            {saveStatus === 'saved' ? 'Saved ✓' : versionNumber}
+          {/* A failed save is the header's one warning (storage error), never "Saved" beside it. */}
+          <span className={`save-status${saveStatus === 'check' ? ' error' : saveStatus === 'saved' && !storageError ? ' saved' : ''}`}>
+            {saveStatus === 'check' ? 'Check the marked field' : saveStatus === 'saved' && !storageError ? 'Saved ✓' : versionNumber}
           </span>
         </div>
       </div>
@@ -912,7 +950,9 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                       />
                       <div className="unit">{dLabel}</div>
                     </div>
-                    <div className="help">One-way — the cycle adds the return leg</div>
+                    {errors.flows?.[i]?.distanceFt
+                      ? <div className="help" style={{ color: 'var(--bad)' }}>{errors.flows[i].distanceFt.message}</div>
+                      : <div className="help">One-way — the cycle adds the return leg</div>}
                   </div>
                   <div className="fld">
                     <label>Throughput (peak)</label>
@@ -926,6 +966,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                       />
                       <div className="unit">moves/hr</div>
                     </div>
+                    {errors.flows?.[i]?.thruPerHr && <div className="help" style={{ color: 'var(--bad)' }}>{errors.flows[i].thruPerHr.message}</div>}
                   </div>
                   <div className="step1-flow-actions">
                     <button

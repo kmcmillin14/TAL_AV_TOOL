@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import type { UnitSystem } from '@/src/lib/utils/units'
-import { getProject, updateProject, canUndo, undoLastChange, clearProject, subscribeProjects, subscribeStorageError } from '@/src/lib/storage'
+import { getProject, updateProject, canUndo, undoLastChange, clearProject, subscribeProjects, getStorageError } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import HelpDrawer from './HelpDrawer'
 import GuidedTour from './GuidedTour'
@@ -32,7 +32,7 @@ interface PersistentHeaderProps {
 }
 
 type EditField = 'projectName' | 'customerName' | 'facilityLocation' | 'bastianRep' | 'opportunityNumber' | 'versionNumber' | 'createdAt'
-type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+type SaveStatus = 'idle' | 'saved' | 'error'
 
 const META_FIELDS = new Set<EditField>(['versionNumber', 'createdAt'])
 
@@ -63,7 +63,6 @@ export default function PersistentHeader({
   const tour = useTour()
   useEffect(() => leaveExample(project.id), [project.id])
   const [versionLogOpen, setVersionLogOpen] = useState(false)
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -101,7 +100,6 @@ export default function PersistentHeader({
 
 
   useEffect(() => () => {
-    if (saveTimer.current) clearTimeout(saveTimer.current)
     if (idleTimer.current) clearTimeout(idleTimer.current)
   }, [])
 
@@ -126,34 +124,17 @@ export default function PersistentHeader({
     router.push(startFullTour(project.id, window.location.pathname + window.location.search))
   }
 
+  /** Saved at once: a delay here lost the edit when the user moved on quickly. */
   const saveMeta = useCallback((patch: Partial<typeof editValues>) => {
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    setSaveStatus('saving')
-    saveTimer.current = setTimeout(() => {
-      try {
-        const formPatch: Record<string, unknown> = {}
-        const metaPatch: { versionNumber?: string; createdAt?: string } = {}
-        for (const [key, value] of Object.entries(patch)) {
-          if (value === undefined) continue
-          if (META_FIELDS.has(key as EditField)) {
-            (metaPatch as Record<string, unknown>)[key] = value
-          } else {
-            formPatch[key] = value
-          }
-        }
-        const updated = updateProject(project.id, formPatch, Object.keys(metaPatch).length ? metaPatch : undefined)
-        if (updated) {
-          setEditValues(v => ({ ...v, versionNumber: updated.versionNumber, createdAt: updated.createdAt }))
-          setSaveStatus('saved')
-          if (idleTimer.current) clearTimeout(idleTimer.current)
-          idleTimer.current = setTimeout(() => setSaveStatus('idle'), 2000)
-        } else {
-          setSaveStatus('error')
-        }
-      } catch {
-        setSaveStatus('error')
-      }
-    }, 400)
+    const formPatch: Record<string, unknown> = {}
+    const metaPatch: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(patch)) (META_FIELDS.has(key as EditField) ? metaPatch : formPatch)[key] = value
+    const updated = updateProject(project.id, formPatch, metaPatch)
+    if (!updated) { setSaveStatus('error'); return }
+    setEditValues(v => ({ ...v, versionNumber: updated.versionNumber, createdAt: updated.createdAt }))
+    setSaveStatus('saved')
+    if (idleTimer.current) clearTimeout(idleTimer.current)
+    idleTimer.current = setTimeout(() => setSaveStatus('idle'), 2000)
   }, [project.id])
 
   const [undoAvailable, setUndoAvailable] = useState(false)
@@ -165,8 +146,8 @@ export default function PersistentHeader({
     return subscribeProjects(refresh)
   }, [project.id])
 
-  // A failed disk write (quota/serialization) must not read as "Saved ✓" — surface it.
-  useEffect(() => subscribeStorageError(() => setSaveStatus('error')), [])
+  // A failed disk write (quota/serialization) must not read as "Saved ✓" — say so until it works again.
+  const storageError = useSyncExternalStore(subscribeProjects, getStorageError, () => null)
 
   // Warm every step route + the vehicle library so step-dot navigation is
   // instant. router.prefetch on a non-current route triggers Next.js to
@@ -281,9 +262,8 @@ export default function PersistentHeader({
 
   // Quiet transient save text.
   const statusText =
-    saveStatus === 'saving' ? 'Saving…' :
-    saveStatus === 'saved'  ? 'Saved ✓' :
-    saveStatus === 'error'  ? 'Save failed' :
+    saveStatus === 'error' ? 'Save failed' :
+    saveStatus === 'saved' && !storageError ? 'Saved ✓' :
     ''
 
   return (
@@ -441,6 +421,7 @@ export default function PersistentHeader({
 
       <StepRibbon current={currentStep} onGo={to => router.push(to === 'home' ? '/' : `/projects/${project.id}/step${to}`)} />
     </header>
+    {storageError && <div className="storage-warn" role="alert">{storageError}</div>}
     <HelpDrawer open={help === 'guide'} onClose={closeHelp} currentStep={currentStep} />
     {help === 'questions' && <CommonQuestions onClose={closeHelp} onGuide={() => setHelp('guide')} />}
     {tour?.projectId === project.id && <GuidedTour tour={tour} step={currentStep} />}

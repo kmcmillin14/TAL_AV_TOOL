@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-23 — Work is never lost without warning
+
+- **Intake and the questionnaire save only what changed**, so they no longer undo an edit made in the header or in a
+  second window, and they take in edits made there.
+- **Home lists recent projects** (last changed first): name, revision, when, and whether the latest changes are in a saved
+  file. A cleared project stays there as *Cleared: restore*. **Create new project** is always blank.
+- **One bad value** (a negative, a decimal where a whole number is needed) no longer blocks the other route or load edits or
+  empties the questionnaire draft; Intake marks the box.
+- **Leaving a page saves the box being typed in** (header, group names, cost assumptions). Header edits save at once.
+- **Full storage** shows one clear warning on every page. A **backup** copy opens if the saved projects are ever damaged.
+- The opening animation is larger and its last slide fills the frame.
+
 ## 2026-12-23 — Sizing: Operations hidden
 
 - Section **04 Operations** (operation map, utilization, battery, redundancy) no longer shows. Fleet counts, prices and
