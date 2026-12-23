@@ -17,7 +17,7 @@ import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
 import { fitChecks, type FitCheck } from '@/src/lib/fitChecks'
 import { heaviestLoadLbs } from '@/src/lib/mirrorFirstLoad'
-import { appRequirementsFromProject } from '@/src/lib/appRequirements'
+import { appRequirementsFromProject, rampOf } from '@/src/lib/appRequirements'
 import { money } from '@/src/lib/vehicleDisplay'
 import { stackingSummary } from '@/src/lib/constants/enums'
 import { METHODOLOGY } from '@/src/content/methodology'
@@ -205,7 +205,8 @@ export function requirementsSlide(project: StoredProject, model?: FleetModel): S
   row(where, 'Floor', project.floorCondition?.trim())
   const aisle = narrowestAisleFt(project)
   if (aisle) row(where, 'Narrowest aisle', ft(aisle))
-  if (project.rampRequired !== false && (project.maxRampGrade ?? 0) > 0) row(where, 'Steepest ramp', `${project.maxRampGrade}%`)
+  const grade = rampOf(project)?.gradePct
+  if (grade) row(where, 'Steepest ramp', `${grade}%`)
   else if (project.rampRequired != null) row(where, 'Ramps', project.rampRequired ? 'Yes' : 'None')
   if (project.certifications?.length) row(where, 'Standards', project.certifications.join(', '))
 
@@ -906,8 +907,7 @@ export function costDetailSlide(model: FleetModel, serviceLifeYears: number): Sl
   const { rom, flows, settings, costs } = model
   const blocked = model.gate.blocked
   const opex = rom.opex.annualOpex
-  const tcoAtLife = rom.pricing.totalMid + opex * serviceLifeYears
-  const { costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, serviceLifeYears)
+  const { tco: tcoAtLife, costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, serviceLifeYears)
   const rows: TableCell[][] = [[{ t: 'Metric' }, { t: 'Value', align: 'r' }]]
   const add = (k: string, v: string) => rows.push([{ t: k, bold: true }, { t: v, align: 'r' }])
   add('Net benefit / yr', priced(blocked, usd(rom.payback.annualLaborOffset - opex)))

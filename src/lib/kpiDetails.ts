@@ -47,8 +47,7 @@ export function kpiDetails(
   const totalRaw = fleet.groups.reduce((s, g) => s + g.groupRaw, 0)
   const totalSold = fleet.groups.reduce((s, g) => s + g.fleetSold, 0)
   const avgUtil = totalSold > 0 ? totalRaw / totalSold : 0
-  const tcoAtLife = rom.pricing.totalMid + opex * life
-  const { lifetimeMoves, costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, life)
+  const { tco: tcoAtLife, lifetimeMoves, costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, life)
   const res = resilience({ fleet })
 
   return {

@@ -36,6 +36,12 @@ function methodTooltip(m: TransferMethod, liftTimeSec: number, override?: number
   return m.lifts ? `${base} + lift ${liftTimeSec.toFixed(1)}s` : base
 }
 
+/** A typed transfer time as stored; undefined is the vehicle's own. */
+export function transferOverride(raw: string): number | undefined {
+  const n = raw.trim() === '' ? NaN : Number(raw)
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, MAX_TRANSFER_SEC) : undefined
+}
+
 /**
  * Transfer-method cell. Reads uniformly as `Method +Ns` (the time it adds).
  * The `+Ns` badge is a button on every method: it opens a panel with the
@@ -72,13 +78,6 @@ export default function MethodSelect({
   const total = Math.round(transferSec + (isLifting ? liftTimeSec : 0))
 
   const toShown = (ft: number) => (metric ? units.distance.toMetric(ft) : ft)
-  const onOverride = (input: string) => {
-    if (input.trim() === '') return onOverrideChange(undefined)   // cleared → vehicle default
-    const n = Number(input)
-    if (!Number.isFinite(n) || n < 0) return onOverrideChange(undefined)
-    onOverrideChange(Math.min(n, MAX_TRANSFER_SEC))
-  }
-
   return (
     <div className="flow-method-line">
       {methods.length === 1 ? (
@@ -126,7 +125,7 @@ export default function MethodSelect({
             inputMode="decimal"
             placeholder={String(defaultSec(active))}
             shown={String(transferSecOverride ?? '')}
-            onText={onOverride}
+            onText={raw => onOverrideChange(transferOverride(raw))}
             aria-label="Transfer time override (seconds)"
             autoFocus={!isLifting}
           />

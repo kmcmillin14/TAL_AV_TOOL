@@ -6,8 +6,9 @@ import { methodIndex } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived, RouteLayout } from '@/src/calc/types'
 import { ROUTE_LAYOUT_FACTORS } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import { MAX_LIFT_FT, MAX_MOVES_PER_HR, MAX_ROUTE_FT, MAX_TRANSFER_SEC } from '@/src/lib/validations/schemas'
+import { MAX_LIFT_FT, MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
+import { transferOverride } from './MethodSelect'
 import TypedInput from '@/src/components/TypedInput'
 import { useDialog } from '@/src/lib/useDialog'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
@@ -28,12 +29,6 @@ interface Props {
   onChange: (next: Flow) => void
   onDelete: () => void
   onClose: () => void
-}
-
-function clampNum(input: string, min = 0): number {
-  const n = Number(input)
-  if (!Number.isFinite(n)) return min
-  return Math.max(min, n)
 }
 
 const NEW_GROUP = '__new_group__'
@@ -80,11 +75,6 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
 
   const cycleTxt = derived.cycleSeconds == null ? '—' : `${Math.round(derived.cycleSeconds)}s`
   const demandTxt = derived.rawVehicles == null ? '—' : derived.rawVehicles.toFixed(2)
-
-  const onOverride = (input: string) => {
-    if (input.trim() === '') return onChange({ ...flow, transferSecOverride: undefined })
-    onChange({ ...flow, transferSecOverride: Math.min(clampNum(input), MAX_TRANSFER_SEC) })
-  }
 
   if (typeof document === 'undefined') return null
   return createPortal(
@@ -182,7 +172,7 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
         <div className="m-sheet-fields">
           <div className="m-field"><label className="m-field-label">Transfer time (s){overridden ? ' · override' : ''}</label>
             <TypedInput className="m-input mono" type="number" min="0" inputMode="decimal" placeholder={String(defaultSec)}
-              shown={String(flow.transferSecOverride ?? '')} onText={onOverride} /></div>
+              shown={String(flow.transferSecOverride ?? '')} onText={raw => onChange({ ...flow, transferSecOverride: transferOverride(raw) })} /></div>
           {isLifting && (
             <div className="m-field"><label className="m-field-label">Lift height ({metric ? 'm' : 'ft'})</label>
               <NumberBox className="m-input mono" value={toShown(flow.liftHeightFt)} decimals={metric ? 2 : 1} min={0} max={toShown(MAX_LIFT_FT)} blank={0} readOnly={fromLayout} title={fromLayout ? 'From layout — pick height + drop height' : undefined} onValue={n => onChange({ ...flow, liftHeightFt: metric ? units.distance.toImperial(n) : n })} /></div>

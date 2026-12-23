@@ -93,7 +93,7 @@ export function costPerMove(rom: Pick<RomSummary, 'pricing' | 'opex'>, flows: Fl
   const perHr = flows.reduce((s, f) => s + (f.vehicleId ? f.thruPerHr || 0 : 0), 0)
   const lifetimeMoves = perHr * dailyOpHr * costs.operatingDaysPerYear * years
   const tco = rom.pricing.totalMid + rom.opex.annualOpex * years
-  return { lifetimeMoves, costPerMove: lifetimeMoves > 0 ? tco / lifetimeMoves : null }
+  return { tco, lifetimeMoves, costPerMove: lifetimeMoves > 0 ? tco / lifetimeMoves : null }
 }
 
 export interface RomSummary {

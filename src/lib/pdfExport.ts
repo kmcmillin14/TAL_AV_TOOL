@@ -3,7 +3,7 @@ import { winAnsiSafe } from './utils/winAnsi'
 import { money } from './vehicleDisplay'
 import { stackingSummary, YES_NO_UNSURE_LABELS } from './constants/enums'
 import { qualifyVehicle } from '../calc/trafficLight'
-import { appRequirementsFromProject } from './appRequirements'
+import { appRequirementsFromProject, rampOf } from './appRequirements'
 import type { Vehicle } from './vehicleLibrary'
 import type { QualificationResult } from '../calc/types'
 import { loadCarried, transferSets } from './pickDrop'
@@ -411,9 +411,9 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     row('Operators / shift', project.operatorsPerShift)
 
     sec('Section 7 — Ramps & inclines')
-    const ramp = project.rampRequired !== false   // a grade typed before the answer became No is still stored
-    row('Ramp distance', ramp && project.rampDistanceFt ? `${project.rampDistanceFt} ft` : null)
-    row('Max ramp grade', ramp && project.maxRampGrade ? `${project.maxRampGrade}%` : null)
+    const ramp = rampOf(project)
+    row('Ramp distance', ramp?.lengthFt ? `${ramp.lengthFt} ft` : null)
+    row('Max ramp grade', ramp?.gradePct ? `${ramp.gradePct}%` : null)
 
     sec('Section 8 — Opportunity & Contact')
     row('Vehicle in mind', project.vehicleInMind)

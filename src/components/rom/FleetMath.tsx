@@ -6,6 +6,8 @@ import type { StoredProject } from '@/src/lib/storage'
 import type { FleetSummary, Flow, FlowDerived } from '@/src/calc/types'
 import { DEFAULT_TARGET_UTILIZATION } from '@/src/calc/types'
 
+const CHARGING_FORMULA = 'availability = (hours on the overnight charge + remaining hours × duty) ÷ staffed hours  ·  +vehicles to cover the gap'
+
 interface Props {
   project: StoredProject
   flows: Flow[]
@@ -108,7 +110,7 @@ export default function FleetMath({ project, flows, derivedByFlowId, fleet, vehi
         })}
       </Step>
 
-      <Step n={2} tag="physics" title="Charging" formula="availability = (hours on the overnight charge + remaining hours × duty) ÷ staffed hours  ·  +vehicles to cover the gap" why="Batteries deplete in service and need time to recharge, so a vehicle isn't available 100% of the day. We add enough vehicles so the charging rotation never starves the operation.">
+      <Step n={2} tag="physics" title="Charging" formula={CHARGING_FORMULA} why="Batteries deplete in service and need time to recharge, so a vehicle isn't available 100% of the day. We add enough vehicles so the charging rotation never starves the operation.">
         {fleet.groups.map(g => (
           <div key={g.vehicleId} className="fm-group">
             <div className="fm-group-name">{vehName(g.vehicleId)}</div>
@@ -165,7 +167,7 @@ export default function FleetMath({ project, flows, derivedByFlowId, fleet, vehi
           )}
         </Step>
 
-        <Step n={3} tag="physics" title="Charging" formula="availability = (hours on the overnight charge + remaining hours × duty) ÷ staffed hours  ·  +vehicles to cover the gap" why="Charging is modeled on the pooled vehicle type, not the single material flow — the whole battery rotation shares chargers.">
+        <Step n={3} tag="physics" title="Charging" formula={CHARGING_FORMULA} why="Charging is modeled on the pooled vehicle type, not the single material flow — the whole battery rotation shares chargers.">
           {chargingLine(f.vehicleId)}
         </Step>
 

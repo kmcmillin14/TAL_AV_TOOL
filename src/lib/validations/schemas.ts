@@ -8,6 +8,8 @@ export const SCHEMA_VERSION = 1
 
 /** Limits on routes: far past any real site, and low enough that the sizing stays a number. */
 export const MAX_FLOWS = 500, MAX_ROUTE_FT = 100_000, MAX_MOVES_PER_HR = 10_000, MAX_LIFT_FT = 100, MAX_TRANSFER_SEC = 3600
+/** The limit on each route figure, by field. */
+export const FLOW_LIMITS = { distanceFt: MAX_ROUTE_FT, thruPerHr: MAX_MOVES_PER_HR, liftHeightFt: MAX_LIFT_FT, transferSecOverride: MAX_TRANSFER_SEC }
 
 export const projectHeaderSchema = z.object({
   projectName: z.string().optional(),
@@ -20,13 +22,13 @@ export const flowSchema = z.object({
   id: z.string(),
   origin: z.string().default(''),
   destination: z.string().default(''),
-  distanceFt: z.number().min(0).max(MAX_ROUTE_FT).default(0),
-  thruPerHr: z.number().min(0).max(MAX_MOVES_PER_HR).default(0),
+  distanceFt: z.number().min(0).max(FLOW_LIMITS.distanceFt).default(0),
+  thruPerHr: z.number().min(0).max(FLOW_LIMITS.thruPerHr).default(0),
   routeLayout: z.enum(['low', 'medium', 'high']).default('medium'),
-  liftHeightFt: z.number().min(0).max(MAX_LIFT_FT).default(0),
+  liftHeightFt: z.number().min(0).max(FLOW_LIMITS.liftHeightFt).default(0),
   vehicleId: z.string().optional(),
   transferMethodIdx: z.number().int().min(0).optional(),
-  transferSecOverride: z.number().min(0).max(MAX_TRANSFER_SEC).optional(),
+  transferSecOverride: z.number().min(0).max(FLOW_LIMITS.transferSecOverride).optional(),
   sectionName: z.string().optional(),
   /** Per-flow distance semantics (questionnaire §07). Display/intake only —
    *  Step 3 sizing continues to use the flow's distanceFt directly. */

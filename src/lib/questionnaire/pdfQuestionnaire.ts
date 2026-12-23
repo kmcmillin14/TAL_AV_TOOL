@@ -6,6 +6,7 @@ import { winAnsiSafe } from '@/src/lib/utils/winAnsi'
 import { effectivePalletEntryType, PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import { PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS, TRANSFER_TYPE_OPTIONS, YES_NO_UNSURE_LABELS } from '@/src/lib/constants/enums'
 import { loadCarried, pickDropHeightLabel, transferSets } from '@/src/lib/pickDrop'
+import { rampOf } from '@/src/lib/appRequirements'
 import { storedLabels, TRAFFIC_FOLLOWUPS } from './complexityOptions'
 import { lbsToKg, inToCm, ftToM, sqftToM2, fToC, type QUnitSystem } from './useQUnit'
 
@@ -342,8 +343,9 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   const guidanceLabels: Record<string, string> = { wire: 'Wire-guided', rail: 'Rail-guided' }
   row('VNA guidance type', p.guidanceType ? guidanceLabels[p.guidanceType] ?? p.guidanceType : '—')
   row('Ramps / grades', yn('rampRequired', p.rampRequired))
-  if (p.rampRequired !== false) {   // a grade typed before the answer became No is still stored
-    row('Max ramp grade', p.maxRampGrade ? `${p.maxRampGrade}%` : '—', true)
+  const ramp = rampOf(p)
+  if (ramp) {
+    row('Max ramp grade', ramp.gradePct ? `${ramp.gradePct}%` : '—', true)
     row('Ramp length', fmtFt(p.rampDistanceFt), true)
   }
   row('Wi-Fi along the vehicle routes', yn('networkReady', p.networkReady))

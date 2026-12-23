@@ -1,4 +1,4 @@
-import { flowSchema, loadSchema, MAX_LIFT_FT, MAX_MOVES_PER_HR, MAX_ROUTE_FT, MAX_TRANSFER_SEC, partialProjectSchema, SCHEMA_VERSION, transferSetSchema, type PartialProjectFormData } from './validations/schemas'
+import { FLOW_LIMITS, flowSchema, loadSchema, partialProjectSchema, SCHEMA_VERSION, transferSetSchema, type PartialProjectFormData } from './validations/schemas'
 import { projectFilename } from './projectFilename'
 import { questionnaireSources } from './answerSources'
 import { DEFAULT_TARGET_UTILIZATION } from '@/src/calc/types'
@@ -169,12 +169,8 @@ const ownIds = <R extends { id: string }>(rows: R[]): R[] => {
     return id === r.id ? r : { ...r, id }
   })
 }
-const withOwnIds = (p: Record<string, unknown>) => {
-  for (const key of Object.keys(ROW_SCHEMAS)) if (Array.isArray(p[key])) p[key] = ownIds(p[key] as { id: string }[])
-}
 
 /** Stored routes held to the limits: a figure past them (an old file, a typo) made an endless fleet and price. */
-const FLOW_LIMITS = { distanceFt: MAX_ROUTE_FT, thruPerHr: MAX_MOVES_PER_HR, liftHeightFt: MAX_LIFT_FT, transferSecOverride: MAX_TRANSFER_SEC }
 function withinLimits(flow: Record<string, unknown>): Record<string, unknown> {
   const over = Object.entries(FLOW_LIMITS).filter(([k, max]) => (flow[k] as number) > max)
   if (!over.length) return flow
@@ -182,9 +178,14 @@ function withinLimits(flow: Record<string, unknown>): Record<string, unknown> {
   return { ...flow, ...Object.fromEntries(over) }
 }
 
+/** Rows as the app expects them, from a saved project or a file: one-way distances, within the limits, ids of their own. */
+function tidyRows(p: Record<string, unknown>): void {
+  if (Array.isArray(p.flows)) p.flows = oneWayFlows(p.flows).map(withinLimits)
+  for (const key of Object.keys(ROW_SCHEMAS)) if (Array.isArray(p[key])) p[key] = ownIds(p[key] as { id: string }[])
+}
+
 /** A stored project without values of the wrong kind (text where a list belongs), which would crash every page that reads
- *  them. A number merely out of range stays, as it is the user's; only a route's
- *  are held to the limits. */
+ *  them. A number merely out of range stays, as it is the user's; only a route's are held to the limits. */
 function repairProject(stored: Record<string, unknown>): StoredProject {
   const p = migrateLegacyFields(stored as PartialProjectFormData) as Record<string, unknown>
   const parsed = partialProjectSchema.safeParse(p)
@@ -205,8 +206,7 @@ function repairProject(stored: Record<string, unknown>): StoredProject {
     if (key in ROW_SCHEMAS && Array.isArray(p[key])) p[key] = salvageRows(key as keyof typeof ROW_SCHEMAS, p[key], undefined, [])
     else delete p[key]
   }
-  if (Array.isArray(p.flows)) p.flows = oneWayFlows(p.flows).map(withinLimits)
-  withOwnIds(p)
+  tidyRows(p)
   for (const key of ['versionNumber', 'createdAt', 'updatedAt']) if (typeof p[key] !== 'string') p[key] = ''
   if (p._undoSnapshot && typeof p._undoSnapshot === 'object') p._undoSnapshot = repairProject(p._undoSnapshot as Record<string, unknown>)
   else delete p._undoSnapshot
@@ -834,8 +834,7 @@ export function importProjectFromJson(json: string, { into, onSkipped }: ImportO
   if (isWrapped && (parsed as Record<string, unknown>).source === 'questionnaire') {
     data.answerSources = { ...questionnaireSources(data), ...data.answerSources }
   }
-  if (data.flows) data.flows = oneWayFlows(data.flows)
-  withOwnIds(data)
+  tidyRows(data)
   const all = readAll()
   // A cleared project's undo still holds its answers, so it is never imported over.
   const at = all.findIndex(p => p.id === into && !isCleared(p) && isBlank({ ...p, ...Object.fromEntries(HEADER_FIELDS.map(k => [k, undefined])) }))

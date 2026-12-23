@@ -91,3 +91,7 @@ export function appRequirementsFromProject(p: StoredProject): ApplicationRequire
     loadHeightIn: p.loadHeightIn,
   }
 }
+
+/** The site's ramp, or null when the answer is No: a grade typed before that is still stored. */
+export const rampOf = (p: Pick<StoredProject, 'rampRequired' | 'maxRampGrade' | 'rampDistanceFt'>) =>
+  p.rampRequired === false ? null : { gradePct: p.maxRampGrade || null, lengthFt: p.rampDistanceFt || null }

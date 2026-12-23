@@ -54,7 +54,7 @@ export default function UnitInput<T extends FieldValues>({
       return (
         <div className="input-with-unit">
           <TypedInput
-            {...(commas ? { type: 'text' } : { type: 'number', step })} inputMode="decimal" className="mono"
+            type={commas ? 'text' : 'number'} step={step} inputMode="decimal" className="mono"
             placeholder={placeholder} aria-label={ariaLabel}
             shown={shown} onText={onText}
             ref={field.ref} readOnly={readOnly} onBlur={field.onBlur}

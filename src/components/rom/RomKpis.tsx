@@ -39,8 +39,7 @@ export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLif
   const offset = rom.payback.annualLaborOffset
   const opex = rom.opex.annualOpex
   const totalSold = fleet.groups.reduce((s, g) => s + g.fleetSold, 0)
-  const tcoAtLife = rom.pricing.totalMid + opex * serviceLifeYears
-  const { costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, serviceLifeYears)
+  const { tco: tcoAtLife, costPerMove: perMove } = costPerMove(rom, flows, settings.dailyOpHr, costs, serviceLifeYears)
   const res = resilience({ fleet })
   const pctChip = (n: number) => `${Math.round(n * 100)}%`
 

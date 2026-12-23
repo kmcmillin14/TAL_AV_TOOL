@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 — Cleanup after the audit
+
+- One source each for the total cost of ownership, the ramp answer (`rampOf`), the route limits (`FLOW_LIMITS`), the row
+  clean-up of saved and opened projects (`tidyRows`) and the typed transfer time. `NumberBox` builds on `TypedInput`.
+  No figures change.
+
 ## 2026-12-23 — Pre-launch audit, last round: typed numbers, limits, imports
 
 **These can change numbers already quoted.**
