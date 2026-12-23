@@ -36,7 +36,7 @@ const paths = {
   clock:    <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   formula:  <path d="M16 5H8l5 7-5 7h8"/>,
   mail:     <><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
-  // 3D viewer toolbar
+  // 3D viewer
   play:     <path d="M7 4l13 8-13 8z"/>,
   box:      <><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/></>,
   ruler:    <><path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/></>,
@@ -47,6 +47,7 @@ const paths = {
   route:    <><circle cx="5" cy="19" r="2"/><path d="M7 19h6a5 5 0 0 0 5-5V5"/><path d="M14.5 8.5L18 5l3.5 3.5"/></>,
   aisle:    <><path d="M4 3v18M20 3v18"/><path d="M12 4v3M12 10.5v3M12 17v3"/></>,
   lift:     <><path d="M5 3v18M5 17h14"/><path d="M14 13V4M11 7l3-3 3 3"/></>,
+  forks:    <><path d="M4 4v16"/><path d="M4 8h16M4 16h16"/></>,
   topper:   <><path d="M3 12h18v7H3z"/><path d="M9 4h6v5H9z"/><path d="M6 12V9.5h12V12"/></>,
   compare:  <><rect x="3" y="7" width="8" height="12" rx="1.5"/><rect x="13" y="4" width="8" height="15" rx="1.5"/></>,
 } as const

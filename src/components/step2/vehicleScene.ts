@@ -130,6 +130,8 @@ export interface SceneApi {
   /** Pan mode: a one-finger / left-button drag pans instead of turning (right-drag always pans). */
   setPan: (on: boolean) => void
   view: (name: ViewName) => void
+  /** Room the panels take on the left and right, px: the view centres in the rest. */
+  setInset: (left: number, right: number) => void
   dispose: () => void
 }
 
@@ -1137,13 +1139,15 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
   host.addEventListener('wheel', onWheel, { capture: true, passive: false })
   ctl.addEventListener('start', () => { camGoal.on = guide = false; zoomGoal = null; stopSpin() })
 
-  let w = 0, h = 0
+  let w = 0, h = 0, inset = [0, 0]
   const resize = () => {
     w = host.clientWidth; h = host.clientHeight
     if (!w || !h) return
     renderer.setSize(w, h, false); camera.aspect = w / h
     // Hold the horizontal field of view on portrait screens so the truck still fits a phone.
-    camera.fov = w >= h ? 35 : Math.min(75, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(35) / 2) / camera.aspect)))
+    const free = Math.max(1, w - inset[0] - inset[1]) / h
+    camera.fov = free >= 1 ? 35 : Math.min(75, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(35) / 2) / free)))
+    camera.setViewOffset(w, h, (inset[1] - inset[0]) / 2, 0, w, h)
     camera.updateProjectionMatrix(); redraw()
   }
   const ro = new ResizeObserver(resize); ro.observe(host); resize()
@@ -1278,6 +1282,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       if (route && name === 'top') { camGoal.p.multiplyScalar(1.3); camGoal.p.z += reach * 0.14; camGoal.t.z += reach * 0.14 }
       zoomGoal = null; stopSpin()
     },
+    setInset(left, right) { inset = [left, right]; resize() },
     dispose() {
       disposed = true
       cancelAnimationFrame(raf); ro.disconnect(); themeWatch.disconnect(); ctl.dispose()

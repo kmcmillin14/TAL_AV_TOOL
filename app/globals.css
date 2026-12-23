@@ -1647,7 +1647,7 @@ thead .cmp-rowhead { background: var(--bg-surface); }
 }
 
 /* Step 2 — View in 3D (Vehicle3DViewer). Fills the window under the app header and step bar (which stay
-   usable: z-index below .hero-bar's 50); name + ✕ top-left, icon toolbar bottom-centre, spec sheet right
+   usable: z-index below .hero-bar's 50); sidebar left, view bar bottom-centre, spec sheet right
    (a bottom sheet on a phone). */
 .v3d-chip {
   position: absolute; right: 10px; bottom: 10px; z-index: 2;
@@ -1669,27 +1669,55 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
   position: absolute; z-index: 2; background: var(--bg-surface); border: 1px solid var(--border);
   border-radius: 12px; box-shadow: var(--shadow-card);
 }
-.v3d-head {
-  top: 16px; left: 16px; max-width: min(340px, calc(100vw - 32px)); padding: 12px 14px 12px 16px;
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+/* The sidebar: name + ✕, then the categories. Folded (and always on a phone) it is icons only, and the
+   options open beside their icon (.v3d-fly). --side and --spec are the panels' widths with margins; the bars centre between them. */
+.v3d-side { top: 16px; left: 16px; width: 288px; max-height: calc(100% - 32px); display: flex; flex-direction: column; border-radius: 14px; z-index: 3; }
+.v3d-side.is-folded { width: 48px; }
+.v3d-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 10px 10px 18px; border-bottom: 1px solid var(--border); }
+.is-folded .v3d-head { justify-content: center; padding: 8px 0; }
+.v3d-fold {
+  position: absolute; top: 50px; right: -13px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; z-index: 1;
+  color: var(--text-secondary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 50%; cursor: pointer;
 }
-/* A toolbar pop-up: above its button (--pop-x, the button's centre), kept inside the window. */
-.v3d-pop {
-  --pop-w: min(340px, calc(100vw - 32px));
-  bottom: 72px; width: var(--pop-w); left: clamp(16px, calc(var(--pop-x) - var(--pop-w) / 2), calc(100% - var(--pop-w) - 16px));
-  padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;
+.v3d-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+.v3d-fold:hover { color: var(--accent); border-color: var(--accent); }
+.is-folded .v3d-fold { top: 42px; }
+.v3d-cats { padding: 6px 8px 10px; overflow-y: auto; }
+.v3d-cats h3 { margin: 10px 10px 2px; font-size: 12px; font-weight: 400; color: var(--text-tertiary); }
+.is-folded .v3d-cats { padding: 6px 4px; overflow: visible; }
+.is-folded .v3d-cats > div + div { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.v3d-cat {
+  position: relative; width: 100%; min-height: 40px; display: flex; align-items: center; gap: 12px; padding: 4px 10px; text-align: left;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--text-primary); background: none; border: 0; border-radius: 9px; cursor: pointer;
 }
-.v3d-pick { display: flex; flex-direction: column; gap: 4px; }
-.v3d-pick > span { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
-.v3d-pick-row {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 10px; text-align: left;
-  font: inherit; color: var(--text-primary); background: none; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+.is-folded .v3d-cat { justify-content: center; padding: 0; }
+.v3d-cat svg { flex: none; color: var(--text-secondary); }
+.v3d-cat em { display: block; font-size: 11.5px; font-style: normal; font-weight: 400; color: var(--text-tertiary); }
+.v3d-cat small { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-tertiary); white-space: nowrap; font-feature-settings: var(--tal-numeric-features); }
+.v3d-cat:hover { background: var(--bg-hover); }
+.v3d-cat.is-open { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.v3d-cat.is-open, .v3d-cat.is-open svg, .v3d-cat.is-on svg, .v3d-cat.is-on small { color: var(--accent); }
+.v3d-opts { display: flex; flex-direction: column; gap: 2px; }
+.v3d-cats .v3d-opts { margin: 4px 2px 8px 19px; padding-left: 10px; border-left: 1.5px solid var(--border-strong); }
+.v3d-opts > :not(.v3d-row) { margin: 6px 8px; }
+.v3d-fly { left: 76px; width: min(288px, calc(100vw - 92px)); max-height: calc(100% - 32px); overflow-y: auto; padding: 10px 8px; z-index: 4; }
+.v3d-fly h3 { font-size: 13px; font-weight: 700; }
+.v3d-name { top: 16px; left: 80px; margin: 0; padding: 9px 14px; font-size: 15px; font-weight: 700; }
+.v3d-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; min-height: 32px; padding: 6px 8px; text-align: left;
+  font: inherit; color: var(--text-primary); background: none; border: 0; border-radius: 7px; cursor: pointer;
 }
-.v3d-pick-row:hover { background: var(--bg-hover); }
-.v3d-pick-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.v3d-pick-row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.v3d-pick-row b { font-size: 13px; font-weight: 600; }
-.v3d-pick-row small { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; font-feature-settings: var(--tal-numeric-features); }
+.v3d-row:hover { background: var(--bg-hover); }
+.v3d-row.on { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.v3d-row b { font-size: 13px; font-weight: 400; }
+.v3d-row.on b { font-weight: 700; }
+.v3d-row small { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; font-feature-settings: var(--tal-numeric-features); }
+.v3d-run {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 7px; cursor: pointer;
+}
+.v3d-run:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+:is(.v3d-cat, .v3d-row, .v3d-run, .v3d-fold):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .v3d-size { display: flex; align-items: center; gap: 8px; padding: 4px 2px 0; }
 .v3d-size label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
 .v3d-size input, .v3d-cart-size input {
@@ -1699,8 +1727,6 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-size em { font-style: normal; font-size: 12px; color: var(--text-tertiary); }
 .v3d-notice { top: 16px; left: 50%; transform: translateX(-50%); padding: 10px 14px; font-size: 13px; color: var(--text-primary); }
 .v3d-note { margin: 2px 0 0; font-size: 12px; color: var(--warn); }
-.v3d-tool:has(.v3d-tool-text) { display: inline-flex; gap: 6px; }
-.v3d-tool-x { min-width: 28px; padding: 0 4px; margin-left: -2px; }
 .v3d-head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 .v3d-head h2 small { display: block; font-size: 12px; font-weight: 400; color: var(--text-tertiary); margin-top: 2px; }
 .v3d-lift { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
@@ -1708,32 +1734,26 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-lift output { font-family: var(--tal-font-numeric); font-feature-settings: var(--tal-numeric-features); font-weight: 700; text-align: right; }
 .v3d-lift input { grid-column: 1 / 3; width: 100%; accent-color: var(--accent); }
 .v3d-lift p { grid-column: 1 / 3; margin: 0; font-size: 11px; color: var(--text-tertiary); }
-.v3d-forks { display: flex; flex-direction: column; gap: 6px; }
-.v3d-forks > span { font-size: 12px; color: var(--text-secondary); }
-.v3d-forks .seg-btn { min-height: 32px; padding: 4px 10px; font-family: var(--tal-font-numeric); font-feature-settings: var(--tal-numeric-features); }
 .v3d-aisle { display: flex; flex-direction: column; gap: 8px; }
-.v3d-aisle > span { font-size: 12px; color: var(--text-secondary); }
-.v3d-aisle .seg-btn { min-height: 32px; padding: 4px 10px; }
+.v3d-opts .seg-btn { min-height: 32px; padding: 4px 8px; }
+.v3d-opts .seg-toggle { gap: 4px; }
 .v3d-aisle dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 12.5px; }
 .v3d-aisle dt { color: var(--text-secondary); }
 .v3d-aisle dd { margin: 0; text-align: right; font-feature-settings: var(--tal-numeric-features); }
 .v3d-aisle dd b { font-size: 15px; }
 .v3d-aisle dd small { color: var(--text-tertiary); }
 .v3d-aisle p { margin: 0; font-size: 11px; line-height: 1.45; color: var(--text-tertiary); }
-.v3d-cart-size { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.v3d-cart-size { display: grid; gap: 4px; }
 .v3d-cart-size label { display: grid; grid-template-columns: 1fr 58px auto; align-items: center; gap: 5px; font-size: 12px; color: var(--text-secondary); }
 .v3d-cart-size em { font-style: normal; color: var(--text-tertiary); }
 .v3d-dim.v3d-aisle-tag { border-color: #f2a900; }
 .v3d-dim.v3d-aisle-tag.is-total { font-weight: 700; }
 .v3d-dim.v3d-aisle-tag.is-lane { border-style: dashed; color: var(--text-secondary); }
-/* Drive route: the timeline bar above the toolbar. */
+/* Drive route: the timeline bar above the view bar. */
 .v3d-route {
-  left: 50%; bottom: 72px; transform: translateX(-50%); width: min(860px, calc(100vw - 32px));
+  left: calc((100% + var(--side) - var(--spec)) / 2); bottom: 72px; transform: translateX(-50%); width: min(860px, calc(100% - var(--side) - var(--spec) - 32px));
   padding: 10px 14px 8px; display: flex; flex-direction: column; gap: 6px;
 }
-.v3d-overlay:has(.v3d-route) .v3d-pop { bottom: 232px; }
-.v3d-route-opts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
-.v3d-route-opts > :last-child { margin-left: auto; }
 .v3d-route-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
 .v3d-route-play { border-color: var(--border); }
 .v3d-route dl { flex: 1; display: flex; gap: 20px; margin: 0; }
@@ -1754,7 +1774,7 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-route-legs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .v3d-route-legs button.on { color: var(--accent); border-color: var(--accent); font-weight: 600; }
 .v3d-toolbar {
-  left: 50%; bottom: 16px; transform: translateX(-50%);
+  left: calc((100% + var(--side) - var(--spec)) / 2); bottom: 16px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px;
 }
 .v3d-tool {
@@ -1766,16 +1786,18 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .v3d-tool.is-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .v3d-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--border); }
-/* Hover / keyboard-focus label above each toolbar icon (replaces the slow native title tooltip). */
+/* Hover / keyboard-focus label: above a view button, beside a folded category (replaces the slow native tooltip). */
 .v3d-tool { position: relative; }
-.v3d-tool[data-tip]::after {
+:is(.v3d-tool, .v3d-cat)[data-tip]::after {
   content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 2px);
   padding: 4px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none;
   font-size: 11px; font-weight: 600; color: var(--bg-surface); background: var(--text-primary);
   opacity: 0; transition: opacity .12s ease, transform .12s ease;
 }
-.v3d-tool[data-tip]:hover::after, .v3d-tool[data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .15s; }
-@media (prefers-reduced-motion: reduce) { .v3d-tool[data-tip]::after { transition: none; } }
+.v3d-cat[data-tip]::after { bottom: auto; top: 50%; left: calc(100% + 12px); transform: translate(-2px, -50%); }
+:is(.v3d-tool, .v3d-cat)[data-tip]:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .15s; }
+.v3d-cat[data-tip]:is(:hover, :focus-visible)::after { transform: translate(0, -50%); }
+@media (prefers-reduced-motion: reduce) { :is(.v3d-tool, .v3d-cat)[data-tip]::after { transition: none; } }
 .v3d-spec { top: 16px; right: 16px; width: 320px; max-height: calc(100% - 32px); overflow-y: auto; padding: 4px 14px 12px; }
 .v3d-dim {
   position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; white-space: nowrap;
@@ -1789,12 +1811,11 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 }
 .v3d-tag::first-line { font-size: 13px; font-weight: 700; }
 @media (max-width: 760px) {
-  .v3d-spec { top: auto; bottom: 68px; left: 16px; width: auto; max-height: 32%; }
-  .v3d-toolbar { bottom: 12px; max-width: calc(100vw - 24px); overflow-x: auto; }
-  .v3d-view { padding: 0 6px; }
+  .v3d-spec { top: auto; bottom: 68px; left: 80px; width: auto; max-height: 32%; }
+  .v3d-toolbar { bottom: 12px; }
+  .v3d-tool { min-width: 34px; padding: 0 6px; }
   .v3d-route { bottom: 64px; }
   .v3d-route dl { gap: 12px; }
-  .v3d-tool, .v3d-sep { flex-shrink: 0; }
 }
 
 /* Step 2 loading/error states */

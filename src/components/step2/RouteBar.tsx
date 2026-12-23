@@ -12,7 +12,7 @@ const LEG: Record<LegKind, string> = {
 export interface RouteClock { tick: (sec: number, leg: LegKind, pose: RoutePose, playing: boolean) => void }
 
 /**
- * The *Drive route* timeline, above the 3D toolbar: play / pause, a scrubber over the route's legs, and the
+ * The *Drive route* timeline, above the view bar: play / pause, a scrubber over the route's legs, and the
  * speed and B56.5 clearance at that moment. The clock lives here, so playing doesn't re-render the viewer.
  */
 export default function RouteBar({ ref, info, speedText, clearanceText, facts, lines, warning, names, children, onPlay, onSeek }: {
@@ -28,7 +28,7 @@ export default function RouteBar({ ref, info, speedText, clearanceText, facts, l
   names?: Partial<Record<LegKind, string>>
   /** Why this route doesn't work, when it doesn't. */
   warning?: string | null
-  /** Choices (the turn, its radius or pick height, playback speed). */
+  /** Playback speed. */
   children?: React.ReactNode
   onPlay: (on: boolean) => void
   onSeek: (sec: number) => void
@@ -41,7 +41,6 @@ export default function RouteBar({ ref, info, speedText, clearanceText, facts, l
   const legName = (k: LegKind) => names?.[k] ?? LEG[k]
   return (
     <div className="v3d-panel v3d-route" role="group" aria-label="Drive route">
-      {children && <div className="v3d-route-opts">{children}</div>}
       <div className="v3d-route-top">
         <button type="button" className="v3d-tool v3d-route-play" aria-label={now.playing ? 'Pause' : 'Play'} onClick={() => onPlay(!now.playing)}>
           <Icon name={now.playing ? 'pause' : 'play'} size={18} />
@@ -51,6 +50,7 @@ export default function RouteBar({ ref, info, speedText, clearanceText, facts, l
           <div><dt>Clearance</dt><dd>{clearanceText(now.clearanceFt)}</dd></div>
           {facts}
         </dl>
+        {children}
       </div>
       {lines && <div className="v3d-lines">{lines}</div>}
       {warning && <p className="v3d-note" role="status">{warning}</p>}

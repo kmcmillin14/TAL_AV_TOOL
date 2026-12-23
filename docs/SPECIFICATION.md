@@ -3001,7 +3001,7 @@ a model shows no button — nothing else changes.
   Free-lift is a mast spec, `calc.freeLiftHeightFt` (optional, feet; CB18 5.175 ft = 62.1 in).
 - **Fork length (pallet truck)** — a model with `fmid`/`ftip` nodes and `display.model3d.forkLengthIn`
   (the length it is drawn at) plus `forkLengthsIn` (TAL's standard options) gets a *Fork length* choice
-  in the *Lift* pop-up, under the slider (8HBC40A: drawn at 84 in; offers 48, 72, 84, 96 in; **CB18: drawn at
+  in the sidebar, under *Forks* (8HBC40A: drawn at 84 in; offers 48, 72, 84, 96 in; **CB18: drawn at
   48 in; offers 42, 48, 52, 54, 60 in** — owner, 2026-12-21 — its forks, one mesh on `car`, stretch from the
   fork face, and its length to the fork face does not change). Root nodes: `body` (power
   unit), `car` (platform, backrest, battery, fork heel — lifts), `fmid` (the forks' straight run, origin
@@ -3012,9 +3012,8 @@ a model shows no button — nothing else changes.
   difference). **Display only:** sizing, gates and the spec sheet still use the vehicle's stored
   dimensions (8HBC40A: 84 in forks, 11.56 ft overall). A pallet truck's dimension lines show overall length
   (not *to fork face*) and *overall height* (not *mast lowered*).
-- **Compare with** — the toolbar's *Compare* pop-up lists every other vehicle with a 3D model, with its
-  overall size (from `/api/vehicles`; shown once the model has loaded). Once one is chosen the button shows
-  its short name, with an ✕ beside it (*Stop comparing*). Choosing one parks that vehicle at rest side by side
+- **Compare with** — the sidebar's *Compare* lists every other vehicle with a 3D model, with its
+  overall size (from `/api/vehicles`; shown once the model has loaded). Once one is chosen the category shows its short name; *None* removes it. Choosing one parks that vehicle at rest side by side
   with the first, at true scale: across the width with a gap between them (the larger of 1 ft or 30% of the
   first vehicle's width), fronts lined up (two mast trucks by their fork faces, otherwise by their front ends).
   The pair is centred on the turntable and the camera refits to it, keeping its viewing direction. A tag over
@@ -3024,10 +3023,10 @@ a model shows no button — nothing else changes.
   least five dimension offsets). **It does everything the first does** (2026-12-21): one fork-height slider
   drives both, each stopping at its own maximum (the slider runs to the taller of the two), *Run a lift
   cycle* lifts both, *Load* puts its own load on it (pallet or tote, by its payload), and *Dimensions* draw
-  on it. Fork length stays the first vehicle's. Choosing it again in the pop-up, or the ✕, removes it.
+  on it. Fork length stays the first vehicle's. *None* removes it.
   With a one-way aisle shown it parks beyond the aisle's edge; two-way, it drives the passing lane. Switching vehicles replaces the
   second one; a model still loading when another is chosen is dropped. Display only.
-- **Load** (2026-12-21) — the toolbar's *Load* pop-up: **None**, the **Standard** pallet (48 × 40 × 48 in) or
+- **Load** (2026-12-21) — the sidebar's *Load*: **None**, the **Standard** pallet (48 × 40 × 48 in) or
   tote (24 × 16 × 12 in), **each of the project's own loads** from Intake (`loads[]` with length, width and
   height — by name and size), or **Custom size** (L × W × H fields in the header's units). Length runs
   along the forks; on forks the load's back face sits at the fork face, on a top deck it is centred. A
@@ -3035,14 +3034,14 @@ a model shows no button — nothing else changes.
   when comparing. A note flags a load that **overhangs the fork tips** (by how much, against the chosen
   fork length) or is larger than a top-deck vehicle's footprint. The aisle's envelope is the wider of the
   vehicle and the shown load. Display only: nothing is stored, and no gate or quote reads it.
-- **Aisle clearance (ANSI/ITSDF B56.5)** (2026-12-21) — the toolbar's *Aisle* pop-up (**Off / One-way /
+- **Aisle clearance (ANSI/ITSDF B56.5)** (2026-12-21) — the sidebar's *Aisle width* (**Off / One-way /
   Two-way**, off to start) draws the aisle on
   the floor around the vehicle: its lane, a striped amber **clearance band** on each side, solid aisle edges
   and dashed lane lines, with each band's width and the total (*159.6 in aisle*) labelled at the far end. The
   rule is the owner's (D-2), in `src/calc/aisleClearance.ts` (pure; same values as the simulation's
   `B56_5_RULE`): **below 1.2 m/s, 6 in per side; at or above, 0.5 m (19.7 in) per side**, measured from the
   **envelope** — the wider of the vehicle (`calc.widthFt`) and, when it is shown, its pallet (40 in across).
-  The pop-up then shows:
+  The category then shows:
   - **One-way / Two-way.** One-way: envelope + 2 clearances. **Two-way: two vehicles pass with one shared
     clearance between them** — envelope + passing envelope + 3 clearances. A second vehicle drives the
     passing lane, turned to face the other way: the **compared vehicle** when *Compare with* has one (it
@@ -3056,7 +3055,7 @@ a model shows no button — nothing else changes.
   whole aisle is in view. Every vehicle with a 3D model, including the ML2, shows it. Display only — the
   quote and the gates do not read it.
 - **Drive route** (2026-12-22) — starts with the vehicle's dimensions hidden (the ruler brings them back; leaving
-  the route restores them). the toolbar's Motion group has *Drive route* for a vehicle whose
+  the route restores them). the sidebar's *Try it* group has *Drive route* (Off, or the turn; its radius or pick height sits under it) for a vehicle whose
   `display.model3d` declares `pivotXFt`. The vehicle runs a short route on one timeline, with a choice of turn
   (owner, 2026-12-22). Maths: `src/calc/driveRoute.ts` (pure).
   - **Pick / drop** — drive up the aisle, turn 90° on its pivot, (raise), back in, pick, drive out, (lower),
@@ -3072,7 +3071,7 @@ a model shows no button — nothing else changes.
     **B56.5 clearance** (amber): 19.7 in per side while at or above 1.2 m/s, 6 in below it and all round while
     turning. An outline of the current clearance travels with the vehicle. The static *Aisle* bands are hidden
     while a route shows.
-  - **Timeline bar** above the toolbar: play / pause, a scrubber, one button per leg (jumps to it), the speed
+  - **Timeline bar** above the view bar: play / pause, a scrubber, one button per leg (jumps to it), the speed
     and clearance at that moment, playback at 1× (real time) or 3×, and for a stacking vehicle the pick height
     (floor, half and full lift; above the floor the load waits on a rack). It starts playing, except with
     reduced motion.
@@ -3095,8 +3094,8 @@ a model shows no button — nothing else changes.
     load; its size is drawn, not a product's. Starting the route shows the load; the lift tools
     leave the route. Display only: nothing is stored.
 - **Carts** (2026-12-22) — the 8TB50A tows **1–5 carts** (the ML2, with its pin
-  topper, once its towing is back): the toolbar's *Carts*
-  pop-up sets how many, the steering and the size (length, width, deck height, tow bar, in the header's units).
+  topper, once its towing is back): the sidebar's *Carts*
+  set how many, the steering and the size (length, width, deck height, tow bar, in the header's units).
   Maths: `src/calc/cartTrain.ts` (pure).
   - **2 fixed + 2 swivel** — fixed wheels at the back, swivel casters in front, tow bar rigid with the cart. The
     fixed axle can only roll straight, so it trails the hitch and each cart cuts inside the one ahead.
@@ -3112,12 +3111,12 @@ a model shows no button — nothing else changes.
   - The carts carry the shown load (the vehicle doesn't). The *Aisle* bands take the cart's width.
   - **Assumed until TAL's cart drawings:** 60 × 48 in deck at 14 in, 24 in tow bar, wheels 6 in in from the ends,
     a 5 s stop, a pin topper (a plain stand-in at the vehicle's centre). Towing capacity is not checked. Display only.
-- **Topper** (2026-12-22) — for a vehicle with `display.model3d.toppers` (the ML2): the toolbar's *Topper* pop-up fits
+- **Topper** (2026-12-22) — for a vehicle with `display.model3d.toppers` (the ML2): the sidebar's *Topper* fits
   one of the listed tops, drawn from TAL's CAD, and plays its work once; *Run a transfer* (▶) plays it again. Display
   only: no gate, price or saved project reads it.
   - **Conveyor** (one entry per variant) — a floor conveyor stands on the side the topper hands over (`side`), one per
     lane (`loadsAtFt`), its rollers level with the topper's. The shown load rolls across and back, each way in the
-    vehicle file's *Conveyor* time. The load pop-up warns when a load is longer than the guides' opening
+    vehicle file's *Conveyor* time. *Load* warns when a load is longer than the guides' opening
     (`openingIn`); `toteIn` replaces the standard tote where that is too long. Size labels, the aisle and routes use the
     size with the topper on (`sizeFt`). An **end-transfer** one (`side: "-x"`) carries its loads in a line and rolls them
     all off over the front onto one floor conveyor, the vehicle file's time per load; its opening limits the load's width.
@@ -3137,7 +3136,7 @@ a model shows no button — nothing else changes.
     ML2, sample totes and small screws left out), then one entry in the vehicle's JSON.
 - **Theme** — the scene's background, floor and dimension colour come from the app's theme tokens and
   follow the light / dark switch while the viewer is open.
-- **Pan** — right-drag (or a two-finger drag) pans the view; the toolbar's *Pan* toggle makes a left-drag or
+- **Pan** — right-drag (or a two-finger drag) pans the view; the view bar's *Pan* toggle makes a left-drag or
   one-finger drag pan instead (right-drag then turns). A camera view button re-centres the view.
 - **Lift** — a slider from 0 to `calc.maxLiftHeightFt`, and *Run a lift cycle*. The carriage rises
   alone up to `calc.freeLiftHeightFt` (free-lift), then `st3` extends by the excess and `st2` by half of it.
@@ -3145,22 +3144,24 @@ a model shows no button — nothing else changes.
   Rev.BS) while its `bellows` node stretches to fill the gap; the slider reads *Deck height* and a short
   stroke still takes about 2 s, so the motion is visible. `liftStrokeFt` is display-only — no gate
   reads it. A model with neither `car` nor `deck` turns and zooms but has no lift controls.
-- **Controls** — drag to turn, wheel or pinch to zoom (the wheel eases), and **one toolbar along the bottom
-  for every control** (2026-12-21: the left panel is gone; only a small name chip with ✕ stays top-left).
-  Four groups, split by rules: **Motion** — *Run a lift cycle*, the *Lift* pop-up (fork-height slider,
-  free-lift note, fork lengths) and *Drive route*; **Show** — *Load*, *Dimensions*, the *Aisle* pop-up; **Compare** — the
-  vehicle picker; **View** — *Turntable*, *Pan*, the camera views and *Specs*. A tool either toggles or
-  opens its **pop-up just above it** (kept inside the window); one pop-up at a time; its button, a click on
-  the model, or Esc closes it (Esc then folds the spec pane, then closes the viewer). Each icon shows its
-  name in a label on hover or keyboard focus. The toolbar appears once the model has loaded. Tools: *Run a lift cycle* (lifting vehicles only), *Load* (a 48 × 40 in
+- **Controls** (2026-12-23) — drag to turn, wheel or pinch to zoom (the wheel eases). Two places: a **sidebar on the left**
+  for what you look at, set up and try, and a **view bar along the bottom** for the camera (¾, side, front, rear, top,
+  *Turntable*, *Pan*). Both appear once the model has loaded; the vehicle's name and ✕ sit at the sidebar's top.
+  - Sidebar: icon, category and its current choice, in three groups. **Look** — *Size and specs* (dimensions, spec
+    sheet), *Aisle width* (noted *ANSI B56.5*). **Set up** — *Load*, *Topper*, *Carts*, *Forks* (length). **Try it** —
+    *Lift* (height slider, run a lift cycle), *Drive route*, *Compare*. A category shows only if the vehicle has it.
+  - Clicking a category opens its options under it, one category at a time. The round arrow folds the sidebar to
+    icons; options then open beside their icon and close on a choice that starts something moving or a click on the
+    model. At 900 px and narrower it is always folded. Esc closes the open category, then the spec sheet, then the viewer.
+  - The model, view bar and route timeline centre in the space the sidebar (and an open spec sheet) leave.
+  - What they show: *Load* (a 48 × 40 in
   pallet on the forks for a pallet vehicle, an open 24 × 16 × 12 in tote on the top deck for a tote
   vehicle; a vehicle without a mast carries its pallet centred on the top deck), *Dimensions* (overall length, width and height from `calc` — "to fork face" / "mast lowered"
   on a mast vehicle — drawn on the model's measured extents, in the header's Imperial / Metric units and
-  relabelled live when they change, as are the fork-height readout and the spec pane), *Turntable*, then the camera views
-  (¾, side, front, rear, top). Dimensions and turntable start **on**; the load starts **off**. Camera distance, zoom limits
+  relabelled live when they change, as are the fork-height readout and the spec pane). Dimensions and turntable start **on**; the load starts **off**. Camera distance, zoom limits
   and dimension markers scale with the vehicle, so a 3 ft ML2 and a 6 ft CB18 both fill the view.
 - **Spec** — the side panel is the same `VehicleSpecSheet` the card's back face shows. It starts
-  **collapsed**; *Specs* (a word, like the view buttons) at the right end of the toolbar opens it, and again (or Esc) folds it.
+  **collapsed**; *Size and specs → Spec sheet* opens it, and again (or Esc) folds it.
   Esc with the pane open folds the pane; a second Esc closes the viewer.
 - **Loading** — three.js and the model download only when the viewer opens (dynamic import); the
   card grid is unchanged in weight. While it downloads the viewer shows a percentage; a model that fails
