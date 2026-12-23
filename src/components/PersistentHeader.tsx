@@ -245,7 +245,7 @@ export default function PersistentHeader({
               if (e.key === 'Enter') commitEdit(field)
               if (e.key === 'Escape') setEditing(null)
             }}
-            size={Math.max(8, (editValues[field] || '').length + 2)}
+            size={Math.min(24, Math.max(8, (editValues[field] || '').length + 2))}
           />
         </div>
       )
@@ -261,7 +261,7 @@ export default function PersistentHeader({
             value rather than an absence. The button is still the way to fill it. */}
         {label && <span className="label">{label}</span>}
         {displayValue
-          ? <span className="value">{displayValue}</span>
+          ? <span className="value" title={displayValue}>{displayValue}</span>
           : <span className="value is-empty">{placeholder || 'Add'}</span>}
       </button>
     )
@@ -288,6 +288,7 @@ export default function PersistentHeader({
                 which was which. */}
             <button type="button" className="product-rev mono product-rev-btn" onClick={() => setVersionLogOpen(true)} title="App version history">App {APP_VERSION}</button>
           </div>
+          <span className={`save-status ${saveStatus}`}>{statusText}</span>
         </div>
 
         {/* Step 00 shows these fields once, in its title block; the empty line keeps the grid's centre. */}
@@ -324,7 +325,7 @@ export default function PersistentHeader({
                   if (e.key === 'Enter') commitEdit('opportunityNumber')
                   if (e.key === 'Escape') setEditing(null)
                 }}
-                size={Math.max(8, (editValues.opportunityNumber || '').length + 2)}
+                size={Math.min(24, Math.max(8, (editValues.opportunityNumber || '').length + 2))}
               />
             ) : (
               <span
@@ -358,8 +359,6 @@ export default function PersistentHeader({
         </div>
 
         <div className="hero-actions">
-          <span className={`save-status ${saveStatus}`}>{statusText}</span>
-
           <div className="unit-pill" role="radiogroup" aria-label="Units">
             <button
               type="button"

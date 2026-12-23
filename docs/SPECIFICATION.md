@@ -136,8 +136,9 @@ Under 880 px the name takes its own row over the three cells; on a phone every c
 Each field saves on change via `updateProject`; `versionNumber` is saved as project metadata, the rest as
 form fields. **On Step 00 the persistent header hides its meta line** (Rev / Opp / Customer / Project /
 TAL Engineer) so the details appear once; every other step shows and edits them in the header, which
-mirrors the same saved values (`subscribeProjects`). The header meta line has its own row under
-the brand and the actions at every width, so it is centred on the page whatever is typed (owner, 2026-12-23).
+mirrors the same saved values (`subscribeProjects`). The header meta line shares the brand's row,
+centred on the page whatever is typed: long names are cut with an ellipsis (hover shows the whole name), never
+wrapped. At 1340 px and below it takes its own row, still centred (owner, 2026-12-23).
 
 **Ways in (owner, 2026-12-12; retitled 2026-12-14).** Below the title block, the heading **Choose a starting
 path** over two cards side by side, each an icon, a title, a one-line subtitle and its buttons:
@@ -244,7 +245,7 @@ export menu is gone: every export lives on **ROM Presentation**, where the deck 
 - The `.pdf` **import** path is unchanged (it reads the questionnaire's branded PDF); `exportProjectPdf` survives as the
   builder behind that round-trip's tests.
 
-- **Autosave chip** — next to the buttons, driven by the existing `saveStatus`
+- **Autosave chip** — beside the app name, driven by the existing `saveStatus`
   state: **`✓ Saved`** (green) · **`● Saving…`** (warn) · **`⚠ Save failed`** (bad),
   always visible on desktop.
 

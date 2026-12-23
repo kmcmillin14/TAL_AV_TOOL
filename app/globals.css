@@ -181,9 +181,9 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .hero-top {
   position: relative;
   display: grid;
-  /* Brand and actions share the first row; the meta line has the second to itself, so it stays centred on the page
-     whatever is typed in it (sharing one row, it was centred between two unequal sides — owner, 2026-12-23). */
-  grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; grid-template-areas: "brand actions" "meta meta";
+  /* One row, the meta line centred on the page whatever is typed in it: the side columns are equal, each at least as
+     wide as the actions, and long names are cut with an ellipsis to fit between (owner, 2026-12-23). */
+  grid-template-columns: minmax(520px, 1fr) minmax(0, auto) minmax(520px, 1fr); grid-template-areas: "brand meta actions";
   align-items: stretch;
   padding: 0 32px;
   border-bottom: 1px solid var(--border);
@@ -196,7 +196,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .hero-top > .hero-actions { padding-left: 24px; justify-self: end; }
 .hero-top > .hero-brand { grid-area: brand; }
 .hero-top > .hero-actions { grid-area: actions; }
-.hero-top > .hero-meta-line { grid-area: meta; padding: 0 0 10px; }
+.hero-top > .hero-meta-line { grid-area: meta; }
 .hero-top > .hero-meta-line:empty { display: none; }
 
 .hero-brand { display: flex; align-items: center; gap: 18px; flex-shrink: 0; }
@@ -253,18 +253,14 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .avl-summary { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
 .avl-summary li { font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
 
-/* Meta line has the hero-top grid's second row to itself. All items flow as
-   one centered, wrapping row — scales cleanly to any number of fields. */
+/* One line. Names shrink with an ellipsis; labels, REV and OPP keep their width. */
 .hero-meta-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   align-self: center;
   min-width: 0;
-  overflow: hidden;   /* pathological narrow: clip inside the column, never overlap neighbors */
-  padding: 8px 12px;
-  row-gap: 4px; column-gap: 0;
+  padding: 8px 0;
   pointer-events: auto;
 }
 /* The left/right grouping wrappers are transparent — items flow into the flex row.
@@ -284,6 +280,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   text-align: left;
   transition: background 0.12s ease;
   white-space: nowrap;
+  min-width: 0;
 }
 .hero-meta-item:hover { background: var(--bg-hover); }
 .hero-meta-item .label {
@@ -294,7 +291,9 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   color: var(--text-tertiary);
   font-weight: 700;
 }
+.hero-meta-left > *, .hero-meta-item > :not(.value) { flex-shrink: 0; }
 .hero-meta-item .value {
+  min-width: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
@@ -329,12 +328,17 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
+/* No room for one row: the meta line drops under the brand and actions, still centred. */
+@media (max-width: 1340px) and (min-width: 701px) {
+  .hero-top { grid-template-columns: auto 1fr; grid-template-areas: "brand actions" "meta meta"; }
+  .hero-top > .hero-meta-line { padding: 0 0 10px; }
+}
 @media (max-width: 700px) {
   /* Stack the three-column hero into centered decks: brand, then meta, then
      actions — the equal-1fr centering can't survive at phone width, so each row
      is centered on its own for a tidy, symmetric header. */
   .hero-top {
-    grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "brand" "meta" "actions";
+    grid-template-columns: 1fr; grid-template-areas: "brand" "meta" "actions";
     min-height: 0;
     padding: 8px 12px;
     row-gap: 4px;
@@ -350,7 +354,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     row-gap: 6px;
   }
   .hero-brand .logo { height: 24px; }
-  .hero-top > .hero-meta-line { padding: 2px 0; }
+  .hero-top > .hero-meta-line { padding: 2px 0; flex-wrap: wrap; row-gap: 4px; }
   .hero-meta-item { padding: 4px 8px; flex-shrink: 0; justify-content: center; }
   .hero-meta-sep { display: none; }
   /* Page titles read centered on a phone (Vehicle library, Pricing…). */
@@ -5152,7 +5156,7 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .pres-print { display: none; }
 @media (max-width: 900px) {
   /* A phone scrolls: the slide list, the slide, its inputs, then the bar. */
-  .pres { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "list" "stage" "bar"; height: auto; gap: 16px; }
+  .pres { grid-template-columns: 1fr; grid-template-areas: "list" "stage" "bar"; height: auto; gap: 16px; }
   .pres-list ol { overflow: visible; }
   .pres-stage, .pres-stage.has-inputs { grid-template-columns: 1fr; grid-template-rows: none; }
   .pres-fit { container-type: normal; display: block; }
