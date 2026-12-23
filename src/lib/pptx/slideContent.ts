@@ -34,7 +34,7 @@ import { VEHICLE_SLIDE, type AppendixKey } from './sections'
 import { narrowestAisleFt, transferSets } from '../pickDrop'
 import { flowMapLayout, flowShares, routeName, type FlowMapLayout } from './flowMap'
 import {
-  requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, investmentTitle, complexityTitle, timelineTitle, FALLBACK_TITLE,
+  requirementsTitle, vehiclesTitle, fleetTitle, flowTitle, investmentTitle, complexityTitle, FALLBACK_TITLE,
 } from './takeaways'
 
 export interface SlideTable {
@@ -100,8 +100,8 @@ export interface InvestBlock {
   chart: boolean
 }
 
-/** One step of the project timeline; no `weeks` until TAL sets a typical length. */
-export interface Phase { name: string; detail: string; weeks: string | null }
+/** One step of the project timeline; `weeks` is an example length. */
+export interface Phase { name: string; detail: string; weeks: string }
 
 /** A titled column of bullet points. */
 export interface BulletList { title: string; points: string[] }
@@ -660,16 +660,11 @@ export function summarySlide(project: StoredProject, model: FleetModel, names: R
 export const assumptionsSlide = (): SlideContent =>
   ({ claim: null, fallback: FALLBACK_TITLE.assumptions, lists: SCOPE.assumptions, link: SCOPE.terms })
 
-/** Project timeline — TAL's standard phases (deck-scope.json); durations show once TAL sets them. */
-export function timelineSlide(project: StoredProject): SlideContent {
-  const phases: Phase[] = SCOPE.phases
-  return {
-    claim: timelineTitle(project), fallback: FALLBACK_TITLE.timeline, phases,
-    caption: phases.some(p => p.weeks)
-      ? 'Typical durations. The schedule is confirmed after the site survey.'
-      : 'Durations are set after the site survey.',
-  }
-}
+/** Project timeline — an example schedule (deck-scope.json): never a real date, never a commitment (owner, 2026-12-23). */
+export const timelineSlide = (): SlideContent => ({
+  claim: null, fallback: FALLBACK_TITLE.timeline, phases: SCOPE.phases,
+  caption: 'Example only, not a committed schedule. Your schedule is set in the firm proposal.',
+})
 
 /** Appendix — the full per-chassis verdict table: why each vehicle was ruled out or needs review. */
 export function verdictsSlide(project: StoredProject, vehicles: Vehicle[]): SlideContent {

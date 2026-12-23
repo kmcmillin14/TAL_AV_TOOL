@@ -55,9 +55,11 @@ describe('one source for the deck and the 06 Presentation preview', () => {
     expect(c.link!.url).toMatch(/^https:/)
   })
 
-  it('timeline: the title names the month asked for, whatever the time zone', () => {
-    expect(slideTitle(timelineSlide({ desiredInstallDate: '2027-03-01' } as StoredProject))).toBe('Target go-live: March 2027')
-    expect(slideTitle(timelineSlide({ desiredInstallDate: 'soon' } as StoredProject))).toBe('From site survey to go-live')
+  it('timeline: an example schedule that says so, with no dates', () => {
+    const c = timelineSlide()
+    expect(slideTitle(c)).toBe('Example project schedule')
+    expect(c.caption).toMatch(/not a committed schedule/)
+    expect(JSON.stringify(c)).not.toMatch(/20[0-9][0-9]/)
   })
 
   it('application: three labelled columns, only answered rows; an empty intake is flagged', () => {

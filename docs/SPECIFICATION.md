@@ -2395,7 +2395,8 @@ internal price build-up and must be ticked on deliberately.
 the application, not the money — each chassis pictured with its count, the busiest six routes beside it, and a row of the
 load, loads an hour, hours a day and site, each only when known. Prices have their own slides. *Project assumptions*, after the investment
 summary: eight short points (price and schedule; what the customer provides), shortened from TAL's list, with a link to TAL's terms and conditions. *Project timeline*: six standard
-phases, titled with Intake's install month when given; weeks show only once TAL enters a typical length. That wording is
+phases with example lengths in weeks, titled *Example project schedule* and captioned as not a commitment; it never shows
+a real date, even when Intake has one. That wording is
 fixed in `src/content/deck-scope.json`.
 
 **What is ticked to start (owner, 2026-12-23): a ROM deck stays short.** Services & Support is one slide; *Training,

@@ -138,7 +138,7 @@ The features the beta needs. Each starts with the owner's answer to its question
       editable copy.
 - [x] **Export UI with preview and selection** — done as *06 Presentation* (above): all four
       outputs, slide choice, on-screen preview; PDF through the browser's print dialog.
-- [ ] **Deck wording** (`src/content/deck-scope.json`): confirm the timeline phases and give typical weeks per phase. *Owner.*
+- [ ] **Deck wording** (`src/content/deck-scope.json`): confirm the example schedule's phases and weeks. *Owner.*
 - [ ] **Vehicle data on the cards:** speeds (loaded / unloaded), acceleration, deceleration, lift speed,
       shown on the Step 2 cards and spec sheet. The fields exist for all 6 vehicles
       (`src/content/vehicles/*.json`); acceleration and deceleration are estimates today (`calc.sim.dataNote`).

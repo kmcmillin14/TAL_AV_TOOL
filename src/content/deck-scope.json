@@ -1,5 +1,5 @@
 {
-  "_note": "Fixed wording for the customer deck's Project assumptions (one slide, kept short: the finer points belong in the firm proposal) and Project timeline. TAL owns this text (owner, 2026-12-23); edit it here. `weeks` is a phase's typical length, e.g. \"2–3\"; leave it null and the slide says durations are set after the site survey.",
+  "_note": "Fixed wording for the customer deck's Project assumptions (one slide, kept short: the finer points belong in the firm proposal) and Project timeline. TAL owns this text (owner, 2026-12-23); edit it here. `weeks` is an example length, not a TAL commitment, and the slide says so; it never shows a real date.",
   "assumptions": [
     {
       "title": "Price and schedule",
@@ -28,32 +28,32 @@
     {
       "name": "Site survey",
       "detail": "Confirm loads, routes, floor and Wi-Fi",
-      "weeks": null
+      "weeks": "1–2"
     },
     {
       "name": "Detailed engineering",
       "detail": "Layout, routes and system connections",
-      "weeks": null
+      "weeks": "4–6"
     },
     {
       "name": "Firm proposal and order",
       "detail": "Final scope, price and schedule",
-      "weeks": null
+      "weeks": "2–3"
     },
     {
       "name": "Vehicle build",
       "detail": "Build and factory test",
-      "weeks": null
+      "weeks": "16–20"
     },
     {
       "name": "Install and commission",
       "detail": "On-site setup and testing with your loads",
-      "weeks": null
+      "weeks": "3–4"
     },
     {
       "name": "Go live",
       "detail": "Operator training and handover",
-      "weeks": null
+      "weeks": "1–2"
     }
   ]
 }

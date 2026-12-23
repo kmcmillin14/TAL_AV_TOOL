@@ -419,12 +419,12 @@ function drawPhases(zip: PizZip, slide: number, f: Frame, phases: Phase[]): void
     const x = BODY.x + i * (w + GAP)
     add(zip, slide, pill({ id: id(zip, slide), x: x + 91440, y, cx: dot, cy: dot, text: String(i + 1), fill: TAL_RED, line: TAL_RED, color: 'FFFFFF', sz: 1400, bold: true }))
     const nameH = textH(p.name, 1500, w, 1.15), detailH = textH(p.detail, 1200, w)
-    const weeksH = p.weeks ? 320000 : 0
+    const weeksH = 320000
     // Names share one height, so the details start on one line.
     const top = Math.max(...phases.map(q => textH(q.name, 1500, w, 1.15)))
     const ty = y + dot + 120000
     add(zip, slide, textBox({ id: id(zip, slide), x, y: ty, cx: w, cy: nameH, paras: [[{ t: p.name, sz: 1500, bold: true, color: INK }]] }))
-    if (p.weeks) add(zip, slide, textBox({ id: id(zip, slide), x, y: ty + top, cx: w, cy: weeksH, paras: [[{ t: `${p.weeks} weeks`, sz: 1300, bold: true, color: TAL_RED }]] }))
+    add(zip, slide, textBox({ id: id(zip, slide), x, y: ty + top, cx: w, cy: weeksH, paras: [[{ t: `${p.weeks} weeks`, sz: 1300, bold: true, color: TAL_RED }]] }))
     add(zip, slide, textBox({ id: id(zip, slide), x, y: ty + top + weeksH, cx: w, cy: detailH, paras: [[{ t: p.detail, sz: 1200, color: GRAY }]] }))
     used = Math.max(used, 300000 + dot + 120000 + top + weeksH + detailH)
   })

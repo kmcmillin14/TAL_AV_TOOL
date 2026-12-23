@@ -339,7 +339,7 @@ function contentFor(project: StoredProject, model: FleetModel, vehicles: Vehicle
   return {
     summary: summarySlide(project, model, names, vehicles),
     assumptions: assumptionsSlide(),
-    timeline: timelineSlide(project),
+    timeline: timelineSlide(),
     appReq: requirementsSlide(project, model),
     matrix: vehiclesSlide(project, vehicles),
     compat: compatSlide(project, vehicles),
@@ -499,7 +499,7 @@ function DataSlide({ c, pics, title }: { c: SlideContent; pics?: Pics; title?: s
       )}
       {c.phases && (
         <ol className="pres-phases">
-          {c.phases.map((p, i) => <li key={p.name}><i>{i + 1}</i><b>{p.name}</b>{p.weeks && <em>{p.weeks} weeks</em>}<span>{p.detail}</span></li>)}
+          {c.phases.map((p, i) => <li key={p.name}><i>{i + 1}</i><b>{p.name}</b><em>{p.weeks} weeks</em><span>{p.detail}</span></li>)}
         </ol>
       )}
       {c.lists && (

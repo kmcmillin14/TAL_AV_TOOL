@@ -19,7 +19,7 @@ export const FALLBACK_TITLE = {
   investment: 'Investment and payback',
   investDetail: 'Investment summary',
   assumptions: 'Project assumptions',
-  timeline: 'From site survey to go-live',
+  timeline: 'Example project schedule',
 } as const
 
 
@@ -86,12 +86,4 @@ export function investmentTitle(model: FleetModel): string | null {
   if (rom.payback.paybackYears != null) return `Pays back in about ${rom.payback.paybackYears.toFixed(1)} years`
   if (rom.pricing.lines.length === 0 || rom.pricing.totalMid <= 0) return null
   return `${usdRange(rom.pricing.totalMin, rom.pricing.totalMax)} for ${plural(fleet.totalFleetSold, 'vehicle')}`
-}
-
-/** Project timeline — "Target go-live: March 2027", from Intake's date (YYYY-MM-DD). */
-export function timelineTitle(project: StoredProject): string | null {
-  const m = /^(\d{4})-(\d{2})/.exec(project.desiredInstallDate || project.targetGoLiveDate || '')
-  if (!m || +m[2] < 1 || +m[2] > 12) return null
-  const month = new Date(+m[1], +m[2] - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-  return `Target go-live: ${month}`
 }

@@ -129,7 +129,7 @@ export async function exportBrandedRomPptx(project: StoredProject, selection: Pp
   }
   if (detailN) renderSlide(zip, detailN, investmentDetailSlide(model))
   if (assumeN) renderSlide(zip, assumeN, assumptionsSlide())
-  if (timelineN) renderSlide(zip, timelineN, timelineSlide(project))
+  if (timelineN) renderSlide(zip, timelineN, timelineSlide())
 
   // ── The appendix: numbered A1, A2… in deck order, after a titled divider.
   if (kept(ROM_SLIDE.divider)) {
