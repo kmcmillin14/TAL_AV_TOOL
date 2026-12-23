@@ -212,7 +212,7 @@ export default function FleetEnginePage() {
                 : `${fleet.totalFleetSold} ${fleet.totalFleetSold === 1 ? 'vehicle' : 'vehicles'} total`}
             </span>
             <Link href={`/projects/${id}/step5`} className="btn primary">
-              Continue to Pricing <Icon name="arrowR" size={13} />
+              Continue to ROM Pricing <Icon name="arrowR" size={13} />
             </Link>
           </div>
         </div>

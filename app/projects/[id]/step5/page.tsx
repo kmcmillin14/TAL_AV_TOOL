@@ -39,7 +39,7 @@ export default function RomConfigurationPage() {
       <div className="workspace">
         <div className="engine-head">
           <span className="eh-eyebrow mono">Step {stepNumber(5)} / {lastStepNumber()}</span>
-          <h1 className="eh-title">Pricing</h1>
+          <h1 className="eh-title">ROM Pricing</h1>
         </div>
 
         <RomFleetSellPrice project={project} fleet={fleet} vehicleById={vehicleById} onPatch={patch} />
@@ -55,7 +55,7 @@ export default function RomConfigurationPage() {
                 : `${fleet.groups.length} vehicle ${fleet.groups.length === 1 ? 'type' : 'types'} configured`}
             </span>
             <Link href={`/projects/${id}/step6`} className="btn primary">
-              Continue to ROM Presentation <Icon name="arrowR" size={13} />
+              Continue to Presentation <Icon name="arrowR" size={13} />
             </Link>
           </div>
         </div>

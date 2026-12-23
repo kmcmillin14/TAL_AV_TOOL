@@ -1,6 +1,6 @@
 'use client'
 
-// 06 ROM Presentation (owner, 2026-12-10; was 06 Export). The apps engineer reviews what the customer
+// 06 Presentation (owner, 2026-12-10; was 06 Export). The apps engineer reviews what the customer
 // will see, slide by slide, then exports it. The slide list (include box + Ready / Needs input) sits
 // beside an on-screen preview of the selected slide. The preview draws the SAME content the PowerPoint
 // fillers write (src/lib/pptx/slideContent.ts), so the two can't drift. PDF = the included previews
@@ -126,10 +126,10 @@ export default function PresentationReview({ project, onPatch, backHref }: {
     if ((key === 'fleetEngine' || key === 'flowMap' || key === 'materialFlow') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
     if (key === 'complexity') {
       const n = content.complexity.cx?.reduce((s, p) => s + p.rows.filter(r => r.outcome === 'confirm').length, 0) ?? 0
-      if (n > 0) return { why: `${n} answer${n === 1 ? '' : 's'} to confirm`, href: `${base}/step5`, where: 'Pricing' }
+      if (n > 0) return { why: `${n} answer${n === 1 ? '' : 's'} to confirm`, href: `${base}/step5`, where: 'ROM Pricing' }
     }
     if ((key === 'investment' || key === 'investDetail') && model.gate.blocked) {
-      return { why: `Prices withheld: ${model.gate.missingAll.join(', ')}`, href: `${base}/step5`, where: 'Pricing' }
+      return { why: `Prices withheld: ${model.gate.missingAll.join(', ')}`, href: `${base}/step5`, where: 'ROM Pricing' }
     }
     // Title, email and phone have no project field — they stay as editable brackets in the deck.
     if ((key === 'cover' || key === 'contact') && !project.bastianRep?.trim()) {
@@ -313,7 +313,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
 
       <footer className="pres-bar">
         <Link href={backHref} className="btn ghost pres-back">
-          <Icon name="arrowL" size={13} /> Back to Pricing
+          <Icon name="arrowL" size={13} /> Back to ROM Pricing
         </Link>
         {error ? <span className="pres-error">{error}</span>
           : sent ? <span className="pres-bar-note" role="status">Presentation downloaded. Save the revision too, to open it again later.</span>

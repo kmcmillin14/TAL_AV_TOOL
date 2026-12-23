@@ -32,7 +32,7 @@ hosting live in `docs/DEPLOYMENT-AZURE.md`; this file is the to-do list.
 The features the beta needs. Each starts with the owner's answer to its question, then spec → build.
 
 - [ ] **Finish the Investment Summary UI** (Pricing's investment summary, and slide 27 of the deck;
-      return on investment moved to 06 ROM Presentation). *Owner:* what is missing or wrong today — a list or a marked-up screenshot.
+      return on investment moved to 06 Presentation). *Owner:* what is missing or wrong today — a list or a marked-up screenshot.
   - [x] **Quote-style summary (2026-12-10, pushed):** one table — Item · Qty · Unit price · Amount —
         with Hardware, Software, Professional services and Options as tinted section rows, subtotals
         and *Total investment* in the Amount column. Capped at ~1,100px and centred; Unit price hides
@@ -55,7 +55,7 @@ The features the beta needs. Each starts with the owner's answer to its question
         option is added the total takes that spot and *Add option* moves beside the header.
   - [ ] **Beta review:** option prices (placeholders), whether the list is right for a ROM, and
         whether the table reads like TAL's real quotes.
-- [ ] **06 ROM Presentation** (owner, 2026-12-10: Pricing stays 05; Export becomes ROM Presentation).
+- [ ] **06 Presentation** (owner, 2026-12-10: Pricing stays 05; Export becomes Presentation).
   - [x] Slide list with include boxes and *Ready* / *Needs input* + a link to the fix.
   - [x] On-screen preview of each slide, from the same content the PowerPoint uses (option A).
   - [x] Four outputs: editable .pptx, PDF (print → Save as PDF), .xlsx, .json.
@@ -136,7 +136,7 @@ The features the beta needs. Each starts with the owner's answer to its question
       sending): sharper template-slide pictures (2× or vector) and a fixed 16:9 page with bookmarks,
       instead of the browser's print dialog. Word was considered and not chosen — PowerPoint is the
       editable copy.
-- [x] **Export UI with preview and selection** — done as *06 ROM Presentation* (above): all four
+- [x] **Export UI with preview and selection** — done as *06 Presentation* (above): all four
       outputs, slide choice, on-screen preview; PDF through the browser's print dialog.
 - [ ] **Vehicle data on the cards:** speeds (loaded / unloaded), acceleration, deceleration, lift speed,
       shown on the Step 2 cards and spec sheet. The fields exist for all 6 vehicles

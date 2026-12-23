@@ -1,6 +1,6 @@
 'use client'
 
-// The former Dashboard's two halves (owner, 2026-11-18): the money behind the ROI slides on 06 ROM Presentation, and how
+// The former Dashboard's two halves (owner, 2026-11-18): the money behind the ROI slides on 06 Presentation, and how
 // the fleet operates in Sizing's Operations section. One fleet model per page — so the two steps and the exports can
 // never disagree.
 
@@ -21,7 +21,7 @@ function useRomModel(project: StoredProject, vehicleById: Map<string, Vehicle>) 
 
 const Empty = ({ what }: { what: string }) => <p className="rom-empty">Assign a vehicle to a flow in Sizing to see {what}.</p>
 
-/** The financial detail behind the Financials and ROI slides on 06 ROM Presentation (moved from Pricing,
+/** The financial detail behind the Financials and ROI slides on 06 Presentation (moved from Pricing,
  *  owner 2026-12-10): the KPI row, the ROM pricing table and the CAPEX chart. Nothing while the quote is
  *  withheld — the slide already says why. */
 export function RomFinanceDetail({ project, vehicleById }: { project: StoredProject; vehicleById: Map<string, Vehicle> }) {

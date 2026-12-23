@@ -29,7 +29,7 @@ export default function ExportPage() {
       <div className="workspace">
         <div className="engine-head">
           <span className="eh-eyebrow mono">Step {stepNumber(6)} / {lastStepNumber()}</span>
-          <h1 className="eh-title">ROM Presentation</h1>
+          <h1 className="eh-title">Presentation</h1>
         </div>
 
         {/* Its bottom bar carries Back to Pricing and the exports — one bar, so the step fits the window. */}

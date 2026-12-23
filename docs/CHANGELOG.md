@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — Steps renamed: ROM Pricing, Presentation
+
+- *Pricing* is now **ROM Pricing** and *ROM Presentation* is now **Presentation**, in the tabs, page titles, buttons, tags
+  and help. Names only: no figures, slides or links change.
+
 ## 2026-12-23 — ? menu: full walkthrough, this step, common questions
 
 - **Full walkthrough** (new): 18 short stops through all six steps in the example project, pointing at the real controls.

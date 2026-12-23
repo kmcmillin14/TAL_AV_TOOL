@@ -16,8 +16,8 @@ one figure; no step requires the one before it to be finished (partial projects 
 | 02 | Vehicle library | Which vehicles qualify; requirements met | `step2` | unchanged (gains *Requirements met*) |
 | 03 | Sizing | How many vehicles — the **estimate** | `step3` | unchanged (gains *04 Verification*) |
 | 04 | Simulation | Can they keep up, and how they operate — **verified or suggested** | `step4` | the un-numbered `simulate` page + the Dashboard's operations tiles |
-| 05 | Pricing | What it costs and what it returns | `step5` | Step 4 *ROM Configuration* + the Dashboard's financial tiles |
-| 06 | Export | The customer presentation and the files to take away | `step6` | the Dashboard's export bar |
+| 05 | ROM Pricing | What it costs and what it returns | `step5` | Step 4 *ROM Configuration* + the Dashboard's financial tiles |
+| 06 | Presentation | The customer presentation and the files to take away | `step6` | the Dashboard's export bar |
 
 **Routes follow the ribbon number** (`app/projects/[id]/stepN`). Old addresses redirect:
 `/simulate` → `/step4`. `/step4` and `/step5` now mean Simulation and Pricing; stored projects
@@ -28,13 +28,13 @@ name for file compatibility and still means *Pricing reviewed*.
 
 | Dashboard content | New home |
 |---|---|
-| Financials hero (ROM CAPEX, net benefit, payback, labor offset, annual OPEX, TCO, cost / move), ROM pricing, payback and TCO charts, CAPEX chart | **06 ROM Presentation**, beside the Investment and payback slide (*Financial detail* dialog) — moved from 05 Pricing 2026-12-10 |
-| Economic inputs edited only through the drivers rail — **maintenance % of CAPEX** and **service life** | **06 ROM Presentation**, *Inputs on this slide* under the Investment and payback slide (2026-12-16) |
+| Financials hero (ROM CAPEX, net benefit, payback, labor offset, annual OPEX, TCO, cost / move), ROM pricing, payback and TCO charts, CAPEX chart | **06 Presentation**, beside the Investment and payback slide (*Financial detail* dialog) — moved from 05 Pricing 2026-12-10 |
+| Economic inputs edited only through the drivers rail — **maintenance % of CAPEX** and **service life** | **06 Presentation**, *Inputs on this slide* under the Investment and payback slide (2026-12-16) |
 | Fleet & flow hero, operation map, *What the fleet does*, utilization, availability / charging gauges, battery state of charge and runtime, redundancy, *How the fleet is calculated* | **04 Simulation**, its first stage, **Overview** (`RomOperations`) — the static estimate. It opens there until a layout is drawn, then on Layout; the stage strip moves between them. Estimate beside simulated after a run comes with the Results stage. |
 | The opening claim (*N vehicles. $X – $Y. Pays back in N years.*) | **Retired (2026-12-10).** The Investment and payback slide title carries the claim. |
 | Requirements met | **02 Vehicle library**, a *Requirements met by the sized fleet* disclosure below the cards once Sizing assigns vehicles |
-| Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* on 06 ROM Presentation's Investment and payback slide — where operators, labor rate, operating days, maintenance % and service life are edited in place |
-| Export bar (Presentation .pptx and PDF, Internal model, Save revision) | **06 ROM Presentation** |
+| Methodology and assumptions panels | Each with the figures it explains: *Operations* assumptions (now including target utilization) in 04, *Economics* on 06 Presentation's Investment and payback slide — where operators, labor rate, operating days, maintenance % and service life are edited in place |
+| Export bar (Presentation .pptx and PDF, Internal model, Save revision) | **06 Presentation** |
 | **Scenario drivers** (rail, Baseline / Scenario toggle, *Scenario vs baseline*, `src/lib/scenario.ts`) | **Removed (owner, 2026-11-18).** The baseline inputs they could edit live in Step 1 (operators, shifts, labor rate), Step 3 (target utilization) and 05 Pricing (maintenance, service life). Throughput boost had no baseline; a what-if on volume is now an edit to the flows in Sizing. |
 
 **Upstream → downstream (one figure each):**
@@ -67,9 +67,9 @@ steps*, *Step 04 — Simulation*, *Later revisions — simulation*) describe tha
 On `main`:
 
 - **Six steps.** The ribbon numbers by position: Start 00, Intake 01, Vehicle library 02, Sizing 03,
-  **Pricing 04, Export 05** (routes keep their ids — Pricing is still `step5`; `src/lib/features.ts`).
+  **ROM Pricing 04, Presentation 05** (routes keep their ids — Pricing is still `step5`; `src/lib/features.ts`).
   Every eyebrow reads *Step NN / 05*; the help, its step figure and the walkthrough follow.
-- An old `/step4` link opens **Pricing**. Sizing's *Continue* goes to Pricing; Pricing's *Back* to Sizing.
+- An old `/step4` link opens **Pricing**. Sizing's *Continue* goes to ROM Pricing; ROM Pricing's *Back* to Sizing.
 - **Sizing section 04 is *Operations*** — the operation map, utilization, battery and redundancy.
 - The fleet is always the Fleet Engine's: no *simulated* term in the build-up, the tiles, the PDF, the
   workbook or the deck, and the deck never says *verified by a simulation*.
@@ -94,8 +94,8 @@ Sales Tool*, one line on what the tool does, and the two actions as wide buttons
 | Intake | *Describe the site* | a rack aisle, its load, aisle width and lift height measured |
 | Vehicles | *See which vehicles fit* | the six library vehicles; the CB18 is ticked and comes forward as the rest leave |
 | Sizing | *Size the fleet* | the site from above, one card per material flow: pallets per hour (28, 24, 16), then its distance (400, 400, 350 ft) as its routes draw; then the vehicles that takes (1.7 + 1.5 + 0.8) as its CB18s start work; then *4.0 + charging & buffer = 5 × CB18* |
-| Pricing | *Build the estimate* | vehicles + software + services, and the range counting up |
-| ROM presentation | *Present it to the customer* | a cover slide |
+| ROM Pricing | *Build the estimate* | vehicles + software + services, and the range counting up |
+| Presentation | *Present it to the customer* | a cover slide |
 
 The slide's TAL logo then grows out of it to fill the frame and stays. While a step plays, its tab lights in the ribbon.
 The CB18s work like a real site, not in loops: two-way main aisle, keeping right, dead-end rack and line-side aisles, dock
@@ -171,7 +171,7 @@ Below 880 px the cards stack.
 Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped accepted); every import
 mints a fresh project id and lands on the vehicle library. Import failures show an inline error note.
 
-### 06 ROM Presentation (2026-12-10 — replaces *06 Export*)
+### 06 Presentation (2026-12-10 — replaces *06 Export*)
 
 The last step is where the apps engineer **reviews what the customer will see, slide by slide, then
 exports it**. Pricing stays Step 05; this step follows it.
@@ -211,7 +211,7 @@ exports it**. Pricing stays Step 05; this step follows it.
   in the browser.)
 - **Fits the window** (owner, 2026-12-10): on desktop the step needs no page scroll — the slide
   list scrolls inside itself, the slide scales to the room it has (width or height, whichever runs
-  out first, kept 16:9), and one bottom bar holds *Back to Pricing* and the four exports. A phone
+  out first, kept 16:9), and one bottom bar holds *Back to ROM Pricing* and the four exports. A phone
   stacks and scrolls.
 - **Return on investment lives here** (owner, 2026-12-10; moved from 05 Pricing). Beside the
   **Investment and payback** slide preview, *Inputs on this slide* (a rail to the right) edits what drives them — operators
@@ -224,15 +224,15 @@ exports it**. Pricing stays Step 05; this step follows it.
 ### Persistent header — Save revision
 
 The hero bar stays compact and identical on every step. It **saves**; it does not export (2026-12-23). The former icon
-export menu is gone: every export lives on **ROM Presentation**, where the deck can be read before it is sent.
+export menu is gone: every export lives on **Presentation**, where the deck can be read before it is sent.
 
-- **Save revision** (`SaveRevisionButton`, a labelled button in the header, and the same one on ROM Presentation's bar)
+- **Save revision** (`SaveRevisionButton`, a labelled button in the header, and the same one on Presentation's bar)
   opens a small panel: the revision name, prefilled from REV and editable, and the file name it will have. **Save** writes
   REV and downloads the project file (`.json`), the one Home's *Import previous revision* opens.
 - **Then: Continue as the next revision, or stay.** The panel offers `nextRevision` (v1.0 → v1.1, B → C), so further
   edits don't carry a revision name already sent. Nothing changes REV without that click; a name with nothing to count
   offers only *Stay*.
-- **Exports** (ROM Presentation's bar): **Presentation (.pptx)** first, then PDF and **Internal model** (`.xlsx`). After
+- **Exports** (Presentation's bar): **Presentation (.pptx)** first, then PDF and **Internal model** (`.xlsx`). After
   the PowerPoint downloads, the bar's note suggests saving the revision too.
 - The `.pdf` **import** path is unchanged (it reads the questionnaire's branded PDF); `exportProjectPdf` survives as the
   builder behind that round-trip's tests.
@@ -1670,7 +1670,10 @@ mode: panels hidden, an auto-tour of the key moments. Prototype: artifact *Fleet
 4. Video clip of playback (`MediaRecorder`; .webm, .mp4 where supported).
 5. Interactive 3D file (.html, offline, about 1 MB: engine + layout + viewer).
 
-## Step 05 — Pricing (was Step 4 — ROM Configuration)
+## Step 05 — ROM Pricing (was Step 4 — ROM Configuration)
+
+The app shows this step as **ROM Pricing** and the last one as **Presentation** (owner, 2026-12-23); elsewhere in this
+spec *Pricing* means this step.
 
 > **2026-11-18:** now ribbon step **05** at `step5`, and it gains the Dashboard's financial tiles
 > and the two economic inputs only the drivers rail could edit (maintenance %, service life) —
@@ -2394,7 +2397,7 @@ internal price build-up and must be ticked on deliberately.
 phone have no project field and stay as the template's editable brackets; the slide list marks Cover
 and Thank you *Needs input* when the rep name is blank.
 
-A **Section Picker** (the slide list on 06 ROM Presentation)
+A **Section Picker** (the slide list on 06 Presentation)
 chooses which sections to include; **Product Overview slides are auto-limited to the
 engineer-assigned fleet chassis** (Cleanfix always dropped). The builder removes unselected and
 retired slides via OOXML (`presentation.xml` sldIdLst + rels + `[Content_Types]`). New body slides
@@ -2488,7 +2491,7 @@ saving directly — the file is still retrievable via the viewer's share sheet.
 ## App-wide step bar (2026-12-15)
 
 Six equal tabs under the header (`src/components/PersistentHeader.tsx`), each the step number and name in
-Toyota Type, sentence case (*ROM presentation*). The rule along the top is the **progress line**: solid red
+Toyota Type, sentence case (*Presentation*). The rule along the top is the **progress line**: solid red
 on the current tab, pale red on the tabs already passed (where you are in the sequence — not a claim that the
 step is finished; steps are optional), none on the tabs ahead. The current tab is white and its name bold, an
 open tab joined to the page. No dividers between tabs. Every tab stays clickable.

@@ -1,6 +1,6 @@
 // What each slide SAYS — title claim, facts, groups, cards, fleet, tables, captions — as plain data.
 // One source for two renderers: the PowerPoint fillers (tables.ts writes it into the template)
-// and the on-screen preview on 06 ROM Presentation (PresentationReview.tsx draws it). So the
+// and the on-screen preview on 06 Presentation (PresentationReview.tsx draws it). So the
 // preview can't drift from the export. Pure: no zip, no DOM, no fetch.
 //
 // The body is one customer story in nine slides (spec: Branded PowerPoint, 2026-12-16):

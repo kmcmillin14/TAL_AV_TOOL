@@ -28,7 +28,7 @@ beforeAll(async () => {
   names = Object.fromEntries(vehicles.map(v => [v.id, v.name]))
 })
 
-describe('one source for the deck and the 06 ROM Presentation preview', () => {
+describe('one source for the deck and the 06 Presentation preview', () => {
   it('the exporter and the preview both draw every slide from slideContent', () => {
     const exporter = read('src/lib/pptxTemplateExport.ts')
     const preview = read('src/components/rom/PresentationReview.tsx')

@@ -4947,7 +4947,7 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 
 /* Pricing's return, Export, Compatibility's requirements (2026-11-18). */
 .step-section-h { margin: 0; font-size: 20px; font-weight: 700; color: var(--text-primary); }
-/* 06 ROM Presentation (2026-12-10): the running order on the left, the selected slide on a white 16:9
+/* 06 Presentation (2026-12-10): the running order on the left, the selected slide on a white 16:9
    sheet on the right (the deck's own anatomy — claim title, eyebrow, red rule, proof, caption), and
    one export bar. The sheet stays white in dark mode: it is a picture of the customer's slide. */
 /* It fits the window (owner, 2026-12-10): --pres-top is where it starts (set by the component), so the

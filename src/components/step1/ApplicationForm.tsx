@@ -142,7 +142,7 @@ const MARK_TITLES = {
 } as const
 
 type MarkRole = keyof typeof MARK_TITLES
-const TAG_TEXT: Partial<Record<MarkRole, string>> = { widens: 'Pricing', sizing: 'Sizing' }
+const TAG_TEXT: Partial<Record<MarkRole, string>> = { widens: 'ROM Pricing', sizing: 'Sizing' }
 
 function Mark({ roles }: { roles: MarkRole[] }) {
   const tags = roles.map(r => TAG_TEXT[r]).filter(Boolean)
@@ -733,7 +733,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           </div>
         </FormSection>
 
-        <TierBand label={TIER_LABELS.complexity} hint="Answers here configure Software and Professional services on Pricing" />
+        <TierBand label={TIER_LABELS.complexity} hint="Answers here configure Software and Professional services on ROM Pricing" />
 
         {/* ===== Sections 05–06: Software · Installation — Pricing's complexity questions, one list ===== */}
         {FORM_SECTIONS.flatMap(({ id, axis }) => axis ? [{ id, axis }] : []).map(({ id, axis }) => {
@@ -988,7 +988,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   {...register('fullyBurdenedRateUsdPerYear', { valueAsNumber: true, onBlur: onBlurSave })}
                 />
               </div>
-              <div className="help">$/yr all-in (wage + benefits + overhead). Feeds the payback on Pricing (default $65,000).</div>
+              <div className="help">$/yr all-in (wage + benefits + overhead). Feeds the payback on Presentation (default $65,000).</div>
             </div>
           </div>
         </FormSection>

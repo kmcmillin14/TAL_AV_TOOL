@@ -44,20 +44,20 @@ const OVERVIEW_STEPS: [number, string, string][] = [
   [1, 'Intake', 'optional — the compatibility check: what you move, how, the site, the schedule, and throughput. Skip it and come back any time.'],
   [2, 'Vehicles', 'browse and compare TAL’s vehicles. Once Intake has answers, each one shows whether it fits (traffic lights). You don’t pick a vehicle here.'],
   [3, 'Fleet Engine', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
-  [5, 'Pricing', 'the investment summary: hardware, software, professional services and options.'],
-  [6, 'ROM Presentation', 'review each slide the customer will see, set the return-on-investment inputs, then download the presentation, a PDF, the workbook or the project file.'],
+  [5, 'ROM Pricing', 'the investment summary: hardware, software, professional services and options.'],
+  [6, 'Presentation', 'review each slide the customer will see, set the return-on-investment inputs, then download the presentation, a PDF, the workbook or the project file.'],
 ]
 
 /** ? → Common questions. */
 export const QUESTIONS: { q: string; a: string }[] = [
-  { q: 'Do I have to answer everything?', a: 'No. Fill in what you know and come back later. Only the price waits: Pricing tells you which answers it still needs.' },
+  { q: 'Do I have to answer everything?', a: 'No. Fill in what you know and come back later. Only the price waits: ROM Pricing tells you which answers it still needs.' },
   { q: 'Where is my project saved?', a: 'In this browser, as you type. It is not on a server, so use Save revision to keep a copy or move it to another computer.' },
   { q: 'How do I save a revision and open it later?', a: 'Click Save revision at the top and name it. To open it again, choose Import previous revision on the Home page, or drop the file there.' },
   { q: 'What do green, yellow and red mean?', a: 'Green fits. Yellow could fit, but TAL engineering should review it. Red does not fit.' },
   { q: 'Why is a vehicle not compatible?', a: 'At least one must-pass check failed, such as load weight or lift height. In Vehicles, click Review fit to see which one.' },
   { q: 'How is the fleet size worked out?', a: 'From each flow’s distance, moves per hour and vehicle speed, with room for charging and busy times. In Sizing, click Show the math.' },
-  { q: 'Why is there no price yet?', a: 'Software and professional services wait for a few answers. In Pricing, click Inputs for pricing.' },
-  { q: 'How do I send it to the customer?', a: 'In ROM presentation, check the slides, then download the PowerPoint or the PDF.' },
+  { q: 'Why is there no price yet?', a: 'Software and professional services wait for a few answers. In ROM Pricing, click Inputs for pricing.' },
+  { q: 'How do I send it to the customer?', a: 'In Presentation, check the slides, then download the PowerPoint or the PDF.' },
 ]
 
 export const HELP: HelpSection[] = [
@@ -78,7 +78,7 @@ export const HELP: HelpSection[] = [
     figure: { mock: 'app-flow', caption: 'The six steps, left to right — each feeds the next.' },
     tips: [
       'The Imperial / Metric toggle (top-right) only changes what’s displayed — every value is stored in imperial.',
-      'Use Save revision (top-right) any time to keep a copy of the project as a file. To open it later, choose Import previous revision on Home. The presentation and workbook download from ROM Presentation.',
+      'Use Save revision (top-right) any time to keep a copy of the project as a file. To open it later, choose Import previous revision on Home. The presentation and workbook download from Presentation.',
       'The project header (REV / OPP / Customer / Project) is editable right in the top bar.',
     ],
   },
@@ -186,7 +186,7 @@ export const HELP: HelpSection[] = [
   {
     id: 'step5',
     eyebrow: 'Step 05',
-    title: 'Pricing',
+    title: 'ROM Pricing',
     summary:
       'The project quotation. Four priced categories — Hardware, Software, Professional services, and Adders — each with its own subtotal, closed by the total project investment. Underneath, a plain-English panel explains how the project scored: one complexity result for the whole fleet, because complexity comes from the site and the program, not from which chassis you picked.',
     howTo: [
@@ -194,7 +194,7 @@ export const HELP: HelpSection[] = [
       'Pick options (warranty, support, training) below the quote — each applies once to the project total, never per vehicle.',
       'Check the scoring panel: each axis shows its tier (Tier 1, 2 or 3) and the plain-English reasons behind it. Open “Show scoring detail” for the point math.',
       'To price a bucket at a different tier than its score, use the small “Priced at” drop-down in the top corner of its question pop-up — one tier for the whole fleet.',
-      'The return on investment (CAPEX, payback, net benefit) is on 06 ROM Presentation, under the Financials and ROI slides.',
+      'The return on investment (CAPEX, payback, net benefit) is on 06 Presentation, under the Financials and ROI slides.',
     ],
     example: {
       title: 'Example — a three-chassis fleet',
@@ -213,13 +213,13 @@ export const HELP: HelpSection[] = [
   {
     id: 'step6',
     eyebrow: 'Step 06',
-    title: 'ROM Presentation',
+    title: 'Presentation',
     summary:
       'Where the work leaves the tool. Review the presentation slide by slide — the preview shows exactly what each slide will say — then download it.',
     howTo: [
       'Click a slide in the list to preview it. Untick a slide to leave it out; the product slides list only the vehicles in the fleet.',
       'A slide marked Needs input says what is missing, with a link to the step that fixes it.',
-      'On the Financials and ROI slides, set the inputs below the preview — operators, labor rate, operating days, maintenance and service life — and the slide redraws. CAPEX is the Pricing total.',
+      'On the Financials and ROI slides, set the inputs below the preview — operators, labor rate, operating days, maintenance and service life — and the slide redraws. CAPEX is the ROM Pricing total.',
       'Download the PowerPoint (editable, in the TAL template), a PDF (choose Save as PDF in the print dialog), or the Internal model workbook. Save revision keeps the project itself, to open again later.',
     ],
     tips: [

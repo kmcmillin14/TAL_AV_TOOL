@@ -5,7 +5,7 @@ import { defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
 
 interface Props {
   project: StoredProject
-  /** One group: Operations sits with the fleet (Sizing's Operations section), Economics with the ROI slides (06 ROM Presentation). */
+  /** One group: Operations sits with the fleet (Sizing's Operations section), Economics with the ROI slides (06 Presentation). */
   only: 'Operations' | 'Economics'
   /** Saves an edited economic input. Maintenance and service life are edited here (2026-11-18): the
    *  scenario drivers that used to set them are gone. */

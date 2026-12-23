@@ -6,7 +6,7 @@ import { downloadProject, getProject, updateProject } from '@/src/lib/storage'
 import { nextRevision, projectFilename } from '@/src/lib/projectFilename'
 
 /** *Save revision* (spec: Persistent header): name the revision, save the project as a file to open later, then carry on
- *  as the next one if wanted. The same button in the header and on ROM Presentation (`up`: its panel opens upward). */
+ *  as the next one if wanted. The same button in the header and on Presentation (`up`: its panel opens upward). */
 export default function SaveRevisionButton({ projectId, className, up = false }: { projectId: string; className: string; up?: boolean }) {
   const [open, setOpen] = useState(false)
   const [rev, setRev] = useState('')
