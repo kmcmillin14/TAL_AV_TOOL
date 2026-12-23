@@ -1,12 +1,13 @@
 'use client'
 
+import { skippedLabel } from '@/src/lib/projectImport'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { useStorageError } from '@/src/lib/useProjectState'
-import { getProject, updateProject, canUndo, undoLastChange, clearProject, subscribeProjects } from '@/src/lib/storage'
+import { getProject, updateProject, canUndo, undoLastChange, clearProject, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import HelpDrawer from './HelpDrawer'
 import GuidedTour from './GuidedTour'
@@ -149,6 +150,15 @@ export default function PersistentHeader({
 
   // A failed disk write (quota/serialization) must not read as "Saved ✓" — say so until it works again.
   const storageError = useStorageError()
+  // A value too big or not valid is not saved. The intake says so at the field; the other steps say it here.
+  const [notSaved, setNotSaved] = useState<string | null>(null)
+  useEffect(() => currentStep === 1 ? undefined : subscribeSaveDrops(drops =>
+    setNotSaved(`Not saved: ${[...new Set(drops.map(skippedLabel))].slice(0, 3).join(', ')}. The value is not valid or too large.`)), [currentStep])
+  useEffect(() => {
+    if (!notSaved) return
+    const t = setTimeout(() => setNotSaved(null), 10_000)
+    return () => clearTimeout(t)
+  }, [notSaved])
 
   // Warm every step route + the vehicle library so step-dot navigation is
   // instant. router.prefetch on a non-current route triggers Next.js to
@@ -214,6 +224,11 @@ export default function PersistentHeader({
     saveMeta({ [field]: editValues[field] } as Partial<typeof editValues>)
   }
 
+  const cancelEdit = (field: EditField) => {
+    setEditValues(s => ({ ...s, [field]: originalValue(field) }))
+    setEditing(null)
+  }
+
   const renderInlineItem = (
     field: EditField,
     label: string | null,
@@ -237,7 +252,7 @@ export default function PersistentHeader({
             onBlur={() => commitEdit(field)}
             onKeyDown={e => {
               if (e.key === 'Enter') commitEdit(field)
-              if (e.key === 'Escape') setEditing(null)
+              if (e.key === 'Escape') cancelEdit(field)
             }}
             size={Math.min(24, Math.max(8, (editValues[field] || '').length + 2))}
           />
@@ -315,7 +330,7 @@ export default function PersistentHeader({
                 onBlur={() => commitEdit('opportunityNumber')}
                 onKeyDown={e => {
                   if (e.key === 'Enter') commitEdit('opportunityNumber')
-                  if (e.key === 'Escape') setEditing(null)
+                  if (e.key === 'Escape') cancelEdit('opportunityNumber')
                 }}
                 size={Math.min(24, Math.max(8, (editValues.opportunityNumber || '').length + 2))}
               />
@@ -422,7 +437,7 @@ export default function PersistentHeader({
 
       <StepRibbon current={currentStep} onGo={to => router.push(to === 'home' ? '/' : `/projects/${project.id}/step${to}`)} />
     </header>
-    {storageError && <div className="storage-warn" role="alert">{storageError}</div>}
+    {(storageError ?? notSaved) && <div className="storage-warn" role="alert">{storageError ?? notSaved}</div>}
     <HelpDrawer open={help === 'guide'} onClose={closeHelp} currentStep={currentStep} />
     {help === 'questions' && <CommonQuestions onClose={closeHelp} onGuide={() => setHelp('guide')} />}
     {tour?.projectId === project.id && <GuidedTour tour={tour} step={currentStep} />}

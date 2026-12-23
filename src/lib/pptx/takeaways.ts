@@ -5,6 +5,7 @@
 // FALLBACK_TITLE — a customer deck never shows a blank or a formula.
 import type { FleetModel } from '@/src/lib/fleetModel'
 import type { StoredProject } from '@/src/lib/storage'
+import { heaviestLoadLbs } from '@/src/lib/mirrorFirstLoad'
 import { usdRange, plural } from './layout'
 
 export const FALLBACK_TITLE = {
@@ -38,11 +39,12 @@ function unitNoun(project: StoredProject): string | null {
 
 /** S18 — "Moving 2,500-lb pallets, 16 hours a day" (schedule clause optional). */
 export function requirementsTitle(project: StoredProject): string | null {
-  const lbs = project.maxLoadWeightLbs
-  const unit = unitNoun(project)
+  const lbs = heaviestLoadLbs(project)
+  const l = project.loads?.find(x => Math.round(x.weightLbs ?? 0) === lbs)   // the noun belongs to the load that weighs this
+  const unit = unitNoun(l ? { ...project, typicalUnitType: l.unitType, otherUnitTypeDescription: l.otherDescription } : project)
   if (!lbs || lbs <= 0 || !unit) return null
   const claim = `Moving ${lbs.toLocaleString()}-lb ${unit}`
-  const hrPerDay = Math.min(24, (project.shiftsPerDay ?? 0) * (project.hoursPerShift ?? 0))
+  const hrPerDay = Math.round(Math.min(24, (project.shiftsPerDay ?? 0) * (project.hoursPerShift ?? 0)) * 10) / 10
   return hrPerDay > 0 ? `${claim}, ${hrPerDay} hours a day` : claim
 }
 

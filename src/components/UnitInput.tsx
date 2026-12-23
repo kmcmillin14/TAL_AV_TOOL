@@ -8,7 +8,7 @@ import { Controller, type Control, type FieldValues, type Path } from 'react-hoo
 // commas: show thousands separators (uses text input so browser formatting is controlled).
 export default function UnitInput<T extends FieldValues>({
   name, control, imperialUnit, metricUnit, toDisplay, toStorage,
-  placeholder, step = '0.1', isMetric, iDec, mDec, commas, ariaLabel, empty,
+  placeholder, step = '0.1', isMetric, iDec, mDec, commas, ariaLabel, empty, readOnly,
 }: {
   name: Path<T>
   control: Control<T>
@@ -26,6 +26,7 @@ export default function UnitInput<T extends FieldValues>({
   /** What a cleared box stores. Pass null on a form with saved defaults: RHF reads undefined as "not set"
    *  and puts the default back. The field's schema must be nullable. */
   empty?: null
+  readOnly?: boolean
 }) {
   const stepDec = step.includes('.') ? step.split('.')[1].length : 0
   const imperialDec = iDec ?? stepDec
@@ -54,7 +55,7 @@ export default function UnitInput<T extends FieldValues>({
               type="text" inputMode="numeric" className="mono"
               placeholder={placeholder} aria-label={ariaLabel}
               value={displayStr}
-              ref={field.ref}
+              ref={field.ref} readOnly={readOnly}
               onChange={(e) => onChange(e.target.value)}
               onBlur={field.onBlur}
             />
@@ -69,7 +70,7 @@ export default function UnitInput<T extends FieldValues>({
             type="number" step={step} inputMode="decimal" className="mono"
             placeholder={placeholder} aria-label={ariaLabel}
             value={numVal ?? ''}
-            ref={field.ref}
+            ref={field.ref} readOnly={readOnly}
             onChange={(e) => onChange(e.target.value)}
             onBlur={field.onBlur}
           />

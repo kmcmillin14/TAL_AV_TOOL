@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useDialog } from '@/src/lib/useDialog'
+import { useState } from 'react'
 import Icon from '@/src/design-system/components/Icon'
 import { HELP } from '@/src/content/help'
 import { stepNumber } from '@/src/lib/features'
@@ -26,12 +27,7 @@ export default function HelpDrawer({ open, onClose, currentStep }: Props) {
   const [lastOpenedAt, setLastOpenedAt] = useState(openedAt)
   if (lastOpenedAt !== openedAt) { setLastOpenedAt(openedAt); if (openedAt != null) setActiveId(`step${openedAt}`) }
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  const dialog = useDialog<HTMLElement>(onClose, open)
 
   if (!open) return null
 
@@ -42,7 +38,7 @@ export default function HelpDrawer({ open, onClose, currentStep }: Props) {
 
   return (
     <div className="help-overlay" onMouseDown={onClose}>
-      <section
+      <section ref={dialog}
         className="help-panel"
         role="dialog"
         aria-modal="true"

@@ -33,7 +33,7 @@ interface Props {
  *  Fleet sold + ROM CAPEX are the accent headline; the rest are secondary. */
 export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLifeYears, names, view }: Props) {
   const payback = rom.payback.paybackYears
-  const throughput = Math.round(flows.reduce((s, f) => s + (f.thruPerHr || 0), 0))
+  const throughput = flows.reduce((s, f) => s + (f.thruPerHr || 0), 0)
   const detail = kpiDetails({ fleet, rom, flows, settings, costs }, names, { serviceLifeYears })
 
   const offset = rom.payback.annualLaborOffset
@@ -65,7 +65,7 @@ export default function RomKpis({ fleet, rom, flows, settings, costs, serviceLif
     { id: 'fleet', label: 'Total fleet', value: String(fleet.totalFleetSold), accent: true },
     { id: 'types', label: 'Vehicle types', value: String(fleet.groups.length) },
     { id: 'flows', label: 'Material flows', value: String(flows.length) },
-    { id: 'throughput', label: 'Throughput', value: `${throughput} / hr` },
+    { id: 'throughput', label: 'Throughput', value: `${Math.round(throughput)} / hr` },
     // ── Financials ──
     // Shown only while the quote is priced: RomView withholds the whole Financials box otherwise.
     { id: 'capex', label: 'ROM CAPEX', value: usdRange(rom.pricing.totalMin, rom.pricing.totalMax), accent: true },

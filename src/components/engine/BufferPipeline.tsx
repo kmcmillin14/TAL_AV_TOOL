@@ -1,5 +1,6 @@
 'use client'
 
+import NumberBox from '@/src/components/NumberBox'
 import { useState } from 'react'
 import type { FleetGroup, Flow } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -74,19 +75,11 @@ export default function BufferPipeline({ flows, vehicleById, groupByVehicle, tar
         </select>
         {showCustom && (
           <span className="buffer-custom input-with-unit">
-            {/* Uncontrolled — clamping a controlled value fights typing (a first
-                digit < 50 would snap the field to 50). Clamp for storage only. */}
-            <input
-              type="number"
-              min={50}
-              max={100}
-              step={1}
+            <NumberBox
+              min={50} max={100} step={1} decimals={0}
               className="mono"
-              defaultValue={utilPct}
-              onChange={e => {
-                const v = Number(e.target.value)
-                if (Number.isFinite(v) && v > 0) onPatch({ targetUtilization: clampUtilPct(v) / 100 })
-              }}
+              value={utilPct}
+              onValue={n => onPatch({ targetUtilization: Math.round(n) / 100 })}
               aria-label="Custom target utilization percentage"
             />
             <span className="unit">% util</span>

@@ -20,12 +20,14 @@ export interface FlowImportResult {
 type Col = 'origin' | 'destination' | 'distance' | 'thru' | 'lift'
 
 const SYNONYMS: Record<Col, RegExp> = {
-  origin: /^(origin|from|start)/i,
-  destination: /^(dest|to$|to\b|end)/i,
-  distance: /(distance|dist\b|length)/i,
-  thru: /(moves|thru|throughput|rate|trips|cycles)/i,
-  lift: /(lift|height)/i,
+  origin: /^(origin|from|start)\b/i,
+  destination: /^(dest\w*|to|end)\b/i,
+  distance: /\b(distance|dist|length)\b/i,
+  thru: /\b(moves?|thru|throughput|rate|trips?|cycles?)\b/i,
+  lift: /\b(lift|height)\b/i,
 }
+const METERS = /\b(m|met(er|re)s?)\b/i
+const NOT_HOURLY = /\b(day|daily|shift|week|weekly|month|year)\b/i
 const DEFAULT_ORDER: Col[] = ['origin', 'destination', 'distance', 'thru', 'lift']
 const M_TO_FT = 3.28084
 
@@ -45,20 +47,23 @@ function splitLine(line: string, delim: string): string[] {
 
 function toNum(cell: string): number | null {
   if (cell === '') return 0
+  // A comma may only group thousands: "12,5" is 12.5 or a typo, never 125.
+  if (cell.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(cell)) return null
   const n = Number(cell.replace(/,/g, ''))
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 
 export function parseFlowImport(text: string): FlowImportResult {
   const allLines = text.split(/\r?\n/)
-  const delim = text.includes('\t') ? '\t' : ','
+  const first = allLines.find(l => l.trim()) ?? ''
+  const delim = text.includes('\t') ? '\t' : first.split(';').length > first.split(',').length ? ';' : ','
 
   // Header detect on the first non-empty line: ≥2 synonym hits AND no
   // identified numeric column (distance or thru) parses as a number — else
   // it is a data row that happens to start with From/To location names.
   let colMap: Partial<Record<Col, number>> = {}
   let headerDetected = false
-  let metersConverted = false
+  let metersConverted = false, liftInMeters = false, notHourly = false
   let headerLineIdx = -1
   for (let i = 0; i < allLines.length; i++) {
     if (allLines[i].trim() === '') continue
@@ -69,24 +74,19 @@ export function parseFlowImport(text: string): FlowImportResult {
       if (idx !== -1 && found[col] === undefined) found[col] = idx
     }
     if (Object.keys(found).length >= 2) {
-      // Guard: a true header must have ≥1 synonym hit in a numeric column
-      // (distance, thru, or lift). If only origin/destination matched, the
-      // row could be a data row whose location names start with "From"/"To".
-      // Additionally, if a numeric column was identified but its cell parses
-      // as an actual number, that also means it is a data row — not a header.
+      // Guard: a true header names ≥1 numeric column (distance, thru or lift) and holds no
+      // number — else it is a data row whose location names read like one ("From", "Lift 1").
       const hasNumericCol = (['distance', 'thru', 'lift'] as const).some(c => found[c] !== undefined)
-      const looksLikeData = (['distance', 'thru', 'lift'] as const).some(c => {
-        const idx = found[c]
-        if (idx === undefined) return false
-        const cell = cells[idx] ?? ''
-        return cell !== '' && toNum(cell) !== null
-      })
+      const looksLikeData = cells.some(cell => cell !== '' && toNum(cell) !== null)
       if (hasNumericCol && !looksLikeData) {
         headerDetected = true
         colMap = found
         headerLineIdx = i
-        const distCell = found.distance !== undefined ? cells[found.distance] : ''
-        metersConverted = /\(m\)|meter/i.test(distCell)
+        // Each column by its own heading: distance may be in meters beside a lift in feet.
+        const heading = (c: Col) => (found[c] !== undefined ? cells[found[c]!] : '')
+        metersConverted = METERS.test(heading('distance'))
+        liftInMeters = METERS.test(heading('lift')) || (metersConverted && !/\b(ft|feet|foot|in|inch(es)?)\b/i.test(heading('lift')))
+        notHourly = NOT_HOURLY.test(heading('thru'))
       }
     }
     break // only the first non-empty line is a header candidate
@@ -105,6 +105,7 @@ export function parseFlowImport(text: string): FlowImportResult {
     if (!origin && !destination) { skipped.push({ line: lineNo, reason: 'no origin or destination' }); continue }
     const dist = toNum(cell('distance'))
     if (dist === null) { skipped.push({ line: lineNo, reason: 'distance is not a number' }); continue }
+    if (notHourly) { skipped.push({ line: lineNo, reason: 'moves must be per hour' }); continue }
     const thru = toNum(cell('thru'))
     if (thru === null) { skipped.push({ line: lineNo, reason: 'throughput is not a number' }); continue }
     const lift = toNum(cell('lift'))
@@ -113,7 +114,7 @@ export function parseFlowImport(text: string): FlowImportResult {
       origin, destination,
       distanceFt: metersConverted ? Math.round(dist * M_TO_FT * 10) / 10 : dist,
       thruPerHr: thru,
-      liftHeightFt: metersConverted ? Math.round(lift * M_TO_FT * 10) / 10 : lift,
+      liftHeightFt: liftInMeters ? Math.round(lift * M_TO_FT * 10) / 10 : lift,
     })
   }
   return { rows, skipped, headerDetected, metersConverted }

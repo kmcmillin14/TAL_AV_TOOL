@@ -169,6 +169,9 @@ export function flowDerived(
   }
 }
 
+/** Vehicles to cover a demand: rounded up, but not for the floating-point dust on an exact number (7.000000000000001 is 7). */
+export const wholeVehicles = (demand: number) => Math.max(0, Math.ceil(demand - 1e-9))
+
 /**
  * Aggregate per-vehicle group summary. `derivedByFlowId` is precomputed by
  * the caller so React doesn't recompute cycles inside this function.
@@ -197,7 +200,7 @@ export function groupSummary(
     if (d.rawVehicles != null) groupRaw += d.rawVehicles
   }
 
-  const baseFleet = Math.ceil(groupRaw)
+  const baseFleet = wholeVehicles(groupRaw)
   const avgCycleSec = baseThru > 0 ? demandSecPerHr / baseThru : null
   const headroom = baseFleet > 0 ? (baseFleet - groupRaw) / baseFleet : null
 

@@ -26,6 +26,10 @@ export function mirrorFirstLoad(data: Partial<ProjectFormData>): Partial<Project
   }
 }
 
+/** The heaviest load given (whole lb): the first load's mirror alone misses a heavier second one. */
+export const heaviestLoadLbs = (p: Partial<ProjectFormData>): number =>
+  Math.round(Math.max(p.maxLoadWeightLbs ?? 0, ...(p.loads ?? []).map(l => l.weightLbs ?? 0)))
+
 // Pallet dimension auto-fill (stored in inches). Shared by the intake and the questionnaire.
 const PALLET_AUTOFILL: Record<string, { l: number; w: number; h: number }> = {
   GMA:  { l: 48, w: 40, h: 5.7 },

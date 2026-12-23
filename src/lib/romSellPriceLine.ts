@@ -11,14 +11,14 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
 import type { FleetGroup, FleetSummary } from '@/src/calc/types'
 import { pricingInputConfidence } from './romComplexityFromProject'
-import { complexityAnswersFromProject, QUESTIONS, SCORING } from './complexityMatrix'
+import { complexityAnswersFromProject, QUESTIONS } from './complexityMatrix'
 import { buildTriggers, type ComplexityAnswers } from '@/src/calc/complexityInputs'
 import { scoreTier, type TierResult } from '@/src/calc/scoreTier'
 import { computeSellPriceRom, vehicleUnitPrice, type RomPricingResult } from '@/src/calc/sellPriceRom'
 import { aggregateFleetSellPrice, type FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
 import { carriesTOne, priceLicenses, priceOptions, withAdditionalVehicles, type OptionVehicle } from '@/src/calc/romOptions'
 import type { RomOptionConfig } from '@/src/lib/validations/pricingSchemas'
-import { PRICING_ASSUMPTIONS, ROM_OPTIONS } from './pricingContent'
+import { PRICING_ASSUMPTIONS, ROM_OPTIONS, SCORING } from './pricingContent'
 
 export type RomTierOverride = NonNullable<NonNullable<StoredProject['romTierOverrides']>['software']>
 

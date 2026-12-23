@@ -4,6 +4,8 @@ import { useRef, useState, type DragEvent } from 'react'
 import { methodIndex } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import { MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
+import NumberBox from '@/src/components/NumberBox'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSelect, { VehicleDot } from './VehicleSelect'
@@ -35,12 +37,6 @@ interface Props {
 function fmtCycle(sec: number | null): string {
   if (sec == null) return '—'
   return `${Math.round(sec)}s`
-}
-
-function clampNum(input: string, min = 0): number {
-  const n = Number(input)
-  if (!Number.isFinite(n)) return min
-  return Math.max(min, n)
 }
 
 export default function FlowRow({
@@ -77,18 +73,8 @@ export default function FlowRow({
   // One-way distance everywhere (2026-07-22): the engineer enters the A→B leg;
   // the calc doubles it for the loaded-out/empty-back cycle. Display = stored
   // one-way directly (no ×2), so Step 1, Step 3, and paste import all agree.
-  const distDisplay = metric
-    ? units.distance.toMetric(flow.distanceFt).toFixed(0)
-    // Round imperial too — a metric-origin value is a long float (÷0.3048); the
-    // raw string would show a decimal tail like 7545.931758…
-    : String(Math.round(flow.distanceFt * 10) / 10)
-
+  const toShown = (ft: number) => (metric ? units.distance.toMetric(ft) : ft)
   const fromLayout = flow.distanceSource === 'layout'
-  const setDistance = (input: string) => {
-    const n = clampNum(input)
-    const oneWay = metric ? units.distance.toImperial(n) : n
-    onChange({ ...flow, distanceFt: oneWay })
-  }
 
   const selectedVehicle = flow.vehicleId
     ? vehicles.find(v => v.id === flow.vehicleId)
@@ -149,6 +135,7 @@ export default function FlowRow({
                 ...flow,
                 vehicleId: vid,
                 transferMethodIdx: vid ? 0 : undefined,
+                transferSecOverride: undefined,   // typed for the vehicle before
               })
             }
           />
@@ -198,28 +185,22 @@ export default function FlowRow({
 
       <td className="flow-cell-wrap">
         {/* A flow drawn on the Simulate layout measures its distance there (read-only here). */}
-        <input
+        <NumberBox
           className={`flow-cell mono${fromLayout ? ' from-layout' : ''}`}
-          type="number"
-          min="0"
-          inputMode="decimal"
-          value={distDisplay}
+          value={toShown(flow.distanceFt)}
+          min={0} max={toShown(MAX_ROUTE_FT)} blank={0}
           readOnly={fromLayout}
           title={fromLayout ? 'From layout — measured along the drawn routes on Simulate' : undefined}
-          onChange={e => setDistance(e.target.value)}
+          onValue={n => onChange({ ...flow, distanceFt: metric ? units.distance.toImperial(n) : n })}
         />
         {fromLayout && <span className="flow-from-layout">from layout</span>}
       </td>
       <td className="flow-cell-wrap">
-        <input
+        <NumberBox
           className="flow-cell mono"
-          type="number"
-          min="0"
-          inputMode="decimal"
           value={flow.thruPerHr}
-          onChange={e =>
-            onChange({ ...flow, thruPerHr: clampNum(e.target.value) })
-          }
+          min={0} max={MAX_MOVES_PER_HR} blank={0} decimals={2}
+          onValue={n => onChange({ ...flow, thruPerHr: n })}
         />
       </td>
 

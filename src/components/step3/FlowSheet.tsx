@@ -6,6 +6,9 @@ import { methodIndex } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived, RouteLayout } from '@/src/calc/types'
 import { ROUTE_LAYOUT_FACTORS } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import { MAX_LIFT_FT, MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
+import NumberBox from '@/src/components/NumberBox'
+import { useDialog } from '@/src/lib/useDialog'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
 import SheetSelect, { type SheetOption } from '@/src/components/mobile/SheetSelect'
@@ -54,15 +57,11 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
   const v = flow.vehicleId ? vehicles.find(x => x.id === flow.vehicleId) : undefined
   const methodIdx = methodIndex(v, flow.transferMethodIdx)
   const [transferOpen, setTransferOpen] = useState(false)
+  const dialog = useDialog(onClose)
 
   // One-way distance (2026-07-22) — display stored value directly; calc doubles it.
-  const distDisplay = metric ? units.distance.toMetric(flow.distanceFt).toFixed(0) : String(Math.round(flow.distanceFt * 10) / 10)
+  const toShown = (ft: number) => (metric ? units.distance.toMetric(ft) : ft)
   const fromLayout = flow.distanceSource === 'layout'   // measured on the Simulate layout, read-only here
-  const setDistance = (input: string) => {
-    const n = clampNum(input)
-    const oneWay = metric ? units.distance.toImperial(n) : n
-    onChange({ ...flow, distanceFt: oneWay })
-  }
 
   const vehOptions: SheetOption[] = vehicles.map(vv => ({ id: vv.id, label: vv.name, dot: vehicleColor(vv.id), sub: vv.display.category }))
   const layoutOptions: SheetOption[] = (['high', 'medium', 'low'] as RouteLayout[]).map(l => ({
@@ -81,11 +80,6 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
   const cycleTxt = derived.cycleSeconds == null ? '—' : `${Math.round(derived.cycleSeconds)}s`
   const demandTxt = derived.rawVehicles == null ? '—' : derived.rawVehicles.toFixed(2)
 
-  const heightValue = metric ? Number(units.distance.toMetric(flow.liftHeightFt).toFixed(1)) : Math.round(flow.liftHeightFt * 10) / 10
-  const onHeight = (input: string) => {
-    const n = clampNum(input)
-    onChange({ ...flow, liftHeightFt: metric ? units.distance.toImperial(n) : n })
-  }
   const onOverride = (input: string) => {
     if (input.trim() === '') return onChange({ ...flow, transferSecOverride: undefined })
     onChange({ ...flow, transferSecOverride: clampNum(input) })
@@ -93,7 +87,7 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
 
   if (typeof document === 'undefined') return null
   return createPortal(
-    <div className="m-fullsheet" role="dialog" aria-modal="true" aria-label={`Flow ${index + 1}`}>
+    <div ref={dialog} className="m-fullsheet" role="dialog" aria-modal="true" aria-label={`Flow ${index + 1}`}>
       <div className="m-fs-head">
         <button type="button" className="m-fs-x" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button>
         <span className="m-fs-title">Flow {String(index + 1).padStart(2, '0')}</span>
@@ -132,9 +126,9 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
         </div>
         <div className="m-two">
           <div className="m-field"><label className="m-field-label">{metric ? 'Distance (m, one-way)' : 'Distance (ft, one-way)'}{fromLayout ? ' · from layout' : ''}</label>
-            <input className="m-input mono" type="number" min="0" inputMode="decimal" value={distDisplay} readOnly={fromLayout} onChange={e => setDistance(e.target.value)} /></div>
+            <NumberBox className="m-input mono" value={toShown(flow.distanceFt)} min={0} max={toShown(MAX_ROUTE_FT)} blank={0} readOnly={fromLayout} onValue={n => onChange({ ...flow, distanceFt: metric ? units.distance.toImperial(n) : n })} /></div>
           <div className="m-field"><label className="m-field-label">Moves / hr</label>
-            <input className="m-input mono" type="number" min="0" inputMode="decimal" value={flow.thruPerHr} onChange={e => onChange({ ...flow, thruPerHr: clampNum(e.target.value) })} /></div>
+            <NumberBox className="m-input mono" value={flow.thruPerHr} min={0} max={MAX_MOVES_PER_HR} blank={0} decimals={2} onValue={n => onChange({ ...flow, thruPerHr: n })} /></div>
         </div>
 
         <div className="m-group">Vehicle &amp; transfer</div>
@@ -190,7 +184,7 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
               value={flow.transferSecOverride ?? ''} onChange={e => onOverride(e.target.value)} /></div>
           {isLifting && (
             <div className="m-field"><label className="m-field-label">Lift height ({metric ? 'm' : 'ft'})</label>
-              <input className="m-input mono" type="number" min="0" inputMode="decimal" value={heightValue} readOnly={fromLayout} title={fromLayout ? 'From layout — pick height + drop height' : undefined} onChange={e => onHeight(e.target.value)} /></div>
+              <NumberBox className="m-input mono" value={toShown(flow.liftHeightFt)} decimals={metric ? 2 : 1} min={0} max={toShown(MAX_LIFT_FT)} blank={0} readOnly={fromLayout} title={fromLayout ? 'From layout — pick height + drop height' : undefined} onValue={n => onChange({ ...flow, liftHeightFt: metric ? units.distance.toImperial(n) : n })} /></div>
           )}
         </div>
       </BottomSheet>

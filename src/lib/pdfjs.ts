@@ -1,3 +1,5 @@
+import type { PDFDocumentProxy } from 'pdfjs-dist'
+
 /**
  * pdf.js, loaded on first use — keeps pdfjs-dist (~700KB) out of the default bundle until a PDF is
  * actually opened. Used by project import (`pdfImport.ts`).
@@ -13,6 +15,16 @@ export async function loadPdfjs() {
     pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
   }
   return pdfjsLib
+}
+
+/** The bytes of the file attached to a PDF under `name`, or null. pdf.js lists attachments first and loads each on its own. */
+export async function attachmentOf(doc: PDFDocumentProxy, name: string): Promise<Uint8Array | null> {
+  for (const [id, a] of (await doc.getAttachments()) ?? []) {
+    if (id !== name && a.filename !== name) continue
+    const content = await doc.getAttachmentContent(id)
+    return content ? new Uint8Array(content) : null
+  }
+  return null
 }
 
 /** Reject oversized uploads before pdf.js loads the whole file into memory and parses it on the

@@ -15,7 +15,7 @@ import type {
   GroupSummary,
 } from './types'
 import type { ChargerType, Vehicle } from '@/src/lib/vehicleLibrary'
-import { flowDerived, groupSummary } from './flowMetrics'
+import { flowDerived, groupSummary, wholeVehicles } from './flowMetrics'
 
 /** Map a vehicle's spec'd charger type to the two-value engine model.
  *  Display-only: the math treats every vehicle identically ("charges whenever
@@ -212,9 +212,9 @@ export function fleetSummary(
     // No battery data → availability degrades to 1, i.e. charging costs nothing.
     // Same convention v3 used, and the data-provenance doc flags the gap.
     const A = charging.availability ?? 1
-    const fleetWithCharging = Math.max(g.baseFleet, Math.ceil(g.groupRaw / A))
+    const fleetWithCharging = Math.max(g.baseFleet, wholeVehicles(g.groupRaw / A))
     const demand = g.groupRaw / (A * U)
-    const fleetSold = Math.max(fleetWithCharging, Math.ceil(demand))
+    const fleetSold = Math.max(fleetWithCharging, wholeVehicles(demand))
     out.push({
       vehicleId: g.vehicleId, groupRaw: g.groupRaw, baseFleet: g.baseFleet, charging,
       fleetWithCharging, demand,

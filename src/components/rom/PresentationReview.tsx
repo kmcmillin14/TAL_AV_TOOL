@@ -7,6 +7,7 @@
 // presentation export (owner, 2026-12-23). The Investment and payback slide carries its inputs
 // (operators, labor rate, operating days, maintenance, service life) beside the preview.
 
+import { useDialog } from '@/src/lib/useDialog'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Icon from '@/src/design-system/components/Icon'
@@ -74,12 +75,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
     return () => window.removeEventListener('resize', place)
   }, [])
 
-  useEffect(() => {
-    if (!detail) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDetail(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [detail])
+  const dialog = useDialog(() => setDetail(false), detail)
 
   useEffect(() => {
     fetchVehiclesCached().then(setVehicles).catch(() => { /* names fall back to ids */ })
@@ -288,7 +284,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
       </section>
 
       {detail && (
-        <div className="cmp-overlay" onClick={() => setDetail(false)} role="dialog" aria-modal="true" aria-label="Financial detail">
+        <div ref={dialog} className="cmp-overlay" onClick={() => setDetail(false)} role="dialog" aria-modal="true" aria-label="Financial detail">
           <div className="cmp-modal pres-detail-modal" onClick={e => e.stopPropagation()}>
             <div className="cmp-head">
               <h2>Financial detail</h2>

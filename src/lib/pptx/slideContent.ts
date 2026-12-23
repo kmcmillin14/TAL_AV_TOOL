@@ -15,6 +15,7 @@ import type { RouteLayout, TrafficLightStatus } from '@/src/calc/types'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
 import { fitChecks, type FitCheck } from '@/src/lib/fitChecks'
+import { heaviestLoadLbs } from '@/src/lib/mirrorFirstLoad'
 import { appRequirementsFromProject } from '@/src/lib/appRequirements'
 import { money } from '@/src/lib/vehicleDisplay'
 import { stackingSummary } from '@/src/lib/constants/enums'
@@ -25,7 +26,8 @@ import { resolveFleetComplexityBaseline, resolveFleetTiers } from '@/src/lib/rom
 import type { FleetSellPriceTotal } from '@/src/calc/fleetSellPrice'
 import type { PricedLine } from '@/src/calc/romOptions'
 import type { PricingGate } from '@/src/lib/romComplexityFromProject'
-import { reviewQuestions, QUESTIONS, SCORING, type CxReviewRow } from '@/src/lib/complexityMatrix'
+import { reviewQuestions, QUESTIONS, type CxReviewRow } from '@/src/lib/complexityMatrix'
+import { SCORING } from '@/src/lib/pricingContent'
 import { maxScore } from '@/src/calc/complexityInputs'
 import { cycleDerivation, chargingDerivation, bufferDerivation, type Derivation } from '@/src/lib/derivation'
 import { TAL_RED, type TableCell } from './ooxml'
@@ -150,7 +152,9 @@ const MAX_WORK_ROUTES = 6
 /** Chassis pictured on *Your fleet* (the slide has room for three). */
 const MAX_FLEET_PHOTOS = 3
 
-const inch = (n: number | null | undefined) => (n ? `${n}` : '?')
+/** A figure as printed: a metric entry is stored as a long fraction. */
+const r1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString()
+const inch = (n: number | null | undefined) => (n ? r1(n) : '?')
 
 /** Highest pick or drop the site asks for (ft), or null. */
 function highestLift(project: StoredProject): number | null {
@@ -169,7 +173,7 @@ export function requirementsSlide(project: StoredProject, model?: FleetModel): S
   loads.slice(0, MAX_LOAD_ROWS).forEach((l, i) => {
     const name = [l.unitType?.trim(), l.palletSubtype?.trim() && `(${l.palletSubtype.trim()})`].filter(Boolean).join(' ') || `Load ${i + 1}`
     const dims = l.lengthIn || l.widthIn || l.heightIn ? `${inch(l.lengthIn)} × ${inch(l.widthIn)} × ${inch(l.heightIn)} in` : ''
-    const lbs = l.weightLbs ? `${l.weightLbs.toLocaleString()} lbs` : ''
+    const lbs = l.weightLbs ? `${Math.round(l.weightLbs).toLocaleString()} lbs` : ''
     row(move, name, [dims, lbs].filter(Boolean).join(', '))
   })
   if (loads.length > MAX_LOAD_ROWS) move.push(['More loads', `${loads.length - MAX_LOAD_ROWS} more in the project file`])
@@ -269,7 +273,7 @@ export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): Slid
       const scale = Math.max(b.have, b.need ?? 0) * 1.12 || 1
       bars.push({ ...b, haveFrac: b.have / scale, needFrac: b.need != null ? b.need / scale : null })
     }
-    const load = project.maxLoadWeightLbs ?? 0
+    const load = heaviestLoadLbs(project)
     bar({
       label: 'Capacity', have: v.calc.maxWeightLbs, need: load > 0 ? load : null,
       text: `${v.calc.maxWeightLbs.toLocaleString()} lbs${load > 0 ? ` — your heaviest load ${load.toLocaleString()} lbs` : ''}`,
@@ -631,15 +635,15 @@ export function summarySlide(project: StoredProject, model: FleetModel, names: R
   const { fleet, flows } = model
   const facts: Fact[] = []
   const loads = project.loads ?? []
-  const lbs = Math.max(project.maxLoadWeightLbs ?? 0, ...loads.map(l => l.weightLbs ?? 0))
+  const lbs = heaviestLoadLbs(project)
   if (lbs > 0) {
     const [l] = loads
-    const dims = l?.lengthIn && l.widthIn && l.heightIn ? `${l.lengthIn} × ${l.widthIn} × ${l.heightIn} in` : ''
+    const dims = l?.lengthIn && l.widthIn && l.heightIn ? `${inch(l.lengthIn)} × ${inch(l.widthIn)} × ${inch(l.heightIn)} in` : ''
     facts.push({ value: `${lbs.toLocaleString()} lbs`, label: loads.length === 1 ? [l.unitType?.trim(), dims].filter(Boolean).join(', ') || 'Load' : 'Heaviest load' })
   }
   const thru = Math.round(flows.reduce((s, f) => s + (f.thruPerHr || 0), 0))
   if (thru > 0) facts.push({ value: plural(thru, 'load'), label: `An hour, on ${plural(flows.length, 'route')}` })
-  const hours = Math.min(24, (project.shiftsPerDay ?? 0) * (project.hoursPerShift ?? 0))
+  const hours = Math.round(Math.min(24, (project.shiftsPerDay ?? 0) * (project.hoursPerShift ?? 0)) * 10) / 10
   if (hours > 0) facts.push({ value: plural(hours, 'hour'), label: `A day, in ${plural(project.shiftsPerDay!, 'shift')}` })
   const env = project.temperatureEnvironment ?? (project.freezerCapable ? 'freezer' : undefined)
   const site = [
@@ -890,7 +894,7 @@ export function romSellPriceSlide(lines: RomSellPriceLine[], fleetTotal: FleetSe
     table: { colW: [1900000, 700000, 1300000, 1300000, 1200000, 1400000], rows, rowH: 340000 },
     caption: gate?.blocked
       ? `Not priced — ${gate.blockedLabels.join(' and ')} show $0 until these are answered on Step 1: ${gate.missingAll.join(', ')}`
-      : `ROM — budgetary estimate, placeholder pricing pending Kyle \xb7 ${tierNote}`,
+      : `ROM — budgetary estimate, pricing to be confirmed \xb7 ${tierNote}`,
   }
 }
 
@@ -900,7 +904,7 @@ export function romSellPriceSlide(lines: RomSellPriceLine[], fleetTotal: FleetSe
 export function costDetailSlide(model: FleetModel, serviceLifeYears: number): SlideContent {
   const { rom, flows, settings, costs } = model
   const blocked = model.gate.blocked
-  const throughput = Math.round(flows.reduce((s, fl) => s + (fl.thruPerHr || 0), 0))
+  const throughput = flows.reduce((s, fl) => s + (fl.thruPerHr || 0), 0)
   const opex = rom.opex.annualOpex
   const tcoAtLife = rom.pricing.totalMid + opex * serviceLifeYears
   const lifetimeMoves = throughput * settings.dailyOpHr * costs.operatingDaysPerYear * serviceLifeYears

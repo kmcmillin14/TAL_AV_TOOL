@@ -32,11 +32,12 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   const unsure = new Set(p.unsureAnswers ?? [])
   const yn = (key: string, v: boolean | undefined | null) => unsure.has(key) ? 'Not sure' : fmtBool(v)
   // Always print both units so the PDF is unambiguous regardless of how it was filled out.
-  const fmtFt  = (v: number | null | undefined) => v != null ? `${v} ft / ${+ftToM(v).toFixed(2)} m` : '—'
-  const fmtIn  = (v: number | null | undefined) => v != null ? `${v} in / ${+inToCm(v).toFixed(1)} cm` : '—'
-  const fmtLbs = (v: number | null | undefined) => v != null ? `${v.toLocaleString()} lbs / ${+lbsToKg(v).toFixed(1)} kg` : '—'
-  const fmtSqft = (v: number | null | undefined) => v != null ? `${v.toLocaleString()} sq ft / ${+sqftToM2(v).toFixed(0)} m²` : '—'
-  const fmtTemp = (v: number | null | undefined) => v != null ? `${v}°F / ${+fToC(v).toFixed(1)}°C` : '—'
+  const r1 = (n: number) => Math.round(n * 10) / 10   // a metric entry is stored as a long fraction
+  const fmtFt  = (v: number | null | undefined) => v != null ? `${r1(v)} ft / ${+ftToM(v).toFixed(2)} m` : '—'
+  const fmtIn  = (v: number | null | undefined) => v != null ? `${r1(v)} in / ${+inToCm(v).toFixed(1)} cm` : '—'
+  const fmtLbs = (v: number | null | undefined) => v != null ? `${Math.round(v).toLocaleString()} lbs / ${+lbsToKg(v).toFixed(1)} kg` : '—'
+  const fmtSqft = (v: number | null | undefined) => v != null ? `${Math.round(v).toLocaleString()} sq ft / ${+sqftToM2(v).toFixed(0)} m²` : '—'
+  const fmtTemp = (v: number | null | undefined) => v != null ? `${Math.round(v) || 0}°F / ${+fToC(v).toFixed(1)}°C` : '—'
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
   const pdfDoc = await PDFDocument.create()
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
@@ -133,15 +134,15 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   page.drawText('AV QUESTIONNAIRE', { x: MX, y: H - 110, size: 10, font: bold, color: TAL_RED })
   page.drawLine({ start: { x: MX, y: H - 120 }, end: { x: W - MX, y: H - 120 }, thickness: 0.5, color: RULE })
   const coverTitle = winAnsiSafe(p.customerName || p.projectName || 'Untitled Opportunity')
-  page.drawText(coverTitle, { x: MX, y: H - 156, size: 24, font: bold, color: TEXT })
-  if (p.projectName && p.customerName && p.projectName !== p.customerName) {
-    page.drawText(winAnsiSafe(p.projectName), { x: MX, y: H - 178, size: 14, font, color: MUTED })
-    page.drawText(`Submitted ${submitted}`, { x: MX, y: H - 196, size: 11, font, color: MUTED })
-    y = H - 232
-  } else {
-    page.drawText(`Submitted ${submitted}`, { x: MX, y: H - 178, size: 13, font, color: MUTED })
-    y = H - 220
+  const cover = (text: string, size: number, useFont: PDFFont, color: typeof TEXT) => {
+    for (const line of wrap(text, useFont, size, W - MX * 2).slice(0, 3)) { page.drawText(line, { x: MX, y, size, font: useFont, color }); y -= size + 4 }
   }
+  y = H - 156
+  cover(coverTitle, 24, bold, TEXT)
+  y += 6
+  if (p.projectName && p.customerName && p.projectName !== p.customerName) cover(p.projectName, 14, font, MUTED)
+  cover(`Submitted ${submitted}`, 11, font, MUTED)
+  y -= 22
 
   // Section order and grouping mirror the on-screen questionnaire
   // (src/components/questionnaire/QuestionnaireForm.tsx SECTIONS). A customer

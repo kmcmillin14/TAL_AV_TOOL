@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
+import { useDialog } from '@/src/lib/useDialog'
 import { createPortal } from 'react-dom'
 
 interface Props {
@@ -19,22 +20,18 @@ interface Props {
 export default function BottomSheet({ open, onClose, title, children }: Props) {
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
     // Lock body scroll while the sheet is up.
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [open, onClose])
+    return () => { document.body.style.overflow = prev }
+  }, [open])
+  const dialog = useDialog(onClose, open)
 
   if (!open || typeof document === 'undefined') return null
 
   return createPortal(
     <div className="m-sheet-scrim" onClick={onClose} role="presentation">
-      <div className="m-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
+      <div ref={dialog} className="m-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
         <div className="m-sheet-grip" aria-hidden />
         {title && <div className="m-sheet-title">{title}</div>}
         <div className="m-sheet-body">{children}</div>

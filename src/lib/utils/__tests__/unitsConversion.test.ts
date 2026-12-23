@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { units, parseImperialInput, formatImperialForDisplay } from '../units'
+import { units, parseImperialInput } from '../units'
 import cb18 from '../../../content/vehicles/cb18.json'
 import type { Vehicle } from '../../vehicleLibrary'
 import { capacityDisplay, liftValue, speedDisplay, vehicleSpecSections } from '../../vehicleDisplay'
@@ -50,41 +50,6 @@ describe('parseImperialInput — display string → imperial storage', () => {
   })
 })
 
-describe('formatImperialForDisplay — imperial storage → display string (rounded, no float tails)', () => {
-  it('imperial rounds sanely (whole lbs/°F, 1-dec in/ft)', () => {
-    expect(formatImperialForDisplay(3000.0176, 'lbs', 'imperial')).toBe('3000')
-    expect(formatImperialForDisplay(47.9921, 'in', 'imperial')).toBe('48')
-    expect(formatImperialForDisplay(7545.9317, 'ft', 'imperial')).toBe('7545.9')  // NO long tail
-    expect(formatImperialForDisplay(74.5, 'F', 'imperial')).toBe('75')            // banker-safe whole
-  })
-  it('metric rounds (1-dec kg, whole mm, 2-dec m, 1-dec °C)', () => {
-    expect(formatImperialForDisplay(3000, 'lbs', 'metric')).toBe('1360.8')
-    expect(formatImperialForDisplay(48, 'in', 'metric')).toBe('1219')
-    expect(formatImperialForDisplay(220, 'ft', 'metric')).toBe('67.06')
-    expect(formatImperialForDisplay(14, 'F', 'metric')).toBe('-10')
-  })
-  it('blank/NaN stay empty (cleared sentinel round-trips)', () => {
-    expect(formatImperialForDisplay(null, 'lbs', 'imperial')).toBe('')
-    expect(formatImperialForDisplay(NaN, 'ft', 'metric')).toBe('')
-  })
-})
-
-describe('round-trip stability — display → parse → display converges for every field', () => {
-  const fields: Array<['lbs' | 'in' | 'ft' | 'F', number]> = [
-    ['lbs', 3000], ['in', 48], ['ft', 220], ['F', 14],
-  ]
-  it.each(fields)('%s stays put across 6 metric round-trips', (unit, start) => {
-    let stored = start
-    for (let n = 0; n < 6; n++) {
-      const shown = formatImperialForDisplay(stored, unit, 'metric')
-      stored = parseImperialInput(shown, unit, 'metric')
-    }
-    // Never runs away; converges within the display's rounding granularity.
-    const tol = unit === 'lbs' ? 1 : unit === 'in' ? 0.5 : unit === 'ft' ? 0.1 : 0.6
-    expect(Math.abs(stored - start)).toBeLessThan(tol)
-  })
-})
-
 describe('vehicleDisplay — spec formatters convert imperial→metric correctly', () => {
   const v = cb18 as unknown as Vehicle
 
@@ -96,7 +61,7 @@ describe('vehicleDisplay — spec formatters convert imperial→metric correctly
     // kg value must be ~0.4536× the lbs value, never larger.
     const lbs = parseFloat(capI.replace(/[^\d.]/g, ''))
     const kg = parseFloat(capM.replace(/[^\d.]/g, ''))
-    expect(kg).toBeCloseTo(lbs * 0.453592, 0)
+    expect(kg).toBe(Math.floor(lbs * 0.453592))   // rounded down: the printed limit must itself fit
 
     expect(speedDisplay(v, 'imperial')).toMatch(/ft\/s .*mph/)
     expect(speedDisplay(v, 'metric')).toMatch(/m\/s .*km\/h/)

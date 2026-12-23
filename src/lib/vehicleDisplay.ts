@@ -15,10 +15,13 @@ export const STANDARD_LOAD: Record<'pallet' | 'tote', LoadSize> = {
   pallet: { lengthIn: 48, widthIn: 40, heightIn: 48 }, tote: { lengthIn: 24, widthIn: 16, heightIn: 12 },
 }
 
+/** A limit in metric, rounded down: typing the printed figure back in must still fit the vehicle. */
+const floorTo = (n: number, decimals: number) => (Math.floor(n * 10 ** decimals + 1e-9) / 10 ** decimals).toFixed(decimals)
+
 /** Max weight capacity — `4,000 lbs` imperial / `1,814 kg` metric. */
 export function capacityDisplay(v: Vehicle, unit: UnitSystem): string {
   return unit === 'metric'
-    ? `${units.weight.toMetric(v.calc.maxWeightLbs).toFixed(0)} kg`
+    ? `${floorTo(units.weight.toMetric(v.calc.maxWeightLbs), 0)} kg`
     : `${v.calc.maxWeightLbs.toLocaleString()} lbs`
 }
 
@@ -29,7 +32,7 @@ export function liftValue(v: Vehicle, unit: UnitSystem): string {
     case 'forklift': {
       const ft = v.calc.maxLiftHeightFt
       if (ft == null) return 'Forklift'
-      const reach = unit === 'metric' ? `${units.distance.toMetric(ft).toFixed(1)} m` : `${ft} ft`
+      const reach = unit === 'metric' ? `${floorTo(units.distance.toMetric(ft), 1)} m` : `${ft} ft`
       return `Forklift · ${reach}`
     }
     case 'lift_table': return 'Lift table'

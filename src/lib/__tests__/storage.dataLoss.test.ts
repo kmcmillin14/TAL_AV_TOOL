@@ -121,4 +121,27 @@ describe('storage shared with another tab, or damaged', () => {
     expect([...store.values()]).toContain(bad)
     expect(getStorageError()).toMatch(/not saved/)
   })
+  it('leaves out values of the wrong kind, and only those', () => {
+    const p = createProject({ projectName: 'Site', certifications: ['CE'], flows: [flow('1'), flow('2')], pricingAnswers: { loadChecks: ['wrap'] } })
+    vi.runAllTimers()
+    store.set(KEY, JSON.stringify([{ ...onDisk()[0], certifications: 'CE', loads: { a: 1 }, flows: [flow('1'), 7, 'x'], pricingAnswers: { loadChecks: ['wrap'], bad: 5 } }, 3, { projectName: 'no id' }]))
+    resetProjectsCache()
+    const read = getProject(p.id)!
+    expect(read.projectName).toBe('Site')
+    expect([read.certifications, read.loads].map(v => v ?? [])).toEqual([[], []])
+    expect(read.flows!.map(f => f.id)).toEqual(['1'])
+    expect(read.pricingAnswers).toEqual({ loadChecks: ['wrap'] })
+    expect(getStorageError()).toMatch(/left out/)
+  })
+  it('sizes a round-trip distance once', () => {
+    const p = createProject({ flows: [flow('1')] })
+    vi.runAllTimers()
+    store.set(KEY, JSON.stringify([{ ...onDisk()[0], flows: [flow('1', { distanceFt: 600, distanceType: 'round_trip' })] }]))
+    for (let i = 0; i < 2; i++) {
+      resetProjectsCache()
+      updateProject(p.id, { projectName: `Read ${i}` })
+      vi.runAllTimers()
+      expect(getProject(p.id)!.flows![0]).toMatchObject({ distanceFt: 300, distanceType: 'one_way' })
+    }
+  })
 })

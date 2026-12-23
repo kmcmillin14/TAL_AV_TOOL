@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import { rootZoom } from '@/src/lib/rootZoom'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -44,6 +45,8 @@ const VIEWS: [ViewName, string, string][] = [
   ['iso', '¾', 'Three-quarter view'], ['side', 'Side', 'Side view'], ['front', 'Front', 'Front view'],
   ['rear', 'Rear', 'Rear view'], ['top', 'Top', 'Top view'],
 ]
+/** The largest load drawn (50 ft): the floor grid is as big as what stands on it. */
+const MAX_LOAD_IN = 600
 type Toggle = 'setLoad' | 'setDims' | 'setSpin' | 'setPan'
 type CatId = 'dims' | 'spec' | 'parts' | 'aisle' | 'load' | 'topper' | 'carts' | 'forks' | 'lift' | 'route' | 'compare'
 /** A sidebar category: its icon, name and current choice, and the options it opens (built only while open), or a plain
@@ -159,8 +162,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [cmpId, setCmpId] = useState('')
   useEffect(() => {
     let live = true
-    fetch('/api/vehicles').then(r => (r.ok ? r.json() : [])).then((list: Vehicle[]) => {
-      if (live && Array.isArray(list)) setOthers(list.filter(v => v.id !== vehicle.id && v.display.model3d))
+    fetchVehiclesCached().then(list => {
+      if (live) setOthers(list.filter(v => v.id !== vehicle.id && v.display.model3d))
     }).catch(() => {})
     return () => { live = false }
   }, [vehicle.id])
@@ -467,7 +470,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
                 aria-label={`Load ${k === 'lengthIn' ? 'length' : k === 'widthIn' ? 'width' : 'height'} (${units.dimension.label(unitSystem)})`}
                 onChange={e => {
                   const inches = parseImperialInput(e.target.value, 'in', unitSystem)
-                  if (inches > 0) setCustom(cs => ({ ...cs, [k]: inches }))
+                  if (inches > 0) setCustom(cs => ({ ...cs, [k]: Math.min(inches, MAX_LOAD_IN) }))
                 }} />
             </label>
           ))}

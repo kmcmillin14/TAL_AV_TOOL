@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
+import { attachmentOf } from '../pdfjs'
 import { exportProjectPdf, projectJsonBlob } from '../pdfExport'
 import { SCHEMA_VERSION, type StoredProject } from '../storage'
 
@@ -94,15 +95,12 @@ describe('exportProjectPdf', () => {
     // Re-open the PDF with pdfjs-dist (the same library Phase 6b import will use)
     // and pull the project.json attachment out of the embedded files table.
     const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    // disableWorker is a runtime option not yet in the public type defs (see pdfImport.ts).
-    const params = { data: buf, disableWorker: true } as Parameters<typeof pdfjsLib.getDocument>[0]
-    const doc = await pdfjsLib.getDocument(params).promise
-    const attachments = await doc.getAttachments() as Record<string, { content: Uint8Array; filename: string }>
+    const doc = await pdfjsLib.getDocument({ data: buf }).promise
+    const attached = await attachmentOf(doc, 'project.json')
 
-    expect(attachments).toBeTruthy()
-    expect(attachments['project.json']).toBeTruthy()
+    expect(attached).toBeTruthy()
 
-    const jsonText = new TextDecoder().decode(attachments['project.json'].content)
+    const jsonText = new TextDecoder().decode(attached!)
     const payload = JSON.parse(jsonText)
 
     expect(payload.schemaVersion).toBe(SCHEMA_VERSION)
@@ -255,11 +253,9 @@ describe('exportProjectPdf — fully populated project', () => {
     const blob = await exportProjectPdf(full)
     const buf = new Uint8Array(await blob.arrayBuffer())
     const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    // disableWorker is a runtime option not yet in the public type defs (see pdfImport.ts).
-    const params = { data: buf, disableWorker: true } as Parameters<typeof pdfjsLib.getDocument>[0]
-    const doc = await pdfjsLib.getDocument(params).promise
-    const attachments = await doc.getAttachments() as Record<string, { content: Uint8Array }>
-    const payload = JSON.parse(new TextDecoder().decode(attachments['project.json'].content))
+    const doc = await pdfjsLib.getDocument({ data: buf }).promise
+    const attached = await attachmentOf(doc, 'project.json')
+    const payload = JSON.parse(new TextDecoder().decode(attached!))
     const p = payload.project
 
     // Spot-check every section has at least one value preserved
@@ -295,9 +291,7 @@ describe('exportProjectPdf — fully populated project', () => {
     const blob = await exportProjectPdf(full)
     const buf = new Uint8Array(await blob.arrayBuffer())
     const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    // disableWorker is a runtime option not yet in the public type defs (see pdfImport.ts).
-    const params = { data: buf, disableWorker: true } as Parameters<typeof pdfjsLib.getDocument>[0]
-    const doc = await pdfjsLib.getDocument(params).promise
+    const doc = await pdfjsLib.getDocument({ data: buf }).promise
 
     // Concatenate text from every page so we can search across pagination.
     let allText = ''
@@ -345,9 +339,7 @@ describe('exportProjectPdf — fully populated project', () => {
     const blob = await exportProjectPdf(full)
     const buf = new Uint8Array(await blob.arrayBuffer())
     const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    // disableWorker is a runtime option not yet in the public type defs (see pdfImport.ts).
-    const params = { data: buf, disableWorker: true } as Parameters<typeof pdfjsLib.getDocument>[0]
-    const doc = await pdfjsLib.getDocument(params).promise
+    const doc = await pdfjsLib.getDocument({ data: buf }).promise
     // Cover + 2 summary pages + matrix page (when vehicles fetched) = 3 or 4
     // In this test fetch returns no vehicles, so expect at least 3 pages.
     expect(doc.numPages).toBeGreaterThanOrEqual(3)

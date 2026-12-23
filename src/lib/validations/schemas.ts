@@ -6,6 +6,9 @@ import { simLayoutSchema, simSettingsSchema } from './simSchemas'
  *  storage.ts) so the standalone questionnaire can read it without importing storage. */
 export const SCHEMA_VERSION = 1
 
+/** Limits on routes: far past any real site, and low enough that the sizing stays a number. */
+export const MAX_FLOWS = 500, MAX_ROUTE_FT = 100_000, MAX_MOVES_PER_HR = 10_000, MAX_LIFT_FT = 100
+
 export const projectHeaderSchema = z.object({
   projectName: z.string().optional(),
   customerName: z.string().optional(),
@@ -17,8 +20,8 @@ export const flowSchema = z.object({
   id: z.string(),
   origin: z.string().default(''),
   destination: z.string().default(''),
-  distanceFt: z.number().min(0).default(0),
-  thruPerHr: z.number().min(0).default(0),
+  distanceFt: z.number().min(0).max(MAX_ROUTE_FT).default(0),
+  thruPerHr: z.number().min(0).max(MAX_MOVES_PER_HR).default(0),
   routeLayout: z.enum(['low', 'medium', 'high']).default('medium'),
   liftHeightFt: z.number().min(0).default(0),
   vehicleId: z.string().optional(),
@@ -203,7 +206,7 @@ export const projectSchema = z.object({
 
   // Section 10
   interlocks: z.array(z.string()).max(50).default([]),
-  flows: z.array(flowSchema).max(500).default([]),
+  flows: z.array(flowSchema).max(MAX_FLOWS).default([]),
   /** Ordered list of Step 3 group (zone) names, e.g. "ASRS", "Dock". Visual
    *  organization only — fleet sizing pools per vehicleId, not per group.
    *  Flows reference a group via flowSchema.sectionName. */

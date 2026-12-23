@@ -5,8 +5,7 @@
 // bindings: the price (complexityAnswersFromProject → buildTriggers) and the configure card both go
 // through it, so the card can't disagree with the price.
 import { pointTable, buildTriggers, bandFor, type ComplexityAnswers, type CxBinding, type CxFollowUp, type CxQuestion } from '@/src/calc/complexityInputs'
-import type { TierPointTable } from '@/src/calc/scoreTier'
-import { COMPLEXITY_QUESTIONS, PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
+import { COMPLEXITY_QUESTIONS } from '@/src/lib/complexityQuestions'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import type { StoredProject } from '@/src/lib/storage'
 
@@ -16,12 +15,6 @@ type Patch = Partial<StoredProject>
 export const QUESTIONS: Record<GateAxis, CxQuestion[]> = {
   software: COMPLEXITY_QUESTIONS.software as CxQuestion[],
   integration: COMPLEXITY_QUESTIONS.integration as CxQuestion[],
-}
-
-/** What each section scores against: the question list's points, the assumptions file's cut-offs. */
-export const SCORING: Record<GateAxis, TierPointTable> = {
-  software: { points: pointTable(QUESTIONS.software), thresholds: PRICING_ASSUMPTIONS.softwareScoring.thresholds },
-  integration: { points: pointTable(QUESTIONS.integration), thresholds: PRICING_ASSUMPTIONS.integrationScoring.thresholds },
 }
 
 /** A list answer ('None' means "asked, none apply"): add or remove one value. Removing the last one
@@ -34,7 +27,9 @@ export function toggleIn(list: string[] | undefined, value: string, on: boolean)
 
 // ── bindings ────────────────────────────────────────────────────────────────
 const field = (p: P, f: unknown) => (p as Record<string, unknown>)[f as string]
-const list = (p: P, f: unknown) => (field(p, f) as string[] | undefined) ?? []
+const list = (p: P, f: unknown) =>
+  // The load types are the load rows' own; the stored list is the questionnaire's copy.
+  (f === 'unitLoadTypes' && p.loads?.length ? p.loads.map(l => l.unitType).filter(Boolean) : field(p, f) as string[] | undefined) ?? []
 const stored = (p: P, k: unknown) => p.pricingAnswers?.[k as string]
 const store = (p: P, k: unknown, v: string | string[] | boolean | undefined): Patch => {
   const next = { ...(p.pricingAnswers ?? {}) }
@@ -54,7 +49,7 @@ export function answerOf(q: CxQuestion, p: P): boolean | undefined {
   const b = q.answer ?? {}
   if ('inList' in b) { const l = list(p, b.inList); return l.length ? l.includes(b.value as string) : undefined }
   if ('store' in b) { const v = stored(p, b.store); return typeof v === 'boolean' ? v : undefined }
-  if ('enumYes' in b) { const v = field(p, b.enumYes); return v === undefined ? undefined : v === 'yes' }
+  if ('enumYes' in b) { const v = field(p, b.enumYes); return v === 'yes' ? true : v === 'no' ? false : undefined }   // "Not sure" is not a No
   const v = field(p, b.bool); return typeof v === 'boolean' ? v : undefined
 }
 
@@ -203,7 +198,8 @@ export function reviewQuestions(axis: GateAxis, project: P, totalFleetSize: numb
   const answers = complexityAnswersFromProject(project)
   const triggers = buildTriggers(QUESTIONS[axis], answers, totalFleetSize)
   // Only keys worth points count — a 0-point band (e.g. under 50K sq ft) is answered, not adding.
-  const hit = Object.keys(triggers).filter(k => (SCORING[axis].points[k] ?? 0) > 0)
+  const worth = pointTable(QUESTIONS[axis])
+  const hit = Object.keys(triggers).filter(k => (worth[k] ?? 0) > 0)
   return QUESTIONS[axis].map(q => {
     const a = answers[q.id]
     let answer = ''
@@ -223,7 +219,7 @@ export function reviewQuestions(axis: GateAxis, project: P, totalFleetSize: numb
       answer = v === undefined ? '' : v ? 'Yes' : 'No'
     }
     const mine = hit.filter(k => k === q.id || k.startsWith(`${q.id}.`) || (q.bands ?? []).some(b => b.key === k))
-    const points = mine.reduce((s, k) => s + SCORING[axis].points[k], 0)
+    const points = mine.reduce((s, k) => s + worth[k], 0)
     return { id: q.id, label: q.label, answer, outcome: !answered ? 'confirm' : mine.length ? 'adds' : 'none', points }
   })
 }

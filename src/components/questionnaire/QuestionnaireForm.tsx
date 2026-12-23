@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react'
-import { useForm, useFieldArray, Controller, type Control, type Path, type SubmitHandler, type Resolver } from 'react-hook-form'
+import { useForm, useFieldArray, useFormContext, useWatch, Controller, FormProvider, type Control, type Path, type SubmitHandler, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import FormSection from '@/src/components/step1/FormSection'
 import { FollowUpMarker } from '@/src/components/SubQuestions'
@@ -29,6 +29,7 @@ import { EXAMPLE_ANSWERS } from '@/src/lib/questionnaire/exampleAnswers'
 import { downloadQuestionnairePdf, exportQuestionnairePdf } from '@/src/lib/questionnaire/pdfQuestionnaire'
 import { questionnaireJsonBlob } from '@/src/lib/questionnaire/questionnaireExport'
 import { isTyping, seenOf, takeChanged, type Seen } from '@/src/lib/formPatch'
+import { captureError } from '@/src/lib/notify'
 import { salvageAnswers } from '@/src/lib/storage'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { derivedAnswers, seedLoads } from '@/src/lib/questionnaire/derivedAnswers'
@@ -277,6 +278,126 @@ function downloadJson(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+// The answer controls below live outside the form component: defined inside it, each keystroke would rebuild them and
+// the box being typed in would lose its place.
+
+// Reusable chip multiselect (matches Step 1's .cert-grid / .chk).
+// Options are plain strings, or value/label pairs (a stored complexity answer); an emptied stored
+// answer goes back to unanswered.
+// `fixed` options are held by another answer (the pick-off / drop-off): ticked and locked, not stored here.
+// `extra`: more chips in the same row that store elsewhere (the trailer chip on specialty applications).
+function Chips({ name, options, fixed = [], extra }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'sharedTrafficTypes' | 'dustMoisture' | 'plcProtocols' | 'operatingDaysCustom' | 'vehicleTypesOfInterest' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[]; fixed?: readonly (string | null | undefined)[]; extra?: ReactNode }) {
+  const { control } = useFormContext<PartialProjectFormData>()
+  return (
+  <Controller control={control} name={name} render={({ field }) => {
+    const cur = Array.isArray(field.value) ? field.value as string[] : []
+    return (
+      <div className="cert-grid">
+        {options.map(o => {
+          const { value, label } = typeof o === 'string' ? { value: o, label: o } : o
+          const locked = fixed.includes(value)
+          const on = locked || cur.includes(value)
+          // Stored in the options' order (Mon → Sun), whatever order they are clicked in.
+          const onChange = () => { const set = toggle(cur, value); const next = [...options.map(o => typeof o === 'string' ? o : o.value).filter(v => set.includes(v)), ...set.filter(v => !options.some(o => (typeof o === 'string' ? o : o.value) === v))]; field.onChange(next.length || !name.startsWith('pricingAnswers.') ? next : undefined) }
+          return (
+            <label key={value} className={`chk${on ? ' on' : ''}${locked ? ' is-fixed' : ''}`}>
+              <input type="checkbox" checked={on} disabled={locked} onChange={onChange} />
+              <span className="box">{on && <Icon name="check" size={10} />}</span>
+              <span>{label}</span>
+            </label>
+          )
+        })}
+        {extra}
+      </div>
+    )
+  }} />
+  )
+}
+
+// A short pick-one list as segmented buttons. Clicking the chosen one clears it.
+function Seg({ name, options }: { name: Path<PartialProjectFormData>; options: readonly { value: string; label: string }[] }) {
+  const { control } = useFormContext<PartialProjectFormData>()
+  return (
+  <Controller control={control} name={name} render={({ field }) => (
+    <div className="seg-toggle">
+      {options.map(o => (
+        <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`} onClick={() => field.onChange(field.value === o.value ? undefined : o.value)}>{o.label}</button>
+      ))}
+    </div>
+  )} />
+  )
+}
+
+// A row of number buttons (shifts, ROI years). `orMore` lights the last one for any larger
+// stored value. Clicking the chosen one clears it.
+function Choice({ name, options }: { name: Path<PartialProjectFormData>; options: readonly { value: number; label: string; orMore?: boolean }[] }) {
+  const { control } = useFormContext<PartialProjectFormData>()
+  return (
+  <Controller control={control} name={name} render={({ field }) => (
+    <div className="seg-toggle">
+      {options.map(o => {
+        const on = typeof field.value === 'number' && (o.orMore ? field.value >= o.value : field.value === o.value)
+        return <button key={o.label} type="button" className={`seg-btn${on ? ' on' : ''}`} onClick={() => field.onChange(on ? undefined : o.value)}>{o.label}</button>
+      })}
+    </div>
+  )} />
+  )
+}
+
+// No · Yes · Not sure. "Not sure" leaves the answer blank and lists the question in
+// `unsureAnswers`, so the engineer knows to ask on the site visit. Clicking a chosen one clears it.
+function YesNo({ name }: { name: Path<PartialProjectFormData> }) {
+  const { control, getValues, setValue } = useFormContext<PartialProjectFormData>()
+  const unsureAnswers = useWatch({ control, name: 'unsureAnswers' })
+  return (
+  <Controller control={control} name={name} render={({ field }) => {
+    const unsure = (unsureAnswers ?? []).includes(name)
+    const pick = (v: boolean | 'unsure') => {
+      const wasOn = v === 'unsure' ? unsure : field.value === v
+      field.onChange(v === 'unsure' || wasOn ? undefined : v)
+      const rest = (getValues('unsureAnswers') ?? []).filter(k => k !== name)
+      setValue('unsureAnswers', v === 'unsure' && !wasOn ? [...rest, name] : rest)
+    }
+    return (
+      <div className="seg-toggle">
+        <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => pick(false)}>No</button>
+        <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => pick(true)}>Yes</button>
+        <button type="button" className={`seg-btn is-unsure${unsure ? ' on' : ''}`} onClick={() => pick('unsure')}>Not sure</button>
+      </div>
+    )
+  }} />
+  )
+}
+
+// 8 · 10 · 12 hours, or Custom — a number box, on whenever the stored value is another figure.
+function HoursPick() {
+  const { control } = useFormContext<PartialProjectFormData>()
+  const [hoursCustom, setHoursCustom] = useState(false)
+  return (
+  <Controller control={control} name="hoursPerShift" render={({ field }) => {
+    const v = field.value
+    const custom = hoursCustom || (typeof v === 'number' && !(HOUR_CHOICES as readonly number[]).includes(v))
+    return (
+      <div className="pd-loc">
+        <div className="seg-toggle">
+          {HOUR_CHOICES.map(h => (
+            <button key={h} type="button" className={`seg-btn${!custom && v === h ? ' on' : ''}`} onClick={() => { setHoursCustom(false); field.onChange(v === h && !custom ? undefined : h) }}>{h} h</button>
+          ))}
+          <button type="button" className={`seg-btn${custom ? ' on' : ''}`} onClick={() => { setHoursCustom(!custom); if (custom) field.onChange(undefined) }}>Custom</button>
+        </div>
+        {custom && (
+          <div className="input-with-unit pd-height">
+            <input type="number" min="4" max="12" step="0.5" inputMode="decimal" className="mono" aria-label="Hours per shift"
+              value={v ?? ''} onChange={(e) => field.onChange(emptyToNum(e.target.value))} />
+            <div className="unit">h</div>
+          </div>
+        )}
+      </div>
+    )
+  }} />
+  )
+}
+
 function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => void }) {
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -284,12 +405,12 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const [pending, setPending] = useState<{ blanks: FlaggedBlank[]; go: () => Promise<void> } | null>(null)
   // Volume can be given as overall averages OR per-flow detail — they're redundant, so pick one.
   const [thruMode, setThruMode] = useState<'avg' | 'flows'>('avg')
-  const [hoursCustom, setHoursCustom] = useState(false)
   const { unit, setUnit, isMetric } = useQUnit()
-  const { register, handleSubmit, control, reset, watch, setValue, getValues } = useForm<PartialProjectFormData>({
+  const form = useForm<PartialProjectFormData>({
     resolver: zodResolver(partialProjectSchema) as Resolver<PartialProjectFormData>,
     defaultValues: EMPTY_VALUES,
   })
+  const { register, handleSubmit, control, reset, watch, setValue, getValues } = form
   const { fields: flowFields, append: appendFlow, remove: removeFlow } = useFieldArray({ control, name: 'flows' })
   const addFlow = () => appendFlow({
     id: 'f_' + Math.random().toString(36).slice(2, 10),
@@ -394,6 +515,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     try {
       await downloadQuestionnairePdf(v, unit)  // PDF has JSON embedded as attachment
       setSubmitted(true)
+    } catch (err) {
+      captureError('questionnaire:pdf', err)
+      setInvalidMsg('The PDF could not be made. Your answers are kept: try again, or use Save answers (.json) at the top.')
     } finally { setBusy(false) }
   }, [unit])
 
@@ -413,6 +537,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
       )
       window.open(`mailto:AppsEngineering@bastiansolutions.com?subject=${subject}&body=${body}`, '_self')
       setSubmitted(true)
+    } catch (err) {
+      captureError('questionnaire:pdf', err)
+      setInvalidMsg('The PDF could not be made. Your answers are kept: try again, or use Save answers (.json) at the top.')
     } finally { setBusy(false) }
   }, [unit])
 
@@ -470,107 +597,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     }
   }, [handleSubmit, onSubmit, onInvalid, clearAll, getValues, reset])
 
-  // Reusable chip multiselect (matches Step 1's .cert-grid / .chk).
-  // Options are plain strings, or value/label pairs (a stored complexity answer); an emptied stored
-  // answer goes back to unanswered.
-  // `fixed` options are held by another answer (the pick-off / drop-off): ticked and locked, not stored here.
-  // `extra`: more chips in the same row that store elsewhere (the trailer chip on specialty applications).
-  const Chips = ({ name, options, fixed = [], extra }: { name: 'projectDrivers' | 'specialtyApplications' | 'certifications' | 'interlocks' | 'sharedTrafficTypes' | 'dustMoisture' | 'plcProtocols' | 'operatingDaysCustom' | 'vehicleTypesOfInterest' | `pricingAnswers.${string}`; options: readonly (string | StoredOption)[]; fixed?: readonly (string | null | undefined)[]; extra?: ReactNode }) => (
-    <Controller control={control} name={name} render={({ field }) => {
-      const cur = Array.isArray(field.value) ? field.value as string[] : []
-      return (
-        <div className="cert-grid">
-          {options.map(o => {
-            const { value, label } = typeof o === 'string' ? { value: o, label: o } : o
-            const locked = fixed.includes(value)
-            const on = locked || cur.includes(value)
-            // Stored in the options' order (Mon → Sun), whatever order they are clicked in.
-            const onChange = () => { const set = toggle(cur, value); const next = [...options.map(o => typeof o === 'string' ? o : o.value).filter(v => set.includes(v)), ...set.filter(v => !options.some(o => (typeof o === 'string' ? o : o.value) === v))]; field.onChange(next.length || !name.startsWith('pricingAnswers.') ? next : undefined) }
-            return (
-              <label key={value} className={`chk${on ? ' on' : ''}${locked ? ' is-fixed' : ''}`}>
-                <input type="checkbox" checked={on} disabled={locked} onChange={onChange} />
-                <span className="box">{on && <Icon name="check" size={10} />}</span>
-                <span>{label}</span>
-              </label>
-            )
-          })}
-          {extra}
-        </div>
-      )
-    }} />
-  )
-
-  // A short pick-one list as segmented buttons. Clicking the chosen one clears it.
-  const Seg = ({ name, options }: { name: Path<PartialProjectFormData>; options: readonly { value: string; label: string }[] }) => (
-    <Controller control={control} name={name} render={({ field }) => (
-      <div className="seg-toggle">
-        {options.map(o => (
-          <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`} onClick={() => field.onChange(field.value === o.value ? undefined : o.value)}>{o.label}</button>
-        ))}
-      </div>
-    )} />
-  )
-
-  // A row of number buttons (shifts, ROI years). `orMore` lights the last one for any larger
-  // stored value. Clicking the chosen one clears it.
-  const Choice = ({ name, options }: { name: Path<PartialProjectFormData>; options: readonly { value: number; label: string; orMore?: boolean }[] }) => (
-    <Controller control={control} name={name} render={({ field }) => (
-      <div className="seg-toggle">
-        {options.map(o => {
-          const on = typeof field.value === 'number' && (o.orMore ? field.value >= o.value : field.value === o.value)
-          return <button key={o.label} type="button" className={`seg-btn${on ? ' on' : ''}`} onClick={() => field.onChange(on ? undefined : o.value)}>{o.label}</button>
-        })}
-      </div>
-    )} />
-  )
-
-  // No · Yes · Not sure. "Not sure" leaves the answer blank and lists the question in
-  // `unsureAnswers`, so the engineer knows to ask on the site visit. Clicking a chosen one clears it.
-  const YesNo = ({ name }: { name: Path<PartialProjectFormData> }) => (
-    <Controller control={control} name={name} render={({ field }) => {
-      const unsure = (values.unsureAnswers ?? []).includes(name)
-      const pick = (v: boolean | 'unsure') => {
-        const wasOn = v === 'unsure' ? unsure : field.value === v
-        field.onChange(v === 'unsure' || wasOn ? undefined : v)
-        const rest = (getValues('unsureAnswers') ?? []).filter(k => k !== name)
-        setValue('unsureAnswers', v === 'unsure' && !wasOn ? [...rest, name] : rest)
-      }
-      return (
-        <div className="seg-toggle">
-          <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => pick(false)}>No</button>
-          <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => pick(true)}>Yes</button>
-          <button type="button" className={`seg-btn is-unsure${unsure ? ' on' : ''}`} onClick={() => pick('unsure')}>Not sure</button>
-        </div>
-      )
-    }} />
-  )
-
-  // 8 · 10 · 12 hours, or Custom — a number box, on whenever the stored value is another figure.
-  const HoursPick = () => (
-    <Controller control={control} name="hoursPerShift" render={({ field }) => {
-      const v = field.value
-      const custom = hoursCustom || (typeof v === 'number' && !(HOUR_CHOICES as readonly number[]).includes(v))
-      return (
-        <div className="pd-loc">
-          <div className="seg-toggle">
-            {HOUR_CHOICES.map(h => (
-              <button key={h} type="button" className={`seg-btn${!custom && v === h ? ' on' : ''}`} onClick={() => { setHoursCustom(false); field.onChange(v === h && !custom ? undefined : h) }}>{h} h</button>
-            ))}
-            <button type="button" className={`seg-btn${custom ? ' on' : ''}`} onClick={() => { setHoursCustom(!custom); if (custom) field.onChange(undefined) }}>Custom</button>
-          </div>
-          {custom && (
-            <div className="input-with-unit pd-height">
-              <input type="number" min="1" max="24" step="0.5" inputMode="decimal" className="mono" aria-label="Hours per shift"
-                value={v ?? ''} onChange={(e) => field.onChange(emptyToNum(e.target.value))} />
-              <div className="unit">h</div>
-            </div>
-          )}
-        </div>
-      )
-    }} />
-  )
-
   return (
+    <FormProvider {...form}>
     <form className="workspace q-form" onSubmit={handleSubmit(onSubmit, onInvalid)}
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') e.preventDefault() }}>
       <div className="page-header">
@@ -1048,6 +1076,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
         </div>
       </div>
     </form>
+    </FormProvider>
   )
 }
 

@@ -49,7 +49,10 @@ export default function FormSection({
         onClick={collapsible ? () => setOpen(o => !o) : undefined}
       >
         <h3>
-          <span className="sec-num">{sectionNum}.</span> {title}
+          {/* The whole bar takes the click; this button is what the keyboard reaches. */}
+          {collapsible
+            ? <button type="button" aria-expanded={open}><span className="sec-num">{sectionNum}.</span> {title}</button>
+            : <><span className="sec-num">{sectionNum}.</span> {title}</>}
         </h3>
         <div className="form-section-meta">
           {notMatched && <span className="sec-tag-advanced">Advanced · proposal only</span>}

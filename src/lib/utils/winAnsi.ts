@@ -25,6 +25,7 @@ export function winAnsiSafe(text: string): string {
   for (const ch of text) {
     if (ch in REPLACEMENTS) { out += REPLACEMENTS[ch]; continue }
     const cp = ch.codePointAt(0) ?? 0
+    if ((cp < 0x20 && ch !== '\n' && ch !== '\t') || cp === 0x7f) continue   // invisible control characters throw too
     if (cp <= 0x7f) out += ch                       // ASCII
     else if (cp >= 0xa0 && cp <= 0xff) out += ch     // Latin-1 supplement (Win1252 lower half)
     else if (WIN1252_PUNCT.includes(ch)) out += ch   // supported high punctuation

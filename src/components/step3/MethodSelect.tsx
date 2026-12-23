@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react'
 import type { Vehicle, TransferMethod } from '@/src/lib/vehicleLibrary'
+import { MAX_LIFT_FT } from '@/src/lib/validations/schemas'
+import NumberBox from '@/src/components/NumberBox'
 import { units } from '@/src/lib/utils/units'
 import FloatingPanel from './FloatingPanel'
 
@@ -68,14 +70,7 @@ export default function MethodSelect({
   const transferSec = overridden ? transferSecOverride! : defaultSec(active)
   const total = Math.round(transferSec + (isLifting ? liftTimeSec : 0))
 
-  const heightValue = metric
-    ? Number(units.distance.toMetric(liftHeightFt).toFixed(1))
-    : Math.round(liftHeightFt * 10) / 10   // round imperial too (metric-origin float)
-  const onHeight = (input: string) => {
-    const n = Number(input)
-    const safe = !Number.isFinite(n) || n < 0 ? 0 : n
-    onLiftChange(metric ? units.distance.toImperial(safe) : safe)
-  }
+  const toShown = (ft: number) => (metric ? units.distance.toMetric(ft) : ft)
   const onOverride = (input: string) => {
     if (input.trim() === '') return onOverrideChange(undefined)   // cleared → vehicle default
     const n = Number(input)
@@ -147,14 +142,12 @@ export default function MethodSelect({
           <>
             <div className="lift-panel-head lift-panel-head-2">Lift height</div>
             <div className="lift-panel-field">
-              <input
+              <NumberBox
                 className="lift-panel-input mono"
-                type="number"
-                min="0"
-                inputMode="decimal"
-                value={heightValue}
+                value={toShown(liftHeightFt)} decimals={metric ? 2 : 1}
+                min={0} max={toShown(MAX_LIFT_FT)} blank={0}
                 readOnly={liftFromLayout}
-                onChange={e => onHeight(e.target.value)}
+                onValue={n => onLiftChange(metric ? units.distance.toImperial(n) : n)}
                 aria-label="Lift height"
               />
               <span className="lift-panel-unit">{metric ? 'm' : 'ft'}</span>

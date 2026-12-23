@@ -1,5 +1,51 @@
 # Changelog
 
+## 2026-12-23 — Pre-launch audit: fit, fleet size, saved data
+
+**These can change numbers already quoted.**
+- **Round-trip distances from the questionnaire** are halved to the one-way leg. They were sized twice, about doubling the fleet.
+- **An exact demand** (7.000000000000001) no longer adds a vehicle (`wholeVehicles`).
+- **Metric distances on Intake** convert once. The route and ramp boxes showed feet as meters and grew the stored figure on each visit.
+- **A blank weight on a second load** is unanswered; it took the first load's weight. The deck's *heaviest load* is the heaviest.
+- **An old lift answer** no longer overrides the transfer chosen now.
+- **Lift table from the floor** is not compatible even while the drop is blank.
+- **Temperatures** are held to both limits, also when swapped or only one is given.
+- **Pallet entry side** stops counting when no load is a pallet. *Stacking* stays on screen while its answer counts.
+- **A load or move ruled out by its partner** no longer leaves its size review on the vehicle.
+- **Pricing:** an *Other* load on Intake scores as a custom load; stacking *Not sure* is unanswered, not a No; cost per move
+  uses the unrounded moves per hour.
+- **Metric capacity and reach** are rounded down, so the printed limit fits when typed back in.
+- **Active requirements** on Vehicle fit cover every load and move.
+
+**Saved data and errors**
+- One damaged value no longer stops every page from opening: it is left out, with a note.
+- Vehicles that fail to load say so, with *Try again*, also on a server error. That was kept as *no vehicles*, and could
+  export a deck with $0 – $0.
+- A step that cannot be drawn shows *Try again* and *Go to Home*; the rest of the app stays open.
+- A value that could not be saved is named under the header on every step, not only on Intake.
+
+**Typing**
+- *Hours per shift* on Sizing takes 10, 11 and 12, and custom utilization shows the value in use (`NumberBox`).
+- Metric distances and lift heights on Sizing keep their decimals while you type.
+- Changing a route's vehicle on Sizing clears the transfer time typed for the vehicle before, as on a phone.
+- *Esc* drops an edit in the header and a group name. It kept or saved it.
+- Questionnaire: the answer controls keep their place while you type and tab (*Hours per shift*, custom).
+- Pop-ups keep the keyboard inside, close on *Esc* and give focus back (`useDialog`). Intake sections open by keyboard.
+- Limits on routes: 100,000 ft, 10,000 moves an hour, 100 ft lift, 500 routes. Very long names wrap.
+
+**Files**
+- **Deck:** text such as `$&` or a pasted invisible character no longer breaks the file.
+- **Pasted routes:** *metres* and `m` headings convert, each column by its own; `12,5` is not 125; semicolons work; moves
+  *per day* are refused, not read as per hour.
+- **Project file:** leaves out the undo copy, which could hold deleted text, and carries its version.
+- **Import on Start:** an opportunity number typed there keeps its type.
+- **Questionnaire PDF:** a failed export says so; long names wrap; metric entries print rounded, as in the deck.
+
+**Security**
+- The customer questionnaire no longer loads the price files (`complexityQuestions.ts` is apart from `pricingContent.ts`).
+- Next.js 16.5.3, pdf.js 6 and Zod 4.6 close the known vulnerabilities (`npm audit --omit=dev`: 0).
+- Security headers; only Microsoft Teams may show the app inside a page.
+
 ## 2026-12-23 — Edge cases on Home and Start (review round 1)
 
 - **Importing a questionnaire on Start fills the project you are in** and keeps the details you typed. A project that already has

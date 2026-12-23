@@ -11,7 +11,7 @@ import { cToF, fToC, ftToM, mToFt } from '@/src/lib/questionnaire/useQUnit'
 import Icon from '@/src/design-system/components/Icon'
 import StepHead from '@/src/components/StepHead'
 import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
-import { formatImperialForDisplay, parseImperialInput, type UnitSystem } from '@/src/lib/utils/units'
+import type { UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, RECORD_FIELDS, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
 import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
@@ -135,12 +135,13 @@ export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFo
           Object.fromEntries(
             Object.entries(row as Record<string, unknown>).map(([fk, fv]) =>
               // Keep empty strings inside rows (flow origin/destination default
-              // '') — only numeric clears need the undefined treatment.
-              [fk, typeof fv === 'number' && Number.isNaN(fv) ? undefined : fv],
+              // '') — only numeric clears (NaN, or a route's null) need the undefined treatment.
+              [fk, (typeof fv === 'number' && Number.isNaN(fv)) || (fv === null && k === 'flows') ? undefined : fv],
             ),
           ),
         )]
       }
+      if (k === 'rampDistanceFt' && v === null) return [k, undefined]   // cleared, and stored as absent
       return [k, cleanValue(v)]
     })
   ) as Partial<ProjectFormData>
@@ -250,7 +251,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // palletEntryType and palletStacking are project-level: asked once under the load table when any row
   // is of the applicable type (a [Tote, Standard Pallet] project still asks both — code review, 2026-10-02).
   const hasPalletLoad = loadFields.some(l => l?.unitType === 'Standard Pallet')
-  const hasStackableLoad = loadFields.some(l => STACKABLE_UNIT_TYPES.has(l?.unitType ?? ''))
+  // An answer that still decides the fit stays on screen, whatever the load is changed to.
+  const hasStackableLoad = loadFields.some(l => STACKABLE_UNIT_TYPES.has(l?.unitType ?? '')) || ['yes', 'not_sure'].includes(watch('palletStacking') ?? '')
   const stackNoun = loadFields.every(l => !l?.unitType || l.unitType === 'Standard Pallet') ? 'pallets' : 'loads'
 
   // Section badges + the readiness meter read the legacy singular load fields
@@ -415,8 +417,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   }
 
   // Display helpers
-  const dispFt = (ft?: number | null) =>
-    formatImperialForDisplay(ft ?? null, 'ft', unitSystem)
   const dLabel = unitSystem === 'metric' ? 'm' : 'ft'
 
   // Checked against each vehicle's rated range (either end outside it rules the vehicle out).
@@ -681,22 +681,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 </div>
                 <div className="fld">
                   <label>Ramp Distance ({dLabel})</label>
-                  <div className="input-with-unit">
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
-                      className="mono"
-                      placeholder="0"
-                      defaultValue={dispFt(initialData?.rampDistanceFt)}
-                      {...register('rampDistanceFt', {
-                        valueAsNumber: true,
-                        setValueAs: v => parseImperialInput(String(v), 'ft', unitSystem),
-                        onBlur: onBlurSave,
-                      })}
-                    />
-                    <div className="unit">{dLabel}</div>
-                  </div>
+                  <UnitInput {...aisleProps} name="rampDistanceFt" ariaLabel="Ramp distance" placeholder="0" />
                 </div>
               </>
             )}
@@ -947,22 +932,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   </div>
                   <div className="fld">
                     <label>Distance ({dLabel}, one-way){f.distanceSource === 'layout' ? ' · from layout' : ''}</label>
-                    <div className="input-with-unit">
-                      <input
-                        type="number"
-                        step="1"
-                        min="0"
-                        className="mono"
-                        placeholder="200"
-                        readOnly={f.distanceSource === 'layout'}
-                        defaultValue={dispFt(f.distanceFt)}
-                        {...register(`flows.${i}.distanceFt`, {
-                          setValueAs: v => v === '' ? 0 : parseImperialInput(String(v), 'ft', unitSystem),
-                          onBlur: onBlurSave,
-                        })}
-                      />
-                      <div className="unit">{dLabel}</div>
-                    </div>
+                    <UnitInput {...aisleProps} name={`flows.${i}.distanceFt`} ariaLabel={`Route ${i + 1} distance`} placeholder={unitSystem === 'metric' ? '61' : '200'}
+                      readOnly={f.distanceSource === 'layout'} />
                     {errors.flows?.[i]?.distanceFt
                       ? <div className="help" style={{ color: 'var(--bad)' }}>{errors.flows[i].distanceFt.message}</div>
                       : <div className="help">One-way — the cycle adds the return leg</div>}

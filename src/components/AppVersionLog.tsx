@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useDialog } from '@/src/lib/useDialog'
 import Icon from '@/src/design-system/components/Icon'
 import { APP_VERSIONS } from '@/src/content/appVersions'
 
@@ -11,15 +11,11 @@ const fmtDate = (iso: string) =>
 
 /** App release history (not project-specific) — opened from the header app version. */
 export default function AppVersionLog({ onClose }: Props) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const dialog = useDialog(onClose)
 
   return (
     <div className="avl-overlay" onClick={onClose}>
-      <div className="avl-modal" role="dialog" aria-modal="true" aria-label="App version history" onClick={e => e.stopPropagation()}>
+      <div ref={dialog} className="avl-modal" role="dialog" aria-modal="true" aria-label="App version history" onClick={e => e.stopPropagation()}>
         <div className="avl-head">
           <div className="avl-head-text">
             <div className="avl-title">Version history</div>

@@ -10,10 +10,8 @@ import { captureError } from '@/src/lib/notify'
 
 export default function GlobalError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
 }) {
   useEffect(() => {
     // Detail → console + telemetry sink only; the recovery UI below is the
@@ -32,7 +30,7 @@ export default function GlobalError({
           </p>
           <button
             type="button"
-            onClick={reset}
+            onClick={() => window.location.reload()}
             style={{
               marginTop: 16, padding: '10px 20px', borderRadius: 8, border: 0,
               background: '#EB0A1E', color: '#fff', fontWeight: 600, cursor: 'pointer',
@@ -40,6 +38,8 @@ export default function GlobalError({
           >
             Reload
           </button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- after a crash, a full load on purpose */}
+          <p style={{ marginTop: 16 }}><a href="/" style={{ color: '#EB0A1E' }}>Go to Home</a></p>
           {error.digest && (
             <p style={{ marginTop: 16, fontSize: 12, color: '#999' }}>Ref: {error.digest}</p>
           )}

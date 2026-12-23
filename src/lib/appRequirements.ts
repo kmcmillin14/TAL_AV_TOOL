@@ -36,10 +36,11 @@ export function effectiveTransfers(p: StoredProject): TransferSpec[] {
 
 /** Map a stored project into the calc engine's ApplicationRequirements shape. */
 export function appRequirementsFromProject(p: StoredProject): ApplicationRequirements {
-  // An answer whose question is hidden doesn't count: bottom boards without a pallet, the cart's size beside a
+  // An answer whose question is hidden doesn't count: entry side or bottom boards without a pallet, the cart's size beside a
   // Cart load (which gives its own).
   const types = p.loads?.length ? p.loads.map(l => l.unitType) : [p.typicalUnitType]
   const cartLoad = types.includes('Cart')
+  const noPallet = types.some(Boolean) && !types.includes('Standard Pallet')
   return {
     loads: effectiveLoads(p),
     transfers: effectiveTransfers(p),
@@ -63,7 +64,7 @@ export function appRequirementsFromProject(p: StoredProject): ApplicationRequire
     outdoorRequired: p.outdoorRequired,
     freezerCapable: p.freezerCapable ?? false,
     temperatureEnvironment: p.temperatureEnvironment,
-    palletEntryType: effectivePalletEntryType(p),
+    palletEntryType: noPallet ? undefined : effectivePalletEntryType(p),
     palletStacking: p.palletStacking,
     palletStackingType: p.palletStackingType,
     networkReady: p.networkReady,

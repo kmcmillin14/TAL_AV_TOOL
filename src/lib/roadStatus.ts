@@ -5,8 +5,8 @@
 import type { StoredProject } from './storage'
 import type { Vehicle } from './vehicleLibrary'
 import { appRequirementsFromProject } from './appRequirements'
-import { activeRequirements, GATES } from '../calc/gates'
-import { qualifyVehicle } from '../calc/trafficLight'
+import { GATES } from '../calc/gates'
+import { activeRequirements, qualifyVehicle } from '../calc/trafficLight'
 
 /** A Sizing flow whose vehicle fails this site's hard gates. */
 export interface MisfitFlow { flowId: string; route: string; vehicleName: string; gate: string }

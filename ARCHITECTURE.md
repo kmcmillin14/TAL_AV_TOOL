@@ -10,7 +10,7 @@ A web tool that lets TAL apps engineers and customers size AGV/AMR fleets — lo
 
 ## 2. Stack
 
-- **Next.js 16.2.5** (App Router, Turbopack) — React 19, TypeScript strict
+- **Next.js 16.5.3** (App Router, Turbopack) — React 19, TypeScript strict
 - **React Hook Form 7** + **Zod 4** — form state + validation
 - **Browser-only state** — `localStorage` via `src/lib/storage.ts`. No backend database.
 - **Toyota Type** for body/heading (`public/fonts/ToyotaType-*.otf`), **JetBrains Mono** stack for numerics

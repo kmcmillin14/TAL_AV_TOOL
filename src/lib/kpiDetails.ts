@@ -37,7 +37,7 @@ export function kpiDetails(
 ): Record<KpiId, KpiDetail> {
   const { fleet, rom, flows, settings, costs } = model
   const nm = (id: string) => names[id] ?? id
-    const throughput = Math.round(flows.reduce((s, f) => s + (f.thruPerHr || 0), 0))
+  const throughput = flows.reduce((s, f) => s + (f.thruPerHr || 0), 0)
   const life = opts?.serviceLifeYears ?? 10
 
   // Derived economics shared by several new KPIs.
@@ -68,7 +68,7 @@ export function kpiDetails(
     },
     throughput: {
       bars: bars(flows.map(f => ({ label: `${f.origin || '—'} → ${f.destination || '—'}`, weight: f.thruPerHr || 0, display: `${f.thruPerHr || 0}/hr` }))),
-      note: `${throughput} moves/hr across all flows.`,
+      note: `${Math.round(throughput)} moves/hr across all flows.`,
     },
     capex: {
       formula: `${money(rom.pricing.totalMin)} – ${money(rom.pricing.totalMax)}`,

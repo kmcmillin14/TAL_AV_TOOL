@@ -249,7 +249,7 @@ export menu is gone: exports live on **ROM Pricing** and **Presentation**.
   offers only *Stay*.
 - **Export** (`ExportMenu`, the same button at the foot of ROM Pricing and Presentation; owner, 2026-12-23): **Presentation
   (.pptx)**, **Project file (.json)** or **Both**. These are the tool's only exports. Presentation exports the slides ticked
-  there; ROM Pricing exports the default deck. The project file is the one *Save revision* writes, under the current REV.
+  there; ROM Pricing exports the default deck. The project file is the one *Save revision* writes, under the current REV: the `{schemaVersion, project}` envelope, without the undo copy.
   The internal Excel model is gone.
 - The `.pdf` **import** path is unchanged (it reads the questionnaire's branded PDF); `exportProjectPdf` survives as the
   builder behind that round-trip's tests.
@@ -578,8 +578,8 @@ asserted against the vehicle JSONs by `src/lib/__tests__/enumAlignment.test.ts`)
 ### Multiple loads (matrix-only)
 
 A project may declare up to 4 **loads** (`loads: LoadSpec[]`), each with its own
-`unitType`, optional L×W×H, and optional `weightLbs` (falls back to the project
-`maxLoadWeightLbs`). Loads exist **only to evaluate the Step 2 matrix** (and print in
+`unitType`, optional L×W×H, and optional `weightLbs` (a single load falls back to the project
+`maxLoadWeightLbs`; beside other loads a blank is unanswered). Loads exist **only to evaluate the Step 2 matrix** (and print in
 the PDF) — flows never reference a load and Step 3 is untouched: vehicle assignment
 remains entirely the applications engineer's choice. The load-coupled gates
 (payload type and weight, hard; load size, soft) run once per load; rollup (owner, 2026-12-18 — a mixed fleet
@@ -653,7 +653,7 @@ the rows gives the three totals as *Base fleet · Charging · Buffer & Utilizati
 with the same three fills. *(Replaced the `base + charging × headroom = total` chips, whose `×` was
 wrong, and the raw → base mix, which did not add up to the headline.)*
 
-**Waterfall (per vehicle group `g`, one per `vehicleId`):**
+**Waterfall (per vehicle group `g`, one per `vehicleId`):** (⌈ ⌉ ignores rounding dust: 7.000000000000001 is 7, `wholeVehicles`)
 `fleetSold = max(⌈groupRaw⌉, ⌈groupRaw ÷ (A × U)⌉)` — ONE constraint, rounded up exactly ONCE (v4, 2026-10-09). Reported as three stages that **add exactly**: `baseFleet + chargingDelta + utilizationDelta = fleetSold`, where `chargingDelta = max(baseFleet, ⌈raw ÷ A⌉) − baseFleet` and `utilizationDelta` is the remainder. Charging is costed FIRST so it stays a pure platform property that does not move when the utilization dial moves. The binding constraint (Charging / Target utilization) is surfaced next to the total. Project **TOTAL** = `Σ fleetSold`.
 
 ### Section 01 — Raw Fleet
@@ -846,7 +846,9 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 - **Drag to reorder.** A grip handle in the `#` gutter drags a flow to a new position (insertion line shows where it lands). Dropping onto another group's rows — or onto a group header — moves the flow into that group, so drag doubles as the regroup gesture.
 - **First flow (2026-12-22)** — with no flows or groups, the table and its toolbar give way to one starter:
   *Start with your first flow*, a large red **Add flow**, and links to import from a spreadsheet or set up a group.
-- **Import flows** — an inline paste panel (no modal) above the flow table, under the flow toolbar: paste spreadsheet rows (TSV/CSV, header auto-detect: `origin`/`from` · `destination`/`to` · `distance` [(m) converts to ft] · `moves`/`thru`/`rate` · `lift`/`height`; headerless input assumes origin, destination, distance, thru[, lift] order) → preview + skipped-row reasons → "Add N flows". Parser is pure (`src/lib/flowImport.ts`).
+- **Import flows** — an inline paste panel (no modal) above the flow table, under the flow toolbar: paste spreadsheet rows (TSV/CSV, header auto-detect: `origin`/`from` · `destination`/`to` · `distance` [(m) converts to ft] · `moves`/`thru`/`rate` · `lift`/`height`; each column converts by its own heading, `m`/`metres` included; semicolons work; `12,5` and moves *per day* are skipped with the reason; headerless input assumes origin, destination, distance, thru[, lift] order) → preview + skipped-row reasons → "Add N flows". A project holds 500 routes: the panel says how many still fit. Parser is pure (`src/lib/flowImport.ts`).
+- **Number boxes** (`NumberBox`) keep what is typed as typed; leaving the box brings it to the nearest limit. Limits: a route 100,000 ft, 10,000 moves an hour, a lift 100 ft (`schemas.ts`).
+- **A value that is not saved** is named under the header on every step (Intake says it at the field).
 - **Undo delete** — deleting a flow shows a 5 s "Flow deleted — Undo" toast (`aria-live polite`) that restores it at its original index.
 - **Keyboard reorder** — the drag handle is a focusable button; ArrowUp/ArrowDown moves the flow (crossing a boundary adopts the neighbor's group).
 - **Layout** (column header; the explanatory tooltip on route-average speed is kept) is a one-line tier picker: the closed trigger shows the layout name only — **High / Medium / Low** (highest-first). The avg/max ft·s⁻¹ detail moves **into the dropdown option rows** (small secondary text) and the header tooltip; there is no second line in the grid. A click-through panel explains each tier (`High — Open lanes, few turns · 70%`, `Medium — Mixed warehouse traffic · 50%`, `Low — Congested, many turns · 30%`), each row showing the resulting **Avg** and the vehicle's **Max** (rated) speed, loaded / empty, in the active unit (**ft/s** imperial · **m/s** metric). Backed by the unchanged `routeLayout` enum.
@@ -2691,7 +2693,7 @@ much before where). The PDF follows the same order.
 
 **Follow-ups stay folded until their parent is answered.** Pick-off / drop-off height shows only once a
 location is chosen (and is not on the floor), on the same line as the location. *One-way or round-trip?*
-shows once a distance is typed. *Which days?* shows for Custom operating days. *Has your team run AGVs or
+shows once a distance is typed; a route's round trip is halved to the one-way leg when the project is read. *Which days?* shows for Custom operating days. *Has your team run AGVs or
 AMRs before?* shows under *Any driverless vehicles on site today?* after a No (a Yes already answers it).
 *Stacking type / How many high?* show after a Yes to stacking.
 
@@ -2851,7 +2853,7 @@ cover the higher of the **pick-off and drop-off heights**; a project saved befor
 with neither height falls back to its old single transfer height); **Lift table, and Conveyor with a
 height given** → transfer at deck height: a forklift needs the reach, a lift table needs each height within its
 deck range (`calc.deckHeightFt`, 1–4 ft on the E7 and ML2; **review** if a vehicle has none on file). Its deck
-may move between two heights, but a conveyor needs both the same; **Pallet truck** → picks from the floor, so a lift table fails and any height given must be
+may move between two heights, but not from or to the floor (0 ft), and a conveyor needs both the same; **Pallet truck** → picks from the floor, so a lift table fails and any height given must be
 within reach; Tow cart and Custom → no lift constraint; Custom is
 always a **review**, for every vehicle (owner, 2026-12-22).
 

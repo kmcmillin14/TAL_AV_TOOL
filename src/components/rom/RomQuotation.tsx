@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useDialog } from '@/src/lib/useDialog'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { FleetSellPriceTotal, PriceRange } from '@/src/calc/fleetSellPrice'
 import { additionalVehicleId, type PricedLine } from '@/src/calc/romOptions'
@@ -146,13 +147,9 @@ function menuRows({ options, vehicles, tOne }: RomOptionMenu, selections: Record
 
 /** The Add option pop-up: each option with how it prices and the pills it offers (None by default). */
 function OptionDialog({ menu, selections, onSelect, onClose }: Pick<Props, 'menu' | 'selections' | 'onSelect'> & { onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const dialog = useDialog(onClose)
   return (
-    <div className="cmp-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Add option">
+    <div ref={dialog} className="cmp-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Add option">
       <div className="cmp-modal cx-modal" onClick={e => e.stopPropagation()}>
         <div className="cmp-head">
           <h2>Add option</h2>

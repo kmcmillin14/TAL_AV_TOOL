@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  answerOf, answerRestAsShown, complexityAnswersFromProject, setAnswer, hasUnanswered, isAnswered, isOn, picksOf, QUESTIONS, SCORING, setOn, setPicks,
+  answerOf, answerRestAsShown, complexityAnswersFromProject, setAnswer, hasUnanswered, isAnswered, isOn, picksOf, QUESTIONS, setOn, setPicks,
 } from '../complexityMatrix'
+import { SCORING } from '../pricingContent'
 import { pricingGate } from '../romComplexityFromProject'
 import { buildTriggers, flagsOf } from '@/src/calc/complexityInputs'
 import { scoreTier } from '@/src/calc/scoreTier'

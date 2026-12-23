@@ -12,6 +12,7 @@ import { groupColorMap } from '@/src/lib/groupColor'
 import { effectiveGroups as computeEffectiveGroups } from '@/src/calc/flowMetrics'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import FlowImportPanel from './FlowImportPanel'
+import { MAX_FLOWS } from '@/src/lib/validations/schemas'
 
 /** Patch the parent can apply atomically — flows and/or group list together. */
 export interface FlowsPatch {
@@ -359,7 +360,7 @@ export default function FlowsTable({
         </div>
       )}
 
-      <FlowImportPanel onAdd={addImported} open={importOpen} onClose={() => setImportOpen(false)} />
+      <FlowImportPanel onAdd={addImported} room={MAX_FLOWS - flows.length} open={importOpen} onClose={() => setImportOpen(false)} />
 
       {flows.length === 0 && !hasGroups ? (
         <div className="flows-empty">

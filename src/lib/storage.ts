@@ -152,6 +152,41 @@ const rawOnDisk = (): string | null => {
   try { return window.localStorage.getItem(STORAGE_KEY) } catch { return null }
 }
 
+const DAMAGED_ANSWERS = 'Some saved answers were damaged and have been left out. Check your answers.'
+
+/** A customer may give a route's distance as a round trip; a project holds the one-way leg and sizing adds the return. */
+const oneWayFlows = <F extends { distanceFt: number; distanceType?: string }>(flows: F[]): F[] =>
+  flows.map(f => f.distanceType === 'round_trip' ? { ...f, distanceFt: f.distanceFt / 2, distanceType: 'one_way' } : f)
+
+/** A stored project without values of the wrong kind (text where a list belongs), which would crash every page that reads
+ *  them. A number merely out of range stays: the pages cope, and it is the user's. */
+function repairProject(stored: Record<string, unknown>): StoredProject {
+  const p = migrateLegacyFields(stored as PartialProjectFormData) as Record<string, unknown>
+  const parsed = partialProjectSchema.safeParse(p)
+  const wrongKind = parsed.success ? [] : parsed.error.issues
+    .filter(i => i.code === 'invalid_union' || (i.code === 'invalid_type' && i.expected !== 'int'))
+  const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+  for (const { path: [first, entry] } of wrongKind) {
+    const key = String(first), set = p[key]
+    if (entry !== undefined && isRecord(set)) {
+      // One bad entry in a set of named answers (pricingAnswers) costs that entry, not the set.
+      const { [String(entry)]: _bad, ...rest } = set
+      p[key] = rest
+      damageNotice = DAMAGED_ANSWERS
+      continue
+    }
+    if (!(key in p)) continue
+    if (p[key] !== null) damageNotice = DAMAGED_ANSWERS
+    if (key in ROW_SCHEMAS && Array.isArray(p[key])) p[key] = salvageRows(key as keyof typeof ROW_SCHEMAS, p[key], undefined, [])
+    else delete p[key]
+  }
+  if (Array.isArray(p.flows)) p.flows = oneWayFlows(p.flows)
+  for (const key of ['versionNumber', 'createdAt', 'updatedAt']) if (typeof p[key] !== 'string') p[key] = ''
+  if (p._undoSnapshot && typeof p._undoSnapshot === 'object') p._undoSnapshot = repairProject(p._undoSnapshot as Record<string, unknown>)
+  else delete p._undoSnapshot
+  return p as unknown as StoredProject
+}
+
 /** The projects in a stored blob, or null when it is damaged. */
 function parseProjects(raw: string | null): StoredProject[] | null {
   if (!raw) return []
@@ -159,7 +194,7 @@ function parseProjects(raw: string | null): StoredProject[] | null {
     const parsed = JSON.parse(raw)
     // Saved projects are read without a parse, so run the same migrations here.
     return Array.isArray(parsed)
-      ? parsed.filter(p => p && typeof p === 'object').map(p => migrateLegacyFields(p) as StoredProject)
+      ? parsed.filter(p => p && typeof p === 'object' && typeof p.id === 'string').map(p => repairProject({ ...p }))
       : null
   } catch {
     return null
@@ -339,8 +374,10 @@ function isBlank(p: object): boolean {
 const HEADER_FIELDS = ['projectName', 'customerName', 'bastianRep', 'opportunityType', 'opportunityNumber', 'versionNumber'] as const
 
 /** The header details the user typed, without the untouched ones. */
-const typedHeader = (p: StoredProject): Partial<StoredProject> =>
-  Object.fromEntries(HEADER_FIELDS.map(k => [k, p[k]]).filter(([k, v]) => !isBlank({ [k as string]: v })))
+const typedHeader = (p: StoredProject): Partial<StoredProject> => ({
+  ...Object.fromEntries(HEADER_FIELDS.map(k => [k, p[k]]).filter(([k, v]) => !isBlank({ [k as string]: v }))),
+  ...(p.opportunityNumber?.trim() && { opportunityType: p.opportunityType }),   // a number means nothing without its type
+})
 
 /** Cleared and not used since: its undo still holds the whole project. */
 const isCleared = (p: StoredProject): boolean =>
@@ -686,8 +723,12 @@ export function clearProject(id: string): StoredProject | null {
 
 export function exportProjectJson(id: string): string | null {
   const project = getProject(id)
-  if (!project) return null
-  return JSON.stringify(withDrawing(project), null, 2)
+  return project ? projectFile(project) : null
+}
+
+/** A project as a file: its answers without the undo copy, which can still hold what the user deleted. */
+function projectFile({ _undoSnapshot: _undo, ...project }: StoredProject): string {
+  return JSON.stringify({ schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), project: withDrawing(project as StoredProject) }, null, 2)
 }
 
 export function downloadProject(id: string): void {
@@ -697,7 +738,7 @@ export function downloadProject(id: string): void {
   const project = all[idx] = { ...all[idx], revisionSavedAt: new Date().toISOString() }
   writeAll(all)
   const filename = projectFilename(project, 'json')
-  const blob = new Blob([JSON.stringify(withDrawing(project), null, 2)], { type: 'application/json' })
+  const blob = new Blob([projectFile(project)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -760,6 +801,7 @@ export function importProjectFromJson(json: string, { into, onSkipped }: ImportO
   if (isWrapped && (parsed as Record<string, unknown>).source === 'questionnaire') {
     data.answerSources = { ...questionnaireSources(data), ...data.answerSources }
   }
+  if (data.flows) data.flows = oneWayFlows(data.flows)
   const all = readAll()
   // A cleared project's undo still holds its answers, so it is never imported over.
   const at = all.findIndex(p => p.id === into && !isCleared(p) && isBlank({ ...p, ...Object.fromEntries(HEADER_FIELDS.map(k => [k, undefined])) }))

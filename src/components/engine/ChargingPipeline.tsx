@@ -1,5 +1,6 @@
 'use client'
 
+import NumberBox from '@/src/components/NumberBox'
 import type { FleetGroup, Flow } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { VehicleDot } from '@/src/components/step3/VehicleSelect'
@@ -44,30 +45,19 @@ export default function ChargingPipeline({
       <div className="engine-row">
         <div className="engine-context mono">
           Schedule:{' '}
-          <input
-            type="number"
+          <NumberBox
             className="engine-inline-num mono"
-            min={1}
-            max={3}
+            min={1} max={3} decimals={0}
             value={shiftsPerDay}
-            onChange={e => {
-              const v = Number(e.target.value)
-              if (Number.isInteger(v) && v >= 1 && v <= 3) onPatch({ shiftsPerDay: v })
-            }}
+            onValue={n => onPatch({ shiftsPerDay: Math.round(n) })}
             aria-label="Shifts per day"
           />
           {' '}{shiftsPerDay === 1 ? 'shift' : 'shifts'} ×{' '}
-          <input
-            type="number"
+          <NumberBox
             className="engine-inline-num mono"
-            min={4}
-            max={12}
-            step={0.5}
+            min={4} max={12} step={0.5} decimals={2}
             value={hoursPerShift}
-            onChange={e => {
-              const v = Number(e.target.value)
-              if (Number.isFinite(v) && v >= 4 && v <= 12) onPatch({ hoursPerShift: v })
-            }}
+            onValue={n => onPatch({ hoursPerShift: n })}
             aria-label="Hours per shift"
           />
           {' '}h = <strong>{dailyOpHr} h</strong> ×{' '}

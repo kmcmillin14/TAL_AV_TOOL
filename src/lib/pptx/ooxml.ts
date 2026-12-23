@@ -18,6 +18,8 @@ const readXml = (zip: PizZip, path: string): string => {
  *  strings (project/customer/vehicle names) must never break out of the OOXML. */
 function escapeXml(v: string): string {
   return v
+    // Characters XML cannot hold (pasted from Word or Excel): PowerPoint refuses the whole file.
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
@@ -96,7 +98,7 @@ export function cloneSlide(zip: PizZip, sourceSlideNum: number): number | null {
   let rels = readXml(zip, PRES_RELS)
   const rId = nextRId(rels)
   rels = rels.replace('</Relationships>',
-    `<Relationship Id="${rId}" Type="${SLIDE_REL}" Target="slides/slide${newNum}.xml"/></Relationships>`)
+    () => `<Relationship Id="${rId}" Type="${SLIDE_REL}" Target="slides/slide${newNum}.xml"/></Relationships>`)
   zip.file(PRES_RELS, rels)
 
   let pres = readXml(zip, PRESENTATION)
@@ -183,9 +185,9 @@ function fillPh(zip: PizZip, slideNum: number, re: RegExp, paras: TextRun[][]): 
   if (!m) return false
   const filled = m[0].replace(
     /<p:txBody>[\s\S]*?<\/p:txBody>/,
-    `<p:txBody><a:bodyPr/><a:lstStyle/>${parasXml(paras)}</p:txBody>`,
+    () => `<p:txBody><a:bodyPr/><a:lstStyle/>${parasXml(paras)}</p:txBody>`,   // a function: "$&" in a name is text, not a pattern
   )
-  zip.file(path, xml.replace(m[0], filled))
+  zip.file(path, xml.replace(m[0], () => filled))
   return true
 }
 
@@ -417,7 +419,7 @@ export function addImage(
   let rels = relsFile.asText()
   const rId = nextRId(rels)
   rels = rels.replace('</Relationships>',
-    `<Relationship Id="${rId}" Type="${IMAGE_REL}" Target="../media/${mediaName}"/></Relationships>`)
+    () => `<Relationship Id="${rId}" Type="${IMAGE_REL}" Target="../media/${mediaName}"/></Relationships>`)
   zip.file(relPath, rels)
 
   const id = nextShapeId(zip, slideNum)
@@ -426,7 +428,7 @@ export function addImage(
     + `<p:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>`
     + `<p:spPr><a:xfrm><a:off x="${rect.x}" y="${rect.y}"/><a:ext cx="${rect.cx}" cy="${rect.cy}"/></a:xfrm>`
     + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`
-  zip.file(slidePath, slide.asText().replace('</p:spTree>', `${pic}</p:spTree>`))
+  zip.file(slidePath, slide.asText().replace('</p:spTree>', () => `${pic}</p:spTree>`))
   return true
 }
 
@@ -437,7 +439,7 @@ export function addLink(zip: PizZip, slideNum: number, url: string): string | un
   if (!rels) return undefined
   const rId = nextRId(rels)
   zip.file(path, rels.replace('</Relationships>',
-    `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${url.replace(/&/g, '&amp;')}" TargetMode="External"/></Relationships>`))
+    () => `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${url.replace(/&/g, '&amp;')}" TargetMode="External"/></Relationships>`))
   return rId
 }
 
@@ -448,7 +450,7 @@ export function appendShapesToSlide(zip: PizZip, slideNum: number, shapesXml: st
   if (!f) return false
   const xml = f.asText()
   if (!xml.includes('</p:spTree>')) return false
-  zip.file(path, xml.replace('</p:spTree>', `${shapesXml}</p:spTree>`))
+  zip.file(path, xml.replace('</p:spTree>', () => `${shapesXml}</p:spTree>`))
   return true
 }
 

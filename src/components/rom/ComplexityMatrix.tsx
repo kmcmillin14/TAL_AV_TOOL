@@ -13,11 +13,11 @@ import Link from 'next/link'
 import { bandFor, type CxFollowUp, type CxOption, type CxQuestion } from '@/src/calc/complexityInputs'
 import type { TierResult } from '@/src/calc/scoreTier'
 import type { PriceRange } from '@/src/calc/fleetSellPrice'
-import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
+import { PRICING_ASSUMPTIONS, SCORING } from '@/src/lib/pricingContent'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import {
-  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, SCORING, setAnswer, setPicks, shownAnswer,
+  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, setAnswer, setPicks, shownAnswer,
 } from '@/src/lib/complexityMatrix'
 import type { StoredProject } from '@/src/lib/storage'
 import { questionSource, type AnswerSource } from '@/src/lib/answerSources'

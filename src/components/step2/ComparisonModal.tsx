@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useDialog } from '@/src/lib/useDialog'
 import Icon from '@/src/design-system/components/Icon'
 import TrafficLight from '@/src/design-system/components/TrafficLight'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -23,12 +23,7 @@ interface Props {
 }
 
 export default function ComparisonModal({ entries, showFit = true, unitSystem, onClose, onRemove }: Props) {
-  // Close on Escape.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const dialog = useDialog(onClose)
 
   // Every vehicle yields identical section/row labels, so the first entry
   // defines the canonical layout; values are pulled per column by index.
@@ -36,7 +31,7 @@ export default function ComparisonModal({ entries, showFit = true, unitSystem, o
   const layout = sections[0] ?? []
 
   return (
-    <div className="cmp-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Compare vehicles">
+    <div ref={dialog} className="cmp-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Compare vehicles">
       <div className="cmp-modal" onClick={e => e.stopPropagation()}>
         <div className="cmp-head">
           <h2>Compare {entries.length} vehicle{entries.length === 1 ? '' : 's'}</h2>

@@ -15,7 +15,7 @@ import ComparisonModal from '@/src/components/step2/ComparisonModal'
 import Icon from '@/src/design-system/components/Icon'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
-import { activeRequirements } from '@/src/calc/gates'
+import { activeRequirements } from '@/src/calc/trafficLight'
 import { checksInPlay } from '@/src/lib/fitChecks'
 
 /** Short labels for the Active Requirements strip. The gate NAMES are written

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { GATES, activeRequirements } from '../gates'
+import { GATES } from '../gates'
+import { activeRequirements } from '../trafficLight'
 import type { ApplicationRequirements } from '../types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 

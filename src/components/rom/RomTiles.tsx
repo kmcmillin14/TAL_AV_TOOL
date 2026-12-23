@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useDialog } from '@/src/lib/useDialog'
+import { useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { StoredProject } from '@/src/lib/storage'
@@ -49,12 +50,7 @@ interface OperationsProps {
 function Cell({ title, span = 1, cellId, children }: { title: string; span?: 1 | 2 | 4; cellId?: string; children: ReactNode }) {
   const [expanded, setExpanded] = useState(false)
 
-  useEffect(() => {
-    if (!expanded) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setExpanded(false) }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [expanded])
+  const dialog = useDialog(() => setExpanded(false), expanded)
 
   const head = (full: boolean) => (
     <div className="rom2-cell-head">
@@ -80,7 +76,7 @@ function Cell({ title, span = 1, cellId, children }: { title: string; span?: 1 |
       {head(false)}
       {!expanded && children}
       {expanded && createPortal(
-        <div className="rom2-fs-overlay" role="dialog" aria-modal="true" aria-label={title} onClick={() => setExpanded(false)}>
+        <div ref={dialog} className="rom2-fs-overlay" role="dialog" aria-modal="true" aria-label={title} onClick={() => setExpanded(false)}>
           <div className="rom2-fs-panel" onClick={e => e.stopPropagation()}>
             {head(true)}
             <div className="rom2-fs-body">{children}</div>

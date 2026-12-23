@@ -60,7 +60,9 @@ export default function GroupHeader({
     }
   }, [autoFocus])
 
+  const cancelled = useRef(false)
   const commit = () => {
+    if (cancelled.current) { cancelled.current = false; setDraft(name); return }
     const v = draft.trim()
     if (v && v !== name) onRename(v)
     else setDraft(name)
@@ -114,7 +116,7 @@ export default function GroupHeader({
             onKeyDown={e => {
               if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
               if (e.key === 'Escape') {
-                setDraft(name)
+                cancelled.current = true   // the blur below still sees this draft
                 ;(e.target as HTMLInputElement).blur()
               }
             }}

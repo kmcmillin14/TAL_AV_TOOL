@@ -9,8 +9,12 @@ let cachedPromise: Promise<Vehicle[]> | null = null
 export function fetchVehiclesCached(): Promise<Vehicle[]> {
   if (cachedPromise) return cachedPromise
   cachedPromise = fetch('/api/vehicles')
-    .then(r => r.json())
-    .then(v => (Array.isArray(v) ? (v as Vehicle[]) : []))
+    .then(async r => {
+      const v = r.ok ? await r.json() : null
+      // An empty library is a failure too: kept, it would size and quote every project with no vehicles.
+      if (!Array.isArray(v) || !v.length) throw new Error(`Vehicle library did not load (${r.status})`)
+      return v as Vehicle[]
+    })
     .catch(err => {
       cachedPromise = null
       throw err

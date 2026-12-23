@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useDialog } from '@/src/lib/useDialog'
+import type { ReactNode } from 'react'
 import Icon from '@/src/design-system/components/Icon'
 import type { TierResult } from '@/src/calc/scoreTier'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
@@ -73,16 +74,11 @@ export default function ConfigureDialog({
 } & Omit<MatrixProps, 'axis' | 'result'>) {
   const name = AXIS_NAME[axis]
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onOpenChange(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onOpenChange])
+  const dialog = useDialog(() => onOpenChange(false), open)
 
   if (!open) return null
   return (
-    <div className="cmp-overlay" onClick={() => onOpenChange(false)} role="dialog" aria-modal="true" aria-label={`Configure ${name}`}>
+    <div ref={dialog} className="cmp-overlay" onClick={() => onOpenChange(false)} role="dialog" aria-modal="true" aria-label={`Configure ${name}`}>
       <div className="cmp-modal cx-modal" onClick={e => e.stopPropagation()}>
         <div className="cmp-head">
           <h2>Configure {name}</h2>

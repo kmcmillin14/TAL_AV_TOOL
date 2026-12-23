@@ -1,6 +1,7 @@
 'use client'
 
 import { createPortal } from 'react-dom'
+import { useDialog } from '@/src/lib/useDialog'
 import TrafficLight from '@/src/design-system/components/TrafficLight'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSpecSheet from './VehicleSpecSheet'
@@ -35,6 +36,7 @@ interface Props {
  */
 export default function VehicleSheet({ vehicle, result, showFit = true, inPlay, unitSystem, compared, compareDisabled, onToggleCompare, onClose }: Props) {
   const { status } = result
+  const dialog = useDialog(onClose)
   const checks = fitChecks(result, inPlay)
   const { passed, of, rest } = checkCount(checks)
   const evalInProcess = status !== 'RED' && result.hardGates.some(g => g.skipped)
@@ -49,7 +51,7 @@ export default function VehicleSheet({ vehicle, result, showFit = true, inPlay, 
 
   if (typeof document === 'undefined') return null
   return createPortal(
-    <div className="m-fullsheet" role="dialog" aria-modal="true" aria-label={vehicle.name}>
+    <div ref={dialog} className="m-fullsheet" role="dialog" aria-modal="true" aria-label={vehicle.name}>
       <div className="m-fs-head">
         <button type="button" className="m-fs-x" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button>
         <span className="m-fs-title">{vehicle.name}</span>

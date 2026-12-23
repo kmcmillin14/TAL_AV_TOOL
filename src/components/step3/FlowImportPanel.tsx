@@ -5,6 +5,8 @@ import { parseFlowImport, type ParsedFlowRow } from '@/src/lib/flowImport'
 
 interface Props {
   onAdd: (rows: ParsedFlowRow[]) => void
+  /** Routes the project still has room for. */
+  room: number
   /** Open state is OWNED BY THE PARENT (2026-10-09): the trigger button moved
    *  up into the header's actions row beside "+ Group", while the panel itself
    *  must still render full-width BELOW the header. One component rendering
@@ -18,10 +20,12 @@ const PLACEHOLDER =
 
 /** Inline paste-import panel (no modal — app convention is inline editing).
  *  Pure parsing lives in src/lib/flowImport.ts; this only previews + confirms. */
-export default function FlowImportPanel({ onAdd, open, onClose }: Props) {
+export default function FlowImportPanel({ onAdd, room, open, onClose }: Props) {
   const [text, setText] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const parsed = useMemo(() => (text.trim() ? parseFlowImport(text) : null), [text])
+
+  const tooMany = (parsed?.rows.length ?? 0) > room
 
   const close = () => { setText(''); onClose() }
   const readFile = async (f: File | undefined) => {
@@ -50,15 +54,16 @@ export default function FlowImportPanel({ onAdd, open, onClose }: Props) {
               onChange={e => { readFile(e.target.files?.[0]); e.target.value = '' }} />
             {parsed && parsed.skipped.length > 0 && (
               <span className="flow-import-skips" title={parsed.skipped.map(s => `line ${s.line}: ${s.reason}`).join('\n')}>
-                {parsed.skipped.length} row{parsed.skipped.length === 1 ? '' : 's'} skipped
+                {parsed.skipped.length} row{parsed.skipped.length === 1 ? '' : 's'} skipped (line {parsed.skipped[0].line}: {parsed.skipped[0].reason})
               </span>
             )}
+            {tooMany && <span className="flow-import-skips" role="alert">Too many: this project has room for {room} more</span>}
             <span className="flow-import-spacer" />
             <button type="button" className="btn ghost" onClick={close}>Cancel</button>
             <button
               type="button"
               className="btn primary"
-              disabled={!parsed || parsed.rows.length === 0}
+              disabled={!parsed || parsed.rows.length === 0 || tooMany}
               onClick={() => { if (parsed) { onAdd(parsed.rows); close() } }}
             >
               Add {parsed?.rows.length ?? 0} flow{(parsed?.rows.length ?? 0) === 1 ? '' : 's'}

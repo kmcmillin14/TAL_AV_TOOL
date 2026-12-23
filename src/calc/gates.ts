@@ -184,6 +184,7 @@ function deckTransfer(vehicle: Vehicle, app: ApplicationRequirements): GateResul
     }
     if (hi <= 0) return liftResult(vehicle, 'fail', 'Floor-to-floor', 'Needs a stand or conveyor')
   }
+  if (app.transferType !== 'conveyor' && (pick === 0 || drop === 0)) return liftResult(vehicle, 'fail', 'Pick or drop at the floor', 'Needs a stand or conveyor')
   if (hi <= 0) return liftResult(vehicle, 'pass', req, 'Lift table can transfer at deck height')
   if (!deckHeightFt) return liftResult(vehicle, 'review', req, `Confirm the deck reaches ${hi} ft`)
   const covers = `Deck covers ${deckHeightFt.min}–${deckHeightFt.max} ft`
@@ -373,7 +374,7 @@ const REGISTRY: readonly GateSpec[] = [
       // the gate directly when set — clearer than inferring intent from heights.
       const tt = app.transferType
       const spec = tt ? TRANSFER_TYPE_SPEC[tt] : null
-      const need = app.liftTypeNeeded ?? spec?.lift ?? null
+      const need = (spec ? spec.lift : app.liftTypeNeeded) ?? null
       // The height to reach is the higher of pick-off / drop-off; projects saved
       // before those were asked fall back to their single transfer height.
       const liftDrop = app.pickHeightFt != null || app.dropHeightFt != null
@@ -495,8 +496,10 @@ const REGISTRY: readonly GateSpec[] = [
       const cap = vehicle.specs.freezerCapable
       // A temperature the customer gave outside the vehicle's rating rules it out, whatever the environment.
       const { tempMinF: min, tempMaxF: max } = vehicle.specs
-      const cold = !cap && app.tempMinF != null && app.tempMinF < min, hot = app.tempMaxF != null && app.tempMaxF > max
-      const outside = [cold && `down to ${app.tempMinF}°F`, hot && `up to ${app.tempMaxF}°F`].filter(Boolean)
+      const given = [app.tempMinF, app.tempMaxF].filter((t): t is number => t != null)
+      const lo = Math.min(...given), hi = Math.max(...given)   // either may be blank, or the two swapped
+      const cold = !cap && lo < min, hot = hi > max
+      const outside = [cold && `down to ${lo}°F`, hot && `up to ${hi}°F`].filter(Boolean)
       if (outside.length) {
         return {
           gateId: 'temperature_env', name: 'Temperature', severity: 'hard', passed: false, skipped: false,
@@ -840,49 +843,3 @@ const REGISTRY: readonly GateSpec[] = [
 // Sorted, not looked up: a check missing from CHECK_GROUPS still runs (and fails the test that compares the two).
 const ORDER = CHECK_GROUPS.flatMap(g => g.ids)
 export const GATES: readonly GateSpec[] = [...REGISTRY].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
-
-/** The requirements that are ACTUALLY GATING this project, derived from the
- *  gate registry itself rather than from a hand-maintained list.
- *
- *  Step 2's "Active Requirements" strip used to name four fields chosen by
- *  hand: Transfer, Pattern, Load and Aisle. Audited 2026-10-09 against the ten
- *  gates in GATES, that list was wrong three ways — it missed every hard gate
- *  except Weight (payload type, transfer method, lift height, outdoor,
- *  temperature) and every soft one (ramp, pallet entry, pallet stacking,
- *  certifications); it advertised Aisle, which is explicitly NOT a gate; and
- *  its Transfer tag read the legacy `transferMethod` field, which the Step 1
- *  form stopped writing when `transferType` replaced it — so on every current
- *  project the tag silently never rendered while the gate was live.
- *
- *  Takes the WHOLE fleet, not a sample. Most gates skip on the requirement
- *  alone, but `pallet_entry` also skips on the vehicle — it needs
- *  `palletEntryCompatibility`, which only three of the six chassis declare. A
- *  single-vehicle sample therefore showed or hid Pallet Entry depending on
- *  which chassis happened to be first in the library (audit, 2026-10-10). A
- *  requirement is active if ANY vehicle is being checked against it, so this
- *  unions across the fleet.
- *
- *  A blank that counts as a review (`unanswered`) is not a requirement, so it is left out here.
- *
- *  Severity takes the STRICTEST a gate reports. `pallet_stacking` and
- *  `temperature_env` set severity per ANSWER rather than per spec, so a gate
- *  declared soft can legitimately come back hard.
- *
- *  Pure — no React, no I/O. */
-export function activeRequirements(
-  app: ApplicationRequirements,
-  fleet: readonly Vehicle[],
-): Array<{ id: string; name: string; severity: Severity; value: string }> {
-  const out: Array<{ id: string; name: string; severity: Severity; value: string }> = []
-  for (const gate of GATES) {
-    let hit: { id: string; name: string; severity: Severity; value: string } | null = null
-    for (const vehicle of fleet) {
-      const r = gate.run(vehicle, app)
-      if (r.skipped || r.unanswered) continue
-      if (!hit) hit = { id: r.gateId, name: r.name, severity: r.severity, value: r.requiredValue }
-      else if (r.severity === 'hard') hit.severity = 'hard'
-    }
-    if (hit) out.push(hit)
-  }
-  return out
-}

@@ -11,6 +11,7 @@ import type {
   GateResult,
   LoadSpec,
   LoadVerdict,
+  Severity,
   TransferSpec,
   TransferVerdict,
 } from './types'
@@ -29,12 +30,13 @@ export const LOAD_COUPLED_GATES = new Set(GATES.filter(g => g.scope === 'load').
 export const TRANSFER_COUPLED_GATES = new Set(GATES.filter(g => g.scope === 'move').map(g => g.id))
 
 /** Project one load onto the requirements shape so the existing gate specs run
- *  unchanged. Per-load weight falls back to the project-wide max weight. */
+ *  unchanged. A blank weight falls back to the project's own only for a single load: beside other loads that
+ *  field is the first load's weight, so the blank stays unanswered. */
 function loadProjection(app: ApplicationRequirements, load: LoadSpec): ApplicationRequirements {
   return {
     ...app,
     loads: [],
-    maxLoadWeightLbs: load.weightLbs ?? app.maxLoadWeightLbs,
+    maxLoadWeightLbs: load.weightLbs ?? ((app.loads?.length ?? 0) > 1 ? 0 : app.maxLoadWeightLbs),
     typicalUnitType: load.unitType,
     loadLengthIn: load.lengthIn,
     loadWidthIn: load.widthIn,
@@ -112,6 +114,9 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
   // ML2 on totes, a CB18 on heavy pallets). So a failed part's soft reviews
   // (e.g. load size) don't count against the vehicle either.
   const ignoredSoft = new Set<GateResult>()
+  const partResults = new Map<string, GateResult[]>()
+  /** A part the load-to-move tie rules out: its own results no longer count. */
+  const ruleOut = (id: string) => partResults.get(id)?.forEach(g => { if (g.part) g.part.passed = false; ignoredSoft.add(g) })
 
   // Per-transfer evaluation of the transfer-coupled gates.
   let perTransfer: TransferVerdict[] | undefined
@@ -121,6 +126,7 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
       hardGates.push(...r.hard)
       softPreferences.push(...r.soft)
       if (!r.passed) r.soft.forEach(g => ignoredSoft.add(g))
+      partResults.set(`move ${t.transferId}`, [...r.hard, ...r.soft])
       return { transferId: t.transferId, label: t.label, passed: r.passed, skipped: r.skipped, review: r.review, failedGates: r.failedGates, reason: r.reason }
     })
   }
@@ -134,6 +140,7 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
       hardGates.push(...r.hard)
       softPreferences.push(...r.soft)
       if (!r.passed) r.soft.forEach(g => ignoredSoft.add(g))
+      partResults.set(`load ${load.loadId}`, [...r.hard, ...r.soft])
       return { loadId: load.loadId, unitType: load.unitType, label, passed: r.passed, skipped: r.skipped, review: r.review, failedGates: r.failedGates, reason: r.reason }
     })
   }
@@ -145,13 +152,15 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
     const moves = perTransfer
     perTransfer = moves.map((t, i) => {
       const load = loadOf(i)
-      return !t.passed || !load || load.passed ? t
-        : { ...t, passed: false, skipped: false, review: false, failedGates: load.failedGates, reason: `Does not take ${load.label}` }
+      if (!t.passed || !load || load.passed) return t
+      ruleOut(`move ${t.transferId}`)
+      return { ...t, passed: false, skipped: false, review: false, failedGates: load.failedGates, reason: `Does not take ${load.label}` }
     })
     perLoad = perLoad.map(l => {
       const own = moves.filter((_, i) => { const load = loadOf(i); return !load || load.loadId === l.loadId })
-      return !l.passed || !own.length || own.some(t => t.passed) ? l
-        : { ...l, passed: false, skipped: false, review: false, failedGates: own[0].failedGates, reason: `Cannot do its move: ${own[0].reason}` }
+      if (!l.passed || !own.length || own.some(t => t.passed)) return l
+      ruleOut(`load ${l.loadId}`)
+      return { ...l, passed: false, skipped: false, review: false, failedGates: own[0].failedGates, reason: `Cannot do its move: ${own[0].reason}` }
     })
   }
 
@@ -176,4 +185,49 @@ export function qualifyVehicle(vehicle: Vehicle, app: ApplicationRequirements): 
   if (softFail) return { status: 'YELLOW', hardGates, softPreferences, ...detail }
 
   return { status: 'GREEN', hardGates, softPreferences, ...detail }
+}
+
+/** The requirements that are ACTUALLY GATING this project, derived from the
+ *  gate registry itself rather than from a hand-maintained list.
+ *
+ *  Step 2's "Active Requirements" strip used to name four fields chosen by
+ *  hand: Transfer, Pattern, Load and Aisle. Audited 2026-10-09 against the ten
+ *  gates in GATES, that list was wrong three ways — it missed every hard gate
+ *  except Weight (payload type, transfer method, lift height, outdoor,
+ *  temperature) and every soft one (ramp, pallet entry, pallet stacking,
+ *  certifications); it advertised Aisle, which is explicitly NOT a gate; and
+ *  its Transfer tag read the legacy `transferMethod` field, which the Step 1
+ *  form stopped writing when `transferType` replaced it — so on every current
+ *  project the tag silently never rendered while the gate was live.
+ *
+ *  Takes the WHOLE fleet, not a sample. Most gates skip on the requirement
+ *  alone, but `pallet_entry` also skips on the vehicle — it needs
+ *  `palletEntryCompatibility`, which only three of the six chassis declare. A
+ *  single-vehicle sample therefore showed or hid Pallet Entry depending on
+ *  which chassis happened to be first in the library (audit, 2026-10-10). A
+ *  requirement is active if ANY vehicle is being checked against it, so this
+ *  unions across the fleet.
+ *
+ *  A blank that counts as a review (`unanswered`) is not a requirement, so it is left out here.
+ *
+ *  Severity takes the STRICTEST a gate reports. `pallet_stacking` and
+ *  `temperature_env` set severity per ANSWER rather than per spec, so a gate
+ *  declared soft can legitimately come back hard.
+ *
+ *  Pure — no React, no I/O. */
+export function activeRequirements(
+  app: ApplicationRequirements,
+  fleet: readonly Vehicle[],
+): Array<{ id: string; name: string; severity: Severity; value: string }> {
+  // Every load and every move is checked, so each vehicle's own results are the list.
+  const results = fleet.map(v => { const q = qualifyVehicle(v, app); return [...q.hardGates, ...q.softPreferences] })
+  return GATES.flatMap(gate => {
+    const perVehicle = results.map(rs => rs.filter(r => r.gateId === gate.id && !r.skipped && !r.unanswered)).filter(rs => rs.length)
+    if (!perVehicle.length) return []
+    return [{
+      id: gate.id, name: gate.name,
+      severity: perVehicle.flat().some(r => r.severity === 'hard') ? 'hard' as const : perVehicle[0][0].severity,
+      value: [...new Set(perVehicle[0].map(r => r.requiredValue))].join(' · '),
+    }]
+  })
 }
