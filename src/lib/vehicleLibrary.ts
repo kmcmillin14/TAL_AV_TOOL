@@ -125,7 +125,8 @@ interface Model3d {
   toppers?: Topper3d[]
 }
 
-/** A top for a vehicle's 3D model, in the vehicle model's own frame (made by scripts/topper-from-step.py). */
+/** A top for a vehicle's 3D model, in the vehicle model's own frame (made by scripts/topper-from-step.py; the
+ *  E7's by topper-e7.py). A conveyor takes the place of a lift table (the model's `deck`). */
 export type Topper3d = { id: string; name: string; src: string } & (
   | {
     kind: 'conveyor'

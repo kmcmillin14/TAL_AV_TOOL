@@ -389,7 +389,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const stage = liftIn <= freeLiftFt * 12
     ? `Free-lift: the carriage rises alone up to ${inLabel(freeLiftFt * 12)}.`
     : `Mast extending: inner stages up ${inLabel(liftIn - freeLiftFt * 12)}.`
-  const sliderMaxIn = Math.round(Math.max(canLift ? maxLiftFt : 0, cmpMaxFt) * 12)
+  // A conveyor topper takes the lift table's place.
+  const lifts = canLift && topper?.kind !== 'conveyor'
+  const sliderMaxIn = Math.round(Math.max(lifts ? maxLiftFt : 0, cmpMaxFt) * 12)
   const anyLift = sliderMaxIn > 0
   const TURNS: [TurnKind, string][] = [['pick', towing ? 'Stop' : 'Pick / drop'], ['radius', 'Radius turn'], ['about', '180° turn']]
 
@@ -495,7 +497,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
           id="v3d-h" type="range" min={0} max={sliderMaxIn} step={1} value={aim ?? liftIn}
           onChange={e => { leaveRoute(); setAim(+e.target.value); api.current?.setLift(+e.target.value / 12) }}
         />
-        {canLift && freeLiftFt > 0 && liftIn <= maxLiftFt * 12 && <p>{stage}</p>}
+        {lifts && freeLiftFt > 0 && liftIn <= maxLiftFt * 12 && <p>{stage}</p>}
         {cmpVehicle && <p>Both vehicles lift together; each stops at its own maximum.</p>}
       </div>
       <button type="button" className="v3d-run" onClick={() => { clearView(); leaveRoute(); setAim(null); api.current?.runCycle() }}><Icon name="play" size={14} />Run a lift cycle</button>

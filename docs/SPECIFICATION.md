@@ -3110,8 +3110,8 @@ a model shows no button — nothing else changes.
   - The carts carry the shown load (the vehicle doesn't). The *Aisle* bands take the cart's width.
   - **Assumed until TAL's cart drawings:** 60 × 48 in deck at 14 in, 24 in tow bar, wheels 6 in in from the ends,
     a 5 s stop, a pin topper (a plain stand-in at the vehicle's centre). Towing capacity is not checked. Display only.
-- **Topper** (2026-12-22) — for a vehicle with `display.model3d.toppers` (the ML2): the sidebar's *Accessories* (what gets added to a vehicle; owner, 2026-12-23) fits
-  one of the listed tops, drawn from TAL's CAD, and plays its work once; *Run a transfer* (▶) plays it again. Display
+- **Topper** (2026-12-22) — for a vehicle with `display.model3d.toppers` (the ML2 and, from 2026-12-23, the E7): the sidebar's *Accessories* (what gets added to a vehicle; owner, 2026-12-23) fits
+  one of the listed tops, drawn from TAL's CAD (the E7's are drawn by us, see below), and plays its work once; *Run a transfer* (▶) plays it again. Display
   only: no gate, price or saved project reads it.
   - **Conveyor** (one entry per variant) — a floor conveyor stands on the side the topper hands over (`side`), one per
     lane (`loadsAtFt`), its rollers level with the topper's. The shown load rolls across and back, each way in the
@@ -3120,6 +3120,10 @@ a model shows no button — nothing else changes.
     size with the topper on (`sizeFt`). An **end-transfer** one (`side: "-x"`) carries its loads in a line and rolls them
     all off over the front onto one floor conveyor, the vehicle file's time per load; its opening limits the load's width.
     Loads that share a side lane (two deep) share its floor conveyor and take the vehicle file's time each.
+  - **E7 conveyors** (owner, 2026-12-23) — *Front to back* and *Side to side*, one pallet each. They stand **in place of the
+    lift table**: it comes off the model, *Lift* leaves the sidebar, and a route has no pallet stand or lift. *None* puts
+    it all back. **Assumed until Oppent's drawing** (`scripts/topper-e7.py`, in the style of the ML2's): rollers at 24 in,
+    42 in and 50 in between the guides (for a 48 × 40 in pallet, 48 in along the vehicle), all sizes, controls and antenna.
   - **Cart pin** — the pin drops, the ML2 backs out from under the cart, drives back in, the pin rises into the cart's
     plate and it tows the cart away and back. While the pin (drawn red) moves, the cart turns see-through
     and the camera comes in on it, unless the user has moved the view. The ML2 carries no load of its own meanwhile.

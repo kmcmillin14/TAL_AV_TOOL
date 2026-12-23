@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 — E7 conveyor toppers in 3D
+
+- The E7 has two conveyors under *Accessories*: *Front to back* and *Side to side*, one pallet each. They take the lift table's
+  place, so the table and *Lift* go while one is fitted. *Run a transfer* and *Drive route* work as on the ML2.
+- They are drawn by us in the style of the ML2's, sizes assumed, until Oppent's drawing is on file. Display only.
+
 ## 2026-12-23 — 3D viewer: cleanup after the sidebar
 
 - On a phone or tablet, opening the spec sheet no longer leaves a grey block over the model. From 761 to 900 px wide the sheet

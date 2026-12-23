@@ -15,7 +15,32 @@
     "safetyNote": "Scanner: 2 × SICK microScan3 Pro. Count and coverage from the owner, 2026-12-14; cutsheet: Nr. 2 Sick MicroScan3 Pro laser scanners, safety field shape 360°, PL d (2026-12-14).",
     "cutsheet": "/cutsheets/ebase7.pdf",
     "order": 3,
-    "model3d": { "src": "/models/e7.glb", "pivotXFt": 0 }
+    "model3d": {
+      "src": "/models/e7.glb",
+      "pivotXFt": 0,
+      "toppers": [
+        {
+          "id": "conveyor-end",
+          "kind": "conveyor",
+          "name": "Front to back",
+          "src": "/models/toppers/e7-conveyor-end.glb",
+          "sizeFt": { "length": 4.84, "width": 3.85, "height": 3.75 },
+          "loadsAtFt": [[0, 2, 0]],
+          "side": "-x",
+          "openingIn": 42
+        },
+        {
+          "id": "conveyor-side",
+          "kind": "conveyor",
+          "name": "Side to side",
+          "src": "/models/toppers/e7-conveyor-side.glb",
+          "sizeFt": { "length": 4.59, "width": 3.5, "height": 3.75 },
+          "loadsAtFt": [[0, 2, 0]],
+          "side": "+z",
+          "openingIn": 50
+        }
+      ]
+    }
   },
   "transferMethods": [
     {
