@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 — Cleanup of the import pop-up
+
+- The import reports what it read once (`onRead`), pasted meters use the app's own converter, and the old note styles are gone.
+  Nothing changes on screen.
+
 ## 2026-12-24 — A pop-up when a file is loaded
 
 - Loading a questionnaire or a revision (Home, Start) opens a pop-up in place of the green box: it shows the file loading, then

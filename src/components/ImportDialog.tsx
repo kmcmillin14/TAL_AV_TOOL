@@ -11,6 +11,7 @@ export type ImportStatus =
 
 /** Values left out that are named before the rest are counted. */
 const NAMED = 6
+const ICON = { good: 'check', warn: 'warn', bad: 'x' } as const
 
 /** Which job the file is, so a wrong one is seen before it is opened. */
 const facts = (p: StoredProject, savedAt?: Date): [string, string | undefined][] => [
@@ -20,13 +21,15 @@ const facts = (p: StoredProject, savedAt?: Date): [string, string | undefined][]
 
 /** The pop-up while a questionnaire or revision is read, then what it held or why it can't be read. */
 export default function ImportDialog({ file, status, onOpen, onRetry, onClose }: {
-  file: string; status: ImportStatus; onOpen: () => void; onRetry: () => void; onClose: () => void
+  file: string; status: ImportStatus; onOpen: (id: string) => void; onRetry: () => void; onClose: () => void
 }) {
   const dialog = useDialog(onClose)
   const skipped = status.at === 'loaded' ? status.skipped : []
   const tone = status.at === 'loading' ? 'busy' : status.at === 'failed' ? 'bad' : skipped.length ? 'warn' : 'good'
-  const title = status.at === 'loading' ? 'Loading file' : status.at === 'failed' ? 'File not loaded'
-    : skipped.length ? `Loaded, except ${skipped.length === 1 ? 'one value' : `${skipped.length} values`}` : 'File loaded'
+  const title = {
+    busy: 'Loading file', good: 'File loaded', bad: 'File not loaded',
+    warn: `Loaded, except ${skipped.length === 1 ? 'one value' : `${skipped.length} values`}`,
+  }[tone]
   return (
     <div className="cmp-overlay imp-overlay" onClick={status.at === 'loading' ? undefined : onClose}>
       <div className="cmp-modal imp-modal" role="dialog" aria-modal="true" aria-labelledby="imp-title" aria-busy={status.at === 'loading'}
@@ -36,7 +39,7 @@ export default function ImportDialog({ file, status, onOpen, onRetry, onClose }:
         <div className="imp-body">
           <div aria-live="polite">
             <div className="imp-head">
-              <span className={`imp-mark is-${tone}`} aria-hidden>{tone !== 'busy' && <Icon name={tone === 'good' ? 'check' : tone === 'bad' ? 'x' : 'warn'} size={18} />}</span>
+              <span className={`imp-mark is-${tone}`} aria-hidden>{tone !== 'busy' && <Icon name={ICON[tone]} size={18} />}</span>
               <div>
                 <h2 id="imp-title">{title}</h2>
                 <p className="imp-name">{file}</p>
@@ -52,7 +55,7 @@ export default function ImportDialog({ file, status, onOpen, onRetry, onClose }:
           {status.at === 'loaded' && (
             <dl className="imp-facts">{facts(status.project, status.savedAt).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value?.trim() ? value : <span>Not given</span>}</dd></div>)}</dl>
           )}
-          {status.at === 'loaded' && <button type="button" className="btn primary imp-go" autoFocus onClick={onOpen}>Open project</button>}
+          {status.at === 'loaded' && <button type="button" className="btn primary imp-go" autoFocus onClick={() => onOpen(status.project.id)}>Open project</button>}
           {status.at === 'failed' && <button type="button" className="btn primary imp-go" autoFocus onClick={onRetry}>Choose another file</button>}
         </div>
       </div>

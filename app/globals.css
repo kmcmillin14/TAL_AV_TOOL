@@ -1814,16 +1814,6 @@ div.v3d-size input { width: 46px; }
 
 /* ============================================ STEP 00 — ENTRY PAGE ============================================ */
 
-.decision-note {
-  display: flex; gap: 12px;
-  padding: 16px 20px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 12px; line-height: 1.6;
-  color: var(--text-secondary);
-}
-.decision-note strong { color: var(--text-primary); font-weight: 600; }
 
 /* ===== Step 00 — three ways in (spec: Step 00) =====
    Three peer cards that fill the height left under the details panel (never below 280px). */
@@ -5114,8 +5104,8 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 
 /* ── Opening a file: the pop-up (spec: Home and Start imports) ─────────────── */
 /* Held by its top edge, so the heading stays put while the pop-up grows; compact on a phone too. */
-.cmp-overlay.imp-overlay { z-index: 200; align-items: flex-start; padding: calc(16vh / var(--root-zoom)) 20px 20px; }
-.cmp-modal.imp-modal { position: relative; max-width: 480px; height: auto; border-radius: 12px; overflow: hidden; }
+.imp-overlay { z-index: 200; align-items: flex-start; padding: calc(16vh / var(--root-zoom)) 20px 20px; }
+.imp-modal { position: relative; max-width: 480px; height: auto; border-radius: 12px; overflow: hidden; }
 /* One mark for the state: a turning ring while the file loads, then the result. */
 .imp-head { display: flex; align-items: center; gap: 14px; padding-right: 40px; }
 .imp-head > div { min-width: 0; }

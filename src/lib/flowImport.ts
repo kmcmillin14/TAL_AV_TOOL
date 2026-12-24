@@ -2,6 +2,7 @@
 // Input: raw clipboard/CSV text. Output: typed rows + per-line skip reasons —
 // never guesses on unparseable data (spec 2026-07-18-workflow-friction-fixes).
 
+import { units } from './utils/units'
 import { FLOW_LIMITS } from './validations/schemas'
 
 export interface ParsedFlowRow {
@@ -27,7 +28,7 @@ const SYNONYMS: Record<Col, RegExp> = {
   thru: /\b(moves?|thru|throughput|rate|trips?|cycles?)\b/i,
   lift: /\b(lift|height)\b/i,
 }
-const FT_PER_M = 3.28084
+const FT_PER_M = units.distance.toImperial(1)
 /** Feet per unit, by how a heading names it. Feet are first: "Distance in ft" isn't inches. */
 const LENGTH_UNITS: [RegExp, number][] = [
   [/\b(ft|feet|foot)\b/i, 1],

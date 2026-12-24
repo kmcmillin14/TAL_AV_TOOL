@@ -36,8 +36,7 @@ export function useProjectImport({ jsonOnly = false, into }: { jsonOnly?: boolea
     try {
       let skipped: string[] = [], savedAt: Date | undefined
       const project = await importProjectFile(file, {
-        jsonOnly, into, onSavedAt: at => { savedAt = at },
-        onSkipped: drops => { skipped = [...new Set(drops.map(skippedLabel))] },
+        jsonOnly, into, onRead: f => { skipped = [...new Set(f.drops.map(skippedLabel))]; savedAt = f.savedAt },
       })
       result = { at: 'loaded', project, skipped, savedAt }
     } catch (err) {
@@ -69,7 +68,7 @@ export function useProjectImport({ jsonOnly = false, into }: { jsonOnly?: boolea
       />
       {shown && (
         <ImportDialog {...shown} onRetry={pick} onClose={close}
-          onOpen={() => { if (shown.status.at === 'loaded') router.push(`/projects/${shown.status.project.id}/step2`) }} />
+          onOpen={id => router.push(`/projects/${id}/step2`)} />
       )}
     </>
   )

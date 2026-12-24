@@ -18,7 +18,7 @@ describe('importProjectFromJson with odd files', () => {
     const p = importProjectFromJson(file({
       projectName: 'P', shiftsPerDay: -4, loads: 'oops',
       flows: [{ id: 'a', origin: 'Dock', distanceFt: -5, thruPerHr: 12 }, null],
-    }), { onSkipped: d => { skipped = d } })
+    }), { onRead: f => { skipped = f.drops } })
     expect(p.projectName).toBe('P')
     expect(p.flows).toHaveLength(1)
     expect(p.flows![0]).toMatchObject({ origin: 'Dock', thruPerHr: 12, distanceFt: 0 })
@@ -26,7 +26,7 @@ describe('importProjectFromJson with odd files', () => {
   })
 
   it('gives the date the file was saved, or the project changed in one without', () => {
-    const at = (json: string) => { let d: Date | undefined; importProjectFromJson(json, { onSavedAt: s => { d = s } }); return d?.toISOString() }
+    const at = (json: string) => { let d: Date | undefined; importProjectFromJson(json, { onRead: f => { d = f.savedAt } }); return d?.toISOString() }
     const project = { projectName: 'P', updatedAt: '2026-05-01T00:00:00.000Z' }
     expect(at(JSON.stringify({ schemaVersion: 1, exportedAt: '2026-06-02T00:00:00.000Z', project }))).toBe('2026-06-02T00:00:00.000Z')
     expect(at(JSON.stringify(project))).toBe(project.updatedAt)

@@ -796,13 +796,12 @@ const MAX_IMPORT_JSON_CHARS = 8_000_000
 export interface ImportOptions {
   /** The project the import was started from: filled in place while it holds only its header details, which win over the file's. */
   into?: string
-  /** Called with the values the file held that are not valid; everything else is imported. */
-  onSkipped?: (drops: SaveDrop[]) => void
-  /** Called with the time the file was saved, when it holds a readable one. */
-  onSavedAt?: (savedAt: Date) => void
+  /** Called once imported, with the values the file held that are not valid (everything else is in) and the time it was
+   *  saved, when it holds a readable one. */
+  onRead?: (file: { drops: SaveDrop[]; savedAt?: Date }) => void
 }
 
-export function importProjectFromJson(json: string, { into, onSkipped, onSavedAt }: ImportOptions = {}): StoredProject {
+export function importProjectFromJson(json: string, { into, onRead }: ImportOptions = {}): StoredProject {
   if (json.length > MAX_IMPORT_JSON_CHARS) {
     throw new Error('This file is too large to import.')
   }
@@ -874,8 +873,7 @@ export function importProjectFromJson(json: string, { into, onSkipped, onSavedAt
   if (at < 0) all.push(imported)
   else all[at] = imported
   writeAll(all)
-  if (drops.length) onSkipped?.(drops)
   const savedAt = new Date(String((isWrapped && (parsed as Record<string, unknown>).exportedAt) || rawProject.updatedAt))
-  if (!isNaN(savedAt.getTime())) onSavedAt?.(savedAt)
+  onRead?.({ drops, savedAt: isNaN(savedAt.getTime()) ? undefined : savedAt })
   return imported
 }
