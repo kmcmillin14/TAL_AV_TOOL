@@ -13,7 +13,7 @@ A web tool that lets TAL apps engineers and customers size AGV/AMR fleets — lo
 - **Next.js 16.5.3** (App Router, Turbopack) — React 19, TypeScript strict
 - **React Hook Form 7** + **Zod 4** — form state + validation
 - **Browser-only state** — `localStorage` via `src/lib/storage.ts`. No backend database.
-- **Toyota Type** for body/heading (`public/fonts/ToyotaType-*.otf`), **JetBrains Mono** stack for numerics
+- **Toyota Type** for everything, figures included (`public/fonts/ToyotaType-*.otf`)
 - **Vercel** — static landing + per-page serverless functions
 
 ## 3. Non-negotiable rules
@@ -123,7 +123,7 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   questionnaire and the intake. A question that feeds nothing is folded away, never deleted.
   > Note (2026-12-15): reverses the 2026-12-10 rule that complexity questions live on Pricing only.
 
-- **Typography: Toyota Type is the only intentional font.** Body/heading uses `var(--tal-font-family)`, numerics use `var(--tal-font-numeric)`. The CSS variable definitions include a system-font fallback chain (`-apple-system`, `sans-serif`, etc.) for graceful degradation if the bundled font fails to load — that fallback chain is **not** a license to reference system fonts elsewhere. Never use Inter, Roboto, Arial, etc. as primary `font-family` values in components or new CSS.
+- **Typography: Toyota Type is the only intentional font.** Body/heading uses `var(--tal-font-family)`, numerics use `var(--tal-font-numeric)`, which is the same face. Text sizes and corners come only from the `--fs-*` (seven sizes) and `--r-*` tokens in `globals.css`; `check:arch` rejects a loose px value. The CSS variable definitions include a system-font fallback chain (`-apple-system`, `sans-serif`, etc.) for graceful degradation if the bundled font fails to load — that fallback chain is **not** a license to reference system fonts elsewhere. Never use Inter, Roboto, Arial, etc. as primary `font-family` values in components or new CSS.
 
 ## 4. Module boundaries
 

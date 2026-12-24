@@ -87,6 +87,12 @@ for (const f of walk('src/components', ['.ts', '.tsx']).concat(walk('app', ['.ts
 //      the CSS-variable definitions are allowed; flagged names never appear there).
 for (const f of walk('app', ['.css']).concat(walk('src', ['.ts', '.tsx', '.css']))) {
   for (const line of read(f).split('\n')) {
+    if (/JetBrains|Plex Mono|ui-monospace/.test(line)) {
+      fail('typography', `${f}: monospace font in "${line.trim()}" (Toyota Type only, figures too)`)
+    }
+    if (f.endsWith('globals.css') && /font-size:\s*[\d.]+px|border-radius:[^;]*\b(?!999px)[1-9][\d.]*px/.test(line) && !/clamp/.test(line)) {
+      fail('typography', `${f}: loose size in "${line.trim()}" (use a --fs-* or --r-* token)`)
+    }
     if (/font-family/i.test(line) && /\b(Inter|Roboto)\b/.test(line)) {
       fail('typography', `${f}: forbidden font in "${line.trim()}" (Toyota Type only)`)
     }

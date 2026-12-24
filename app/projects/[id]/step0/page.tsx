@@ -97,8 +97,8 @@ export default function Step0Page() {
                     onChange={e => saveMeta('opportunityType', e.target.value)}
                     aria-label="Opportunity prefix"
                   >
-                    <option value="opp">OPP</option>
-                    <option value="lead">LEAD</option>
+                    <option value="opp">Opp</option>
+                    <option value="lead">Lead</option>
                   </select>
                   <input id="tb-opp" type="text" placeholder="Number" {...fieldProps('opportunityNumber')} />
                 </span>

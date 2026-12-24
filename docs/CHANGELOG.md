@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24: One typeface, one set of sizes
+
+- **Toyota Type everywhere.** Labels, figures and the Start buttons no longer use a typewriter font in spaced
+  capitals; labels read in normal case. The charts drawn for the PowerPoint file use Toyota Type too.
+- **One set of sizes.** Seven text sizes (12 px smallest) and three corners (small marks, controls, cards) as
+  tokens in `globals.css`; `check:arch` rejects a loose px value or a monospace font.
+- **One dropdown arrow**, and the bottom bar reaches both window edges on every step, Presentation included.
+- Looks only: no calculation, gate or price changed.
+
 ## 2026-12-24 — Import pop-up: five fixes
 
 - It names the job in the file, and says when details typed on Start are kept instead.

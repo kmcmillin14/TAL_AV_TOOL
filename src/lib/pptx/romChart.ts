@@ -63,7 +63,7 @@ export function renderPaybackChartPng(rom: RomSummary): Uint8Array | null {
   }
 
   // Y gridlines + $ labels (5 steps).
-  ctx.font = "600 22px 'JetBrains Mono',ui-monospace,monospace"; ctx.textAlign = 'right'
+  ctx.font = "600 22px 'Toyota Type',-apple-system,sans-serif"; ctx.textAlign = 'right'
   for (let i = 0; i <= 4; i++) {
     const v = lo + ((hi - lo) * i) / 4
     const y = py(v)
@@ -86,7 +86,7 @@ export function renderPaybackChartPng(rom: RomSummary): Uint8Array | null {
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke()
 
   // X labels (years).
-  ctx.font = "600 22px 'JetBrains Mono',ui-monospace,monospace"; ctx.textAlign = 'center'; ctx.fillStyle = GRAY
+  ctx.font = "600 22px 'Toyota Type',-apple-system,sans-serif"; ctx.textAlign = 'center'; ctx.fillStyle = GRAY
   for (let yr = 0; yr <= years; yr++) ctx.fillText(`Yr ${yr}`, px(yr), y1 + 30)
 
   // Break-even marker + a rounded callout chip on the crossover.
@@ -123,7 +123,7 @@ export function renderPaybackChartPng(rom: RomSummary): Uint8Array | null {
   // Final cumulative value label at the right end of the curve.
   const last = points[points.length - 1]
   const positive = last.cumulative >= 0
-  ctx.font = "800 24px 'JetBrains Mono',ui-monospace,monospace"
+  ctx.font = "800 24px 'Toyota Type',-apple-system,sans-serif"
   ctx.fillStyle = positive ? GAIN_INK : RED; ctx.textAlign = 'right'
   ctx.fillText((positive ? '+' : '-') + money(Math.abs(last.cumulative)), x1 - 4, py(last.cumulative) - 18)
 

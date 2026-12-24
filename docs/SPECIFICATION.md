@@ -4,6 +4,14 @@ The functional spec ("what the app does"). For architectural rules ("how it's bu
 
 ---
 
+## Look (owner, 2026-12-24)
+
+- **Type:** Toyota Type for everything, figures included; labels in normal case. Seven sizes (`--fs-*`), 12 px smallest.
+- **Corners:** small marks, controls and cards (`--r-*`). Every dropdown shows the same arrow, and the bottom bar
+  reaches both window edges.
+
+---
+
 ## Workflow — seven steps (owner, 2026-11-18; the Simulation branch — `main` has six, see below)
 
 One project moves left to right through seven steps. Each step has one job and hands the next
@@ -858,7 +866,7 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 - **Keyboard reorder** — the drag handle is a focusable button; ArrowUp/ArrowDown moves the flow (crossing a boundary adopts the neighbor's group).
 - **Layout** (column header; the explanatory tooltip on route-average speed is kept) is a one-line tier picker: the closed trigger shows the layout name only — **High / Medium / Low** (highest-first). The avg/max ft·s⁻¹ detail moves **into the dropdown option rows** (small secondary text) and the header tooltip; there is no second line in the grid. A click-through panel explains each tier (`High — Open lanes, few turns · 70%`, `Medium — Mixed warehouse traffic · 50%`, `Low — Congested, many turns · 30%`), each row showing the resulting **Avg** and the vehicle's **Max** (rated) speed, loaded / empty, in the active unit (**ft/s** imperial · **m/s** metric). Backed by the unchanged `routeLayout` enum.
 - **Transfer** is a one-line select whose closed trigger reads `Method · Ns` — the method name and the effective transfer seconds (`transferSecOverride` if set, else the method's `load + unload`). The dropdown carries the method chooser, the lift-height field for lifting methods (an accent dot hints when height is still 0), and a **`Transfer time (s)`** numeric field prefilled with the effective value. **Custom transfer override:** committing a number ≠ the vehicle-method default sets `Flow.transferSecOverride` (total load+unload seconds); the closed trigger then renders in accent color with a trailing `*`; clearing the field removes the override and reverts to the method default.
-- **Cycle** renders as whole seconds (e.g. `234s`, mono) — a button that opens the click-through breakdown popover. The popover leads with a **full-width labeled composition bar** (travel / transfer / lift, each segment proportional to its seconds with a small label + seconds); when the transfer time is engineer-overridden the transfer segment is marked (`*` + "engineer override" note). The 4-px in-cell anatomy bar is removed. **Demand** renders fractional `rawVehicles` to 2 dp (e.g. `2.34 vehicles`); the integer `⌈baseFleet⌉` appears only in the summary box.
+- **Cycle** renders as whole seconds (e.g. `234s`) — a button that opens the click-through breakdown popover. The popover leads with a **full-width labeled composition bar** (travel / transfer / lift, each segment proportional to its seconds with a small label + seconds); when the transfer time is engineer-overridden the transfer segment is marked (`*` + "engineer override" note). The 4-px in-cell anatomy bar is removed. **Demand** renders fractional `rawVehicles` to 2 dp (e.g. `2.34 vehicles`); the integer `⌈baseFleet⌉` appears only in the summary box.
 - Distance shown in m when the unit toggle is metric, ft in imperial. **Storage always imperial** per ARCHITECTURE.md §3.
 - The Vehicle cell renders the vehicle's `heroImage` thumbnail, falling back to a deterministic per-vehicle color dot (hash → palette) on image error.
 

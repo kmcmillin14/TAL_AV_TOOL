@@ -266,7 +266,7 @@ export default function PersistentHeader({
         onClick={() => setEditing(field)}
       >
         {/* An unset field shows its label alone — a dash is a character the
-            reader has to interpret, and "—" next to "TAL ENGINEER" reads as a
+            reader has to interpret, and "—" next to "TAL engineer" reads as a
             value rather than an absence. The button is still the way to fill it. */}
         {label && <span className="label">{label}</span>}
         {displayValue
@@ -302,7 +302,7 @@ export default function PersistentHeader({
         {/* Step 00 shows these fields once, in its title block. */}
         {currentStep !== 0 && <div className="hero-meta-line">
           <div className="hero-meta-half hero-meta-left">
-          {renderInlineItem('versionNumber', 'REV', editValues.versionNumber, 'v1.0')}
+          {renderInlineItem('versionNumber', 'Rev', editValues.versionNumber, 'v1.0')}
           <span className="hero-meta-sep" aria-hidden />
 
           <div className="hero-meta-item opp-item">
@@ -316,8 +316,8 @@ export default function PersistentHeader({
               }}
               aria-label="Opportunity prefix"
             >
-              <option value="opp">OPP</option>
-              <option value="lead">LEAD</option>
+              <option value="opp">Opp</option>
+              <option value="lead">Lead</option>
             </select>
             {editing === 'opportunityNumber' ? (
               <input
@@ -356,11 +356,11 @@ export default function PersistentHeader({
           <span className="hero-meta-sep hero-meta-center" aria-hidden />
 
           <div className="hero-meta-half hero-meta-right">
-          {renderInlineItem('customerName', 'CUSTOMER', editValues.customerName)}
+          {renderInlineItem('customerName', 'Customer', editValues.customerName)}
           <span className="hero-meta-sep" aria-hidden />
-          {renderInlineItem('projectName',  'PROJECT',  editValues.projectName)}
+          {renderInlineItem('projectName',  'Project',  editValues.projectName)}
           <span className="hero-meta-sep" aria-hidden />
-          {renderInlineItem('bastianRep',   'TAL ENGINEER', editValues.bastianRep)}
+          {renderInlineItem('bastianRep',   'TAL engineer', editValues.bastianRep)}
           </div>
         </div>}
 
