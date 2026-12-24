@@ -20,7 +20,8 @@ export async function importProjectFile(file: File, { jsonOnly = false, ...optio
   try {
     return importProjectFromJson(text, options)
   } catch (err) {
-    // Not JSON at all: any file can be dropped on the page, so say what to choose, not the parser's error.
+    // Not JSON inside: say so of a .json file; of any other kind dropped on the page, say what to choose.
+    if (err instanceof SyntaxError && file.name.toLowerCase().endsWith('.json')) throw new Error('This file is damaged or isn’t a saved revision.')
     if (err instanceof SyntaxError) throw new Error(jsonOnly ? 'Choose a saved revision (.json).' : 'Choose a questionnaire (.pdf) or a saved revision (.json).')
     throw err
   }

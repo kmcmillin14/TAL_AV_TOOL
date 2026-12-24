@@ -8,6 +8,8 @@ describe('importProjectFile with a file that is not a project', () => {
     expect(importProjectFile(xlsx, { jsonOnly: true })).rejects.toThrow('Choose a saved revision (.json).'))
   it('names both file types on Start', () =>
     expect(importProjectFile(xlsx)).rejects.toThrow('Choose a questionnaire (.pdf) or a saved revision (.json).'))
+  it('says a broken .json is damaged', () =>
+    expect(importProjectFile(new File(['{ not a project'], 'A v2.json'), { jsonOnly: true })).rejects.toThrow('This file is damaged or isn’t a saved revision.'))
 })
 
 describe('importProjectFile started and then closed', () => {

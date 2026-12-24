@@ -15,8 +15,10 @@ const NAMED = 6
 const ICON = { good: 'check', warn: 'warn', bad: 'x' } as const
 
 /** Which job the file is, in its own words, so a wrong one is seen before it is opened. */
-const facts = ({ job, savedAt }: FileRead): [string, string | undefined][] => [
-  ['Revision', job.versionNumber], ['Customer', job.customerName], ['Project', job.projectName],
+const facts = ({ job, savedAt }: FileRead, file: string): [string, string | undefined][] => [
+  // A questionnaire PDF has no revision to give.
+  ...(job.versionNumber?.trim() || !file.toLowerCase().endsWith('.pdf') ? [['Revision', job.versionNumber] as [string, string | undefined]] : []),
+  ['Customer', job.customerName], ['Project', job.projectName],
   ['Last saved', savedAt?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })],
 ]
 /** Details typed on Start that the project keeps although the file says otherwise. */
@@ -39,7 +41,7 @@ export default function ImportDialog({ file, status, onOpen, onRetry, onClose }:
     <div className="cmp-overlay imp-overlay" onClick={status.at === 'loading' ? undefined : onClose}>
       <div className="cmp-modal imp-modal" role="dialog" aria-modal="true" aria-labelledby="imp-title" aria-busy={status.at === 'loading'}
         ref={dialog} onClick={e => e.stopPropagation()}
-        onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') e.preventDefault() }}   /* no undo behind the pop-up */>
+        onKeyDown={e => { e.currentTarget.dataset.keys = ''; if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') e.preventDefault() }}   /* no undo behind the pop-up */>
         <button type="button" className="cmp-close imp-close" aria-label="Close" onClick={onClose}><Icon name="x" size={14} /></button>
 
         <div className="imp-body">
@@ -60,7 +62,7 @@ export default function ImportDialog({ file, status, onOpen, onRetry, onClose }:
             {typed.length > 0 && <p className="imp-note is-warn">Your project keeps what you typed on Start: {typed.join(', ')}.</p>}
           </div>
           {status.at === 'loaded' && (
-            <dl className="imp-facts">{facts(status.read).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value?.trim() ? value : <span>Not given</span>}</dd></div>)}</dl>
+            <dl className="imp-facts">{facts(status.read, file).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value?.trim() ? value : <span>Not given</span>}</dd></div>)}</dl>
           )}
           {status.at === 'loaded' && <button type="button" className="btn primary imp-go" autoFocus onClick={() => onOpen(status.project.id)}>Open project</button>}
           {status.at === 'failed' && <button type="button" className="btn primary imp-go" autoFocus onClick={onRetry}>Choose another file</button>}

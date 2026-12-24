@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24: Import pop-up touch-ups
+
+- The main button shows a focus ring only once the keyboard is used; Enter still works straight away.
+- A questionnaire PDF no longer lists *Revision: Not given*: it has none to give.
+- A broken `.json` reads *This file is damaged or isn’t a saved revision.*
+
 ## 2026-12-24: One typeface, one set of sizes
 
 - **Toyota Type everywhere.** Labels, figures and the Start buttons no longer use a typewriter font in spaced

@@ -5070,4 +5070,7 @@ select.engine-inline-num { width: 58px; padding-right: 20px; background-position
 .imp-facts dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .imp-facts dd span { font-weight: 400; color: var(--text-secondary); }
 .imp-go { width: 100%; justify-content: center; margin-top: 24px; padding: 13px 18px; font-size: var(--fs-md); }
+/* The button takes focus as it appears (Enter works); its ring waits for the keyboard. */
+.imp-modal:not([data-keys]) .imp-go { outline: none; }
+.imp-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .imp-mark.is-busy { animation-duration: 3s; } }
