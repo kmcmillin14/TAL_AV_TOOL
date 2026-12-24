@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 — A pop-up when a file is loaded
+
+- Loading a questionnaire or a revision (Home, Start) opens a pop-up in place of the green box: it shows the file loading, then
+  the revision, customer, project and date last saved. *Open project* goes on; it no longer opens by itself.
+- Import flows: a cycle time column is skipped with the reason instead of being read as moves; a moves column beside it is used.
+- Slides unticked on Presentation are ticked again after Clear or after a file fills the project.
+
 ## 2026-12-23 — Cleanup after the audit
 
 - One source each for the total cost of ownership, the ramp answer (`rampOf`), the route limits (`FLOW_LIMITS`), the row

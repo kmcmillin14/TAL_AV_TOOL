@@ -87,4 +87,17 @@ describe('units, rates and limits (pre-launch audit)', () => {
     expect(r.rows.map(x => x.origin)).toEqual(['A'])
     expect(r.skipped.map(s => s.reason)).toEqual(['distance is over 100,000 ft', 'moves are over 10,000 an hour', 'lift height is over 100 ft'])
   })
+
+  it('skips a cycle time instead of reading it as moves', () => {
+    for (const h of ['Cycle time (minutes)', 'Cycle time (sec)', 'Cycle (sec)', 'CycleTime', 'Trip time']) {
+      const r = parseFlowImport(`From,To,Distance,${h}\nA,B,100,3`)
+      expect(r.rows, h).toEqual([])
+      expect(r.skipped[0].reason).toBe('moves must be per hour')
+    }
+    expect(parseFlowImport('From,To,Distance,Cycles per minute\nA,B,100,2').rows[0].thruPerHr).toBe(120)
+  })
+
+  it('takes the moves column when a cycle time stands before it', () => {
+    expect(parseFlowImport('From,To,Distance,Cycle time (min),Moves/hr\nA,B,100,3,20').rows[0].thruPerHr).toBe(20)
+  })
 })

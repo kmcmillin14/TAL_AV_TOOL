@@ -5111,3 +5111,31 @@ select.engine-inline-num { width: 58px; padding-right: 4px; cursor: pointer; }
 .road-note ul { margin: 8px 0 2px; padding-left: 18px; line-height: 1.6; }
 .road-note > a { align-self: flex-start; }
 .road-note a { margin-left: auto; font-weight: 600; color: var(--text-primary); }
+
+/* ── Opening a file: the pop-up (spec: Home and Start imports) ─────────────── */
+/* Held by its top edge, so the heading stays put while the pop-up grows; compact on a phone too. */
+.cmp-overlay.imp-overlay { z-index: 200; align-items: flex-start; padding: calc(16vh / var(--root-zoom)) 20px 20px; }
+.cmp-modal.imp-modal { position: relative; max-width: 480px; height: auto; border-radius: 12px; overflow: hidden; }
+/* One mark for the state: a turning ring while the file loads, then the result. */
+.imp-head { display: flex; align-items: center; gap: 14px; padding-right: 40px; }
+.imp-head > div { min-width: 0; }
+.imp-mark { flex: none; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.imp-mark.is-busy { border: 3px solid var(--border); border-top-color: var(--accent); animation: imp-turn 0.8s linear infinite; }
+.imp-mark.is-good { background: var(--good-soft); color: var(--good); }
+.imp-mark.is-warn { background: var(--warn-soft); color: var(--warn); }
+.imp-mark.is-bad { background: var(--bad-soft); color: var(--bad); }
+@keyframes imp-turn { to { transform: rotate(360deg); } }
+.imp-close { position: absolute; top: 12px; right: 12px; }
+.imp-body { padding: 28px; overflow-y: auto; }
+.imp-body h2 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+.imp-name { margin: 2px 0 0; font-size: 14px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.imp-note { margin: 16px 0 0; font-size: 15px; }
+.imp-note.is-bad { color: var(--bad); }
+.imp-note.is-warn { color: var(--warn); }
+.imp-facts { margin: 20px 0 0; font-size: 15px; }
+.imp-facts div { display: flex; justify-content: space-between; gap: 24px; padding: 8px 0; border-top: 1px solid var(--border); }
+.imp-facts dt { color: var(--text-secondary); }
+.imp-facts dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.imp-facts dd span { font-weight: 400; color: var(--text-secondary); }
+.imp-go { width: 100%; justify-content: center; margin-top: 24px; padding: 13px 18px; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .imp-mark.is-busy { animation-duration: 3s; } }

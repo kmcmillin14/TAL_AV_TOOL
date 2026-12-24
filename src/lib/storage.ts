@@ -1,3 +1,4 @@
+import type { PptxSelection } from './pptx/sections'
 import { FLOW_LIMITS, flowSchema, loadSchema, partialProjectSchema, SCHEMA_VERSION, transferSetSchema, type PartialProjectFormData } from './validations/schemas'
 import { projectFilename } from './projectFilename'
 import { questionnaireSources } from './answerSources'
@@ -562,6 +563,10 @@ function salvageParse(inputRaw: PartialProjectFormData, stored?: StoredProject):
 type Background = { data?: string; fingerprint?: string; page?: number }
 /** Which drawing an image is: the source file and, for a PDF, the rendered page. */
 const drawingKey = (bg: Background | undefined) => (bg ? `${bg.fingerprint ?? ''}#${bg.page ?? 1}` : null)
+/** The slides ticked on Presentation, by project, kept while the app is open. They belong to the job the project holds:
+ *  Clear and an import forget them. */
+export const chosenSlides = new Map<string, PptxSelection>()
+
 const drawings = new Map<string, { key: string; data: string }>()
 
 /** A project's in-memory image, only while it is the drawing its layout names — so undo, clear or
@@ -693,6 +698,7 @@ export function deleteProject(id: string): boolean {
   if (next.length === all.length) return false
   lastSnapshotAt.delete(id)
   drawings.delete(id)
+  chosenSlides.delete(id)
   writeAll(next)
   return true
 }
@@ -749,6 +755,7 @@ export function clearProject(id: string): StoredProject | null {
     clearedAt: new Date().toISOString(),
     _undoSnapshot: snapshot,
   }
+  chosenSlides.delete(id)
   all[idx] = cleared
   writeAll(all)
   return cleared
@@ -791,9 +798,11 @@ export interface ImportOptions {
   into?: string
   /** Called with the values the file held that are not valid; everything else is imported. */
   onSkipped?: (drops: SaveDrop[]) => void
+  /** Called with the time the file was saved, when it holds a readable one. */
+  onSavedAt?: (savedAt: Date) => void
 }
 
-export function importProjectFromJson(json: string, { into, onSkipped }: ImportOptions = {}): StoredProject {
+export function importProjectFromJson(json: string, { into, onSkipped, onSavedAt }: ImportOptions = {}): StoredProject {
   if (json.length > MAX_IMPORT_JSON_CHARS) {
     throw new Error('This file is too large to import.')
   }
@@ -842,6 +851,7 @@ export function importProjectFromJson(json: string, { into, onSkipped }: ImportO
   const typed = at < 0 ? {} : typedHeader(all[at])
   const id = host.id ?? generateId()
   stashDrawing(id, data as Record<string, unknown>)
+  chosenSlides.delete(id)
   const now = new Date().toISOString()
   const imported: StoredProject = {
     ...defaultFields(),
@@ -865,5 +875,7 @@ export function importProjectFromJson(json: string, { into, onSkipped }: ImportO
   else all[at] = imported
   writeAll(all)
   if (drops.length) onSkipped?.(drops)
+  const savedAt = new Date(String((isWrapped && (parsed as Record<string, unknown>).exportedAt) || rawProject.updatedAt))
+  if (!isNaN(savedAt.getTime())) onSavedAt?.(savedAt)
   return imported
 }

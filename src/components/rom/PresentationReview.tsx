@@ -11,7 +11,7 @@ import { useDialog } from '@/src/lib/useDialog'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Icon from '@/src/design-system/components/Icon'
-import { type StoredProject } from '@/src/lib/storage'
+import { chosenSlides, type StoredProject } from '@/src/lib/storage'
 import ExportMenu from '@/src/components/ExportMenu'
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -49,9 +49,6 @@ const nativeSrc = (n: number) => `/templates/slides/${String(n).padStart(2, '0')
 
 /** Slides whose numbers rest on the economic assumptions — their inputs sit on the slide (owner, 2026-12-10). */
 const INPUT_SLIDES = new Set(['investment'])
-
-/** The slides ticked per project, kept while the app is open: a *Fix on…* link leaves this page and comes back. */
-const chosenSlides = new Map<string, PptxSelection>()
 
 export default function PresentationReview({ project, onPatch, backHref }: {
   project: StoredProject; onPatch: (patch: Partial<StoredProject>) => void

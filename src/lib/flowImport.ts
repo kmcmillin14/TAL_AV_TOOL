@@ -40,6 +40,8 @@ const LENGTH_UNITS: [RegExp, number][] = [
   [/\binch(es)?\b|\bin\W*$/i, 1 / 12],
 ]
 const feetPer = (heading: string) => LENGTH_UNITS.find(([re]) => re.test(heading))?.[1]
+/** A column of times, not of moves: "Cycle time (minutes)", "Cycle (sec)". */
+const isTime = (heading: string) => /\b(time|duration)\b/i.test(heading) || /\bcycle\W+(s|secs?|seconds?|mins?|minutes?)\b/i.test(heading)
 /** Moves an hour per unit of the heading. "Min moves" and "Moves (min)" are a minimum, not a rate. */
 const HOURLY = /\b(h|hrs?|hours?|hourly)\b/i
 const perHour = (heading: string) => HOURLY.test(heading) ? 1
@@ -93,7 +95,9 @@ export function parseFlowImport(text: string): FlowImportResult {
     const cells = splitLine(allLines[i], delim)
     const found: Partial<Record<Col, number>> = {}
     for (const [col, re] of Object.entries(SYNONYMS) as [Col, RegExp][]) {
-      const idx = cells.findIndex(c => re.test(words(c)))
+      const named = (c: string) => re.test(words(c))
+      const real = col === 'thru' ? cells.findIndex(c => named(c) && !isTime(words(c))) : -1   // moves before a cycle time
+      const idx = real !== -1 ? real : cells.findIndex(named)
       if (idx !== -1 && found[col] === undefined) found[col] = idx
     }
     if (Object.keys(found).length >= 2) {
@@ -111,7 +115,7 @@ export function parseFlowImport(text: string): FlowImportResult {
         // A lift with no unit is in the distance's when that is meters; kilometers or yards say nothing about a lift.
         liftBy = feetPer(heading('lift')) ?? (distanceBy === FT_PER_M ? distanceBy : 1)
         thruBy = perHour(heading('thru'))
-        notHourly = NOT_HOURLY.test(heading('thru'))
+        notHourly = NOT_HOURLY.test(heading('thru')) || isTime(heading('thru'))
       }
     }
     break // only the first non-empty line is a header candidate

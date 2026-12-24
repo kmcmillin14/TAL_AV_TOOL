@@ -183,11 +183,15 @@ they don't (no Intake answers, or the *Select Vehicle Type* path). Step 01 keeps
 Below 880 px the cards stack.
 
 Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped accepted); every import
-mints a fresh project id and lands on the vehicle library. Import failures show an inline error note.
+mints a fresh project id.
+**Import pop-up (owner, 2026-12-24, `ImportDialog`):** choosing or dropping a file on Home or Start opens a pop-up: a turning ring while
+the file loads (0.9 s at least), then a mark for the result and which job the file is: revision, customer, project and the date it was last saved. *Open project*
+goes to the vehicle library; nothing opens by itself. A file that can't be read says why, with *Choose another file*. Closing the pop-up
+stays on the page; the loaded project is in Recent projects.
 On Start, a project that holds only its header details takes the import itself (same id, one undo), and details typed there win
 over the file's; one with answers is left alone and the import becomes its own project (2026-12-23). Values the file holds that are
-not valid are left out and named in the note (*Loaded, except…*), which waits for *Open project*. A `.json` with no project field is
-refused. Leaving the page before the import opens cancels the move to it. A step opened for a project that is not in this browser says
+not valid are left out and named in the pop-up (*Loaded, except…*). A `.json` with no project field is
+refused. A step opened for a project that is not in this browser says
 so, with *Go to Home*.
 
 ### 06 Presentation (2026-12-10 — replaces *06 Export*)
@@ -846,7 +850,7 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 - **Drag to reorder.** A grip handle in the `#` gutter drags a flow to a new position (insertion line shows where it lands). Dropping onto another group's rows — or onto a group header — moves the flow into that group, so drag doubles as the regroup gesture.
 - **First flow (2026-12-22)** — with no flows or groups, the table and its toolbar give way to one starter:
   *Start with your first flow*, a large red **Add flow**, and links to import from a spreadsheet or set up a group.
-- **Import flows** — an inline paste panel (no modal) above the flow table, under the flow toolbar: paste spreadsheet rows (TSV/CSV, header auto-detect: `origin`/`from` · `destination`/`to` · `distance` [km, m, cm, mm, yd, mi and in convert to ft] · `moves`/`thru`/`rate` · `lift`/`height`; each column converts by its own heading, `m`/`metres` included; semicolons work; `12,5` and moves *per day* and rows over the limits are skipped with the reason; moves per minute or second become per hour; headerless input assumes origin, destination, distance, thru[, lift] order) → preview + skipped-row reasons → "Add N flows". A project holds 500 routes: the panel says how many still fit. Parser is pure (`src/lib/flowImport.ts`).
+- **Import flows** — an inline paste panel (no modal) above the flow table, under the flow toolbar: paste spreadsheet rows (TSV/CSV, header auto-detect: `origin`/`from` · `destination`/`to` · `distance` [km, m, cm, mm, yd, mi and in convert to ft] · `moves`/`thru`/`rate` · `lift`/`height`; each column converts by its own heading, `m`/`metres` included; semicolons work; `12,5` and moves *per day*, cycle times and rows over the limits are skipped with the reason; moves per minute or second become per hour; headerless input assumes origin, destination, distance, thru[, lift] order) → preview + skipped-row reasons → "Add N flows". A project holds 500 routes: the panel says how many still fit. Parser is pure (`src/lib/flowImport.ts`).
 - **Number boxes** (`NumberBox`) keep what is typed as typed; leaving the box brings it to the nearest limit. Limits: a route 100,000 ft, 10,000 moves an hour, a lift or pick/drop height 100 ft, a transfer 3,600 s (`schemas.ts`). A stored route past one is set to it, with a note. Boxes that show a rounded or formatted figure (`UnitInput`, money, counts) use `TypedInput`: what is typed stays until the box is left, and the exact figure is stored.
 - **A value that is not saved** is named under the header on every step (Intake says it at the field).
 - **Undo delete** — deleting a flow shows a 5 s "Flow deleted — Undo" toast (`aria-live polite`) that restores it at its original index. It goes away when the header's Undo has already restored the flow.

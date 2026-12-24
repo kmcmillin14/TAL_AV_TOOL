@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createProject, getProject, importProjectFromJson, listProjects, type SaveDrop } from '../storage'
+import { chosenSlides, clearProject, createProject, getProject, importProjectFromJson, listProjects, type SaveDrop } from '../storage'
 import { importProjectFile, skippedLabel } from '../projectImport'
 
 describe('importProjectFile with a file that is not a project', () => {
@@ -25,6 +25,15 @@ describe('importProjectFromJson with odd files', () => {
     expect(skipped.map(skippedLabel).sort()).toEqual(['Loads', 'Route 1 distance', 'Route 2', 'Shifts per day'])
   })
 
+  it('gives the date the file was saved, or the project changed in one without', () => {
+    const at = (json: string) => { let d: Date | undefined; importProjectFromJson(json, { onSavedAt: s => { d = s } }); return d?.toISOString() }
+    const project = { projectName: 'P', updatedAt: '2026-05-01T00:00:00.000Z' }
+    expect(at(JSON.stringify({ schemaVersion: 1, exportedAt: '2026-06-02T00:00:00.000Z', project }))).toBe('2026-06-02T00:00:00.000Z')
+    expect(at(JSON.stringify(project))).toBe(project.updatedAt)
+    expect(at(JSON.stringify({ projectName: 'P' }))).toBeUndefined()
+    expect(at(JSON.stringify({ projectName: 'P', updatedAt: 'soon' }))).toBeUndefined()
+  })
+
   it.each(['null', '[]', '5', '{"hello":1}', file({ hello: 1 }), file([])])('refuses %s, adding no project', json => {
     const before = listProjects().length
     expect(() => importProjectFromJson(json)).toThrow('not a project file')
@@ -44,5 +53,20 @@ describe('importProjectFromJson with odd files', () => {
     const p = importProjectFromJson(file({ projectName: 'Theirs', shiftsPerDay: 1 }), { into: start.id })
     expect(p.id).not.toBe(start.id)
     expect(getProject(start.id)).toMatchObject({ projectName: 'Mine', shiftsPerDay: 3 })
+  })
+})
+
+describe('slides ticked on Presentation', () => {
+  const ticks = {} as never
+  it('are forgotten on Clear', () => {
+    const { id } = createProject({ projectName: 'A' })
+    chosenSlides.set(id, ticks); clearProject(id)
+    expect(chosenSlides.has(id)).toBe(false)
+  })
+  it('are forgotten when a file fills the project', () => {
+    const { id } = createProject({ projectName: 'A' })
+    chosenSlides.set(id, ticks)
+    expect(importProjectFromJson('{"projectName":"B","shiftsPerDay":2}', { into: id }).id).toBe(id)
+    expect(chosenSlides.has(id)).toBe(false)
   })
 })
