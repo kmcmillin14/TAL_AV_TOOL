@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24: Licenses are part of Software
+
+- The quote shows one Software amount covering Configuration, Testing, Integration and Licenses, listed by name like
+  Professional services. The separate Licenses section is gone from ROM Pricing, its cost bar and the investment slides.
+- No total moves: the licenses keep their set prices (`softwareRange` now includes them). The internal sell-price table in
+  the appendix still lists them on their own row.
+
 ## 2026-12-24: New projects start blank
 
 - Nothing is filled in for the user: shifts, hours, breaks, operators, ramp grade and length, a new flow's distance and

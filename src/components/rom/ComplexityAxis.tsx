@@ -65,7 +65,7 @@ export function AxisTier({ axis, result, multiplier, project, note }: {
  *  Both axes score from project-level answers and the program's total fleet size — nothing
  *  vehicle-specific — so this is ONE fleet-wide result, never repeated per chassis. */
 export default function ConfigureDialog({
-  axis, result, price, missing, open, onOpenChange, project, onPatch, corner,
+  axis, result, price, priceNote, missing, open, onOpenChange, project, onPatch, corner,
 }: {
   axis: GateAxis; result: TierResult
   /** Sits in the header's top corner, beside Close — the priced-tier control. */
@@ -90,7 +90,7 @@ export default function ConfigureDialog({
         <div className="cmp-scroll cx-modal-body">
           <ComplexityMatrix
             axis={axis} result={result} project={project} onPatch={onPatch}
-            price={price} missing={missing} onDone={() => onOpenChange(false)}
+            price={price} priceNote={priceNote} missing={missing} onDone={() => onOpenChange(false)}
           />
         </div>
       </div>

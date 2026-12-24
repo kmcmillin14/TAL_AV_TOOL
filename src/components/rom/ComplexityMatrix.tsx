@@ -30,6 +30,8 @@ export interface MatrixProps {
   onPatch: (patch: Partial<StoredProject>) => void
   /** The section's priced range (after the ± band); absent until the section can be priced. */
   price?: PriceRange
+  /** What the price holds beyond the tier, e.g. *with licenses*. */
+  priceNote?: string
   /** The answers still blocking the price (pricingGate's missing labels). */
   missing?: string[]
   /** Closes the card the matrix sits in. */
@@ -270,7 +272,7 @@ function ComplexityQuestions({ axis, result, project, onPatch, showSource, loadT
 }
 
 /** The card's header: the priced range (or what still blocks it) over the tier scale. */
-function ComplexityScore({ axis, result, project, price, missing }: Pick<MatrixProps, 'axis' | 'result' | 'project' | 'price' | 'missing'>) {
+function ComplexityScore({ axis, result, project, price, priceNote, missing }: Pick<MatrixProps, 'axis' | 'result' | 'project' | 'price' | 'priceNote' | 'missing'>) {
   const pending = notStarted(axis, project, result.score)
   return (
     <>
@@ -279,7 +281,7 @@ function ComplexityScore({ axis, result, project, price, missing }: Pick<MatrixP
           {pending ? <span>No tier yet</span> : <><b>{tierName(result.tier)}</b><span>Score {result.score}</span></>}
         </div>
         <div className="cx-hero-price">
-          {price ? <b>{kUsd(price.low)} – {kUsd(price.high)}</b> : <span>Not priced yet</span>}
+          {price ? <><b>{kUsd(price.low)} – {kUsd(price.high)}</b>{priceNote && <span> {priceNote}</span>}</> : <span>Not priced yet</span>}
         </div>
       </div>
       <TierScale axis={axis} result={result} pending={pending} />
@@ -292,11 +294,11 @@ function ComplexityScore({ axis, result, project, price, missing }: Pick<MatrixP
   )
 }
 
-export default function ComplexityMatrix({ axis, result, project, onPatch, price, missing, onDone }: MatrixProps) {
+export default function ComplexityMatrix({ axis, result, project, onPatch, price, priceNote, missing, onDone }: MatrixProps) {
   const unanswered = hasUnanswered(axis, project)
   return (
     <div className="cx-matrix">
-      <div className="cx-top"><ComplexityScore axis={axis} result={result} project={project} price={price} missing={missing} /></div>
+      <div className="cx-top"><ComplexityScore axis={axis} result={result} project={project} price={price} priceNote={priceNote} missing={missing} /></div>
       <ComplexityQuestions axis={axis} result={result} project={project} onPatch={onPatch} showSource
         loadTypesHref={`/projects/${project.id}/step1#section-01`} />
 

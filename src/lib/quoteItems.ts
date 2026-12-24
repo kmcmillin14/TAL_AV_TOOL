@@ -4,6 +4,7 @@
 import type { StoredProject } from './storage'
 import type { RomSellPriceLine } from './romSellPriceLine'
 import type { Vehicle } from './vehicleLibrary'
+import type { PricedLine } from '@/src/calc/romOptions'
 import { QUESTIONS, isOn } from './complexityMatrix'
 
 /** One line of what a vehicle's hardware price covers. Only the chassis carries a price (its MSRP);
@@ -45,19 +46,21 @@ export function hardwareItems(lines: RomSellPriceLine[]): QuoteItem[] {
   }))
 }
 
-/** The fleet-management platform(s) the fleet runs and the WMS connection when the WMS question is
- *  Yes. Each Qty 1. (The ANT Server and T-One licenses are priced in their own Licenses bucket.) */
-export function softwareItems(lines: RomSellPriceLine[], project: StoredProject): QuoteItem[] {
-  const items: QuoteItem[] = []
-  for (const platform of new Set(lines.map(l => l.vehicle.display.fleetSoftware).filter(Boolean))) {
-    items.push({ label: `${platform} fleet manager`, detail: 'Traffic control and mission management', qty: 1 })
-  }
+/** What Software covers (owner, 2026-12-24): Configuration, Testing, Integration and the licenses, by name only. The
+ *  licenses are set prices and the rest is tiered, but the quote shows one Software amount. */
+export function softwareItems(lines: RomSellPriceLine[], project: StoredProject, licenses: PricedLine[]): QuoteItem[] {
+  const platforms = [...new Set(lines.map(l => l.vehicle.display.fleetSoftware).filter(Boolean))]
   const wms = QUESTIONS.software.find(q => q.id === 'wmsIntegration')
-  if (wms && isOn(wms, project)) {
-    const how = wms.followUps?.[0]?.options.find(o => o.value === project.wmsInterfaceType)?.label
-    items.push({ label: 'WMS connection', detail: how ? `By ${how}` : undefined, qty: 1 })
-  }
-  return items
+  const how = wms?.followUps?.[0]?.options.find(o => o.value === project.wmsInterfaceType)?.label
+  return [
+    { label: 'Configuration', detail: platforms.map(p => `${p} fleet manager`).join(', ') || undefined, qty: 1 },
+    { label: 'Testing', qty: 1 },
+    { label: 'Integration', detail: wms && isOn(wms, project) ? `WMS connection${how ? ` by ${how}` : ''}` : undefined, qty: 1 },
+    ...(licenses.length > 0 ? [{
+      label: 'Licenses', qty: 1,
+      detail: licenses.map(l => l.label.replace(/ license$/, '') + (l.qty > 1 ? ` × ${l.qty}` : '')).join(', '),
+    }] : []),
+  ]
 }
 
 /** TAL's standard professional-services scope, each Qty 1. Training here is the base handover;

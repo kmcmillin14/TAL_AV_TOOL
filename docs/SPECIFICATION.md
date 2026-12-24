@@ -1773,27 +1773,25 @@ screens use the full width).
   *Score (Tier n)* follows the answers, or *Tier 1/2/3, manual* (saved as `romTierOverrides`; no
   reason field). A manually set tier shows a *Set manually* chip beside the bucket's tier on
   the summary.
-- **Four buckets**, each a header with its amount, then its items **one per line** — a bullet, the
+- **Four sections**, each a header with its amount, then its items **one per line** — a bullet, the
   item name, an optional grey *Includes …* line, and a **Qty** pill:
   - **Hardware** — one line per assigned vehicle type, Qty = units, its *set price*. *Includes*
     comes from the vehicle's optional `display.includes` list (vehicle JSON).
-  - **Software** — the fleet-management platform(s) and the WMS
-    connection (with how it connects) when that question is Yes. Every item **Qty 1**; one amount
-    for the bucket. Shows the complexity tier as the three-step scale with its name
+  - **Software** (owner, 2026-12-24) — *Configuration* (the fleet manager), *Testing*, *Integration* (the WMS
+    connection and how it connects, when that question is Yes) and *Licenses* (*ANT Server* when the fleet runs
+    BlueBotics ANT, *T-One × n* for T-One vehicles, additional ones included). Names only: **one amount** for the
+    bucket, its tiered range plus the licenses at their set price. Shows the complexity tier as the three-step scale with its name
     (▮▮▯ *Tier 2 complexity*) and an **Edit answers** link (the configure card).
   - **Professional services** — Integration and commissioning (*All n vehicles*), Project
     management, Start-up support, Operator training. Every item **Qty 1**; one amount; tier scale
     and *Edit answers* as Software.
-  - **Licenses** (2026-12-21) — *ANT Server license* (Qty 1 per site, when the fleet runs
-    BlueBotics ANT) and *T-One license* (Qty = T-One vehicles, including additional vehicles). Set
-    prices; shown only when there is one.
   - **Options** — only what has been added, each with a **Qty** pill like every other line, its unit
     price where it has one (*/ yr* for remote support and T-One updates) and its set price. **+ Add
     option** opens a pop-up listing every option with how it prices and its pills, **None** first and
     selected by default; picking a pill adds, changes or removes it (see *ROM options* below). Until an option is added, **+ Add option** is the red button in the Amount
     column, the same place and colour as *+ Inputs for pricing*; once one is added the options total
     takes that spot and *+ Add option* sits beside the header, like *Edit answers*.
-- **Totals block** (bottom right): Hardware, Software and services, Licenses, Options, then **Total
+- **Totals block** (bottom right): Hardware, Software and services, Options, then **Total
   investment** as a range. Footnote: budgetary estimate from TAL standard options; final pricing
   follows a site survey.
 - **Actions carry icons:** *Edit answers* (pencil) and *Add option* (plus).
@@ -1803,8 +1801,9 @@ screens use the full width).
 
 **Set prices vs ranges.** Hardware, Licenses and Options are **set prices** (no band). Only Software and
 Professional services carry the ROM band (`romBand`, ±15% since 2026-12-21, widened on the high side by
-unanswered inputs), each banded and rounded to $5,000 on its own; the total range = Hardware + Licenses +
-Options + Σ banded Software and Professional services. **Output moves:** the total range is narrower than before, which banded the
+unanswered inputs), each banded and rounded to $5,000 on its own; the licenses are then added to Software
+unbanded. The total range = Hardware + Options + Software +
+Professional services. **Output moves:** the total range is narrower than before, which banded the
 whole sum.
 
 **ROM options** (`content/pricing/rom-options.json`, schema 3, calibration 2026-12-21). A short,

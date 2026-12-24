@@ -46,7 +46,7 @@ export interface FleetSellPriceTotal {
   totalQty: number
   /** Total range: the set prices plus the banded Software and Professional services. */
   band: RomPricingBand
-  /** Software alone, banded and rounded. */
+  /** Software as quoted: its tiered price, banded and rounded, plus the licenses at their set price. */
   softwareRange: PriceRange
   /** Professional services alone, banded and rounded. */
   integrationRange: PriceRange
@@ -141,9 +141,11 @@ export function aggregateFleetSellPrice(
   const banded = (amount: number): PriceRange => totalQty > 0
     ? { low: roundTo(amount * (1 + low), assumptions.rounding), high: roundTo(amount * (1 + bandHighPct), assumptions.rounding) }
     : { low: 0, high: 0 }
-  const softwareRange = banded(softwareTotal)
+  const setLicenses = totalQty > 0 ? licensesTotal : 0
+  const setup = banded(softwareTotal)
+  const softwareRange = { low: setup.low + setLicenses, high: setup.high + setLicenses }
   const integrationRange = banded(integrationTotal)
-  const setPrices = totalQty > 0 ? hardwareTotal + licensesTotal + optionsTotal : 0
+  const setPrices = totalQty > 0 ? hardwareTotal + optionsTotal : 0
   const lowTotal = setPrices + softwareRange.low + integrationRange.low
   const highTotal = setPrices + softwareRange.high + integrationRange.high
   const lowPerUnit = totalQty > 0 ? roundTo(lowTotal / totalQty, assumptions.rounding) : 0

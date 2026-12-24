@@ -557,7 +557,6 @@ export function investSlide(model: FleetModel): SlideContent {
     { label: 'Vehicles', amount: total.hardwareTotal, text: usd(total.hardwareTotal) },
     { label: 'Software', amount: mid(total.softwareRange), text: usdRange(total.softwareRange.low, total.softwareRange.high) },
     { label: 'Professional services', amount: mid(total.integrationRange), text: usdRange(total.integrationRange.low, total.integrationRange.high) },
-    { label: 'Licenses', amount: total.licensesTotal, text: usd(total.licensesTotal) },
     { label: 'Options', amount: total.optionsTotal, text: usd(total.optionsTotal) },
   ].filter(p => p.amount > 0) : []
   // The title reads the same figures as the body: no payback or range claim over an unpriced body.
@@ -621,7 +620,6 @@ export function investmentDetailSlide(model: FleetModel): SlideContent {
         ])
       }
     }
-    setBucket('Licenses', total.licensesTotal, total.licenses)
     setBucket('Options', total.optionsTotal, total.options)
   }
   rows.push([redCell('TOTAL INVESTMENT', 'l'), redCell(String(total.totalQty || model.fleet.totalFleetSold), 'ctr'), redCell('', 'l'),

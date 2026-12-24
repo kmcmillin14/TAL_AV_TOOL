@@ -117,8 +117,8 @@ describe('ROM options and licenses (2026-12-21)', () => {
     )
     expect(t.licensesTotal).toBe(25_500)
     expect(t.sellTotal).toBe(1_000_000 + 90_000 + 6_800 + 25_500 + 31_470)
-    const setPrices = 1_000_000 + 25_500 + 31_470
-    expect(t.band.lowTotal).toBe(setPrices + t.softwareRange.low + t.integrationRange.low)
+    expect(t.softwareRange).toEqual({ low: 5_000 + 25_500, high: 10_000 + 25_500 }) // 6,800 ± 15% → $5K, plus the licenses
+    expect(t.band.lowTotal).toBe(1_000_000 + 31_470 + t.softwareRange.low + t.integrationRange.low)
     expect(t.integrationRange).toEqual({ low: 75_000, high: 105_000 }) // 90,000 ± 15% → $5K
   })
 })

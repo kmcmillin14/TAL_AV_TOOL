@@ -192,7 +192,6 @@ function CostBar({ fleetTotal: t }: { fleetTotal: FleetSellPriceTotal }) {
     { key: 'hw', name: 'Hardware', size: t.hardwareTotal, value: money(t.hardwareTotal) },
     { key: 'sw', name: 'Software', size: mid(t.softwareRange), value: `${money(t.softwareRange.low)}–${money(t.softwareRange.high)}`, ranged: true },
     { key: 'ps', name: 'Professional services', size: mid(t.integrationRange), value: `${money(t.integrationRange.low)}–${money(t.integrationRange.high)}`, ranged: true },
-    { key: 'li', name: 'Licenses', size: t.licensesTotal, value: money(t.licensesTotal) },
     { key: 'op', name: 'Options', size: t.optionsTotal, value: money(t.optionsTotal) },
   ].filter(p => p.size > 0)
   return (
@@ -301,7 +300,7 @@ function DriversTable({ results, ready }: { results: Record<GateAxis, TierResult
 }
 
 /** Pricing (Step 05) as a quote's investment summary — spec: Step 05, *Investment summary*.
- *  Hardware, Licenses and Options are set prices; Software and Professional services carry the ROM range. */
+ *  Hardware and Options are set prices; Software (its licenses included) and Professional services show a range. */
 export default function RomQuotation({
   project, lines, fleetTotal, menu, selections, onSelect, baseline, gate, confidence, onPatch, configuring, onConfigure, tierControl, tiers,
 }: Props) {
@@ -334,17 +333,15 @@ export default function RomQuotation({
       </button>
     </span>
   )
-  const pricedRows = (items: PricedLine[], removable: boolean): Row[] => items.map(o => ({
+  const optionRows: Row[] = fleetTotal.options.map(o => ({
     key: o.id,
     label: o.label,
     qty: o.qty,
     unit: o.unitPrice != null ? `${fullUsd(o.unitPrice)}${o.unitSuffix ? ` ${o.unitSuffix}` : ''}` : undefined,
     amount: o.total,
     // T-One updates follow Remote support's years — removed by removing Remote support.
-    onRemove: removable && o.id !== 'tOneUpdates' ? () => onSelect(o.id, 0) : undefined,
+    onRemove: o.id !== 'tOneUpdates' ? () => onSelect(o.id, 0) : undefined,
   }))
-  const optionRows = pricedRows(fleetTotal.options, true)
-  const licenseRows = pricedRows(fleetTotal.licenses, false)
 
   return (
     <>
@@ -392,18 +389,12 @@ export default function RomQuotation({
         </Bucket>
 
         <Bucket name="Software" amount={axisAmount('software', fleetTotal.softwareRange)} sub={axisSub('software')}>
-          <Rows rows={asRows(softwareItems(lines, project))} />
+          <Rows rows={asRows(softwareItems(lines, project, fleetTotal.licenses))} />
         </Bucket>
 
         <Bucket name="Professional services" amount={axisAmount('integration', fleetTotal.integrationRange)} sub={axisSub('integration')}>
           <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />
         </Bucket>
-
-        {(blank || licenseRows.length > 0) && (
-          <Bucket name="Licenses" amount={blank ? '—' : fullUsd(fleetTotal.licensesTotal)}>
-            <Rows rows={licenseRows} />
-          </Bucket>
-        )}
 
         {/* Same place as the other adders (owner, 2026-12-10): the button sits in the Amount column until an
             option is chosen; then the total takes that spot and Add option moves beside the header. */}
@@ -434,7 +425,7 @@ export default function RomQuotation({
 
       {(['software', 'integration'] as const).map(axis => (
         <ConfigureDialog key={axis} axis={axis} result={baseline[axis]} project={project} onPatch={onPatch}
-          price={ready[axis] ? axisRange[axis] : undefined} missing={missing[axis]}
+          price={ready[axis] ? axisRange[axis] : undefined} priceNote={axis === 'software' && fleetTotal.licenses.length > 0 ? 'with licenses' : undefined} missing={missing[axis]}
           open={configuring === axis} onOpenChange={o => onConfigure(o ? axis : null)}
           corner={tierControl(axis)} />
       ))}

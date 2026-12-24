@@ -4031,7 +4031,6 @@ select.engine-inline-num { width: 58px; padding-right: 20px; background-position
 .inv-bar-hw { background: var(--text-primary); }
 .inv-bar-sw { background: var(--tal-red); }
 .inv-bar-ps { background: color-mix(in srgb, var(--tal-red) 70%, #000); }
-.inv-bar-li { background: color-mix(in srgb, var(--text-primary) 45%, var(--bg-surface)); }
 .inv-bar-op { background: color-mix(in srgb, var(--text-primary) 20%, var(--bg-surface)); }
 .inv-bar .is-ranged { background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--bg-surface) 55%, transparent) 3px 6px); }
 .inv-bar-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-size: var(--fs-xs); color: var(--text-secondary); }

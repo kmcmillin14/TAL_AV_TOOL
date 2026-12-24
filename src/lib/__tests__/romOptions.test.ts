@@ -33,13 +33,19 @@ describe('quote items', () => {
     expect(items).toEqual([{ label: 'CB18 AGF', qty: 3, amount: 630_000, parts: [{ label: 'Chassis (MSRP)', usd: 210_000 }] }])
   })
 
-  it('software: platform once and the WMS connection when WMS is Yes — all Qty 1 (T-One is a license now)', () => {
+  it('software: configuration, testing, integration and the licenses, by name with no price of their own', () => {
     const lines = [line('a', 'A', 1, 1), line('b', 'B', 1, 1)]
     const project = { wmsRequired: true, wmsInterfaceType: 'middleware' } as StoredProject
-    const items = softwareItems(lines, project)
-    expect(items.map(i => [i.label, i.qty])).toEqual([['BlueBotics ANT fleet manager', 1], ['WMS connection', 1]])
-    expect(items[1].detail).toBe('By Middleware')
-    expect(softwareItems(lines, {} as StoredProject).map(i => i.label)).not.toContain('WMS connection')
+    const licenses = [{ id: 'antServer', label: 'ANT Server license', qty: 1, total: 15_000 }, { id: 'tOne', label: 'T-One license', qty: 8, total: 40_800 }]
+    const items = softwareItems(lines, project, licenses)
+    expect(items.map(i => [i.label, i.detail])).toEqual([
+      ['Configuration', 'BlueBotics ANT fleet manager'], ['Testing', undefined],
+      ['Integration', 'WMS connection by Middleware'], ['Licenses', 'ANT Server, T-One × 8'],
+    ])
+    expect(items.every(i => i.amount === undefined)).toBe(true)
+    const none = softwareItems(lines, {} as StoredProject, [])
+    expect(none.map(i => i.label)).toEqual(['Configuration', 'Testing', 'Integration'])
+    expect(none[2].detail).toBeUndefined()
   })
 
   it('services: standard scope, each Qty 1', () => {
