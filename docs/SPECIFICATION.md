@@ -186,11 +186,12 @@ Imports use the wrapped `{schemaVersion, project}` envelope (legacy unwrapped ac
 mints a fresh project id.
 **Import pop-up (owner, 2026-12-24, `ImportDialog`):** choosing or dropping a file on Home or Start opens a pop-up: a turning ring while
 the file loads (0.9 s at least), then a mark for the result and which job the file is: revision, customer, project and the date it was last saved. *Open project*
-goes to the vehicle library; nothing opens by itself. A file that can't be read says why, with *Choose another file*. Closing the pop-up
-stays on the page; the loaded project is in Recent projects.
+goes to the vehicle library; nothing opens by itself. A file that can't be read says why, with *Choose another file*. The
+revision, customer and project are the file's own; when details typed on Start win over them, the pop-up says so. Closing it while the
+file loads cancels the import; closing it after stays on the page, with the project in Recent projects. Undo waits while it is open.
 On Start, a project that holds only its header details takes the import itself (same id, one undo), and details typed there win
 over the file's; one with answers is left alone and the import becomes its own project (2026-12-23). Values the file holds that are
-not valid are left out and named in the pop-up (*Loaded, except…*). A `.json` with no project field is
+not valid are left out and named in the pop-up (*Loaded, Except…*). A `.json` with no project field is
 refused. A step opened for a project that is not in this browser says
 so, with *Go to Home*.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — Import pop-up: five fixes
+
+- It names the job in the file, and says when details typed on Start are kept instead.
+- Closing it while the file loads cancels the import; before, the file was loaded anyway.
+- Ctrl+Z no longer undoes the import behind the open pop-up.
+- Import flows: *Cycle/min* is a rate again; a cycle time is still skipped.
+- Undoing Clear brings back the slides ticked on Presentation. Starting again after Clear still begins with the default slides.
+
 ## 2026-12-24 — Cleanup of the import pop-up
 
 - The import reports what it read once (`onRead`), pasted meters use the app's own converter, and the old note styles are gone.

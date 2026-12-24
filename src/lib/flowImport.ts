@@ -42,7 +42,7 @@ const LENGTH_UNITS: [RegExp, number][] = [
 ]
 const feetPer = (heading: string) => LENGTH_UNITS.find(([re]) => re.test(heading))?.[1]
 /** A column of times, not of moves: "Cycle time (minutes)", "Cycle (sec)". */
-const isTime = (heading: string) => /\b(time|duration)\b/i.test(heading) || /\bcycle\W+(s|secs?|seconds?|mins?|minutes?)\b/i.test(heading)
+const isTime = (heading: string) => /\b(time|duration)\b/i.test(heading) || /\bcycle[^\w/]+(s|secs?|seconds?|mins?|minutes?)\b/i.test(heading)
 /** Moves an hour per unit of the heading. "Min moves" and "Moves (min)" are a minimum, not a rate. */
 const HOURLY = /\b(h|hrs?|hours?|hourly)\b/i
 const perHour = (heading: string) => HOURLY.test(heading) ? 1

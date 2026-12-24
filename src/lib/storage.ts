@@ -564,7 +564,7 @@ type Background = { data?: string; fingerprint?: string; page?: number }
 /** Which drawing an image is: the source file and, for a PDF, the rendered page. */
 const drawingKey = (bg: Background | undefined) => (bg ? `${bg.fingerprint ?? ''}#${bg.page ?? 1}` : null)
 /** The slides ticked on Presentation, by project, kept while the app is open. They belong to the job the project holds:
- *  Clear and an import forget them. */
+ *  a file imported into it, or starting again after Clear, forgets them; undoing Clear keeps them. */
 export const chosenSlides = new Map<string, PptxSelection>()
 
 const drawings = new Map<string, { key: string; data: string }>()
@@ -648,8 +648,11 @@ export function updateProject(
   const existing = all[idx]
   const { valid: validated, drops } = salvageParse(input, existing)
   // Starting again in a cleared project would overwrite the one undo that still holds it: set that aside as its own.
+  const ticks = chosenSlides.get(id)
+  if (existing.clearedAt) chosenSlides.delete(id)
   if (isCleared(existing)) {
     const aside = generateId(), drawing = drawings.get(id)
+    if (ticks) chosenSlides.set(aside, ticks)
     all.push({ ...existing._undoSnapshot!, id: aside })
     if (drawing) drawings.set(aside, drawing)
     existing._undoSnapshot = undefined
@@ -755,7 +758,6 @@ export function clearProject(id: string): StoredProject | null {
     clearedAt: new Date().toISOString(),
     _undoSnapshot: snapshot,
   }
-  chosenSlides.delete(id)
   all[idx] = cleared
   writeAll(all)
   return cleared
@@ -796,9 +798,19 @@ const MAX_IMPORT_JSON_CHARS = 8_000_000
 export interface ImportOptions {
   /** The project the import was started from: filled in place while it holds only its header details, which win over the file's. */
   into?: string
-  /** Called once imported, with the values the file held that are not valid (everything else is in) and the time it was
-   *  saved, when it holds a readable one. */
-  onRead?: (file: { drops: SaveDrop[]; savedAt?: Date }) => void
+  /** Awaited once the file is read, before anything is saved: throw to cancel. */
+  ready?: () => Promise<void>
+  /** Called once imported, with what the file itself said. */
+  onRead?: (file: FileRead) => void
+}
+
+export interface FileRead {
+  /** Values that are not valid; everything else is in. */
+  drops: SaveDrop[]
+  /** When it was saved, if it holds a readable time. */
+  savedAt?: Date
+  /** The job it names; details typed on Start win over these in the project. */
+  job: Pick<StoredProject, 'versionNumber' | 'customerName' | 'projectName'>
 }
 
 export function importProjectFromJson(json: string, { into, onRead }: ImportOptions = {}): StoredProject {
@@ -852,6 +864,10 @@ export function importProjectFromJson(json: string, { into, onRead }: ImportOpti
   stashDrawing(id, data as Record<string, unknown>)
   chosenSlides.delete(id)
   const now = new Date().toISOString()
+  const job = {
+    versionNumber: typeof rawProject.versionNumber === 'string' ? rawProject.versionNumber : '',
+    customerName: data.customerName, projectName: data.projectName ?? '',
+  }
   const imported: StoredProject = {
     ...defaultFields(),
     ...data,
@@ -859,10 +875,7 @@ export function importProjectFromJson(json: string, { into, onRead }: ImportOpti
     step2Complete: Boolean(rawProject.step2Complete),
     step3Complete: Boolean(rawProject.step3Complete),
     step4Complete: Boolean(rawProject.step4Complete),
-    versionNumber: typeof rawProject.versionNumber === 'string'
-      ? rawProject.versionNumber
-      : '',
-    projectName: data.projectName ?? '',
+    ...job,
     ...typed,
     id,
     createdAt: host.createdAt ?? now,
@@ -874,6 +887,6 @@ export function importProjectFromJson(json: string, { into, onRead }: ImportOpti
   else all[at] = imported
   writeAll(all)
   const savedAt = new Date(String((isWrapped && (parsed as Record<string, unknown>).exportedAt) || rawProject.updatedAt))
-  onRead?.({ drops, savedAt: isNaN(savedAt.getTime()) ? undefined : savedAt })
+  onRead?.({ drops, job, savedAt: isNaN(savedAt.getTime()) ? undefined : savedAt })
   return imported
 }

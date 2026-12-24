@@ -56,7 +56,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   backHref: string
 }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
-  const [chosen, setChosen] = useState(() => chosenSlides.get(project.id))
+  const [chosen, setChosen] = useState(() => (project.clearedAt ? undefined : chosenSlides.get(project.id)))
   // The defaults with the user's ticks over them, so a vehicle added since is in.
   const sel = useMemo((): PptxSelection => {
     const base = defaultSelection(project)

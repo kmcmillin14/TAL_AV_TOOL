@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import ImportDialog, { type ImportStatus } from './ImportDialog'
-import { importProjectFile, skippedLabel } from '@/src/lib/projectImport'
+import { importProjectFile } from '@/src/lib/projectImport'
+import type { FileRead } from '@/src/lib/storage'
 
 const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
 
@@ -22,7 +23,7 @@ export function useProjectImport({ jsonOnly = false, into }: { jsonOnly?: boolea
   // Enter/leave fire in pairs as the pointer crosses child elements: count them to know when it really leaves.
   const depth = useRef(0)
 
-  // Closed while loading: that file's result no longer shows.
+  // Closed while loading: that file is not imported.
   const run = useRef(0)
   const close = () => { run.current++; setShown(null) }
 
@@ -34,15 +35,15 @@ export function useProjectImport({ jsonOnly = false, into }: { jsonOnly?: boolea
     const seen = new Promise(done => setTimeout(done, MIN_LOADING_MS))
     let result: ImportStatus
     try {
-      let skipped: string[] = [], savedAt: Date | undefined
+      let read!: FileRead
       const project = await importProjectFile(file, {
-        jsonOnly, into, onRead: f => { skipped = [...new Set(f.drops.map(skippedLabel))]; savedAt = f.savedAt },
+        jsonOnly, into, onRead: f => { read = f },
+        ready: async () => { await seen; if (run.current !== mine) throw new Error('Closed.') },
       })
-      result = { at: 'loaded', project, skipped, savedAt }
+      result = { at: 'loaded', project, read }
     } catch (err) {
       result = { at: 'failed', why: err instanceof Error ? err.message : 'Could not read the file.' }
     }
-    await seen
     show(result)
   }
   const pick = () => input.current?.click()

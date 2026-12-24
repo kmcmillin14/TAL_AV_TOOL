@@ -43,6 +43,7 @@ export async function parseProjectPdf(file: File, options?: ImportOptions): Prom
     throw new Error('The embedded project data is unreadable — the file may be damaged.')
   }
 
+  await options?.ready?.()
   try {
     return importProjectFromJson(jsonText, options)
   } catch (err) {

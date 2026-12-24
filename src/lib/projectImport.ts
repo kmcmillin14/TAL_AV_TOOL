@@ -16,6 +16,7 @@ export async function importProjectFile(file: File, { jsonOnly = false, ...optio
     return parseProjectPdf(file, options)
   }
   const text = await file.text()
+  await options.ready?.()
   try {
     return importProjectFromJson(text, options)
   } catch (err) {

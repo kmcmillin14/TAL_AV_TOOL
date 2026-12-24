@@ -94,7 +94,8 @@ describe('units, rates and limits (pre-launch audit)', () => {
       expect(r.rows, h).toEqual([])
       expect(r.skipped[0].reason).toBe('moves must be per hour')
     }
-    expect(parseFlowImport('From,To,Distance,Cycles per minute\nA,B,100,2').rows[0].thruPerHr).toBe(120)
+    for (const h of ['Cycles per minute', 'Cycle/min', 'Cycle / min', 'Cycle (per min)'])
+      expect(parseFlowImport(`From,To,Distance,${h}\nA,B,100,2`).rows[0]?.thruPerHr, h).toBe(120)
   })
 
   it('takes the moves column when a cycle time stands before it', () => {

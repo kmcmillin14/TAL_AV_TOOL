@@ -69,6 +69,7 @@ export default function HomePage() {
   useEffect(() => {
     if (!clearedId) return
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return   // a pop-up is open
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undoClear() }
     }
     window.addEventListener('keydown', onKey)
