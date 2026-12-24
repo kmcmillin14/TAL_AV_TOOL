@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
-import { createProject, getProject, undoLastChange, updateProject, resetProjectsCache } from '../storage'
+import { createProject, findOrCreateEntryProject, getProject, recentProjects, undoLastChange, updateProject, resetProjectsCache } from '../storage'
 import { projectSchema } from '../validations/schemas'
 
 // storage.ts gates its persistence behind `typeof window === 'undefined'`.
@@ -41,8 +41,8 @@ describe('updateProject partial-save resilience', () => {
     expect(updated).not.toBeNull()
     const read = getProject(p.id)!
     expect(read.maxLoadWeightLbs).toBe(2000)
-    // invalid value skipped — keeps the pre-existing value (project default 1)
-    expect(read.shiftsPerDay).toBe(1)
+    // invalid value skipped — a new project has none
+    expect(read.shiftsPerDay).toBeUndefined()
   })
 
   it('does not throw on an invalid patch (the form save path swallows errors)', () => {
@@ -127,4 +127,23 @@ it('says what to enter when shifts, hours or breaks are out of range', () => {
   expect(said({ shiftsPerDay: 1.5 })).toEqual(['Enter 1, 2 or 3'])
   expect(said({ hoursPerShift: 24 })).toEqual(['Enter 4 to 12 hours'])
   expect(said({ breaksPerShift: -1 })).toEqual(['Enter a whole number, 0 or more'])
+})
+
+describe('a new project starts blank', () => {
+  const FIELDS = ['shiftsPerDay', 'hoursPerShift', 'breaksPerShift', 'breakDurationMin', 'operatorsPerShift', 'rampDistanceFt', 'maxRampGrade'] as const
+
+  it('fills in no answer, and a save does not either', () => {
+    const p = createProject({})
+    updateProject(p.id, { customerName: 'Acme' })
+    for (const f of FIELDS) expect([f, getProject(p.id)![f]]).toEqual([f, undefined])
+  })
+
+  it('passes over an untouched project that still holds the old starting values', () => {
+    const old = createProject({ shiftsPerDay: 1, hoursPerShift: 8, breaksPerShift: 0 })
+    const fresh = findOrCreateEntryProject()
+    expect(fresh.id).not.toBe(old.id)
+    expect(fresh.shiftsPerDay).toBeUndefined()
+    expect(findOrCreateEntryProject().id).toBe(fresh.id)
+    expect(recentProjects()).toEqual([])   // neither is something to go back to
+  })
 })

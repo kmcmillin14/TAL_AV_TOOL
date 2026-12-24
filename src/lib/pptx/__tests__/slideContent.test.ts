@@ -77,6 +77,8 @@ describe('one source for the deck and the 06 Presentation preview', () => {
     expect(rows['What you move']['Standard Pallet (GMA (48×40))']).toBe('48 × 40 × 48 in, 1,800 lbs')
     expect(rows['What you move'].Transfer).toBe('Lift')
     expect(rows['How much, how often']).toMatchObject({ 'Loads an hour': '35', Routes: '2', 'Longest route': '300 ft', Schedule: '2 shifts × 8 hr' })
+    const blankSchedule = requirementsSlide({ ...PROJECT, shiftsPerDay: undefined, hoursPerShift: undefined } as StoredProject, model).groups!.flatMap(x => x.rows)
+    expect(blankSchedule).toContainEqual(['Schedule', '1 shift × 8 hr (assumed)'])
     expect(rows['Where it runs']).toMatchObject({ Site: 'Anytown', Environment: 'Indoor, Ambient', 'Narrowest aisle': '12 ft', Standards: 'ANSI B56.5' })
   })
 

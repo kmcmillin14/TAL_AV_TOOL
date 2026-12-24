@@ -17,7 +17,7 @@ import VehiclePicker from './VehiclePicker'
 import AddressFields from '@/src/components/AddressFields'
 import QuestionnaireNav, { type QSection } from './QuestionnaireNav'
 import {
-  partialProjectSchema, projectSchema, type PartialProjectFormData,
+  blankZeros, partialProjectSchema, projectSchema, type PartialProjectFormData,
 } from '@/src/lib/validations/schemas'
 import {
   CERTIFICATIONS, FLOOR_CONDITIONS, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
@@ -217,6 +217,9 @@ const emptyToNum = (v: unknown) => {
   return Number.isNaN(n) ? undefined : n
 }
 
+/** The boxes under *Overall averages*. */
+const AVERAGES = ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'pickDropLocationCount'] as const
+
 /** A dollar box: thousands separators when it isn't being typed in. */
 function ThousandsInput({ name, control, placeholder, className }: {
   name: keyof PartialProjectFormData
@@ -385,7 +388,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const [invalidMsg, setInvalidMsg] = useState<string | null>(null)
   const [pending, setPending] = useState<{ blanks: FlaggedBlank[]; go: () => Promise<void> } | null>(null)
   // Volume can be given as overall averages OR per-flow detail — they're redundant, so pick one.
-  const [thruMode, setThruMode] = useState<'avg' | 'flows'>('avg')
+  const [thruMode, setThruMode] = useState<'avg' | 'flows' | null>(null)
   const { unit, setUnit, isMetric } = useQUnit()
   const form = useForm<PartialProjectFormData>({
     resolver: zodResolver(partialProjectSchema) as Resolver<PartialProjectFormData>,
@@ -393,11 +396,10 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   })
   const { register, handleSubmit, control, reset, watch, setValue, getValues } = form
   const { fields: flowFields, append: appendFlow, remove: removeFlow } = useFieldArray({ control, name: 'flows' })
-  const addFlow = () => appendFlow({
+  const addFlow = () => appendFlow(blankZeros({
     id: 'f_' + Math.random().toString(36).slice(2, 10),
-    origin: '', destination: '', distanceFt: 0, thruPerHr: 0, routeLayout: 'medium', liftHeightFt: 0,
-    distanceType: 'one_way',
-  })
+    origin: '', destination: '', distanceFt: 0, thruPerHr: 0, routeLayout: 'medium' as const, liftHeightFt: 0,
+  }))
   const copyFlow = (i: number) => {
     const src = getValues(`flows.${i}`)
     appendFlow({
@@ -418,10 +420,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
         if (raw === draft.current.raw) return
         if (!raw) { onRequestRemount(); return }   // cleared in another window
         const saved = salvageAnswers(JSON.parse(raw))
-        const next = { ...EMPTY_VALUES, ...saved, loads: seedLoads(saved) }
+        const next = { ...EMPTY_VALUES, ...saved, loads: seedLoads(saved), ...(saved.flows && { flows: saved.flows.map(blankZeros) }) }
         draft.current = { raw, seen: seenOf(next) }
         reset(next)
         if ((saved.flows?.length ?? 0) > 0) setThruMode('flows')
+        else if (AVERAGES.some(k => saved[k] != null)) setThruMode('avg')
       } catch { draft.current.raw = raw }   // unreadable: start blank, and the next change saves over it
     }
     load()
@@ -800,13 +803,13 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                       <div className="fld"><label>To</label><input type="text" placeholder="Storage 1" {...register(`flows.${i}.destination`)} /></div>
                       <div className="fld"><label>Distance (ft)</label>
                         <div className="input-with-unit">
-                          <input type="number" min="0" inputMode="numeric" className="mono" placeholder="200" {...register(`flows.${i}.distanceFt`, { setValueAs: v => (v === '' || v == null ? 0 : Number(v)) })} />
+                          <input type="number" min="0" inputMode="numeric" className="mono" placeholder="200" {...register(`flows.${i}.distanceFt`, { setValueAs: emptyToNum })} />
                           <div className="unit">ft</div>
                         </div>
                       </div>
                       <div className="fld"><label>Throughput</label>
                         <div className="input-with-unit">
-                          <input type="number" min="0" inputMode="numeric" className="mono" placeholder="60" {...register(`flows.${i}.thruPerHr`, { setValueAs: v => (v === '' || v == null ? 0 : Number(v)) })} />
+                          <input type="number" min="0" inputMode="numeric" className="mono" placeholder="60" {...register(`flows.${i}.thruPerHr`, { setValueAs: emptyToNum })} />
                           <div className="unit">/hr</div>
                         </div>
                       </div>

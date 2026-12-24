@@ -11,7 +11,7 @@
 import { costPerMove } from '@/src/calc/rom'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import type { FleetModel } from '@/src/lib/fleetModel'
+import { ASSUMED_HOURS, ASSUMED_SHIFTS, type FleetModel } from '@/src/lib/fleetModel'
 import type { RouteLayout, TrafficLightStatus } from '@/src/calc/types'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
@@ -190,8 +190,10 @@ export function requirementsSlide(project: StoredProject, model?: FleetModel): S
   if (flows.length > 0) row(often, 'Routes', String(flows.length))
   const longest = Math.max(0, ...flows.map(f => f.distanceFt || 0))
   if (longest > 0) row(often, 'Longest route', `${Math.round(longest).toLocaleString()} ft`)
-  if ((project.shiftsPerDay ?? 0) > 0 && (project.hoursPerShift ?? 0) > 0) {
-    row(often, 'Schedule', `${plural(project.shiftsPerDay!, 'shift')} × ${project.hoursPerShift} hr`)
+  // A sized fleet rests on a schedule, so one not filled in is shown as assumed.
+  const assumed = project.shiftsPerDay == null || project.hoursPerShift == null
+  if (!assumed || flows.length > 0) {
+    row(often, 'Schedule', `${plural(project.shiftsPerDay ?? ASSUMED_SHIFTS, 'shift')} × ${project.hoursPerShift ?? ASSUMED_HOURS} hr${assumed ? ' (assumed)' : ''}`)
   }
 
   const where: Array<[string, string]> = []

@@ -147,6 +147,7 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, l
       <Controller control={control} name={path(s.location.name)} render={({ field: loc }) => {
         const location = (loc.value ?? '') as string
         const floor = isFloorLocation(location)
+        const asksHeight = !floor && (location !== '' || height.value != null)
         const heightLabel = pickDropHeightLabel(s.side, location, transferType)
 
         const locationEl = (<>
@@ -186,11 +187,12 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, l
           <div className="fld">
             <label>{s.label}</label>
             {locationEl}
-            {!floor && <>
+            {/* A height from an older project or a file stays on screen without its location. */}
+            {asksHeight && <>
               <label className="fld-sublabel">{heightLabel}</label>
               {heightEl}
             </>}
-            <div className="help">{floor ? FLOOR_HINT : HEIGHT_HINT}</div>
+            {(floor || asksHeight) && <div className="help">{floor ? FLOOR_HINT : HEIGHT_HINT}</div>}
           </div>
         )
       }} />

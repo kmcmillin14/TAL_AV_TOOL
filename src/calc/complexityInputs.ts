@@ -9,9 +9,8 @@
 // multi-site scoring ("no site count") — equipment the fleet waits on is asked
 // as types only.
 //
-// Unanswered inputs: an unanswered question resolves to `on: false` (unless it
-// is marked `unansweredCounts`), which scores like "this site is simple" — the
-// under-quoting direction. Scoring can't tell the difference, so the caller
+// Unanswered inputs: an unanswered question resolves to `on: false`, which
+// scores like "this site is simple" — the under-quoting direction. Scoring can't tell the difference, so the caller
 // surfaces it: `pricingInputConfidence` / `pricingGate`
 // (src/lib/romComplexityFromProject.ts) widen or withhold the price. An
 // unanswered FOLLOW-UP is harmless by construction: the question keeps its Yes
@@ -59,8 +58,6 @@ export interface CxQuestion {
   /** Questions are asked in the positive; 'no' = the No answer is the one that scores
    *  (e.g. "Wi-Fi available on the route?" — No adds work). */
   scoresWhen?: 'yes' | 'no'
-  /** Unanswered, the question scores (e.g. AGV experience — assume none until told). */
-  unansweredCounts?: boolean
   unit?: string
   bands?: CxBand[]
   options?: CxOption[]

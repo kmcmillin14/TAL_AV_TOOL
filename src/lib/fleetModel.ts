@@ -28,6 +28,10 @@ export interface FleetModel {
   quote: { lines: RomSellPriceLine[]; total: FleetSellPriceTotal }
 }
 
+/** What the fleet is sized at until the schedule is filled in. Any screen using these says so. */
+export const ASSUMED_SHIFTS = 1
+export const ASSUMED_HOURS = 8
+
 /**
  * The project's Fleet Engine settings — the one construction Sizing, Step 4, the Dashboard and the
  * exporters share. An unset charge regime derives from shift coverage (24 h/day → continuous); the
@@ -35,7 +39,7 @@ export interface FleetModel {
  * from the Simulation branch is kept in the project but never applied here.)
  */
 export function projectFleetSettings(project: Pick<StoredProject, 'shiftsPerDay' | 'hoursPerShift' | 'chargeRegime' | 'targetUtilization' | 'chargeMethods'>): FleetSettings {
-  const dailyOpHr = Math.min(24, (project.shiftsPerDay ?? 1) * (project.hoursPerShift ?? 8))
+  const dailyOpHr = Math.min(24, (project.shiftsPerDay ?? ASSUMED_SHIFTS) * (project.hoursPerShift ?? ASSUMED_HOURS))
   return {
     regime: project.chargeRegime ?? defaultChargeRegime(dailyOpHr),
     targetUtilization: project.targetUtilization ?? DEFAULT_TARGET_UTILIZATION,

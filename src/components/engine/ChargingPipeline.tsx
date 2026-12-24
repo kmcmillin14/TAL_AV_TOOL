@@ -6,6 +6,7 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { VehicleDot } from '@/src/components/step3/VehicleSelect'
 import DerivTrigger from '@/src/components/step3/DerivTrigger'
 import { chargingDerivation } from '@/src/lib/derivation'
+import { ASSUMED_HOURS, ASSUMED_SHIFTS } from '@/src/lib/fleetModel'
 import type { EnginePatch } from './types'
 
 /** Days/week ↔ standard operating pattern (the inline days box maps to a pattern). */
@@ -16,9 +17,11 @@ interface Props {
   vehicleById: Map<string, Vehicle>
   groupByVehicle: Map<string, FleetGroup>
   dailyOpHr: number
-  shiftsPerDay: number
-  hoursPerShift: number
+  /** Undefined until filled in; the fleet is then sized at the assumed figure, which the note under the row states. */
+  shiftsPerDay: number | undefined
+  hoursPerShift: number | undefined
   daysPerWeek: number
+  daysChosen: boolean
   onPatch: (patch: EnginePatch) => void
 }
 
@@ -34,11 +37,15 @@ const fmtPct = (a: number | null | undefined) => (a == null ? '—' : `${Math.ro
  */
 export default function ChargingPipeline({
   flows, vehicleById, groupByVehicle,
-  dailyOpHr, shiftsPerDay, hoursPerShift, daysPerWeek, onPatch,
+  dailyOpHr, shiftsPerDay, hoursPerShift, daysPerWeek, daysChosen, onPatch,
 }: Props) {
   // Distinct vehicle pools in first-assignment order (one charging row each).
   const poolIds = [...new Set(flows.filter(f => f.vehicleId).map(f => f.vehicleId!))]
   const flowCountFor = (vid: string) => flows.filter(f => f.vehicleId === vid).length
+
+  const plural = (n: number | undefined) => n === 1 ? 'shift' : 'shifts'
+  const shifts = shiftsPerDay ?? ASSUMED_SHIFTS
+  const filledIn = shiftsPerDay !== undefined && hoursPerShift !== undefined
 
   return (
     <div className="engine-panel pipeline-wrap">
@@ -52,7 +59,7 @@ export default function ChargingPipeline({
             onValue={n => onPatch({ shiftsPerDay: Math.round(n) })}
             aria-label="Shifts per day"
           />
-          {' '}{shiftsPerDay === 1 ? 'shift' : 'shifts'} ×{' '}
+          {' '}{plural(shiftsPerDay)} ×{' '}
           <NumberBox
             className="engine-inline-num mono"
             min={4} max={12} step={0.5} decimals={2}
@@ -60,25 +67,30 @@ export default function ChargingPipeline({
             onValue={n => onPatch({ hoursPerShift: n })}
             aria-label="Hours per shift"
           />
-          {' '}h = <strong>{dailyOpHr} h</strong> ×{' '}
+          {' '}h = <strong>{filledIn ? `${dailyOpHr} h` : '—'}</strong> ×{' '}
           <select
             className="engine-inline-num mono"
-            value={String(daysPerWeek)}
+            value={daysChosen ? String(daysPerWeek) : ''}
             onChange={e => {
               const pat = PATTERN_BY_DAYS[Number(e.target.value)]
               if (pat) onPatch({ operatingDaysPattern: pat })
             }}
             aria-label="Operating days per week"
           >
+            {!daysChosen && <option value="">—</option>}
             {!PATTERN_BY_DAYS[daysPerWeek] && <option value={String(daysPerWeek)}>{daysPerWeek}</option>}
             <option value="5">5</option>
             <option value="6">6</option>
             <option value="7">7</option>
           </select>
           {' '}days / week
-          
         </div>
       </div>
+      {!(filledIn && daysChosen) && (
+        <div className="fs-empty">
+          Until this is filled in, the fleet is sized at {shifts} {plural(shifts)} × {hoursPerShift ?? ASSUMED_HOURS} h × {daysPerWeek} days a week.
+        </div>
+      )}
 
       {poolIds.length === 0 ? (
         <div className="fs-empty">Assign vehicles to material flows to model charging.</div>

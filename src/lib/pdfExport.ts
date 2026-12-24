@@ -236,7 +236,7 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
       ['TAL Engineer', project.bastianRep || '—'],
       ['Opportunity',  fmtOpp(project)],
       ['Revision',     project.versionNumber || '—'],
-      ['Date',         formatDate(project.createdAt)],
+      ['Date',         formatDate(project.proposalDate ? `${project.proposalDate}T00:00:00` : project.createdAt)],
     ]
     let y = titleY - 50
     for (const [k, v] of rows) {

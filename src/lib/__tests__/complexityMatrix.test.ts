@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  answerOf, answerRestAsShown, complexityAnswersFromProject, setAnswer, hasUnanswered, isAnswered, isOn, picksOf, QUESTIONS, setOn, setPicks,
+  answerOf, answerRestAsShown, complexityAnswersFromProject, setAnswer, hasUnanswered, notStarted, isAnswered, isOn, picksOf, QUESTIONS, setOn, setPicks,
 } from '../complexityMatrix'
 import { SCORING } from '../pricingContent'
 import { pricingGate } from '../romComplexityFromProject'
@@ -79,7 +79,7 @@ describe('Complexity questions', () => {
       expect(bands[0].min).toBe(0)
       expect(bands.map(b => b.points)).toEqual([...bands.map(b => b.points)].sort((x, y) => x - y))
     }
-    expect(score('integration', { ...blank, facilitySizeSqFt: 1_200_000 })).toBe(4 + 2) // + new to AGVs, counted as Yes
+    expect(score('integration', { ...blank, facilitySizeSqFt: 1_200_000 })).toBe(4)
   })
 
   it('install windows are their own question, apart from brownfield', () => {
@@ -114,9 +114,16 @@ describe('Complexity questions', () => {
   })
 
   it('an unanswered question shows what the price scores now', () => {
-    expect(isOn(q('noAgvExperience'), blank)).toBe(true)
+    expect(isOn(q('noAgvExperience'), blank)).toBe(false)   // no unanswered question adds points
     expect(isAnswered(q('noAgvExperience'), blank)).toBe(false)
     expect(isOn(q('wmsIntegration'), blank)).toBe(false)
+  })
+
+  it('names no tier until something is answered, or a tier is set by hand', () => {
+    expect(notStarted('software', blank, 0)).toBe(true)
+    expect(notStarted('software', { ...blank, wmsRequired: false }, 0)).toBe(false)
+    expect(notStarted('software', { ...blank, romTierOverrides: { software: { tier: 2 } } }, 0)).toBe(false)
+    expect(notStarted('integration', blank, 8)).toBe(false)   // the sized fleet alone scores
   })
 
   it('Unticked = No answers the rest as shown, and lifts the gate rows it covers', () => {
@@ -133,7 +140,7 @@ describe('Complexity questions', () => {
     const p = { ...blank, ...setOn(q('otherAgvTraffic'), blank, true) }
     const done = { ...p, ...answerRestAsShown('integration', p) }
     expect(done.sharedTrafficTypes).toEqual(['Other AGVs'])
-    expect(done.hasAgvExperience).toBe(false)
+    expect(done.hasAgvExperience).toBe(true)
     expect(score('integration', done)).toBe(score('integration', p))
   })
 })

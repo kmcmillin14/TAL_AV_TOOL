@@ -104,7 +104,7 @@ const cxQuestion = z.object({
   kind: z.enum(['yesno', 'any', 'number', 'fleet', 'load']),
   pick: z.enum(['one', 'any']).optional(),
   answer: cxBinding.optional(), points: z.number().min(0).optional(), flag: cxFlag.optional(),
-  scoresWhen: z.enum(['yes', 'no']).optional(), unansweredCounts: z.boolean().optional(), unit: z.string().optional(),
+  scoresWhen: z.enum(['yes', 'no']).optional(), unit: z.string().optional(),
   bands: z.array(z.object({ min: z.number(), key: z.string().min(1), label: z.string().min(1), points: z.number().min(0) })).optional(),
   options: z.array(cxOption).optional(),
   followUps: z.array(cxFollowUp).optional(),

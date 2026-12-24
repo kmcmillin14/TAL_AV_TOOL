@@ -220,7 +220,7 @@
     },
     {
       "id": "noAgvExperience", "label": "Experience with AGVs / AMRs", "kind": "yesno",
-      "answer": { "bool": "hasAgvExperience" }, "scoresWhen": "no", "points": 2, "unansweredCounts": true
+      "answer": { "bool": "hasAgvExperience" }, "scoresWhen": "no", "points": 2
     },
     {
       "id": "facilitySize", "label": "Facility size", "kind": "number", "unit": "sq ft",

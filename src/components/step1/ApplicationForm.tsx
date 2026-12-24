@@ -10,7 +10,7 @@ import UnitInput from '@/src/components/UnitInput'
 import { cToF, fToC, ftToM, mToFt } from '@/src/lib/questionnaire/useQUnit'
 import Icon from '@/src/design-system/components/Icon'
 import StepHead from '@/src/components/StepHead'
-import { projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
+import { blankZeros, projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, RECORD_FIELDS, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
@@ -42,13 +42,6 @@ interface Props {
   unitSystem: UnitSystem
 }
 
-function toDateInput(iso?: string): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toISOString().slice(0, 10)
-}
-
 const newLoadId = () => 'l_' + Math.random().toString(36).slice(2, 10)
 
 type LoadRow = NonNullable<ProjectFormData['loads']>[number]
@@ -78,19 +71,19 @@ function initialLoadRows(initialData?: Partial<ProjectFormData>): LoadRow[] {
  *  Synthesize a single starter flow row from them (round-trip ÷ 2, same as the
  *  retired Step 3 seed button) — persisted only once the user edits the form. */
 function initialFlowRows(initialData?: Partial<ProjectFormData>): ProjectFormData['flows'] {
-  if (initialData?.flows?.length) return initialData.flows
+  if (initialData?.flows?.length) return initialData.flows.map(blankZeros)
   const thru = initialData?.requiredThroughputPerHour ?? 0
   const dist = initialData?.avgDistanceFt ?? 0
   if (thru <= 0 && dist <= 0) return []
-  return [{
+  return [blankZeros({
     id: newFlowId(),
     origin: '',
     destination: '',
     distanceFt: initialData?.distanceType === 'round_trip' ? dist / 2 : dist,
     thruPerHr: thru,
-    routeLayout: 'medium',
+    routeLayout: 'medium' as const,
     liftHeightFt: 0,
-  }]
+  })]
 }
 
 // Empty strings and NaN mean "the user cleared this field". Keep the key with
@@ -186,7 +179,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   const router = useRouter()
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'check'>('idle')
   const [versionNumber, setVersionNumber] = useState(initialData ? 'loading…' : 'v1.0')
-  const [proposalDate, setProposalDate] = useState(initialData?.createdAt || new Date().toISOString())
   const isNew = !projectId
 
   const { register, handleSubmit, watch, setValue, control, getValues, setError, clearErrors, formState: { errors } } = useForm<ProjectFormData, unknown, ProjectFormData>({
@@ -194,11 +186,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     mode: 'onBlur',
     defaultValues: {
       ...initialData,
-      breaksPerShift: initialData?.breaksPerShift ?? 0,
-      breakDurationMin: initialData?.breakDurationMin ?? 0,
-      operatorsPerShift: initialData?.operatorsPerShift ?? 0,
-      rampDistanceFt: initialData?.rampDistanceFt ?? 0,
-      maxRampGrade: initialData?.maxRampGrade ?? 0,
+      // A date chosen before it had its own field was written over `createdAt`, at exactly midnight.
+      proposalDate: initialData?.proposalDate ?? (/:00\.000Z$/.test(initialData?.createdAt ?? '') ? initialData!.createdAt!.slice(0, 10) : undefined),
       certifications: initialData?.certifications ?? [],
       interlocks: initialData?.interlocks ?? [],
       otherAGVs: initialData?.otherAGVs ?? false,
@@ -232,10 +221,10 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     useFieldArray({ control, name: 'flows' })
 
   const addFlowRow = () => {
-    appendFlow({
+    appendFlow(blankZeros({
       id: newFlowId(), origin: '', destination: '',
-      distanceFt: 0, thruPerHr: 0, routeLayout: 'medium', liftHeightFt: 0,
-    })
+      distanceFt: 0, thruPerHr: 0, routeLayout: 'medium' as const, liftHeightFt: 0,
+    }))
     onBlurSave()
   }
 
@@ -1038,13 +1027,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               <input
                 type="date"
                 className="mono"
-                value={toDateInput(proposalDate)}
-                onChange={e => {
-                  const v = e.target.value
-                  const iso = v ? new Date(v + 'T00:00:00').toISOString() : new Date().toISOString()
-                  setProposalDate(iso)
-                  if (projectId) updateProject(projectId, {}, { createdAt: iso })
-                }}
+                {...register('proposalDate', { onBlur: onBlurSave })}
               />
               <div className="help">Used on customer-facing proposal output</div>
             </div>

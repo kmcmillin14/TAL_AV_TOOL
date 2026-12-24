@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-24: New projects start blank
+
+- Nothing is filled in for the user: shifts, hours, breaks, operators, ramp grade and length, a new flow's distance and
+  moves, and the proposal date. Saved projects keep their values.
+- Pick-off and drop-off heights show after a location is chosen; the questionnaire's volume boxes after *Overall averages*
+  or *Each move* is.
+- *Charging* says what a blank schedule is sized at (1 shift × 8 h × 6 days, as before); the deck marks it *(assumed)*.
+- **Score change:** an unanswered *Experience with AGVs / AMRs* no longer adds 2 points. Professional services still isn't
+  priced until it is answered.
+- No tier is highlighted until a section has an answer.
+
 ## 2026-12-24: Import pop-up touch-ups
 
 - The main button shows a focus ring only once the keyboard is used; Enter still works straight away.

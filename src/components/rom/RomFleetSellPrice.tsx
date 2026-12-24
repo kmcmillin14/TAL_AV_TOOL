@@ -7,6 +7,7 @@ import type { FleetSummary } from '@/src/calc/types'
 import { pricingInputConfidence, pricingGate, type GateAxis } from '@/src/lib/romComplexityFromProject'
 import { resolveFleetPricing, resolveFleetSellPriceTotal, romOptionMenu, type RomTierOverride } from '@/src/lib/romSellPriceLine'
 import RomQuotation from './RomQuotation'
+import { notStarted } from '@/src/lib/complexityMatrix'
 import TierControl from './TierControl'
 
 interface Props {
@@ -73,7 +74,7 @@ export default function RomFleetSellPrice({ project, fleet, vehicleById, onPatch
           onConfigure={setConfiguring}
           onPatch={onPatch}
           tierControl={axis => (
-            <TierControl axis={axis} baseline={baseline}
+            <TierControl axis={axis} baseline={baseline} pending={notStarted(axis, project, tiers[axis].score)}
               override={project.romTierOverrides?.[axis]} onChange={next => setTier(axis, next)} />
           )}
         />

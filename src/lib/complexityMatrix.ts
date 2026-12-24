@@ -55,16 +55,15 @@ export function answerOf(q: CxQuestion, p: P): boolean | undefined {
 
 export const isAnswered = (q: CxQuestion, p: P): boolean => answerOf(q, p) !== undefined
 
-/** The question scores — what the price counts now. Unanswered, it scores only when marked
- *  `unansweredCounts` (e.g. no AGV experience is assumed until told otherwise). */
+/** The question scores: what the price counts now. Unanswered, it never does. */
 export function isOn(q: CxQuestion, p: P): boolean {
   const a = answerOf(q, p)
-  if (a === undefined) return q.unansweredCounts === true
+  if (a === undefined) return false
   return scoresOnNo(q) ? !a : a
 }
 
 /** How an answer — or an unanswered question, as the price counts it — reads as asked. */
-export const shownAnswer = (q: CxQuestion, p: P): boolean => answerOf(q, p) ?? (scoresOnNo(q) ? !isOn(q, p) : isOn(q, p))
+export const shownAnswer = (q: CxQuestion, p: P): boolean => answerOf(q, p) ?? scoresOnNo(q)
 
 /** The patch that answers a Yes/No question as asked. */
 export function setAnswer(q: CxQuestion, p: P, yes: boolean): Patch {
@@ -150,6 +149,13 @@ export function answerRestAsShown(axis: GateAxis, project: P): Patch {
 
 /** Any Yes/No of the section still unanswered. */
 export const hasUnanswered = (axis: GateAxis, project: P): boolean => asked(axis).some(q => !isAnswered(q, project))
+
+/** Nothing to show a tier for yet: no question of the section answered, and no points from the project itself. */
+export const notStarted = (axis: GateAxis, project: P, score: number): boolean =>
+  score === 0 && !project.romTierOverrides?.[axis] && !QUESTIONS[axis].some(q =>
+    q.kind === 'yesno' ? isAnswered(q, project)
+      : q.kind === 'number' ? field(project, q.answer?.number) != null
+        : q.kind === 'any' && picksOf(q.answer ?? {}, project, q.options ?? []).length > 0)
 
 /** Any question of the section still unanswered — a Yes/No or a typed number. What the status line
  *  offers a Configure button for. Follow-ups never count: unanswered, a question keeps its Yes points. */

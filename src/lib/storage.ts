@@ -59,19 +59,12 @@ const defaultFields = (): Omit<StoredProject, 'id' | 'createdAt' | 'updatedAt'> 
   pickHeightFt: undefined,
   dropHeightFt: undefined,
   floorCondition: '',
-  shiftsPerDay: 1,
-  hoursPerShift: 8,
   operatingDaysPattern: '',
   operatingDaysCustom: undefined,
-  breaksPerShift: 0,
-  breakDurationMin: 0,
   requiredThroughputPerHour: 0,
   avgDistanceFt: 0,
   distanceType: 'one_way',
-  operatorsPerShift: 0,
   rampRequired: undefined, // tri-state — no No/Yes pre-selected
-  rampDistanceFt: 0,
-  maxRampGrade: 0,
   desiredInstallDate: undefined,
   oemDealer: undefined,
   dealershipName: undefined,
@@ -391,9 +384,14 @@ export const RECORD_FIELDS: ReadonlySet<string> = new Set<keyof StoredProject>([
 const isInFile = (p: Pick<StoredProject, 'updatedAt' | 'revisionSavedAt'>) => (p.revisionSavedAt ?? '') >= p.updatedAt
 const isEmpty = (v: unknown) => v == null || v === '' || (typeof v === 'object' && Object.keys(v).length === 0)
 
+/** What new projects were filled with until 2026-12-24. In a project saved before then these are not answers. */
+const OLD_STARTING_VALUES: Record<string, unknown> = {
+  shiftsPerDay: 1, hoursPerShift: 8, breaksPerShift: 0, breakDurationMin: 0, operatorsPerShift: 0, rampDistanceFt: 0, maxRampGrade: 0,
+}
+
 /** Nothing filled in. */
 function isBlank(p: object): boolean {
-  const blank = defaultFields() as Record<string, unknown>
+  const blank: Record<string, unknown> = { ...OLD_STARTING_VALUES, ...defaultFields() }
   return Object.entries(p).every(([k, v]) => RECORD_FIELDS.has(k) || isEmpty(v) || v === blank[k])
 }
 
@@ -429,7 +427,9 @@ export function latestProject(): StoredProject | null {
 
 /** A blank project to start in: an untouched one if there is one, else a new one. */
 export function findOrCreateEntryProject(): StoredProject {
-  return readAll().find(p => !p.exampleCopy && !isCleared(p) && isBlank(p)) ?? createProject({})
+  // One still holding the old starting values would open part filled in, so it is passed over.
+  const old = (p: StoredProject) => Object.keys(OLD_STARTING_VALUES).some(k => p[k as keyof StoredProject] != null)
+  return readAll().find(p => !p.exampleCopy && !isCleared(p) && isBlank(p) && !old(p)) ?? createProject({})
 }
 
 /** Validate a patch without letting one bad field poison the rest. The Step 1

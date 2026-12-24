@@ -615,6 +615,17 @@ therefore live in both directions; the old Step 3 "seed from Step 1" button is
 removed. Legacy projects with only `requiredThroughputPerHour`/`avgDistanceFt` and
 zero flows get one prefilled row (round-trip distance ÷ 2), persisted on first edit.
 
+### A new project starts blank (owner, 2026-12-24)
+
+No customer answer is filled in for the user, on the intake or the questionnaire: shifts, hours, breaks, operators,
+ramp grade and length, a new flow's distance and moves (a stored 0 shows as an empty box), and the proposal date
+(`proposalDate`). A follow-up box opens only after its question is answered: a pick-off or drop-off height after its
+location, the volume boxes after *Overall averages* or *Each move* is chosen. A value already stored always shows.
+
+The fleet still needs a schedule, so a blank one is sized at 1 shift × 8 h × 6 days: *Charging* says so under the
+empty boxes, and the deck's Schedule row reads *(assumed)*. TAL's own settings stay preset: 90% target utilization,
+*Medium* route speed, *None* on pricing options, *Opp*.
+
 ### Tier-2 → downstream porting (derived defaults, never locks)
 
 Step 1 sizing data seeds downstream values only while the user hasn't overridden them:
@@ -2131,7 +2142,7 @@ variables**, and the operating **Assumptions**. `kpiDetails`/walkthrough are web
 (min+max)/2` used for downstream math only (never shown as "the price").
 
 **Economic assumptions (persisted, editable, defaulted):**
-- `operatorsPerShift` (from Step 1; default 0) × `shiftsPerDay` = total operators
+- `operatorsPerShift` (from Step 1; blank counts as 0) × `shiftsPerDay` = total operators
   displaced. `fullyBurdenedRateUsdPerYear` (default 65 000),
   `annualMaintenancePctOfCapex` (0.08), `operatingDaysPerYear` (312 or derived
   from `operatingDaysPattern`). The `numberOfOperators` legacy override field is
@@ -2268,12 +2279,12 @@ closes it.
   answering it here makes it *Answered here*. Rows never answered show no source. The tier is live as
   soon as the intake's Part B is answered.
 - **One source.** A row reads and writes the same project field Step 1 does — no second copy. Answering
-  *Pedestrian traffic* Yes adds *Pedestrians* to the shared-traffic answer; *New to AGVs / AMRs* Yes is
+  *Pedestrian traffic* Yes adds *Pedestrians* to the shared-traffic answer; *Experience with AGVs / AMRs* No is
   `hasAgvExperience = false`; *Automation interface* is the *PLC Systems* interlock. Editable whether or
   not a form was uploaded (owner, 2026-12-10).
 - **Unanswered stays visible.** A yes/no row never answered has neither switch lit and notes how the
-  price counts it until then — *counted as No* for most, ***counted as Yes* for *New to AGVs / AMRs***
-  (an unanswered experience question already scores as none). Pressing Yes or No answers it; **Confirm
+  price counts it until then: always as the answer that adds no points (*counted as No*, or *counted as Yes*
+  where No is the one that scores). Until a section has an answer or a point, no tier is highlighted. Pressing Yes or No answers it; **Confirm
   the rest as counted** answers every remaining row of that axis **as counted** (No, or *None* for the
   shared-traffic and interlock lists), so it never moves the score. Answering No to the last traffic
   type or interlock writes *None* — an answer, not a blank.

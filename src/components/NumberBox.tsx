@@ -4,11 +4,12 @@ import type { InputHTMLAttributes } from 'react'
 import TypedInput from './TypedInput'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'min' | 'max'> & {
-  value: number
+  /** Undefined shows an empty box. */
+  value: number | undefined
   onValue: (n: number) => void
   min: number
   max: number
-  /** What an emptied box stores. Without it, leaving the box empty brings the value back. */
+  /** What an emptied box stores, and so what shows as an empty box. Without it, leaving the box empty brings the value back. */
   blank?: number
   /** Decimals shown while not typing; the stored value keeps its own. */
   decimals?: number
@@ -18,9 +19,10 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 
  *  the box brings an out-of-range number to the nearest limit. */
 export default function NumberBox({ value, onValue, min, max, blank, decimals = 1, onBlur, ...rest }: Props) {
   const read = (raw: string) => (raw.trim() === '' ? blank : Number(raw))
-  const shown = String(+value.toFixed(decimals))
+  const shown = value === undefined || value === blank ? '' : String(+value.toFixed(decimals))
   return (
     <TypedInput
+      placeholder={blank === undefined ? undefined : String(blank)}
       {...rest} type="number" min={min} max={max} inputMode="decimal" shown={shown}
       onText={raw => {
         const n = read(raw)

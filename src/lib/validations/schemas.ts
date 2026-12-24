@@ -46,6 +46,10 @@ export const flowSchema = z.object({
   priority: z.number().int().min(0).max(9).optional(),
 })
 
+/** A route's stored 0 means "not entered", so a form shows it as an empty box. Saving fills the 0 back in. */
+export const blankZeros = <F extends { distanceFt: number; thruPerHr: number }>(f: F): F =>
+  ({ ...f, distanceFt: f.distanceFt || undefined, thruPerHr: f.thruPerHr || undefined }) as F
+
 /** One load the application moves — its own unit type, dims, and optional
  *  weight. Loads exist ONLY to evaluate the Step 2 matrix (and print in the
  *  PDF): flows never reference a load and Step 3 is untouched. `loads[0]`
@@ -185,8 +189,8 @@ export const projectSchema = z.object({
   hoursPerShift: z.number(HOURS_MSG).min(4, HOURS_MSG).max(12, HOURS_MSG).optional(),
   operatingDaysPattern: z.string().optional(),
   operatingDaysCustom: z.array(z.string()).optional().nullable(),
-  breaksPerShift: wholeFrom(0, WHOLE_MSG).default(0),
-  breakDurationMin: wholeFrom(0, WHOLE_MSG).default(0),
+  breaksPerShift: wholeFrom(0, WHOLE_MSG).optional(),
+  breakDurationMin: wholeFrom(0, WHOLE_MSG).optional(),
 
   // Section 5
   requiredThroughputPerHour: z.number().int().min(0).optional(),
@@ -194,15 +198,17 @@ export const projectSchema = z.object({
   distanceType: z.enum(['one_way', 'round_trip']).optional(),
 
   // Section 6
-  operatorsPerShift: z.number().int().min(0).default(0),
+  operatorsPerShift: z.number().int().min(0).optional(),
 
   // Section 7
   rampRequired: z.boolean().optional(), // tri-state: unset / No / Yes
-  rampDistanceFt: z.number().min(0).default(0),
-  maxRampGrade: z.number().min(0).default(0),
+  rampDistanceFt: z.number().min(0).optional(),
+  maxRampGrade: z.number().min(0).optional(),
 
   // Section 8
   desiredInstallDate: z.string().optional(),
+  /** yyyy-mm-dd, as typed. Blank until chosen. */
+  proposalDate: z.string().optional(),
   oemDealer: z.string().optional(),
   dealershipName: z.string().optional(),
   dealerRep: z.string().optional(),

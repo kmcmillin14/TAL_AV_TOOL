@@ -18,7 +18,7 @@ import { PRICING_ASSUMPTIONS, SCORING } from '@/src/lib/pricingContent'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { tierName } from '@/src/lib/romComplexityLabels'
 import {
-  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, picksOf, QUESTIONS, setAnswer, setPicks, shownAnswer, wholeCount,
+  answerOf, answerRestAsShown, fixedPicks, hasUnanswered, isOn, notStarted, picksOf, QUESTIONS, setAnswer, setPicks, shownAnswer, wholeCount,
 } from '@/src/lib/complexityMatrix'
 import type { StoredProject } from '@/src/lib/storage'
 import { questionSource, type AnswerSource } from '@/src/lib/answerSources'
@@ -270,19 +270,19 @@ function ComplexityQuestions({ axis, result, project, onPatch, showSource, loadT
 }
 
 /** The card's header: the priced range (or what still blocks it) over the tier scale. */
-function ComplexityScore({ axis, result, price, missing }: Pick<MatrixProps, 'axis' | 'result' | 'price' | 'missing'>) {
+function ComplexityScore({ axis, result, project, price, missing }: Pick<MatrixProps, 'axis' | 'result' | 'project' | 'price' | 'missing'>) {
+  const pending = notStarted(axis, project, result.score)
   return (
     <>
       <div className="cx-hero">
         <div className="cx-hero-tier">
-          <b>{tierName(result.tier)}</b>
-          <span>Score {result.score}</span>
+          {pending ? <span>No tier yet</span> : <><b>{tierName(result.tier)}</b><span>Score {result.score}</span></>}
         </div>
         <div className="cx-hero-price">
           {price ? <b>{kUsd(price.low)} – {kUsd(price.high)}</b> : <span>Not priced yet</span>}
         </div>
       </div>
-      <TierScale axis={axis} result={result} />
+      <TierScale axis={axis} result={result} pending={pending} />
       {missing && missing.length > 0 && (
         <p className="cx-missing">
           <b>{missing.length === 1 ? '1 answer' : `${missing.length} answers`} left before this is priced:</b> {missing.join(', ')}.
@@ -296,7 +296,7 @@ export default function ComplexityMatrix({ axis, result, project, onPatch, price
   const unanswered = hasUnanswered(axis, project)
   return (
     <div className="cx-matrix">
-      <div className="cx-top"><ComplexityScore axis={axis} result={result} price={price} missing={missing} /></div>
+      <div className="cx-top"><ComplexityScore axis={axis} result={result} project={project} price={price} missing={missing} /></div>
       <ComplexityQuestions axis={axis} result={result} project={project} onPatch={onPatch} showSource
         loadTypesHref={`/projects/${project.id}/step1#section-01`} />
 

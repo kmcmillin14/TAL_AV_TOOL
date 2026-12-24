@@ -153,9 +153,10 @@ export default function FleetEnginePage() {
                 vehicleById={vehicleById}
                 groupByVehicle={groupByVehicle}
                 dailyOpHr={settings.dailyOpHr}
-                shiftsPerDay={project.shiftsPerDay ?? 1}
-                hoursPerShift={project.hoursPerShift ?? 8}
+                shiftsPerDay={project.shiftsPerDay}
+                hoursPerShift={project.hoursPerShift}
                 daysPerWeek={Math.round(defaultOperatingDaysPerYear(project.operatingDaysPattern, project.operatingDaysCustom) / 52)}
+                daysChosen={!!project.operatingDaysPattern}
                 onPatch={persistPatch}
               />
             </ScrollSection>

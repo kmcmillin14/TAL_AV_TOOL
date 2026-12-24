@@ -69,7 +69,7 @@ describe('buildRomSellPriceLines', () => {
       vehicleById
     )
     expect(lines).toHaveLength(2)
-    // noAgvExperience (+2, gap default) + fleetBand11to20 (+22) = 24; one line's own 8 would be fleetBand6to10 (+8) = 10.
-    for (const l of lines) expect(l.integrationResult.score).toBe(24)
+    // fleetBand11to20 (+22); one line's own 8 would be fleetBand6to10 (+8).
+    for (const l of lines) expect(l.integrationResult.score).toBe(22)
   })
 })
