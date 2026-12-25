@@ -34,7 +34,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { rollerStation } from './rollerStation'
+import { pickStation, type PickFrom } from './pickStations'
 import { centreOffset, cornerAisle, followTrain, trainLengthFt, unitsTouch, WHEEL_INSET_FT, type CartPose, type CartSpec } from '@/src/calc/cartTrain'
 import type { Part3d, Topper3d } from '@/src/lib/vehicleLibrary'
 import { STANDARD_LOAD, type LoadSize } from '@/src/lib/vehicleDisplay'
@@ -86,7 +86,7 @@ export type Motion = {
 /** The carts to tow: their size and steering, deck height, load, and whether they hang on a pin topper. */
 export type TrainDraw = CartSpec & { deckFt: number; load: LoadKind; pin: boolean }
 /** The route to drive: the turn, its radius, the pick height, and how to write its space on the floor. */
-export type RouteDraw = { turn: TurnKind; radiusFt: number; pickFt: number; spaceText: (ft: number) => string }
+export type RouteDraw = { turn: TurnKind; radiusFt: number; pickFt: number; /** What a lift table takes its pallet from. */ pickFrom: PickFrom; spaceText: (ft: number) => string }
 /** What the control bar needs once a route is laid out. */
 export type RouteInfo = { /** Where the first vehicle starts. */ first: RoutePose; sec: number; spaceFt: number; train: { cutInFt: number; touch: boolean } | null; legs: { kind: LegKind; start: number; sec: number }[] }
 
@@ -1150,11 +1150,11 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       const w = makeLoad(kind, obj !== truck); w.visible = true; w.rotation.y = -Math.PI / 2
       w.position.set(0, r.pickFt > 0 ? r.pickFt + 0.17 : 0, zf - (load.to - load.from) / 2); g.add(w); fillLoad(w); run.waiting = w
     }
-    // A lift-table vehicle drives in between a roller station's frames and raises the pallet off it: the rollers sit
-    // half the deck's rise above the lowered deck, so it clears them going in and lifts the pallet free coming out.
+    // A lift-table vehicle drives in between a station's frames and raises the pallet off it: the pallet rests half
+    // the deck's rise above the lowered deck, so it clears it going in and lifts it free coming out.
     if (picks && load && kind === 'pallet' && L.parts.deck) {
       const y = carried.position.y + Math.min(PICK_RISE_FT, L.maxFt) / 2, z = -r.inFt - (load.from + load.to) / 2
-      const s = rollerStation({ rollerFt: y, loadHalfFt: load.half, gapHalfFt: half + 0.08, frontFt: zf - z, backFt: zb - z - 0.25 }, standMat)
+      const s = pickStation(route!.pickFrom, { restFt: y, loadHalfFt: load.half, gapHalfFt: half + 0.08, loadLenFt: load.to - load.from, frontFt: zf - z, backFt: zb - z }, standMat)
       s.position.z = z; g.add(s)
       const w = makeLoad(kind, obj !== truck); w.visible = true; w.rotation.y = -Math.PI / 2; w.position.set(0, y, z)
       g.add(w); fillLoad(w); run.waiting = w

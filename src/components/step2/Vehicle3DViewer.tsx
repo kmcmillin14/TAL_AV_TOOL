@@ -15,6 +15,7 @@ import { lengthToDisplay, parseImperialInput, units } from '@/src/lib/utils/unit
 import { lengthDisplay, loadDims, showIn, sizeDisplay, STANDARD_LOAD, type LoadSize } from '@/src/lib/vehicleDisplay'
 import { aisleClearance, B56_5_RULE, type AisleLanes } from '@/src/calc/aisleClearance'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
+import type { PickFrom } from './pickStations'
 import RouteBar, { type RouteClock } from './RouteBar'
 import { MAX_CARTS, trainLengthFt, type CartSteer } from '@/src/calc/cartTrain'
 import type { TurnKind } from '@/src/calc/driveRoute'
@@ -266,6 +267,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [routeOn, setRouteOn] = useState(false)
   const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null)
   const [pickFt, setPickFt] = useState(0)
+  const [pickFrom, setPickFrom] = useState<PickFrom>('stand')
   const [turn, setTurn] = useState<TurnKind>('pick')
   // Radius turn: the vehicle file's turning radius; one that spins in place (0) has none, so 4 ft stands in.
   const ownRadius = c.turningRadiusFt || null
@@ -331,8 +333,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   }
 
   useEffect(() => {
-    api.current?.setRoute(routeOn ? { turn, radiusFt: cornerFt, pickFt, spaceText: ft => `${inLabel(ft * 12)} ${towing && turn !== 'pick' ? 'minimum aisle' : turn === 'radius' ? 'lane' : 'aisle'}` } : null)
-  }, [routeOn, turn, cornerFt, pickFt, towing, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
+    api.current?.setRoute(routeOn ? { turn, radiusFt: cornerFt, pickFt, pickFrom, spaceText: ft => `${inLabel(ft * 12)} ${towing && turn !== 'pick' ? 'minimum aisle' : turn === 'radius' ? 'lane' : 'aisle'}` } : null)
+  }, [routeOn, turn, cornerFt, pickFt, pickFrom, towing, unitSystem]) // eslint-disable-line react-hooks/exhaustive-deps
   // Every component's dot while *Components* is open, until one is picked: then that one alone, the rest faded.
   // A new pick turns the view to it.
   const turnedTo = useRef('')
@@ -358,6 +360,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     if (on.setDims) toggle('setDims')
     // A pick needs something to pick: show the load (it can be turned off again).
     setOn(s => ({ ...s, setSpin: false })); if (load && !on.setLoad) toggle('setLoad')
+  }
+  /** What a lift-table vehicle picks from, changed on the route: a station for the table, or the conveyor topper that
+   *  takes its place (the same one as in *Accessories*). */
+  const pickAt = (id: string, from = pickFrom) => {
+    setPickFrom(from); setTopperId(id); if (!on.setLoad) toggle('setLoad')
+    if (id && !topperId) { dimsBeforeTop.current = dimsBefore.current; dimsBefore.current = false }
+    if (!id && topperId) dimsBefore.current = dimsBeforeTop.current
   }
   /** The lift tools work on the turntable: leave the route first. */
   const leaveRoute = () => { if (routeOn) { api.current?.setRoute(null); endRoute() } }
@@ -425,6 +434,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     : `Mast extending: inner stages up ${inLabel(liftIn - freeLiftFt * 12)}.`
   const sliderMaxIn = Math.round(Math.max(ownMaxFt, cmpMaxFt) * 12)
   const anyLift = sliderMaxIn > 0
+  const PICK_FROM: [PickFrom, string][] = [['stand', 'Stand'], ['chain', 'Drag chain']]
   const TURNS: [TurnKind, string][] = [['pick', towing ? 'Stop' : 'Pick / drop'], ['radius', 'Radius turn'], ['about', '180° turn']]
 
   // The sidebar's three groups. A category is here only when this vehicle has it.
@@ -558,6 +568,13 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       {routeOn && turn === 'pick' && !towing && pickHeights.length > 0 && (
         <div className="v3d-route-pick" role="group" aria-label="Pick height">Pick at
           <Seg opts={pickHeights.map(h => [String(h), h ? lengthDisplay(h, unitSystem) : 'Floor'] as const)} value={String(pickFt)} onPick={k => setPickFt(+k)} />
+        </div>
+      )}
+      {routeOn && turn === 'pick' && standardTop && (
+        <div className="v3d-picks" role="group" aria-label="Pick from">
+          <div className="v3d-route-pick">Pick from</div>
+          {PICK_FROM.map(([k, l]) => <Row key={k} on={!topper && pickFrom === k} note={standardTop} onClick={() => pickAt('', k)}>{l}</Row>)}
+          {toppers.map(t => <Row key={t.id} on={t.id === topperId} note="Roller conveyor" onClick={() => pickAt(t.id)}>{t.name}</Row>)}
         </div>
       )}
     </>) },

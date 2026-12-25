@@ -1,18 +1,43 @@
 import * as THREE from 'three'
 
-/** Roller pallet station (owner's picture, 2026-12-25): two side frames with short rollers along the inside, a post at
- *  each front corner, and the drive shaft and motor at the back. The vehicle drives in between the frames, under the
- *  pallet, and its lift table raises the pallet off the rollers. Drawn to fit the load; not a product's dimensions.
+/** What a lift-table vehicle picks a pallet from: it drives in between two side frames, under the pallet, and its lift
+ *  table raises the pallet clear. Both are drawn to fit the load; neither is a product's dimensions.
  *
  *  Frame: origin on the floor under the pallet's middle, x across, entry from +z. */
-export function rollerStation(s: {
-  /** Top of the rollers: the pallet's underside at rest. */
-  rollerFt: number
-  /** Half the pallet's width, and half the gap the vehicle needs between the rollers. */
+type Station = {
+  /** What the pallet rests on: its underside at rest. */
+  restFt: number
+  /** Half the pallet's width, and half the gap the vehicle needs between the frames. */
   loadHalfFt: number; gapHalfFt: number
-  /** Where the frames start (entry side) and end. */
+  loadLenFt: number
+  /** Where the pick point starts (entry side) and ends. */
   frontFt: number; backFt: number
-}, paint: THREE.Material): THREE.Group {
+}
+export type PickFrom = 'stand' | 'chain'
+export const pickStation = (from: PickFrom, s: Station, paint: THREE.Material) => (from === 'stand' ? palletStand : dragChain)(s, paint)
+
+/** Plain stand (owner's picture, 2026-12-22). One frame each side: floor plate, four uprights, a panel between them,
+ *  a ledge and its outer lip. */
+function palletStand({ restFt: y, loadHalfFt, gapHalfFt, loadLenFt: len }: Station, paint: THREE.Material) {
+  const g = new THREE.Group()
+  const bar = (sx: number, sy: number, sz: number, x: number, h: number, z: number) => {
+    const q = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), paint); q.position.set(x, h, z)
+    q.castShadow = q.receiveShadow = true; g.add(q)
+  }
+  const inner = Math.max(gapHalfFt, loadHalfFt - 0.15), post = Math.max(0.2, loadHalfFt + 0.04 - inner)
+  for (const e of [-1, 1]) {
+    const x = e * (inner + post / 2)
+    bar(post + 0.12, 0.04, len + 0.1, e * (inner + post / 2 + 0.06), 0.02, 0)
+    for (const f of [-0.5, -1 / 6, 1 / 6, 0.5]) bar(post, y - 0.04, 0.3, x, y / 2, f * (len - 0.3))
+    bar(0.06, y * 0.4, len - 0.3, x, y * 0.52, 0)
+    bar(post, 0.04, len + 0.1, x, y - 0.02, 0); bar(0.04, 0.12, len + 0.1, e * (inner + post + 0.02), y + 0.04, 0)
+  }
+  return g
+}
+
+/** Drag chain station (owner's picture, 2026-12-25): short rollers along the inside of each frame, a post at each front
+ *  corner, the drive shaft and motor at the back. */
+function dragChain(s: Station, paint: THREE.Material) {
   const g = new THREE.Group()
   const steel = new THREE.MeshStandardMaterial({ color: 0xd3d7dc, roughness: 0.35, metalness: 0.35 })
   const motor = new THREE.MeshStandardMaterial({ color: 0x3a2326, roughness: 0.6 })
@@ -25,10 +50,10 @@ export function rollerStation(s: {
     add(axis === 'x' ? c.rotateZ(Math.PI / 2) : axis === 'z' ? c.rotateX(Math.PI / 2) : c, mat, x, y, z)
   }
 
-  const y = s.rollerFt, r = 0.065, postD = 0.34
+  const y = s.restFt, r = 0.065, postD = 0.34
   // Rollers reach under the pallet's edge; the housings stand just outside the pallet.
   const tip = Math.max(s.gapHalfFt, s.loadHalfFt - 0.32), face = Math.max(s.loadHalfFt + 0.08, tip + 0.3)
-  const beamW = 0.42, top = y + 0.2, low = y - 0.26, z1 = s.frontFt - postD - 0.04, z0 = s.backFt, len = z1 - z0, mid = (z0 + z1) / 2
+  const beamW = 0.42, top = y + 0.2, low = y - 0.26, z1 = s.frontFt - postD - 0.04, z0 = s.backFt - 0.25, len = z1 - z0, mid = (z0 + z1) / 2
   // A gusset: upright against the frame, sloping down to the floor plate's outer edge.
   const gusset = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.62, 0), new THREE.Vector2(0.62, 0.06), new THREE.Vector2(0, low - 0.06)])
 
