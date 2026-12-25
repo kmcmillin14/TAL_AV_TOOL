@@ -1,8 +1,12 @@
 # Changelog
 
-## 2026-12-25: No chassis price on the quote
+## 2026-12-25: Investment summary: Summary / Detailed, and no MSRP
 
-- The investment summary lists a vehicle's chassis by name, like its other parts. Only the vehicle's one price shows. No total moves.
+- A **Summary / Detailed** switch above the table. Summary opens first: section totals, vehicles and options. Detailed adds
+  what each covers, indented under it by name.
+- Software lists only *Fleet management license*, *T-Hive license* (when it applies) and *Configuration*. Testing,
+  Integration and the WMS line are gone from the list.
+- MSRP is no longer shown anywhere: not on the quote, the spec sheet, compare, or the warranty option. No total moves.
 
 ## 2026-12-24: Licenses are part of Software
 

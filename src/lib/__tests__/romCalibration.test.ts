@@ -82,12 +82,12 @@ describe('ROM options and licenses (2026-12-21)', () => {
     expect(w.label).toBe('Extended warranty (3 years)')
   })
 
-  it('T-One license per vehicle, and updates follow remote support years', () => {
+  it('T-Hive license per vehicle, and updates follow remote support years', () => {
     const v = [vehicle(5)]
     expect(priceLicenses(A.licenses, withAdditionalVehicles(ROM_OPTIONS.options, {}, v), true))
       .toEqual([
-        { id: 'antServer', label: 'ANT Server license', qty: 1, unitPrice: 15_000, total: 15_000 },
-        { id: 'tOne', label: 'T-One license', qty: 5, unitPrice: 5_100, total: 25_500 },
+        { id: 'antServer', label: 'Fleet management license', qty: 1, unitPrice: 15_000, total: 15_000 },
+        { id: 'tOne', label: 'T-Hive license', qty: 5, unitPrice: 5_100, total: 25_500 },
       ])
     expect(price({ remoteSupport: 2 }, v).find(l => l.id === 'tOneUpdates')?.total).toBe(10_200)
     expect(price({}, v).find(l => l.id === 'tOneUpdates')).toBeUndefined()
@@ -112,7 +112,7 @@ describe('ROM options and licenses (2026-12-21)', () => {
       band: { lowTotal: 0, highTotal: 0, lowPerUnit: 0, highPerUnit: 0 } }
     const t = aggregateFleetSellPrice(
       [{ vehicleId: 'a', pricing, qty: 5, fleetManagerPlatform: 'ANT', integrationTier: 1 }],
-      { licenses: [{ id: 'tOne', label: 'T-One license', qty: 5, total: 25_500 }], options: [{ id: 'x', label: 'X', qty: 1, total: 31_470 }] },
+      { licenses: [{ id: 'tOne', label: 'T-Hive license', qty: 5, total: 25_500 }], options: [{ id: 'x', label: 'X', qty: 1, total: 31_470 }] },
       A,
     )
     expect(t.licensesTotal).toBe(25_500)

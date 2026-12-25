@@ -217,7 +217,6 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
     {
       title: 'Commercial',
       rows: [
-        { label: 'Chassis price (MSRP)', value: calc.msrp != null ? money(calc.msrp) : '—', compare: cmp(calc.msrp ?? null, 'lower') },
         { label: 'Total hardware price', value: calc.msrp != null ? money(vehicleUnitPrice(v)) : '—',
           compare: cmp(calc.msrp != null ? vehicleUnitPrice(v) : null, 'lower') },
       ],

@@ -1773,13 +1773,14 @@ screens use the full width).
   *Score (Tier n)* follows the answers, or *Tier 1/2/3, manual* (saved as `romTierOverrides`; no
   reason field). A manually set tier shows a *Set manually* chip beside the bucket's tier on
   the summary.
-- **Four sections**, each a header with its amount, then its items **one per line** — a bullet, the
-  item name, an optional grey *Includes …* line, and a **Qty** pill:
-  - **Hardware** — one line per assigned vehicle type, Qty = units, its *set price*. *Includes*
-    comes from the vehicle's optional `display.includes` list (vehicle JSON).
-  - **Software** (owner, 2026-12-24) — *Configuration* (the fleet manager), *Testing*, *Integration* (the WMS
-    connection and how it connects, when that question is Yes) and *Licenses* (*ANT Server* when the fleet runs
-    BlueBotics ANT, *T-One × n* for T-One vehicles, additional ones included). Names only: **one amount** for the
+- **Summary / Detailed** (owner, 2026-12-25), above the table: *Summary* (opens first) shows the section totals and
+  the lines with a price (vehicles, options); *Detailed* adds the sub-items under each. Amounts are the same in both.
+- **Four sections**, each a header with its amount, then its items **one per line**. What a section or vehicle
+  covers is an indented sub-item, by name only; it rolls up into the amount above it:
+  - **Hardware** — one line per assigned vehicle type, Qty = units, its *set price*; its parts
+    are its sub-items.
+  - **Software** (owner, 2026-12-25) — *Fleet management license* (when the fleet runs BlueBotics ANT), *T-Hive
+    license* (when a vehicle runs on it) and *Configuration*, nothing more. Names only: **one amount** for the
     bucket, its tiered range plus the licenses at their set price. Shows the complexity tier as the three-step scale with its name
     (▮▮▯ *Tier 2 complexity*) and an **Edit answers** link (the configure card).
   - **Professional services** — Integration and commissioning (*All n vehicles*), Project
@@ -1816,7 +1817,7 @@ license follows it.
 |---|---|---|---|
 | Extended warranty | 2, 3, 4, 5 yr | vehicle MSRP × term rate (2.5 / 3.5 / 4.5 / 5.5%) × vehicleQty; parts only | *Extended warranty (N years)* |
 | Remote support | +1 … +4 yr (year 1 included) | max(1,000 × vehicleQty, 6,000) × additional years | *Remote support (N additional years)* |
-| T-One updates & L4 support | read-only: follows Remote support's years; shown only when the fleet carries T-One | 20% × T-One license (5,100) × T-One vehicles × years | *T-One updates & L4 support (N additional years)* |
+| T-One updates & L4 support | read-only: follows Remote support's years; shown only when the fleet carries T-One | 20% × T-Hive license (5,100) × T-One vehicles × years | *T-One updates & L4 support (N additional years)* |
 | Go-Live extra shift coverage | 7, 14, 21, 28 days | (days + 2 travel days) × 1,920 + 750 flight | *Go-Live extra shift coverage – one additional resource on site (X days)* |
 | Additional *vehicle* | Qty 1–5, one row per vehicle type | that vehicle's Total Hardware Price | *Additional ML2* |
 | Additional training | Qty 1–5 | class price × qty (6,000 placeholder) | *Additional training* |
@@ -1845,9 +1846,9 @@ priced on top (`usd`), already in the MSRP (`inMsrp`, listed so the quote says s
 On the quote each vehicle row carries **one** price — its Total Hardware Price as the Unit price, × qty in
 Amount — and what it covers sits on indented lines under it: **Chassis** first (naming any parts
 its MSRP includes: *Chassis, incl. battery and vehicle charging*), then battery, vehicle charging, charger, forks, camera,
-**all by name only** (owner, 2026-12-25); they roll up into the vehicle's one price. The spec sheet / compare view show **Chassis price (MSRP)** and **Total hardware price** as two
-rows; the warranty option reads *% of chassis price (MSRP)*. *MSRP* stays in every label because the
-extended warranty is priced on it. Anything beyond the parts (e.g. an ML2 topper) is a
+**all by name only** (owner, 2026-12-25); they roll up into the vehicle's one price. **MSRP is never shown** (owner, 2026-12-25): the spec
+sheet and compare view show *Total hardware price* only, and the warranty option names no rate. It stays the
+extended warranty's basis in the calculation. Anything beyond the parts (e.g. an ML2 topper) is a
 standard option priced on its own, or, when no standard option covers it, a review item for TAL
 engineering.
 
@@ -2833,7 +2834,7 @@ vehicles are emphasized (neutral shade — identical rows are dimmed so the eye 
 differences; red is reserved for "Not Compatible"). For rows with a clear better direction,
 the winning vehicle's cell is marked with a green **★** ("best in row"): Max payload, Max
 lift height, Speed (loaded/unloaded), Max ramp grade (higher = better); Battery life
-(`runTimeHr`, higher = better); Charge time, Turning radius, MSRP, Total hardware price (lower = better).
+(`runTimeHr`, higher = better); Charge time, Turning radius, Total hardware price (lower = better).
 A winner is only shown when ≥ 2 vehicles have a value and they aren't all equal. Direction
 metadata lives on `SpecRow.compare` in `vehicleSpecSections()`. The modal closes on Escape,
 the ✕ button, backdrop click, or when the selection drops below 2.

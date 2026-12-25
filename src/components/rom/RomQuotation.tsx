@@ -47,19 +47,16 @@ const range = (r: PriceRange) => `${fullUsd(r.low)} – ${fullUsd(r.high)}`
 const multiplierFor = (axis: GateAxis, tier: number) =>
   (axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers)[String(tier) as '1' | '2' | '3']
 
-/** One table row. `amount` is the line's set price; a row without one is scope its bucket covers.
- *  A `part` row is what the vehicle row above it covers: indented, by name only. */
+/** One table row. `amount` is the line's set price; a row without one is a sub-item: what the vehicle or
+ *  the bucket above it covers, indented and by name only. */
 interface Row {
   key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void
-  part?: boolean
 }
 
-/** A line without its own amount is scope its bucket's total covers: it shows the item only — no
- *  qty, no amount (owner, 2026-12-21: the bucket's total says it, "Included" on every line did not).
- *  A vehicle's parts sit under it the same way, by name: they roll up into its one Unit price. */
-function Rows({ rows }: { rows: Row[] }) {
-  return rows.map(r => (
-    <tr key={r.key} className={`inv-row${r.amount == null ? ' is-scope' : ''}${r.part ? ' is-part' : ''}`}>
+/** Priced lines always show; sub-items only in the Detailed view (owner, 2026-12-25). */
+function Rows({ rows, detailed }: { rows: Row[]; detailed: boolean }) {
+  return rows.filter(r => detailed || r.amount != null).map(r => (
+    <tr key={r.key} className={`inv-row${r.amount == null ? ' is-part' : ''}`}>
       <td className="inv-c-item">{r.label}{r.detail && <span className="inv-item-detail">{r.detail}</span>}</td>
       <td className="inv-c-qty">{r.amount != null && r.qty}</td>
       <td className="inv-c-num inv-c-unit">{r.unit ?? ''}</td>
@@ -96,7 +93,7 @@ function Bucket({ name, amount, sub, children }: { name: string; amount: ReactNo
 const asRows = (items: QuoteItem[], unitOf?: (i: QuoteItem) => string | undefined): Row[] =>
   items.flatMap(i => [
     { key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount, unit: unitOf?.(i) },
-    ...(i.parts ?? []).map(p => ({ key: `${i.label}:${p}`, label: p, qty: 0, part: true })),
+    ...(i.parts ?? []).map(p => ({ key: `${i.label}:${p}`, label: p, qty: 1 })),
   ])
 
 /** One row of the Add option pop-up: what it is, how it prices, and its pills (None first). */
@@ -105,25 +102,23 @@ interface MenuRow { key: string; label: string; detail: string; choices: number[
 const pct = (r: number) => `${+(r * 100).toFixed(1)}%`
 
 /** The pop-up's rows, in catalogue order — one *Additional <vehicle>* row per vehicle type, and the
- *  read-only T-One updates row only when the fleet carries the T-One license. */
+ *  read-only T-One updates row only when the fleet carries the T-Hive license. */
 function menuRows({ options, vehicles, tOne }: RomOptionMenu, selections: Record<string, number>): MenuRow[] {
   const remoteYears = selections[options.find(o => o.kind === 'remoteSupport')?.id ?? ''] ?? 0
   const rows: MenuRow[] = []
   for (const o of options) {
     switch (o.kind) {
-      case 'warranty': {
-        const rates = Object.values(o.termRate)
+      case 'warranty':
         rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `${n} yr`,
-          detail: `${pct(Math.min(...rates))}–${pct(Math.max(...rates))} of chassis price (MSRP) per vehicle, by term · parts only` })
+          detail: 'Per vehicle, by term · parts only' })
         break
-      }
       case 'remoteSupport':
         rows.push({ key: o.id, label: o.label, choices: o.choices, pill: n => `+${n} yr`,
           detail: `Year 1 included · ${fullUsd(o.perVehiclePerYear)} per vehicle a year, ${fullUsd(o.minPerYear)} minimum` })
         break
       case 'tOneUpdates':
         if (tOne) rows.push({ key: o.id, label: o.label, choices: [], pill: String,
-          detail: `${pct(o.pctOfLicense)} of the T-One license a year · follows Remote support`,
+          detail: `${pct(o.pctOfLicense)} of the T-Hive license a year · follows Remote support`,
           readOnly: remoteYears > 0 ? `+${remoteYears} yr` : 'None' })
         break
       case 'extraShift':
@@ -302,6 +297,7 @@ export default function RomQuotation({
   project, lines, fleetTotal, menu, selections, onSelect, baseline, gate, confidence, onPatch, configuring, onConfigure, tierControl, tiers,
 }: Props) {
   const [choosing, setChoosing] = useState(false)
+  const [detailed, setDetailed] = useState(false)
   const ready: Record<GateAxis, boolean> = { software: gate.softwareReady, integration: gate.integrationReady }
   // No vehicle yet: the same sheet, not filled in. Adding one is the first step, so only its button is red.
   const blank = lines.length === 0
@@ -363,6 +359,13 @@ export default function RomQuotation({
       </header>
       {!blank && pending.length === 0 && <CostBar fleetTotal={fleetTotal} />}
 
+      <div className="seg-toggle inv-view" role="group" aria-label="Investment summary view">
+        {[false, true].map(d => (
+          <button key={String(d)} type="button" className={`seg-btn${detailed === d ? ' on' : ''}`} aria-pressed={detailed === d}
+            onClick={() => setDetailed(d)}>{d ? 'Detailed' : 'Summary'}</button>
+        ))}
+      </div>
+
       <table className="inv-table">
         <colgroup>
           <col /><col className="inv-col-qty" /><col className="inv-col-unit" /><col className="inv-col-amt" /><col className="inv-col-act" />
@@ -382,15 +385,15 @@ export default function RomQuotation({
             ? <Link href={`/projects/${project.id}/step3`} className="btn sm primary inv-adder"><Icon name="plus" size={13} /> Add a vehicle</Link>
             : fullUsd(fleetTotal.hardwareTotal)}
           sub={blank && <span className="inv-group-sub inv-needs">Needs: a vehicle on a flow, in Sizing</span>}>
-          <Rows rows={asRows(hardwareItems(lines), i => i.amount != null && i.qty > 0 ? fullUsd(i.amount / i.qty) : undefined)} />
+          <Rows rows={asRows(hardwareItems(lines), i => i.amount != null && i.qty > 0 ? fullUsd(i.amount / i.qty) : undefined)} detailed={detailed} />
         </Bucket>
 
         <Bucket name="Software" amount={axisAmount('software', fleetTotal.softwareRange)} sub={axisSub('software')}>
-          <Rows rows={asRows(softwareItems(lines, project, fleetTotal.licenses))} />
+          <Rows rows={asRows(softwareItems(fleetTotal.licenses))} detailed={detailed} />
         </Bucket>
 
         <Bucket name="Professional services" amount={axisAmount('integration', fleetTotal.integrationRange)} sub={axisSub('integration')}>
-          <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} />
+          <Rows rows={asRows(serviceItems(fleetTotal.totalQty))} detailed={detailed} />
         </Bucket>
 
         {/* Same place as the other adders (owner, 2026-12-10): the button sits in the Amount column until an
@@ -410,7 +413,7 @@ export default function RomQuotation({
             </span>
           )}
         >
-          <Rows rows={optionRows} />
+          <Rows rows={optionRows} detailed={detailed} />
         </Bucket>
 
       </table>

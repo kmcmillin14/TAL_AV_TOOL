@@ -1,11 +1,9 @@
 // src/lib/quoteItems.ts — the line items under each bucket of the Pricing step's investment summary
-// (spec: Step 05, *Investment summary*). Derived from the fleet and the project's answers; nothing
+// (spec: Step 05, *Investment summary*). Derived from the fleet; nothing
 // here is priced except Hardware, whose lines carry their own set price.
-import type { StoredProject } from './storage'
 import type { RomSellPriceLine } from './romSellPriceLine'
 import type { Vehicle } from './vehicleLibrary'
 import type { PricedLine } from '@/src/calc/romOptions'
-import { QUESTIONS, isOn } from './complexityMatrix'
 
 export interface QuoteItem {
   label: string
@@ -41,21 +39,10 @@ export function hardwareItems(lines: RomSellPriceLine[]): QuoteItem[] {
   }))
 }
 
-/** What Software covers (owner, 2026-12-24): Configuration, Testing, Integration and the licenses, by name only. The
+/** What Software covers (owner, 2026-12-25): the fleet's licenses and Configuration, by name only. The
  *  licenses are set prices and the rest is tiered, but the quote shows one Software amount. */
-export function softwareItems(lines: RomSellPriceLine[], project: StoredProject, licenses: PricedLine[]): QuoteItem[] {
-  const platforms = [...new Set(lines.map(l => l.vehicle.display.fleetSoftware).filter(Boolean))]
-  const wms = QUESTIONS.software.find(q => q.id === 'wmsIntegration')
-  const how = wms?.followUps?.[0]?.options.find(o => o.value === project.wmsInterfaceType)?.label
-  return [
-    { label: 'Configuration', detail: platforms.map(p => `${p} fleet manager`).join(', ') || undefined, qty: 1 },
-    { label: 'Testing', qty: 1 },
-    { label: 'Integration', detail: wms && isOn(wms, project) ? `WMS connection${how ? ` by ${how}` : ''}` : undefined, qty: 1 },
-    ...(licenses.length > 0 ? [{
-      label: 'Licenses', qty: 1,
-      detail: licenses.map(l => l.label.replace(/ license$/, '') + (l.qty > 1 ? ` × ${l.qty}` : '')).join(', '),
-    }] : []),
-  ]
+export function softwareItems(licenses: PricedLine[]): QuoteItem[] {
+  return [...licenses.map(l => l.label), 'Configuration'].map(label => ({ label, qty: 1 }))
 }
 
 /** TAL's standard professional-services scope, each Qty 1. Training here is the base handover;

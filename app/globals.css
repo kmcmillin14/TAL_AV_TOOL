@@ -3970,6 +3970,8 @@ select.engine-inline-num { width: 58px; padding-right: 20px; background-position
 /* The ledger: one table. Numbers sit right-aligned in fixed columns grouped on the right, so every
    amount lines up down one edge; each bucket is a tinted header row with its subtotal in that column. */
 .inv-table { width: 100%; margin-top: 18px; border-collapse: collapse; table-layout: fixed; font-size: var(--fs-md); }
+/* Summary / Detailed: which lines the ledger shows. */
+.inv-view { width: max-content; margin: 18px 0 0 auto; }
 .inv-col-qty { width: 76px; }
 .inv-col-unit { width: 170px; }
 .inv-col-amt { width: 270px; }
@@ -3998,9 +4000,8 @@ select.engine-inline-num { width: 58px; padding-right: 20px; background-position
 .inv-tier .cx-meter > span { width: 20px; height: 5px; border: 0; border-radius: var(--r-mark); background: var(--border); }
 .inv-tier .cx-meter > span.is-on { background: var(--text-primary); }
 .inv-item-detail { display: block; margin-top: 1px; font-size: var(--fs-xs); color: var(--text-tertiary); }
-.inv-row.is-scope > td { padding-top: 6px; padding-bottom: 6px; color: var(--text-secondary); }
-/* What a vehicle's price covers: indented under it, by name (only the chassis shows its MSRP). */
-.inv-row.is-part > td { padding-top: 3px; padding-bottom: 3px; border-bottom: 0; font-size: var(--fs-sm); }
+/* Sub-items: what the vehicle or section above them covers, indented and by name only. */
+.inv-row.is-part > td { padding-top: 3px; padding-bottom: 3px; border-bottom: 0; font-size: var(--fs-sm); color: var(--text-secondary); }
 .inv-row.is-part > .inv-c-item { padding-left: 28px; }
 .inv-row:has(+ .is-part) > td { border-bottom: 0; }
 .inv-row.is-part:has(+ :not(.is-part)) > td, .inv-row.is-part:last-child > td { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
@@ -4072,7 +4073,9 @@ select.engine-inline-num { width: 58px; padding-right: 20px; background-position
   /* Collapse the unit column in place (display:none on cells would shift the columns left). */
   .inv-col-unit { width: 0; }
   .inv-table .inv-c-unit { padding: 0; overflow: hidden; visibility: hidden; }
-  .inv-col-qty { width: 52px; }
+  /* Summary / Detailed: which lines the ledger shows. */
+.inv-view { width: max-content; margin: 18px 0 0 auto; }
+.inv-col-qty { width: 52px; }
   .inv-col-amt { width: 120px; }
   .inv-col-act { width: 34px; }
   .inv-table th, .inv-table td { padding-left: 6px; padding-right: 6px; }
