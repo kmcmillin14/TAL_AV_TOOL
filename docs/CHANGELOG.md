@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25: A thumbnail beside each accessory
+
+- 3D viewer → *Accessories*: each row shows the vehicle with that accessory fitted, for the ML2 and the E7.
+- A conveyor's thumbnail has a red arrow per lane, showing which way loads leave.
+
 ## 2026-12-25: Walkthrough video in the ? menu
 
 - **?** → *Watch the video*: a silent 3-minute walkthrough of the app in a pop-up player. It is downloaded only when opened.

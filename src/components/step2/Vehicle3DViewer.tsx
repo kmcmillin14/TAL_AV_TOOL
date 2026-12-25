@@ -67,9 +67,12 @@ function Seg<K extends string | boolean>({ opts, value, onPick }: { opts: readon
 }
 
 /** An option in the sidebar: its name, and a size or state beside it. */
-function Row({ on, note, onClick, children }: { on: boolean; note?: string; onClick: () => void; children: React.ReactNode }) {
+/** `model`: a .glb with its picture beside it as .webp (scripts/topper-previews.mjs). */
+function Row({ on, note, model, onClick, children }: { on: boolean; note?: string; model?: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" className={`v3d-row${on ? ' on' : ''}`} aria-pressed={on} onClick={onClick}>
+    <button type="button" className={`v3d-row${on ? ' on' : ''}${model ? ' has-pic' : ''}`} aria-pressed={on} onClick={onClick}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a 4 KB thumbnail */}
+      {model && <img src={model.replace(/\.glb$/, '.webp')} alt="" width={44} height={33} />}
       <b>{children}</b>{note && <small>{note}</small>}
     </button>
   )
@@ -482,9 +485,9 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       {on.setLoad && loadNote && <p className="v3d-note">{loadNote}</p>}
     </>) },
     toppers.length > 0 && { id: 'topper', icon: 'accessories', label: 'Accessories', isOn: !!topper, value: !topper ? standardTop ?? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
-      <Row on={!topper} onClick={() => pickTopper('')} note={standardTop && 'Standard'}>{standardTop ?? 'None'}</Row>
+      <Row on={!topper} model={m3.src} onClick={() => pickTopper('')} note={standardTop && 'Standard'}>{standardTop ?? 'None'}</Row>
       {toppers.map(t => (
-        <Row key={t.id} on={t.id === topperId} onClick={() => pickTopper(t.id)}
+        <Row key={t.id} on={t.id === topperId} model={t.src} onClick={() => pickTopper(t.id)}
           note={t.kind === 'pin' ? 'Tows a cart' : `Conveyor · ${t.loadsAtFt.length === 1 ? '1 load' : `${t.loadsAtFt.length} loads`}`}>{t.name}</Row>
       ))}
       {stationOn && !routeOn && (

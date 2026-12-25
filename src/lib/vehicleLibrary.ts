@@ -156,6 +156,8 @@ export type Topper3d = { id: string; name: string; src: string } & (
     loadsAtFt: [number, number, number][]
     /** Where it hands loads over: a side (each load across its own lane), or the front (`-x`, all in one line). */
     side: '-z' | '+z' | '-x'
+    /** No stop at the far end: loads can leave by either one. Gives its thumbnail two-headed arrows. */
+    bothEnds?: true
     /** Between its guides: the longest load that passes sideways, or the widest over the front. */
     openingIn: number
     /** The tote it was drawn for, when the viewer's standard one is too long for a lane. */

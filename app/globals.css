@@ -1649,6 +1649,11 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-row b { font-size: var(--fs-sm); font-weight: 400; }
 .v3d-row.on b { font-weight: 700; }
 .v3d-row small { font-size: var(--fs-xs); color: var(--text-tertiary); white-space: nowrap; }
+/* Accessories: the picture, then name over note. */
+.v3d-row.has-pic { display: grid; grid-template-columns: auto 1fr; align-content: center; align-items: end; gap: 0 8px; padding-block: 3px; }
+.v3d-row.has-pic img { grid-row: span 2; align-self: center; }
+.v3d-row.has-pic small { align-self: start; }
+.v3d-row.has-pic b:last-child { grid-row: span 2; align-self: center; }
 .v3d-run {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 4px 12px; font: inherit; font-size: var(--fs-sm); font-weight: 600;
   color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: var(--r-control); cursor: pointer;

@@ -3167,6 +3167,10 @@ a model shows no button — nothing else changes.
 - **Topper** (2026-12-22) — for a vehicle with `display.model3d.toppers` (the ML2 and, from 2026-12-23, the E7): the sidebar's *Accessories* (what gets added to a vehicle; owner, 2026-12-23) fits
   one of the listed tops, drawn from TAL's CAD (the E7's are drawn by us, see below), and plays its work once; *Run a transfer* (▶) plays it again. Display
   only: no gate, price or saved project reads it.
+  - **Pictures** (owner, 2026-12-25) — each row shows the vehicle with that top fitted, and *None* / the standard top the
+    vehicle as it comes. A conveyor's has one red arrow per lane, pointing out the end loads leave by, or two-headed when both
+    ends are open (`bothEnds`; none today: every one has a stop at the far end). Not in the 3D view (owner). They are rendered from the same models (`scripts/topper-previews.mjs`) to a `.webp` beside each
+    `.glb`; run it again when a topper or its vehicle's model changes. A test checks none is missing.
   - **Conveyor** (one entry per variant) — a floor conveyor stands on the side the topper hands over (`side`), one per
     lane (`loadsAtFt`), its rollers level with the topper's. The shown load rolls across and back, each way in the
     vehicle file's *Conveyor* time. *Load* warns when a load is longer than the guides' opening

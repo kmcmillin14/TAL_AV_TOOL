@@ -9,6 +9,8 @@ describe('3D toppers', () => {
     expect(new Set(fitted.map(({ v, t }) => `${v.id}/${t.id}`)).size).toBe(fitted.length)
     for (const { v, t } of fitted) {
       for (const src of t.kind === 'pin' ? [t.src, t.cartSrc] : [t.src]) expect(existsSync(`public${src}`), src).toBe(true)
+      // The pictures beside the Accessories rows: scripts/topper-previews.mjs
+      for (const src of [v.display.model3d!.src, t.src]) expect(existsSync(`public${src.replace(/\.glb$/, '.webp')}`), `picture of ${src}`).toBe(true)
       if (t.kind !== 'conveyor') continue
       expect(t.sizeFt.width).toBeGreaterThanOrEqual(v.calc.widthFt)
       expect(t.sizeFt.height).toBeGreaterThan(t.loadsAtFt[0][1])
