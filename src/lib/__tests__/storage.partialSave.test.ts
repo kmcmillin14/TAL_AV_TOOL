@@ -155,6 +155,13 @@ describe('a new project starts blank', () => {
   })
 })
 
+it.each([['New York', '2026-11-03T05:00:00.000Z'], ['Berlin', '2026-11-02T23:00:00.000Z'], ['Tokyo', '2026-11-02T15:00:00.000Z']])(
+  'keeps the day of an old proposal date picked in %s, wherever it is opened', (_, createdAt) => {
+    const store = (slot.window as { localStorage: Storage }).localStorage
+    store.setItem('tal:projects', JSON.stringify([{ id: 'a', createdAt, updatedAt: createdAt }]))
+    expect(getProject('a')!.proposalDate).toBe('2026-11-03')
+  })
+
 it('moves an old proposal date to its own field once, so clearing it sticks', () => {
   const store = (slot.window as { localStorage: Storage }).localStorage
   store.setItem('tal:projects', JSON.stringify([{ id: 'a', createdAt: new Date(2026, 10, 3).toISOString(), updatedAt: '2026-11-04T09:12:33.456Z' }]))

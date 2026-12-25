@@ -3,6 +3,7 @@
 ## 2026-12-25: Cleared answers look cleared; keys stay in the pop-up
 
 - Intake and questionnaire: clicking a saved answer again to clear it now also clears it on screen. It was cleared in the project but still looked picked.
+- An older project's proposal date keeps its day even when opened in another time zone.
 - With any pop-up open, Esc, the arrow keys and Ctrl+Z no longer reach the 3D view, the slides or the project behind it.
 
 ## 2026-12-25: Review fixes; squared switch

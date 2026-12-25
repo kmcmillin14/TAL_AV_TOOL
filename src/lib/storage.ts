@@ -205,8 +205,9 @@ function repairProject(stored: Record<string, unknown>): StoredProject {
   // A proposal date chosen before it had its own field was written over `createdAt`, at exactly local midnight. Moved once:
   // the extra millisecond marks it done, so a date cleared later stays cleared.
   const madeAt = p.createdAt as string
-  if (/:00\.000Z$/.test(madeAt)) {
-    p.proposalDate ??= new Date(madeAt).toLocaleDateString('en-CA')   // YYYY-MM-DD, in the user's own time zone
+  if (/:00\.000Z$/.test(madeAt) && !Number.isNaN(Date.parse(madeAt))) {
+    // The nearest UTC day: right wherever it was picked and wherever it is opened (up to 12 h either side of UTC).
+    p.proposalDate ??= new Date(Date.parse(madeAt) + 12 * 3600e3).toISOString().slice(0, 10)
     p.createdAt = madeAt.replace('.000Z', '.001Z')
   }
   if (p._undoSnapshot && typeof p._undoSnapshot === 'object') p._undoSnapshot = repairProject(p._undoSnapshot as Record<string, unknown>)
