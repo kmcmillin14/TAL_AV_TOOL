@@ -4782,7 +4782,7 @@ select.engine-inline-num { width: 58px; padding-right: 20px; background-position
 
 /* ? → Common questions */
 .faq { width: min(620px, 100%); height: auto; max-height: 100%; border-radius: var(--r-card); }
-.faq h2 { margin: 0; font-size: var(--fs-lg); }
+.faq h2, .vid h2 { margin: 0; font-size: var(--fs-lg); }
 .faq-list { overflow-y: auto; }
 .faq-list details { border-bottom: 1px solid var(--border); }
 .faq-list summary { display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; font-size: var(--fs-md); font-weight: 700; color: var(--text-primary); cursor: pointer; list-style: none; }
@@ -4792,6 +4792,11 @@ select.engine-inline-num { width: 58px; padding-right: 20px; background-position
 .faq-list summary:hover { background: var(--bg-hover); }
 .faq-list p { margin: 0; padding: 0 20px 16px; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
 .faq-foot { padding: 14px 20px; }
+
+/* ? → Watch the video: as large as the window allows with the whole 16:9 frame in view. */
+.vid { width: min(1600px, 100% - 32px, (100vh / var(--root-zoom, 1) - 110px) * 16 / 9); max-width: none; height: fit-content; margin: auto; padding: 0; color: inherit; }
+.vid::backdrop { background: rgba(0,0,0,0.6); }
+.vid video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--bg-surface-2); }
 
 /* Provisional battery spec — the draw and charge input behind this platform's
    availability are back-derived from its own estimated hours, not measured.

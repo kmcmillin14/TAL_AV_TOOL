@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25: Walkthrough video in the ? menu
+
+- **?** → *Watch the video*: a silent 3-minute walkthrough of the app in a pop-up player. It is downloaded only when opened.
+- Questionnaire: *Export PDF* now says *PDF downloaded.* It mentioned an email that only *Send to TAL Engineer* opens.
+
 ## 2026-12-25: Scroll bars match the theme; the E7's lift table is an accessory
 
 - Every scroll bar is slim and rounded in the app's greys, dark in dark mode.

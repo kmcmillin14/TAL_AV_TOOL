@@ -11,6 +11,7 @@ import { getProject, updateProject, canUndo, undoLastChange, clearProject, subsc
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
 import PillToggle from './PillToggle'
 import HelpDrawer from './HelpDrawer'
+import WalkthroughVideo from './WalkthroughVideo'
 import GuidedTour from './GuidedTour'
 import CommonQuestions from './CommonQuestions'
 import { STEP_LABEL } from '@/src/lib/features'
@@ -62,7 +63,7 @@ export default function PersistentHeader({
   const [theme, setTheme] = useTheme()
   /** The open header menu, if any. */
   const [menu, setMenu] = useState<'help' | null>(null)
-  const [help, setHelp] = useState<'questions' | 'guide' | null>(null)
+  const [help, setHelp] = useState<'video' | 'questions' | 'guide' | null>(null)
   const tour = useTour()
   useEffect(() => leaveExample(project.id), [project.id])
   const [versionLogOpen, setVersionLogOpen] = useState(false)
@@ -396,6 +397,10 @@ export default function PersistentHeader({
             </button>
             {menu === 'help' && (
               <div className="header-menu-popover" role="menu">
+                <button type="button" className="header-menu-item help-item" role="menuitem" onClick={() => { setMenu(null); setHelp('video') }}>
+                  <Icon name="play" size={20} />
+                  <span><b>Watch the video</b><small>Start to finish, 3 minutes</small></span>
+                </button>
                 <button type="button" className="header-menu-item help-item" role="menuitem" onClick={openFullTour}>
                   <Icon name="route" size={20} />
                   <span><b>Full walkthrough</b><small>Every step, in an example project</small></span>
@@ -421,6 +426,7 @@ export default function PersistentHeader({
     </header>
     {(storageError ?? notSaved) && <div className="storage-warn" role="alert">{storageError ?? notSaved}</div>}
     <HelpDrawer open={help === 'guide'} onClose={closeHelp} currentStep={currentStep} />
+    {help === 'video' && <WalkthroughVideo onClose={closeHelp} />}
     {help === 'questions' && <CommonQuestions onClose={closeHelp} onGuide={() => setHelp('guide')} />}
     {tour?.projectId === project.id && <GuidedTour tour={tour} step={currentStep} />}
     {versionLogOpen && <AppVersionLog onClose={() => setVersionLogOpen(false)} />}

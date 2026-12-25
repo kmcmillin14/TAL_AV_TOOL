@@ -12,10 +12,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // No page uses next/image, so its optimizer endpoint stays off.
   images: { unoptimized: true },
-  // Vehicle photos and 3D models rarely change: keep them in the browser for an hour, then refresh behind the scenes.
+  // Vehicle photos, 3D models and the walkthrough video rarely change: keep them in the browser for an hour, then refresh behind the scenes.
   async headers() {
     const headers = [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }]
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }, ...['/models/:path*', '/images/vehicles/:path*'].map(source => ({ source, headers }))]
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }, ...['/models/:path*', '/images/vehicles/:path*', '/video/:path*'].map(source => ({ source, headers }))]
   },
 };
 

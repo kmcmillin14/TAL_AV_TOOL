@@ -384,7 +384,7 @@ function HoursPick() {
 }
 
 function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => void }) {
-  const [submitted, setSubmitted] = useState(false)
+  const [submitted, setSubmitted] = useState<'pdf' | 'email' | null>(null)
   const [busy, setBusy] = useState(false)
   const [invalidMsg, setInvalidMsg] = useState<string | null>(null)
   const [pending, setPending] = useState<{ blanks: FlaggedBlank[]; go: () => Promise<void> } | null>(null)
@@ -440,7 +440,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
         if (raw === draft.current.raw) draft.current.raw = next
         setInvalidMsg(m => (m === NOT_SAVED ? null : m))
       } catch { setInvalidMsg(NOT_SAVED) }
-      setSubmitted(false)
+      setSubmitted(null)
     })
     return () => sub.unsubscribe()
   }, [watch])
@@ -491,7 +491,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     setBusy(true)
     try {
       await downloadQuestionnairePdf(v, unit)  // PDF has JSON embedded as attachment
-      setSubmitted(true)
+      setSubmitted('pdf')
     } catch (err) {
       captureError('questionnaire:pdf', err)
       setInvalidMsg('The PDF could not be made. Your answers are kept: try again, or use Save answers (.json) at the top.')
@@ -513,7 +513,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
         `It contains embedded project data that can be imported directly into the TAL Fleet Calculator.\n\nThank you`
       )
       window.open(`mailto:AppsEngineering@bastiansolutions.com?subject=${subject}&body=${body}`, '_self')
-      setSubmitted(true)
+      setSubmitted('email')
     } catch (err) {
       captureError('questionnaire:pdf', err)
       setInvalidMsg('The PDF could not be made. Your answers are kept: try again, or use Save answers (.json) at the top.')
@@ -525,7 +525,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
     setInvalidMsg(null)
     const blanks = flaggedBlanks(v)
     if (blanks.length === 0) return run(v)
-    setSubmitted(false)
+    setSubmitted(null)
     setPending({ blanks, go: () => { setPending(null); return run(v) } })
     requestAnimationFrame(() => document.getElementById('q-flag-check')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   }, [])
@@ -533,7 +533,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const onSendToEngineer = useMemo(() => guarded(sendToEngineer), [guarded, sendToEngineer])
 
   const onInvalid = useCallback((errors: Record<string, unknown>) => {
-    setSubmitted(false)
+    setSubmitted(null)
     const names = Object.keys(errors).map(k => FIELD_LABELS[k] ?? k)
     setInvalidMsg(`Please check these fields: ${names.join(', ')}`)
   }, [])
@@ -1048,7 +1048,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
         </div>
         <div className="q-actions-status">
           {!submitted && !invalidMsg && <span className="q-actions-note">Export a PDF (with embedded project data), or send directly to your TAL applications engineer.</span>}
-          {submitted && <span className="q-status q-status-ok"><Icon name="check" size={14} /> PDF downloaded — attach it to the email that just opened.</span>}
+          {submitted && <span className="q-status q-status-ok"><Icon name="check" size={14} /> {submitted === 'email' ? 'PDF downloaded. Attach it to the email that just opened.' : 'PDF downloaded.'}</span>}
           {invalidMsg && <span className="q-status q-status-bad"><Icon name="warn" size={14} /> {invalidMsg}</span>}
         </div>
       </div>
