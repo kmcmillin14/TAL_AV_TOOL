@@ -648,15 +648,14 @@ export function updateProject(
   const existing = all[idx]
   const { valid: validated, drops } = salvageParse(input, existing)
   // Starting again in a cleared project would overwrite the one undo that still holds it: set that aside as its own.
-  const ticks = chosenSlides.get(id)
-  if (existing.clearedAt) chosenSlides.delete(id)
   if (isCleared(existing)) {
-    const aside = generateId(), drawing = drawings.get(id)
-    if (ticks) chosenSlides.set(aside, ticks)
+    const aside = generateId(), drawing = drawings.get(id), ticks = chosenSlides.get(id)
     all.push({ ...existing._undoSnapshot!, id: aside })
     if (drawing) drawings.set(aside, drawing)
+    if (ticks) chosenSlides.set(aside, ticks)
     existing._undoSnapshot = undefined
   }
+  if (existing.clearedAt) chosenSlides.delete(id)
   existing.clearedAt = undefined
   stashDrawing(id, validated)
   // Capture the pre-change state for single-level undo, coalescing bursts of

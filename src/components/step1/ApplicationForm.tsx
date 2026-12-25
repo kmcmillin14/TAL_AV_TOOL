@@ -20,7 +20,7 @@ import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
-import { newFlowId } from '@/src/lib/ids'
+import { emptyFlow, newFlowId } from '@/src/lib/ids'
 import QuestionList from '@/src/components/QuestionList'
 import { hasRackingStop, pickDropLocations } from '@/src/lib/pickDrop'
 import PickDropHeights from '@/src/components/PickDropHeights'
@@ -76,13 +76,7 @@ function initialFlowRows(initialData?: Partial<ProjectFormData>): ProjectFormDat
   const dist = initialData?.avgDistanceFt ?? 0
   if (thru <= 0 && dist <= 0) return []
   return [blankZeros({
-    id: newFlowId(),
-    origin: '',
-    destination: '',
-    distanceFt: initialData?.distanceType === 'round_trip' ? dist / 2 : dist,
-    thruPerHr: thru,
-    routeLayout: 'medium' as const,
-    liftHeightFt: 0,
+    ...emptyFlow(), distanceFt: initialData?.distanceType === 'round_trip' ? dist / 2 : dist, thruPerHr: thru,
   })]
 }
 
@@ -221,10 +215,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     useFieldArray({ control, name: 'flows' })
 
   const addFlowRow = () => {
-    appendFlow(blankZeros({
-      id: newFlowId(), origin: '', destination: '',
-      distanceFt: 0, thruPerHr: 0, routeLayout: 'medium' as const, liftHeightFt: 0,
-    }))
+    appendFlow(blankZeros(emptyFlow()))
     onBlurSave()
   }
 

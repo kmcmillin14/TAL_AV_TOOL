@@ -138,12 +138,11 @@ export function aggregateFleetSellPrice(
   const { highPctPerUnknown, maxHighPct } = assumptions.unknownInputPenalty
   // One-sided: unknowns push the ceiling up, never the floor down.
   const bandHighPct = Math.min(assumptions.romBand.high + unknownInputCount * highPctPerUnknown, maxHighPct)
-  const banded = (amount: number): PriceRange => totalQty > 0
-    ? { low: roundTo(amount * (1 + low), assumptions.rounding), high: roundTo(amount * (1 + bandHighPct), assumptions.rounding) }
+  /** `amount` with its band, plus a set price that carries none. */
+  const banded = (amount: number, setPrice = 0): PriceRange => totalQty > 0
+    ? { low: roundTo(amount * (1 + low), assumptions.rounding) + setPrice, high: roundTo(amount * (1 + bandHighPct), assumptions.rounding) + setPrice }
     : { low: 0, high: 0 }
-  const setLicenses = totalQty > 0 ? licensesTotal : 0
-  const setup = banded(softwareTotal)
-  const softwareRange = { low: setup.low + setLicenses, high: setup.high + setLicenses }
+  const softwareRange = banded(softwareTotal, licensesTotal)
   const integrationRange = banded(integrationTotal)
   const setPrices = totalQty > 0 ? hardwareTotal + optionsTotal : 0
   const lowTotal = setPrices + softwareRange.low + integrationRange.low

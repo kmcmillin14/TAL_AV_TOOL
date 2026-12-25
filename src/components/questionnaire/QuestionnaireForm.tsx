@@ -16,6 +16,7 @@ import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import VehiclePicker from './VehiclePicker'
 import AddressFields from '@/src/components/AddressFields'
 import QuestionnaireNav, { type QSection } from './QuestionnaireNav'
+import { emptyFlow, newFlowId } from '@/src/lib/ids'
 import {
   blankZeros, partialProjectSchema, projectSchema, type PartialProjectFormData,
 } from '@/src/lib/validations/schemas'
@@ -396,17 +397,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   })
   const { register, handleSubmit, control, reset, watch, setValue, getValues } = form
   const { fields: flowFields, append: appendFlow, remove: removeFlow } = useFieldArray({ control, name: 'flows' })
-  const addFlow = () => appendFlow(blankZeros({
-    id: 'f_' + Math.random().toString(36).slice(2, 10),
-    origin: '', destination: '', distanceFt: 0, thruPerHr: 0, routeLayout: 'medium' as const, liftHeightFt: 0,
-  }))
+  const addFlow = () => appendFlow(blankZeros(emptyFlow()))
   const copyFlow = (i: number) => {
-    const src = getValues(`flows.${i}`)
-    appendFlow({
-      origin: '', destination: '', distanceFt: 0, thruPerHr: 0, routeLayout: 'medium', liftHeightFt: 0,
-      ...src,
-      id: 'f_' + Math.random().toString(36).slice(2, 10),
-    })
+    appendFlow({ ...emptyFlow(), ...getValues(`flows.${i}`), id: newFlowId() })
   }
 
   // The draft lives under its own key (never the app's tal:projects). It is read back on opening and whenever another

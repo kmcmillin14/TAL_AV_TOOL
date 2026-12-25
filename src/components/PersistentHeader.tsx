@@ -9,6 +9,7 @@ import type { UnitSystem } from '@/src/lib/utils/units'
 import { useStorageError } from '@/src/lib/useProjectState'
 import { getProject, updateProject, canUndo, undoLastChange, clearProject, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { useTheme, CLEARED_KEY } from '@/src/lib/uiPrefs'
+import PillToggle from './PillToggle'
 import HelpDrawer from './HelpDrawer'
 import GuidedTour from './GuidedTour'
 import CommonQuestions from './CommonQuestions'
@@ -365,26 +366,7 @@ export default function PersistentHeader({
         </div>}
 
         <div className="hero-actions">
-          <div className="unit-pill" role="radiogroup" aria-label="Units">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={unitSystem === 'imperial'}
-              className={`unit-pill-btn ${unitSystem === 'imperial' ? 'active' : ''}`}
-              onClick={() => { if (unitSystem !== 'imperial') onUnitToggle() }}
-            >
-              Imperial
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={unitSystem === 'metric'}
-              className={`unit-pill-btn ${unitSystem === 'metric' ? 'active' : ''}`}
-              onClick={() => { if (unitSystem !== 'metric') onUnitToggle() }}
-            >
-              Metric
-            </button>
-          </div>
+          <PillToggle label="Units" options={[['imperial', 'Imperial'], ['metric', 'Metric']]} value={unitSystem} onChange={onUnitToggle} />
 
           <button
             type="button"

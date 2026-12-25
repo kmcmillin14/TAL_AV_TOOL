@@ -152,10 +152,7 @@ export const hasUnanswered = (axis: GateAxis, project: P): boolean => asked(axis
 
 /** Nothing to show a tier for yet: no question of the section answered, and no points from the project itself. */
 export const notStarted = (axis: GateAxis, project: P, score: number): boolean =>
-  score === 0 && !project.romTierOverrides?.[axis] && !QUESTIONS[axis].some(q =>
-    q.kind === 'yesno' ? isAnswered(q, project)
-      : q.kind === 'number' ? field(project, q.answer?.number) != null
-        : q.kind === 'any' && picksOf(q.answer ?? {}, project, q.options ?? []).length > 0)
+  score === 0 && !project.romTierOverrides?.[axis] && axisStatus(axis, project) === 'untouched'
 
 /** Any question of the section still unanswered — a Yes/No or a typed number. What the status line
  *  offers a Configure button for. Follow-ups never count: unanswered, a question keeps its Yes points. */

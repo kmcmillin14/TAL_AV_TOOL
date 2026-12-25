@@ -4,13 +4,14 @@ import { useDialog } from '@/src/lib/useDialog'
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { FleetSellPriceTotal, PriceRange } from '@/src/calc/fleetSellPrice'
-import { additionalVehicleId, type PricedLine } from '@/src/calc/romOptions'
+import { additionalVehicleId } from '@/src/calc/romOptions'
 import type { RomSellPriceLine, FleetComplexityBaseline, FleetTiers, RomOptionMenu } from '@/src/lib/romSellPriceLine'
 import type { GateAxis, PricingInputConfidence, PricingGate } from '@/src/lib/romComplexityFromProject'
 import { PRICING_ASSUMPTIONS } from '@/src/lib/pricingContent'
 import { hardwareItems, softwareItems, serviceItems, type QuoteItem } from '@/src/lib/quoteItems'
 import type { StoredProject } from '@/src/lib/storage'
 import ConfigureDialog, { AXIS_NAME, AxisTier } from './ComplexityAxis'
+import PillToggle from '@/src/components/PillToggle'
 import { TierScale } from './ComplexityMatrix'
 import { fullUsd } from './RomSellPriceParts'
 import { money } from '@/src/lib/vehicleDisplay'
@@ -50,7 +51,7 @@ const multiplierFor = (axis: GateAxis, tier: number) =>
 /** One table row. `amount` is the line's set price; a row without one is a sub-item: what the vehicle or
  *  the bucket above it covers, indented and by name only. */
 interface Row {
-  key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void
+  key: string; label: string; detail?: string; qty?: number; unit?: string; amount?: number; onRemove?: () => void
 }
 
 /** Priced lines always show; sub-items only in the Detailed view (owner, 2026-12-25). */
@@ -90,11 +91,11 @@ function Bucket({ name, amount, sub, children }: { name: string; amount: ReactNo
   )
 }
 
-const asRows = (items: QuoteItem[], unitOf?: (i: QuoteItem) => string | undefined): Row[] =>
-  items.flatMap(i => [
-    { key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount, unit: unitOf?.(i) },
-    ...(i.parts ?? []).map(p => ({ key: `${i.label}:${p}`, label: p, qty: 1 })),
-  ])
+const asRows = (items: QuoteItem[]): Row[] => items.flatMap(i => [
+  { key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount,
+    unit: i.amount != null && i.qty ? fullUsd(i.amount / i.qty) : undefined },
+  ...(i.parts ?? []).map(p => ({ key: `${i.label}:${p}`, label: p })),
+])
 
 /** One row of the Add option pop-up: what it is, how it prices, and its pills (None first). */
 interface MenuRow { key: string; label: string; detail: string; choices: number[]; pill: (n: number) => string; readOnly?: string }
@@ -297,7 +298,8 @@ export default function RomQuotation({
   project, lines, fleetTotal, menu, selections, onSelect, baseline, gate, confidence, onPatch, configuring, onConfigure, tierControl, tiers,
 }: Props) {
   const [choosing, setChoosing] = useState(false)
-  const [detailed, setDetailed] = useState(false)
+  const [view, setView] = useState<'summary' | 'detailed'>('summary')
+  const detailed = view === 'detailed'
   const ready: Record<GateAxis, boolean> = { software: gate.softwareReady, integration: gate.integrationReady }
   // No vehicle yet: the same sheet, not filled in. Adding one is the first step, so only its button is red.
   const blank = lines.length === 0
@@ -340,12 +342,7 @@ export default function RomQuotation({
     <>
     {/* Which lines the summary shows: above the card, as it is a control, not part of the quote. */}
     <div className="inv-view">
-      <div className="unit-pill" role="radiogroup" aria-label="Investment summary view">
-        {[false, true].map(d => (
-          <button key={String(d)} type="button" role="radio" aria-checked={detailed === d}
-            className={`unit-pill-btn${detailed === d ? ' active' : ''}`} onClick={() => setDetailed(d)}>{d ? 'Detailed' : 'Summary'}</button>
-        ))}
-      </div>
+      <PillToggle label="Investment summary view" options={[['summary', 'Summary'], ['detailed', 'Detailed']]} value={view} onChange={setView} />
     </div>
     <article className="inv">
       <header className="inv-head">
@@ -387,7 +384,7 @@ export default function RomQuotation({
             ? <Link href={`/projects/${project.id}/step3`} className="btn sm primary inv-adder"><Icon name="plus" size={13} /> Add a vehicle</Link>
             : fullUsd(fleetTotal.hardwareTotal)}
           sub={blank && <span className="inv-group-sub inv-needs">Needs: a vehicle on a flow, in Sizing</span>}>
-          <Rows rows={asRows(hardwareItems(lines), i => i.amount != null && i.qty > 0 ? fullUsd(i.amount / i.qty) : undefined)} detailed={detailed} />
+          <Rows rows={asRows(hardwareItems(lines))} detailed={detailed} />
         </Bucket>
 
         <Bucket name="Software" amount={axisAmount('software', fleetTotal.softwareRange)} sub={axisSub('software')}>

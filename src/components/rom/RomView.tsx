@@ -6,7 +6,7 @@
 
 import { useMemo } from 'react'
 import { effDailyOpHr } from '@/src/calc/romAnalytics'
-import { computeFleetModel } from '@/src/lib/fleetModel'
+import { ASSUMED_HOURS, ASSUMED_SHIFTS, computeFleetModel } from '@/src/lib/fleetModel'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { FinanceBento, OperationsBento } from './RomTiles'
@@ -40,8 +40,8 @@ export function RomFinanceDetail({ project, vehicleById }: { project: StoredProj
 export function RomOperations({ project, vehicleById }: { project: StoredProject; vehicleById: Map<string, Vehicle> }) {
   const { model, names, serviceLifeYears } = useRomModel(project, vehicleById)
   const opHr = useMemo(() => effDailyOpHr({
-    shiftsPerDay: project.shiftsPerDay ?? 1,
-    hoursPerShift: project.hoursPerShift ?? 8,
+    shiftsPerDay: project.shiftsPerDay ?? ASSUMED_SHIFTS,
+    hoursPerShift: project.hoursPerShift ?? ASSUMED_HOURS,
     breaksPerShift: project.breaksPerShift ?? 0,
     breakDurationMin: project.breakDurationMin ?? 0,
   }), [project.shiftsPerDay, project.hoursPerShift, project.breaksPerShift, project.breakDurationMin])

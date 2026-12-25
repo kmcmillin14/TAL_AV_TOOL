@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: Cleanup of the last pushes
+
+- One source each for an empty route, the pill toggle, the assumed schedule (1 shift × 8 h) and the *anything answered* check. No behaviour change.
+
 ## 2026-12-25: Summary / Detailed sits above the card
 
 - It is now a toggle above the investment summary, styled like Imperial / Metric in the header.

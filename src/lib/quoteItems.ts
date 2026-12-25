@@ -9,7 +9,8 @@ export interface QuoteItem {
   label: string
   /** Grey sub-line, e.g. "All 8 vehicles". */
   detail?: string
-  qty: number
+  /** Priced lines only. */
+  qty?: number
   /** Set price for the line — Hardware only; Software and services carry one amount per bucket. */
   amount?: number
   /** Hardware only: what the per-unit price covers, each on its own line under the vehicle. */
@@ -42,16 +43,16 @@ export function hardwareItems(lines: RomSellPriceLine[]): QuoteItem[] {
 /** What Software covers (owner, 2026-12-25): the fleet's licenses and Configuration, by name only. The
  *  licenses are set prices and the rest is tiered, but the quote shows one Software amount. */
 export function softwareItems(licenses: PricedLine[]): QuoteItem[] {
-  return [...licenses.map(l => l.label), 'Configuration'].map(label => ({ label, qty: 1 }))
+  return [...licenses.map(l => l.label), 'Configuration'].map(label => ({ label }))
 }
 
-/** TAL's standard professional-services scope, each Qty 1. Training here is the base handover;
+/** TAL's standard professional-services scope. Training here is the base handover;
  *  the *Additional training* option is sessions on top of it. */
 export function serviceItems(totalQty: number): QuoteItem[] {
   return [
-    { label: 'Integration and commissioning', detail: totalQty > 0 ? `All ${totalQty} vehicle${totalQty === 1 ? '' : 's'}` : undefined, qty: 1 },
-    { label: 'Project management', qty: 1 },
-    { label: 'Start-up support', qty: 1 },
-    { label: 'Operator training', qty: 1 },
+    { label: 'Integration and commissioning', detail: totalQty > 0 ? `All ${totalQty} vehicle${totalQty === 1 ? '' : 's'}` : undefined },
+    { label: 'Project management' },
+    { label: 'Start-up support' },
+    { label: 'Operator training' },
   ]
 }

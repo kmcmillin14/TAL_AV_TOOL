@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useHydrated } from '@/src/lib/useHydrated'
 import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
+import PillToggle from '@/src/components/PillToggle'
 import HoldToClearButton from '@/src/components/HoldToClearButton'
 import { useTheme } from '@/src/lib/uiPrefs'
 import { useQUnit } from '@/src/lib/questionnaire/useQUnit'
@@ -46,14 +47,7 @@ export default function QuestionnaireBrandBar() {
         </div>
 
         <div className="hero-actions">
-          <div className="unit-pill" role="radiogroup" aria-label="Units">
-            {(['imperial', 'metric'] as const).map(u => (
-              <button key={u} type="button" role="radio" aria-checked={unit === u}
-                className={`unit-pill-btn ${unit === u ? 'active' : ''}`} onClick={() => setUnit(u)}>
-                {u === 'imperial' ? 'Imperial' : 'Metric'}
-              </button>
-            ))}
-          </div>
+          <PillToggle label="Units" options={[['imperial', 'Imperial'], ['metric', 'Metric']]} value={unit} onChange={setUnit} />
           <ThemeToggle theme={theme} onChange={setTheme} />
           <div className="header-menu-wrap">
             <button type="button" className="tbtn-icon tbtn-export" aria-label="Export" aria-haspopup="menu"

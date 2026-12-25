@@ -12,6 +12,7 @@ import { groupColorMap } from '@/src/lib/groupColor'
 import { effectiveGroups as computeEffectiveGroups } from '@/src/calc/flowMetrics'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import FlowImportPanel from './FlowImportPanel'
+import { emptyFlow, newFlowId } from '@/src/lib/ids'
 import { MAX_FLOWS } from '@/src/lib/validations/schemas'
 
 /** Patch the parent can apply atomically — flows and/or group list together. */
@@ -45,23 +46,6 @@ function HeaderLabel({ text }: { text: string }) {
       <span className="flow-th-paren">{text.slice(i).trim()}</span>
     </>
   )
-}
-
-function genId(): string {
-  return 'f_' + Math.random().toString(36).slice(2, 10)
-}
-
-function emptyFlow(sectionName?: string): Flow {
-  return {
-    id: genId(),
-    origin: '',
-    destination: '',
-    distanceFt: 0,
-    thruPerHr: 0,
-    routeLayout: 'medium',
-    liftHeightFt: 0,
-    sectionName,
-  }
 }
 
 function dedupe(names: string[]): string[] {
@@ -230,7 +214,7 @@ export default function FlowsTable({
       flows: [
         ...flows,
         ...rows.map(r => ({
-          id: genId(),
+          id: newFlowId(),
           origin: r.origin,
           destination: r.destination,
           distanceFt: r.distanceFt,
@@ -242,14 +226,14 @@ export default function FlowsTable({
     })
   // Returns the created flow so the mobile list can open its edit sheet.
   const add = (sectionName?: string): Flow => {
-    const f = emptyFlow(sectionName)
+    const f = { ...emptyFlow(), sectionName }
     onPatch({ flows: [...flows, f] })
     return f
   }
   const duplicate = (id: string) => {
     const i = flows.findIndex(f => f.id === id)
     if (i === -1) return
-    const copy = { ...flows[i], id: genId() }
+    const copy = { ...flows[i], id: newFlowId() }
     const next = [...flows]
     next.splice(i + 1, 0, copy)
     onPatch({ flows: next })

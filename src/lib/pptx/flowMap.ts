@@ -4,7 +4,7 @@
 // the PowerPoint slide and the step 6 preview. The render returns null without a DOM, and the slide
 // falls back to its caption.
 import type { FleetModel } from '@/src/lib/fleetModel'
-import { newCanvas, roundRect, toPngBytes } from './canvas'
+import { FONT, newCanvas, roundRect, toPngBytes } from './canvas'
 
 /** Routes drawn (the busiest, in flow order); the rest are counted in the caption. */
 export const MAX_MAP_ROUTES = 8
@@ -55,7 +55,6 @@ const FULL = { W: 2600, ROW: 130, PAD: 30, BOX_W: 560, X_TO: 1700 }
 const NARROW = { W: 1400, ROW: 108, PAD: 8, BOX_W: 440, X_TO: 940 }
 const X_FROM = 20, BOX_H = 84
 const INK = '#2B2B2B', LINE = '#3F3F46', GRAY = '#71717a', HAIR = '#D4D4D8', ZEBRA = '#F7F7F8'
-const FONT = "'Toyota Type',-apple-system,sans-serif"
 
 /** PNG of the route rows, or null (no DOM, or no routes). */
 export function renderFlowMapPng(layout: FlowMapLayout, narrow = false): Uint8Array | null {

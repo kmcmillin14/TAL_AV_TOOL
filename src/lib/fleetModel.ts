@@ -57,7 +57,7 @@ export function computeFleetModel(project: StoredProject, vehicles: Vehicle[]): 
 
   const costs: RomCostInputs = {
     numberOfOperators: project.numberOfOperators
-      ?? ((project.operatorsPerShift ?? 0) * (project.shiftsPerDay ?? 1)),
+      ?? ((project.operatorsPerShift ?? 0) * (project.shiftsPerDay ?? ASSUMED_SHIFTS)),
     fullyBurdenedRateUsdPerYear: project.fullyBurdenedRateUsdPerYear ?? 65000,
     annualMaintenancePctOfCapex: project.annualMaintenancePctOfCapex ?? 0.08,
     operatingDaysPerYear: project.operatingDaysPerYear

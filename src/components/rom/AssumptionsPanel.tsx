@@ -1,6 +1,7 @@
 'use client'
 
 import type { StoredProject } from '@/src/lib/storage'
+import { ASSUMED_SHIFTS } from '@/src/lib/fleetModel'
 import { defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
 
 interface Props {
@@ -28,7 +29,7 @@ export default function AssumptionsPanel({ project: p, only, onPatch }: Props) {
   const days = p.operatingDaysPerYear
     ?? defaultOperatingDaysPerYear(p.operatingDaysPattern, p.operatingDaysCustom)
 
-  const shifts = p.shiftsPerDay ?? 1
+  const shifts = p.shiftsPerDay ?? ASSUMED_SHIFTS
   const operators = p.numberOfOperators || ((p.operatorsPerShift ?? 0) * shifts)
 
   const groups: Array<{ title: string; rows: Row[] }> = [

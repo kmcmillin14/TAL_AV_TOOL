@@ -2,6 +2,8 @@
 // flow diagram). Browser-only — every entry point returns null in a non-DOM
 // context so the exporter falls back to tables.
 
+export const FONT = "'Toyota Type',-apple-system,sans-serif"
+
 export function newCanvas(w: number, h: number):
   { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
   if (typeof document === 'undefined') return null
