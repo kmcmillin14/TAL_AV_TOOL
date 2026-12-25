@@ -1,4 +1,4 @@
-/** A two-way switch in one pill: units in the header, Summary / Detailed on ROM Pricing. */
+/** A two-way switch in one box, cornered like the buttons beside it: units in the header, Summary / Detailed on ROM Pricing. */
 export default function PillToggle<T extends string>({ label, options, value, onChange }: {
   label: string; options: Array<[T, string]>; value: T; onChange: (v: T) => void
 }) {

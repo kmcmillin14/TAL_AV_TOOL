@@ -49,7 +49,8 @@ export default function RequirementsStrip({ reqs }: { reqs: ReturnType<typeof ac
       setHidden(tags.filter(t => t.offsetTop > tags[0].offsetTop).length)
     }
     const ro = new ResizeObserver(count)   // also counts once at the start
-    ro.observe(el)
+    // The tags too: they change width when Toyota Type loads, and the list then keeps its own size.
+    for (const box of [el, ...el.children]) ro.observe(box)
     return () => ro.disconnect()
   }, [reqs])
   return (

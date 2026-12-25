@@ -157,7 +157,7 @@ describe('a new project starts blank', () => {
 
 it('moves an old proposal date to its own field once, so clearing it sticks', () => {
   const store = (slot.window as { localStorage: Storage }).localStorage
-  store.setItem('tal:projects', JSON.stringify([{ id: 'a', createdAt: '2026-11-03T05:00:00.000Z', updatedAt: '2026-11-04T09:12:33.456Z' }]))
+  store.setItem('tal:projects', JSON.stringify([{ id: 'a', createdAt: new Date(2026, 10, 3).toISOString(), updatedAt: '2026-11-04T09:12:33.456Z' }]))
   expect(getProject('a')!.proposalDate).toBe('2026-11-03')
   updateProject('a', { proposalDate: undefined })
   store.setItem('tal:projects', JSON.stringify([getProject('a')]))

@@ -7,7 +7,8 @@
 // A site that moves loads more than one way adds more sets (up to 4): set 1 is
 // the project's own fields, sets 2–4 are `extraTransfers[]` with the same names. A tow-cart move opens the
 // cart train's questions under the sets.
-import { Controller, get, useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
+import { useState } from 'react'
+import { Controller, useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
 import Icon from '@/src/design-system/components/Icon'
 import { newLoadId } from '@/src/lib/questionnaire/derivedAnswers'
 import { TRANSFER_TYPE_OPTIONS } from '@/src/lib/constants/enums'
@@ -121,6 +122,9 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, l
   const path = (n: string) => `${prefix}${n}` as Path<T>
   const transferType = (useWatch({ control, name: path(TRANSFER.name) }) ?? null) as TransferType | null
 
+  /** The side whose height box was last used: emptying it to retype must not take it away. */
+  const [editing, setEditing] = useState<string | null>(null)
+
   const transferSelect = (
     <Controller control={control} name={path(TRANSFER.name)} render={({ field }) => (
       <select value={field.value ?? ''} ref={field.ref} onBlur={field.onBlur}
@@ -143,19 +147,18 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, l
   )
 
   const sides = SIDES.map(s => (
-    <Controller key={s.side} control={control} name={path(s.height.name)} render={({ field: height, fieldState, formState }) => (
+    <Controller key={s.side} control={control} name={path(s.height.name)} render={({ field: height }) => (
       <Controller control={control} name={path(s.location.name)} render={({ field: loc }) => {
         const location = (loc.value ?? '') as string
         const floor = isFloorLocation(location)
-        // Once a height was there, the box stays: emptying it to retype must not take it away.
-        const hadHeight = height.value != null || fieldState.isTouched || get(formState.defaultValues, path(s.height.name)) != null
-        const asksHeight = !floor && (location !== '' || hadHeight)
+        const asksHeight = !floor && (location !== '' || height.value != null || editing === s.side)
         const heightLabel = pickDropHeightLabel(s.side, location, transferType)
 
         const locationEl = (<>
           <select value={location} ref={loc.ref} onBlur={loc.onBlur} aria-label={s.label} onChange={e => {
             const next = e.target.value
-            loc.onChange(next === '' ? undefined : next)
+            setEditing(null)
+            loc.onChange(next)   // '' and not undefined, which would bring the saved location back
             // Floor is 0 ft; leaving Floor clears that 0 so the real height is asked.
             if (isFloorLocation(next)) height.onChange(0)
             else if (floor) height.onChange(null)
@@ -192,7 +195,7 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, l
             {/* A height from an older project or a file stays on screen without its location. */}
             {asksHeight && <>
               <label className="fld-sublabel">{heightLabel}</label>
-              {heightEl}
+              <div onFocus={() => setEditing(s.side)}>{heightEl}</div>
             </>}
             {(floor || asksHeight) && <div className="help">{floor ? FLOOR_HINT : HEIGHT_HINT}</div>}
           </div>

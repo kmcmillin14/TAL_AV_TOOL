@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25: Review fixes; squared switch
+
+- The *Imperial / Metric* and *Summary / Detailed* switches have the same corners as the buttons beside them.
+- Requirements strip: *+N more* recounts once Toyota Type has loaded.
+- Intake: a saved pick or drop location can be set back to *Select…* (it snapped back), without leaving an empty height box.
+- An older project's proposal date keeps its day east of UTC.
+- Walkthrough video: Esc and the arrow keys no longer reach the 3D view or the slides behind it.
+
 ## 2026-12-25: Cleanup
 
 - *+N more* on the requirements strip uses the app's text link; one backdrop for every native dialog; simpler thumbnail rows. No behavior change.

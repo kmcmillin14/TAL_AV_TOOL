@@ -2019,7 +2019,7 @@ div.v3d-size input { width: 46px; }
   align-items: stretch;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-control);
   padding: 2px;
   user-select: none;
 }
@@ -2027,7 +2027,7 @@ div.v3d-size input { width: 46px; }
   background: transparent;
   color: var(--text-tertiary);
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--r-mark);
   padding: 3px 12px;
   font-family: var(--tal-font-numeric);
   font-size: var(--fs-xs);

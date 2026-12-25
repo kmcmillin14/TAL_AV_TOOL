@@ -202,11 +202,11 @@ function repairProject(stored: Record<string, unknown>): StoredProject {
   }
   tidyRows(p)
   for (const key of ['versionNumber', 'createdAt', 'updatedAt']) if (typeof p[key] !== 'string') p[key] = ''
-  // A proposal date chosen before it had its own field was written over `createdAt`, at exactly midnight. Moved once:
+  // A proposal date chosen before it had its own field was written over `createdAt`, at exactly local midnight. Moved once:
   // the extra millisecond marks it done, so a date cleared later stays cleared.
   const madeAt = p.createdAt as string
   if (/:00\.000Z$/.test(madeAt)) {
-    p.proposalDate ??= madeAt.slice(0, 10)
+    p.proposalDate ??= new Date(madeAt).toLocaleDateString('en-CA')   // YYYY-MM-DD, in the user's own time zone
     p.createdAt = madeAt.replace('.000Z', '.001Z')
   }
   if (p._undoSnapshot && typeof p._undoSnapshot === 'object') p._undoSnapshot = repairProject(p._undoSnapshot as Record<string, unknown>)

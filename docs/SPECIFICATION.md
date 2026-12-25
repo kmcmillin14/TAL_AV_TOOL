@@ -301,7 +301,7 @@ main app — it imports no storage, calc engine, or step internals. This keeps t
 the questionnaire can be deployed as a separate artifact if needed.
 
 **Header and look (2026-12-15).** The questionnaire wears the main app's header bar — the same
-logo block (title *AV Questionnaire*, today's date beneath), Imperial / Metric pill, light /
+logo block (title *AV Questionnaire*, today's date beneath), Imperial / Metric switch, light /
 dark toggle, an **Export** menu (*Questionnaire .pdf* — validates, PDF with the answers
 embedded; *Save answers .json* — the same import envelope, no validation) and the
 press-and-hold **Clear** — without the project fields or the step road. The form runs full
