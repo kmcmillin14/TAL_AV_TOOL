@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: Summary / Detailed sits above the card
+
+- It is now a toggle above the investment summary, styled like Imperial / Metric in the header.
+
 ## 2026-12-25: T-One on every label
 
 - The software license reads *T-One license* on the quote and in the options, matching *T-One updates* and the spec sheet.

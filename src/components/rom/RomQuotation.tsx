@@ -338,6 +338,15 @@ export default function RomQuotation({
 
   return (
     <>
+    {/* Which lines the summary shows: above the card, as it is a control, not part of the quote. */}
+    <div className="inv-view">
+      <div className="unit-pill" role="radiogroup" aria-label="Investment summary view">
+        {[false, true].map(d => (
+          <button key={String(d)} type="button" role="radio" aria-checked={detailed === d}
+            className={`unit-pill-btn${detailed === d ? ' active' : ''}`} onClick={() => setDetailed(d)}>{d ? 'Detailed' : 'Summary'}</button>
+        ))}
+      </div>
+    </div>
     <article className="inv">
       <header className="inv-head">
         <div>
@@ -358,13 +367,6 @@ export default function RomQuotation({
         </div>
       </header>
       {!blank && pending.length === 0 && <CostBar fleetTotal={fleetTotal} />}
-
-      <div className="seg-toggle inv-view" role="group" aria-label="Investment summary view">
-        {[false, true].map(d => (
-          <button key={String(d)} type="button" className={`seg-btn${detailed === d ? ' on' : ''}`} aria-pressed={detailed === d}
-            onClick={() => setDetailed(d)}>{d ? 'Detailed' : 'Summary'}</button>
-        ))}
-      </div>
 
       <table className="inv-table">
         <colgroup>

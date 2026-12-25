@@ -1773,7 +1773,7 @@ screens use the full width).
   *Score (Tier n)* follows the answers, or *Tier 1/2/3, manual* (saved as `romTierOverrides`; no
   reason field). A manually set tier shows a *Set manually* chip beside the bucket's tier on
   the summary.
-- **Summary / Detailed** (owner, 2026-12-25), above the table: *Summary* (opens first) shows the section totals and
+- **Summary / Detailed** (owner, 2026-12-25), a toggle above the card: *Summary* (opens first) shows the section totals and
   the lines with a price (vehicles, options); *Detailed* adds the sub-items under each. Amounts are the same in both.
 - **Four sections**, each a header with its amount, then its items **one per line**. What a section or vehicle
   covers is an indented sub-item, by name only; it rolls up into the amount above it:
