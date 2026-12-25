@@ -48,8 +48,7 @@ export default function RequirementsStrip({ reqs }: { reqs: ReturnType<typeof ac
       const tags = [...el.children] as HTMLElement[]
       setHidden(tags.filter(t => t.offsetTop > tags[0].offsetTop).length)
     }
-    count()
-    const ro = new ResizeObserver(count)
+    const ro = new ResizeObserver(count)   // also counts once at the start
     ro.observe(el)
     return () => ro.disconnect()
   }, [reqs])
@@ -69,7 +68,7 @@ export default function RequirementsStrip({ reqs }: { reqs: ReturnType<typeof ac
         ))}
       </div>
       {hidden > 0 && (
-        <button type="button" className="req-more" aria-expanded={open} aria-controls="req-list" onClick={() => setOpen(!open)}>
+        <button type="button" className="inv-link" aria-expanded={open} aria-controls="req-list" onClick={() => setOpen(!open)}>
           {open ? 'Show less' : `+${hidden} more`}
         </button>
       )}

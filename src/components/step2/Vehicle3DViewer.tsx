@@ -66,14 +66,15 @@ function Seg<K extends string | boolean>({ opts, value, onPick }: { opts: readon
   )
 }
 
-/** An option in the sidebar: its name, and a size or state beside it. */
-/** `model`: a .glb with its picture beside it as .webp (scripts/topper-previews.mjs). */
+/** An option in the sidebar: its name, and a size or state beside it. With a `model` (.glb), its thumbnail first:
+ *  the .webp of the same name (scripts/topper-previews.mjs). */
 function Row({ on, note, model, onClick, children }: { on: boolean; note?: string; model?: string; onClick: () => void; children: React.ReactNode }) {
+  const text = <><b>{children}</b>{note && <small>{note}</small>}</>
   return (
     <button type="button" className={`v3d-row${on ? ' on' : ''}${model ? ' has-pic' : ''}`} aria-pressed={on} onClick={onClick}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a 4 KB thumbnail */}
       {model && <img src={model.replace(/\.glb$/, '.webp')} alt="" width={44} height={33} />}
-      <b>{children}</b>{note && <small>{note}</small>}
+      {model ? <span>{text}</span> : text}
     </button>
   )
 }
@@ -203,7 +204,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const [topperId, setTopperId] = useState('')
   const topper = toppers.find(t => t.id === topperId) ?? null
   /** The top it comes with, which a topper takes the place of (E7: its lift table). */
-  const standardTop = vehicle.display.model3d?.parts?.find(p => p.mount && p.on === 'deck')?.name
+  const standardTop = m3.parts?.find(p => p.mount && p.on === 'deck')?.name
   /** What is where on the vehicle; where a topper mounts, the one fitted stands in for the bare part. */
   const parts = useMemo(() => (vehicle.display.model3d?.parts ?? []).map((p): Part3d => (!p.mount || !topper ? p : {
     ...p, on: 'top', halfFt: [9, 9, 9], name: topper.kind === 'pin' ? 'Cart pin' : 'Conveyor', note: topper.kind === 'pin' ? 'Rises into a cart to tow it.' : `${topper.name}. Moves loads on and off.`,

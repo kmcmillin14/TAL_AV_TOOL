@@ -731,7 +731,7 @@ select.opp-prefix-select {
   background: var(--bg-surface); color: var(--text-primary);
   border: 1px solid var(--border-strong); border-radius: var(--r-card); box-shadow: 0 24px 64px rgba(0,0,0,0.5);
 }
-.fit-dialog::backdrop { background: rgba(0,0,0,0.6); }
+dialog::backdrop { background: rgba(0,0,0,0.6); }
 .fit-dialog-in { display: flex; flex-direction: column; max-height: calc(100dvh - 50px); }
 .fit-head { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--border); }
 .fit-head img { width: 84px; height: 60px; object-fit: contain; }
@@ -1119,11 +1119,7 @@ select.opp-prefix-select {
 .req-summary > .req-list { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; height: 26px; overflow: hidden; }
 .req-summary > .req-list.is-open { height: auto; }
 .req-list .req-tag { height: 26px; max-width: 100%; }
-.req-more {
-  padding: 0 10px; border: 0; border-radius: var(--r-control); background: none; cursor: pointer;
-  font: 700 var(--fs-xs) var(--tal-font-family); color: var(--accent); white-space: nowrap;
-}
-.req-more:hover { background: var(--accent-soft); }
+.req-summary .inv-link { white-space: nowrap; }
 .req-summary-label {
   font-size: var(--fs-xs); font-weight: 700; color: var(--text-secondary);
   display: flex; align-items: center; gap: 6px; margin-right: 4px;
@@ -1650,10 +1646,8 @@ body:has(.m-fullsheet) .v3d-overlay { top: 0; z-index: 261; }
 .v3d-row.on b { font-weight: 700; }
 .v3d-row small { font-size: var(--fs-xs); color: var(--text-tertiary); white-space: nowrap; }
 /* Accessories: the picture, then name over note. */
-.v3d-row.has-pic { display: grid; grid-template-columns: auto 1fr; align-content: center; align-items: end; gap: 0 8px; padding-block: 3px; }
-.v3d-row.has-pic img { grid-row: span 2; align-self: center; }
-.v3d-row.has-pic small { align-self: start; }
-.v3d-row.has-pic b:last-child { grid-row: span 2; align-self: center; }
+.v3d-row.has-pic { flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 8px; padding-block: 3px; }
+.v3d-row.has-pic span { display: grid; }
 .v3d-run {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 4px 12px; font: inherit; font-size: var(--fs-sm); font-weight: 600;
   color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: var(--r-control); cursor: pointer;
@@ -4800,7 +4794,6 @@ select.engine-inline-num { width: 58px; padding-right: 20px; background-position
 
 /* ? → Watch the video: as large as the window allows with the whole 16:9 frame in view. */
 .vid { width: min(1600px, 100% - 32px, (100vh / var(--root-zoom, 1) - 110px) * 16 / 9); max-width: none; height: fit-content; margin: auto; padding: 0; color: inherit; }
-.vid::backdrop { background: rgba(0,0,0,0.6); }
 .vid video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--bg-surface-2); }
 
 /* Provisional battery spec — the draw and charge input behind this platform's

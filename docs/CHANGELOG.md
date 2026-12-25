@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: Cleanup
+
+- *+N more* on the requirements strip uses the app's text link; one backdrop for every native dialog; simpler thumbnail rows. No behavior change.
+
 ## 2026-12-25: A thumbnail beside each accessory
 
 - 3D viewer → *Accessories*: each row shows the vehicle with that accessory fitted, for the ML2 and the E7.
