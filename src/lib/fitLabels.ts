@@ -32,6 +32,6 @@ const where = (loc?: string, custom?: string) => (loc === 'Custom' && custom ? c
 export function transferLabel(t: TransferLike, i: number): string {
   const pick = where(t.pickContext, t.pickContextCustom)
   const drop = where(t.dropContext, t.dropContextCustom)
-  if (pick || drop) return `${pick || '?'} → ${drop || '?'}`
+  if (pick || drop) return `${pick ?? '?'} → ${drop ?? '?'}`
   return `Pick-up and drop-off ${i + 1}`
 }

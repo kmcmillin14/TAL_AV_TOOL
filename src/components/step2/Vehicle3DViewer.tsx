@@ -2,6 +2,7 @@
 
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
 import { rootZoom } from '@/src/lib/rootZoom'
+import { topPopup } from '@/src/lib/useDialog'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams } from 'next/navigation'
@@ -374,7 +375,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     place()
     const ro = bar ? new ResizeObserver(place) : null
     if (bar) ro!.observe(bar)
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') escRef.current() }
+    const under = topPopup()   // the vehicle's sheet, when opened from it
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && topPopup() === under) escRef.current() }
     document.addEventListener('keydown', onKey)
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'

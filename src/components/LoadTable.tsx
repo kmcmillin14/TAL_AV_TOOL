@@ -6,7 +6,8 @@
 // of one type. A pallet's standard size is its own column; choosing one fills length, width and height.
 // Sizes store in inches and pounds whatever the display unit (UnitInput converts).
 import type { ReactNode } from 'react'
-import { Controller, useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
+import { useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
+import { Controller } from '@/src/components/Controller'
 import Icon from '@/src/design-system/components/Icon'
 import UnitInput from './UnitInput'
 import { UNIT_LOAD_TYPE_OPTIONS, PALLET_SUBTYPES } from '@/src/lib/constants/enums'

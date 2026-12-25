@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25: Cleared answers look cleared; keys stay in the pop-up
+
+- Intake and questionnaire: clicking a saved answer again to clear it now also clears it on screen. It was cleared in the project but still looked picked.
+- With any pop-up open, Esc, the arrow keys and Ctrl+Z no longer reach the 3D view, the slides or the project behind it.
+
 ## 2026-12-25: Review fixes; squared switch
 
 - The *Imperial / Metric* and *Summary / Detailed* switches have the same corners as the buttons beside them.

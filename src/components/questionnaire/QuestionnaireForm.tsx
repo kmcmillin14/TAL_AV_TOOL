@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react'
-import { useForm, useFieldArray, useFormContext, useWatch, Controller, FormProvider, type Control, type Path, type SubmitHandler, type Resolver } from 'react-hook-form'
+import { useForm, useFieldArray, useFormContext, useWatch, FormProvider, type Control, type Path, type SubmitHandler, type Resolver } from 'react-hook-form'
+import { Controller } from '@/src/components/Controller'
 import { zodResolver } from '@hookform/resolvers/zod'
 import FormSection from '@/src/components/step1/FormSection'
 import { FollowUpMarker } from '@/src/components/SubQuestions'

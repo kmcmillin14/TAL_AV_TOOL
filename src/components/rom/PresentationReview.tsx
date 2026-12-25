@@ -7,7 +7,7 @@
 // presentation export (owner, 2026-12-23). The Investment and payback slide carries its inputs
 // (operators, labor rate, operating days, maintenance, service life) beside the preview.
 
-import { useDialog } from '@/src/lib/useDialog'
+import { topPopup, useDialog } from '@/src/lib/useDialog'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Icon from '@/src/design-system/components/Icon'
@@ -192,7 +192,7 @@ export default function PresentationReview({ project, onPatch, backHref }: {
   // Page through the slides with ← / → (not while typing in an input).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (detail || e.altKey || e.ctrlKey || e.metaKey) return
+      if (topPopup() || e.altKey || e.ctrlKey || e.metaKey) return
       const t = e.target as HTMLElement | null
       if (t && (t.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName))) return
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1) }

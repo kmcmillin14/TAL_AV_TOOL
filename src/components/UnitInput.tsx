@@ -1,6 +1,7 @@
 'use client'
 
-import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form'
+import type { Control, FieldValues, Path } from 'react-hook-form'
+import { Controller } from '@/src/components/Controller'
 import TypedInput from './TypedInput'
 
 // Unit-aware number input. Displays in the user's chosen unit system; stores in

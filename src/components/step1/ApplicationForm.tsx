@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { reportError } from '@/src/lib/notify'
-import { get, set, useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from 'react-hook-form'
+import { get, set, useForm, useFieldArray, type Resolver, type SubmitHandler } from 'react-hook-form'
+import { Controller } from '@/src/components/Controller'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import FormSection from './FormSection'

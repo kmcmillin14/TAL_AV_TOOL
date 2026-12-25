@@ -1119,7 +1119,6 @@ dialog::backdrop { background: rgba(0,0,0,0.6); }
 .req-summary > .req-list { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; height: 26px; overflow: hidden; }
 .req-summary > .req-list.is-open { height: auto; }
 .req-list .req-tag { height: 26px; max-width: 100%; }
-.req-summary .inv-link { white-space: nowrap; }
 .req-summary-label {
   font-size: var(--fs-xs); font-weight: 700; color: var(--text-secondary);
   display: flex; align-items: center; gap: 6px; margin-right: 4px;

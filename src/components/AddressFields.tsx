@@ -7,7 +7,8 @@
 // the header, PDFs and deck print). A one-line location set elsewhere (the header, an older
 // project) shows split into the fields until they're edited.
 import { useEffect, useRef, useState } from 'react'
-import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form'
+import type { Control, FieldValues, Path } from 'react-hook-form'
+import { Controller } from '@/src/components/Controller'
 import { US_STATES, formatAddress, parseAddress, stateCode, type AddressParts } from '@/src/lib/address'
 
 const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY

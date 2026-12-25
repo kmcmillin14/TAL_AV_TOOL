@@ -8,7 +8,8 @@
 // the project's own fields, sets 2–4 are `extraTransfers[]` with the same names. A tow-cart move opens the
 // cart train's questions under the sets.
 import { useState } from 'react'
-import { Controller, useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
+import { useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
+import { Controller } from '@/src/components/Controller'
 import Icon from '@/src/design-system/components/Icon'
 import { newLoadId } from '@/src/lib/questionnaire/derivedAnswers'
 import { TRANSFER_TYPE_OPTIONS } from '@/src/lib/constants/enums'
@@ -158,7 +159,7 @@ function PickDropSet<T extends FieldValues>({ control, isMetric, rows, prefix, l
           <select value={location} ref={loc.ref} onBlur={loc.onBlur} aria-label={s.label} onChange={e => {
             const next = e.target.value
             setEditing(null)
-            loc.onChange(next)   // '' and not undefined, which would bring the saved location back
+            loc.onChange(next || undefined)
             // Floor is 0 ft; leaving Floor clears that 0 so the real height is asked.
             if (isFloorLocation(next)) height.onChange(0)
             else if (floor) height.onChange(null)

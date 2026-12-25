@@ -4,6 +4,9 @@ import { useEffect, useRef } from 'react'
 const open: HTMLElement[] = []
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'
 
+/** The pop-up on top, if any. The page's own keys (Esc, arrows, undo) wait while one is open over them. */
+export const topPopup = (): Element | null => document.querySelector('dialog:modal') ?? open.at(-1) ?? null
+
 /** Keyboard behavior of a pop-up: focus moves in, Tab stays in, Esc closes, and focus goes back where it was.
  *  Put the returned ref on the element with role="dialog". */
 export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () => void, isOpen = true) {
@@ -18,8 +21,8 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
     el.tabIndex = -1
     el.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
-      // A native <dialog> on top (3D view, fit review) handles its own keys.
-      if (open.at(-1) !== el || (e.target as Element | null)?.closest?.('dialog')) return
+      // The 3D view, or a native <dialog> (fit review, video), on top handles its own keys.
+      if (open.at(-1) !== el || (e.target as Element | null)?.closest?.('dialog, .v3d-overlay')) return
       if (e.key === 'Escape') { close.current(); return }
       if (e.key !== 'Tab') return
       const stops = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(s => s.getClientRects().length)

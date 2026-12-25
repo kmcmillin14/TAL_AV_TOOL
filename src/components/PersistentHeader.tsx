@@ -18,6 +18,7 @@ import { STEP_LABEL } from '@/src/lib/features'
 import { leaveExample, startFullTour, startStepTour, useTour } from '@/src/lib/tour'
 import AppVersionLog from './AppVersionLog'
 import { APP_VERSION } from '@/src/content/appVersions'
+import { topPopup } from '@/src/lib/useDialog'
 import { prefetchVehicles } from '@/src/lib/vehicleCache'
 import { visibleSteps } from '@/src/lib/features'
 import StepRibbon from './StepRibbon'
@@ -184,7 +185,7 @@ export default function PersistentHeader({
   // Cmd/Ctrl+Z → app undo, EXCEPT inside text fields where native text undo wins.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return   // a page's own undo (Simulate's layout editor) took it
+      if (e.defaultPrevented || topPopup()) return   // a page's own undo (Simulate's layout editor) took it
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
