@@ -2,7 +2,7 @@
 
 ## 2026-12-25: The E7's four pickups
 
-- 3D viewer → *Drive route* → *Pick / drop*: a *Pick from* list for the E7. Lift table from a stand or a drag chain, or a roller conveyor transfer, front to back or side to side.
+- 3D viewer → *Accessories* (E7): *Lift table* offers *Stand* or *Drag chain*, and picking one plays that pickup. The two roller conveyors follow.
 - The plain stand is back; the station added earlier today is now called *Drag chain*.
 
 ## 2026-12-25: The E7 picks from a roller station

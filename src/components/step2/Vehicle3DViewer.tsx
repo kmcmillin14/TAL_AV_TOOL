@@ -325,9 +325,11 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   useEffect(() => { api.current?.setTopper(topper, transferSec) }, [topper, transferSec])
   const dimsBeforeTop = useRef(false)
   const pickTopper = (id: string) => {
+    const dims = on.setDims || (routeOn && dimsBefore.current)   // leaving a route brings the labels back
     leaveRoute(); clearView(); setAim(null); setTopperId(id)
-    if (id && !topperId) dimsBeforeTop.current = on.setDims
-    if (id ? on.setDims : dimsBeforeTop.current && !on.setDims) toggle('setDims')
+    if (id && !topperId) dimsBeforeTop.current = dims
+    const show = !id && (dims || dimsBeforeTop.current)
+    setOn(s => ({ ...s, setDims: show })); api.current?.setDims(show)
     // A conveyor needs something to hand over.
     if (toppers.find(t => t.id === id)?.kind === 'conveyor' && !on.setLoad) toggle('setLoad')
   }
@@ -360,13 +362,6 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     if (on.setDims) toggle('setDims')
     // A pick needs something to pick: show the load (it can be turned off again).
     setOn(s => ({ ...s, setSpin: false })); if (load && !on.setLoad) toggle('setLoad')
-  }
-  /** What a lift-table vehicle picks from, changed on the route: a station for the table, or the conveyor topper that
-   *  takes its place (the same one as in *Accessories*). */
-  const pickAt = (id: string, from = pickFrom) => {
-    setPickFrom(from); setTopperId(id); if (!on.setLoad) toggle('setLoad')
-    if (id && !topperId) { dimsBeforeTop.current = dimsBefore.current; dimsBefore.current = false }
-    if (!id && topperId) dimsBefore.current = dimsBeforeTop.current
   }
   /** The lift tools work on the turntable: leave the route first. */
   const leaveRoute = () => { if (routeOn) { api.current?.setRoute(null); endRoute() } }
@@ -499,6 +494,11 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
     </>) },
     toppers.length > 0 && { id: 'topper', icon: 'accessories', label: 'Accessories', isOn: !!topper, value: !topper ? standardTop ?? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
       <Row on={!topper} model={m3.src} onClick={() => pickTopper('')} note={standardTop && 'Standard'}>{standardTop ?? 'None'}</Row>
+      {!topper && standardTop && (
+        <div className="v3d-picks" role="group" aria-label={`${standardTop} picks from`}>
+          <Seg opts={PICK_FROM} value={pickFrom} onPick={k => { setPickFrom(k); pickRoute('pick') }} />
+        </div>
+      )}
       {toppers.map(t => (
         <Row key={t.id} on={t.id === topperId} model={t.src} onClick={() => pickTopper(t.id)}
           note={t.kind === 'pin' ? 'Tows a cart' : `Conveyor · ${t.loadsAtFt.length === 1 ? '1 load' : `${t.loadsAtFt.length} loads`}`}>{t.name}</Row>
@@ -568,13 +568,6 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       {routeOn && turn === 'pick' && !towing && pickHeights.length > 0 && (
         <div className="v3d-route-pick" role="group" aria-label="Pick height">Pick at
           <Seg opts={pickHeights.map(h => [String(h), h ? lengthDisplay(h, unitSystem) : 'Floor'] as const)} value={String(pickFt)} onPick={k => setPickFt(+k)} />
-        </div>
-      )}
-      {routeOn && turn === 'pick' && standardTop && (
-        <div className="v3d-picks" role="group" aria-label="Pick from">
-          <div className="v3d-route-pick">Pick from</div>
-          {PICK_FROM.map(([k, l]) => <Row key={k} on={!topper && pickFrom === k} note={standardTop} onClick={() => pickAt('', k)}>{l}</Row>)}
-          {toppers.map(t => <Row key={t.id} on={t.id === topperId} note="Roller conveyor" onClick={() => pickAt(t.id)}>{t.name}</Row>)}
         </div>
       )}
     </>) },

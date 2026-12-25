@@ -3141,12 +3141,11 @@ a model shows no button — nothing else changes.
   - **Assumed:** 4 s per 90° turn (no vehicle file has a turn speed; it moves the time, not the path), 1 m/s
     round a radius turn (so 6 in clearance), and 0.5 ft/s lift where the file has none. Speeds, reverse speed and acceleration come from the vehicle file.
   - *Compare* runs both vehicles on the same clock, the second in the next aisle. A vehicle without forks
-    drives onto the pick point; one that only tows (8TB50A) backs up to it. The **E7** has four pickups under
-    *Pick from* (owner, 2026-12-25). With the lift table: a **stand** (default; plain side frames with a ledge) or a
+    drives onto the pick point; one that only tows (8TB50A) backs up to it. The **E7** has four pickups, chosen in
+    *Accessories* (owner, 2026-12-25). Under *Lift table*, picking one plays its *Pick / drop* route: a **stand** (default; plain side frames with a ledge) or a
     **drag chain** (owner's picture: side frames with short rollers inside, a post at each front corner, drive shaft and
     motor at the back). It drives in between the frames, under the pallet, raises it clear and backs out; the pallet rests
-    half the deck's rise above the lowered deck. Or one of its two **roller conveyor** toppers, the same choice as in
-    *Accessories*. Each station (`pickStations.ts`) fits the shown load; its size is drawn, not a product's. Starting the route shows the load; the lift tools
+    half the deck's rise above the lowered deck. Then its two **roller conveyor** toppers. Each station (`pickStations.ts`) fits the shown load; its size is drawn, not a product's. Starting the route shows the load; the lift tools
     leave the route. Display only: nothing is stored.
 - **Carts** (2026-12-22) — the 8TB50A tows **1–5 carts** (the ML2, with its pin
   topper, once its towing is back): the sidebar's *Carts*
