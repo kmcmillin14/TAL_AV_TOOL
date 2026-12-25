@@ -102,7 +102,7 @@ interface MenuRow { key: string; label: string; detail: string; choices: number[
 const pct = (r: number) => `${+(r * 100).toFixed(1)}%`
 
 /** The pop-up's rows, in catalogue order — one *Additional <vehicle>* row per vehicle type, and the
- *  read-only T-One updates row only when the fleet carries the T-Hive license. */
+ *  read-only T-One updates row only when the fleet carries the T-One license. */
 function menuRows({ options, vehicles, tOne }: RomOptionMenu, selections: Record<string, number>): MenuRow[] {
   const remoteYears = selections[options.find(o => o.kind === 'remoteSupport')?.id ?? ''] ?? 0
   const rows: MenuRow[] = []
@@ -118,7 +118,7 @@ function menuRows({ options, vehicles, tOne }: RomOptionMenu, selections: Record
         break
       case 'tOneUpdates':
         if (tOne) rows.push({ key: o.id, label: o.label, choices: [], pill: String,
-          detail: `${pct(o.pctOfLicense)} of the T-Hive license a year · follows Remote support`,
+          detail: `${pct(o.pctOfLicense)} of the T-One license a year · follows Remote support`,
           readOnly: remoteYears > 0 ? `+${remoteYears} yr` : 'None' })
         break
       case 'extraShift':

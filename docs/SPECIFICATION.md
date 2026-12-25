@@ -1779,7 +1779,7 @@ screens use the full width).
   covers is an indented sub-item, by name only; it rolls up into the amount above it:
   - **Hardware** — one line per assigned vehicle type, Qty = units, its *set price*; its parts
     are its sub-items.
-  - **Software** (owner, 2026-12-25) — *Fleet management license* (when the fleet runs BlueBotics ANT), *T-Hive
+  - **Software** (owner, 2026-12-25) — *Fleet management license* (when the fleet runs BlueBotics ANT), *T-One
     license* (when a vehicle runs on it) and *Configuration*, nothing more. Names only: **one amount** for the
     bucket, its tiered range plus the licenses at their set price. Shows the complexity tier as the three-step scale with its name
     (▮▮▯ *Tier 2 complexity*) and an **Edit answers** link (the configure card).
@@ -1817,7 +1817,7 @@ license follows it.
 |---|---|---|---|
 | Extended warranty | 2, 3, 4, 5 yr | vehicle MSRP × term rate (2.5 / 3.5 / 4.5 / 5.5%) × vehicleQty; parts only | *Extended warranty (N years)* |
 | Remote support | +1 … +4 yr (year 1 included) | max(1,000 × vehicleQty, 6,000) × additional years | *Remote support (N additional years)* |
-| T-One updates & L4 support | read-only: follows Remote support's years; shown only when the fleet carries T-One | 20% × T-Hive license (5,100) × T-One vehicles × years | *T-One updates & L4 support (N additional years)* |
+| T-One updates & L4 support | read-only: follows Remote support's years; shown only when the fleet carries T-One | 20% × T-One license (5,100) × T-One vehicles × years | *T-One updates & L4 support (N additional years)* |
 | Go-Live extra shift coverage | 7, 14, 21, 28 days | (days + 2 travel days) × 1,920 + 750 flight | *Go-Live extra shift coverage – one additional resource on site (X days)* |
 | Additional *vehicle* | Qty 1–5, one row per vehicle type | that vehicle's Total Hardware Price | *Additional ML2* |
 | Additional training | Qty 1–5 | class price × qty (6,000 placeholder) | *Additional training* |

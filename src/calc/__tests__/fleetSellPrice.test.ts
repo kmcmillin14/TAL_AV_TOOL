@@ -64,7 +64,7 @@ describe('aggregateFleetSellPrice', () => {
   })
 
   it('adds the priced options and licenses EXACTLY ONCE regardless of fleet size', () => {
-    const t = agg(lines, [WARRANTY, TRAINING], 0, [{ id: 'tOne', label: 'T-Hive license', qty: 9, total: 45_900 }])
+    const t = agg(lines, [WARRANTY, TRAINING], 0, [{ id: 'tOne', label: 'T-One license', qty: 9, total: 45_900 }])
     expect(t.optionsTotal).toBe(5_000)
     expect(t.licensesTotal).toBe(45_900)
     expect(t.options.map(o => o.id)).toEqual(['warranty', 'training'])

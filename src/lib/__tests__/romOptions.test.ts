@@ -34,9 +34,9 @@ describe('quote items', () => {
   })
 
   it('software: the licenses the fleet carries, then Configuration, by name with no price of their own', () => {
-    const licenses = [{ id: 'antServer', label: 'Fleet management license', qty: 1, total: 15_000 }, { id: 'tOne', label: 'T-Hive license', qty: 8, total: 40_800 }]
+    const licenses = [{ id: 'antServer', label: 'Fleet management license', qty: 1, total: 15_000 }, { id: 'tOne', label: 'T-One license', qty: 8, total: 40_800 }]
     expect(softwareItems(licenses)).toEqual([
-      { label: 'Fleet management license', qty: 1 }, { label: 'T-Hive license', qty: 1 }, { label: 'Configuration', qty: 1 },
+      { label: 'Fleet management license', qty: 1 }, { label: 'T-One license', qty: 1 }, { label: 'Configuration', qty: 1 },
     ])
     expect(softwareItems([]).map(i => i.label)).toEqual(['Configuration'])
   })

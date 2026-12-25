@@ -18,7 +18,7 @@ export interface OptionVehicle {
   msrp: number
   /** Total Hardware Price (MSRP + parts) — the unit price of an *Additional* unit. */
   hardwarePrice: number
-  /** Ships with T-One, so it carries the T-Hive license. */
+  /** Ships with T-One, so it carries the T-One license. */
   tOne: boolean
 }
 
@@ -57,7 +57,7 @@ export function withAdditionalVehicles(
   })
 }
 
-/** Does the fleet carry the T-Hive license? (Any vehicle type that ships with T-One.) */
+/** Does the fleet carry the T-One license? (Any vehicle type that ships with T-One.) */
 export const carriesTOne = (vehicles: OptionVehicle[]) => vehicles.some(v => v.tOne)
 
 /** Licenses: ANT Server once per site (one project = one site) and T-One per T-One vehicle.
@@ -68,7 +68,7 @@ export function priceLicenses(
   const out: PricedLine[] = []
   if (runsAnt) out.push({ id: 'antServer', label: 'Fleet management license', qty: 1, unitPrice: prices.antServerPerSite, total: prices.antServerPerSite })
   const tOneQty = vehicles.filter(v => v.tOne).reduce((s, v) => s + v.total, 0)
-  if (tOneQty > 0) out.push({ id: 'tOne', label: 'T-Hive license', qty: tOneQty, unitPrice: prices.tOnePerVehicle, total: prices.tOnePerVehicle * tOneQty })
+  if (tOneQty > 0) out.push({ id: 'tOne', label: 'T-One license', qty: tOneQty, unitPrice: prices.tOnePerVehicle, total: prices.tOnePerVehicle * tOneQty })
   return out
 }
 

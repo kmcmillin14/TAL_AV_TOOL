@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: T-One on every label
+
+- The software license reads *T-One license* on the quote and in the options, matching *T-One updates* and the spec sheet.
+
 ## 2026-12-25: Investment summary: Summary / Detailed, and no MSRP
 
 - A **Summary / Detailed** switch above the table. Summary opens first: section totals, vehicles and options. Detailed adds
