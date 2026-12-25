@@ -1843,10 +1843,9 @@ priced on top (`usd`), already in the MSRP (`inMsrp`, listed so the quote says s
 | E7 | 82,500 (placeholder, old midpoint) | not yet supplied | 82,500 |
 
 On the quote each vehicle row carries **one** price — its Total Hardware Price as the Unit price, × qty in
-Amount — and what it covers sits on indented lines under it: **Chassis (MSRP)** first, with its MSRP
-in the Unit price column (naming any parts the MSRP covers: *Chassis, incl. battery and vehicle charging
-(MSRP)*), then battery, vehicle charging, charger, forks, camera **by name only — parts are never priced
-one by one** (owner, 2026-12-21); they roll up into the vehicle's one price. The spec sheet / compare view show **Chassis price (MSRP)** and **Total hardware price** as two
+Amount — and what it covers sits on indented lines under it: **Chassis** first (naming any parts
+its MSRP includes: *Chassis, incl. battery and vehicle charging*), then battery, vehicle charging, charger, forks, camera,
+**all by name only** (owner, 2026-12-25); they roll up into the vehicle's one price. The spec sheet / compare view show **Chassis price (MSRP)** and **Total hardware price** as two
 rows; the warranty option reads *% of chassis price (MSRP)*. *MSRP* stays in every label because the
 extended warranty is priced on it. Anything beyond the parts (e.g. an ML2 topper) is a
 standard option priced on its own, or, when no standard option covers it, a review item for TAL

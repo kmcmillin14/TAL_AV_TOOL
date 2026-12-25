@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: No chassis price on the quote
+
+- The investment summary lists a vehicle's chassis by name, like its other parts. Only the vehicle's one price shows. No total moves.
+
 ## 2026-12-24: Licenses are part of Software
 
 - The quote shows one Software amount covering Configuration, Testing, Integration and Licenses, listed by name like

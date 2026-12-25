@@ -7,11 +7,6 @@ import type { Vehicle } from './vehicleLibrary'
 import type { PricedLine } from '@/src/calc/romOptions'
 import { QUESTIONS, isOn } from './complexityMatrix'
 
-/** One line of what a vehicle's hardware price covers. Only the chassis carries a price (its MSRP);
- *  the parts are listed, never priced one by one (owner, 2026-12-21) — they roll up into the vehicle's
- *  one Total Hardware Price. */
-export interface HardwareLine { label: string; usd?: number }
-
 export interface QuoteItem {
   label: string
   /** Grey sub-line, e.g. "All 8 vehicles". */
@@ -19,20 +14,20 @@ export interface QuoteItem {
   qty: number
   /** Set price for the line — Hardware only; Software and services carry one amount per bucket. */
   amount?: number
-  /** Hardware only: what the per-unit price is built from, each on its own line under the vehicle. */
-  parts?: HardwareLine[]
+  /** Hardware only: what the per-unit price covers, each on its own line under the vehicle. */
+  parts?: string[]
 }
 
-/** What a vehicle's Total Hardware Price covers, chassis first: "Chassis (MSRP)" with its price —
- *  naming any parts the MSRP already covers, "Chassis, incl. battery and vehicle charging (MSRP)" —
- *  then each part added on top, by name only. */
-export function hardwareLines(calc: Vehicle['calc']): HardwareLine[] {
+/** What a vehicle's Total Hardware Price covers, chassis first (naming any parts its MSRP already includes:
+ *  "Chassis, incl. battery and vehicle charging"), then each part added on top. By name only: the chassis isn't
+ *  priced on its own either (owner, 2026-12-25). */
+export function hardwareLines(calc: Vehicle['calc']): string[] {
   const parts = calc.hardwareParts ?? []
   const inMsrp = parts.filter(p => p.inMsrp).map(p => p.label.toLowerCase())
   const incl = inMsrp.length ? `, incl. ${inMsrp.length > 1 ? `${inMsrp.slice(0, -1).join(', ')} and ${inMsrp.at(-1)}` : inMsrp[0]}` : ''
   return [
-    { label: `Chassis${incl} (MSRP)`, usd: calc.msrp ?? 0 },
-    ...parts.filter(p => !p.inMsrp).map(p => ({ label: p.label })),
+    `Chassis${incl}`,
+    ...parts.filter(p => !p.inMsrp).map(p => p.label),
   ]
 }
 

@@ -23,12 +23,9 @@ describe('Total Hardware Price', () => {
     }
   })
 
-  it('lists the chassis with its MSRP, then the parts by name only — never priced one by one', async () => {
+  it('lists the chassis, then the parts, by name only', async () => {
     const byId = new Map((await loadVehicleLibrary()).map(v => [v.id, v]))
-    expect(hardwareLines(byId.get('m10')!.calc)).toEqual([
-      { label: 'Chassis, incl. battery and vehicle charging (MSRP)', usd: 50_000 },
-      { label: 'Charger' },
-    ])
-    expect(hardwareLines(byId.get('cb18')!.calc).slice(1).every(l => l.usd === undefined)).toBe(true)
+    expect(hardwareLines(byId.get('m10')!.calc)).toEqual(['Chassis, incl. battery and vehicle charging', 'Charger'])
+    expect(hardwareLines(byId.get('cb18')!.calc)).toEqual(['Chassis', 'Battery', 'Vehicle charging', 'Charger', 'Forks', 'Camera'])
   })
 })

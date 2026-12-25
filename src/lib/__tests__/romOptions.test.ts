@@ -30,7 +30,7 @@ describe('romOptionMenu — what the Add option pop-up offers (2026-12-21)', () 
 describe('quote items', () => {
   it('hardware: one line per vehicle type at its set price, its parts listed under it', () => {
     const items = hardwareItems([line('cb18', 'CB18 AGF', 3, 630_000)])
-    expect(items).toEqual([{ label: 'CB18 AGF', qty: 3, amount: 630_000, parts: [{ label: 'Chassis (MSRP)', usd: 210_000 }] }])
+    expect(items).toEqual([{ label: 'CB18 AGF', qty: 3, amount: 630_000, parts: ['Chassis'] }])
   })
 
   it('software: configuration, testing, integration and the licenses, by name with no price of their own', () => {

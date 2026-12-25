@@ -48,7 +48,7 @@ const multiplierFor = (axis: GateAxis, tier: number) =>
   (axis === 'software' ? PRICING_ASSUMPTIONS.softwareMultipliers : PRICING_ASSUMPTIONS.integrationMultipliers)[String(tier) as '1' | '2' | '3']
 
 /** One table row. `amount` is the line's set price; a row without one is scope its bucket covers.
- *  A `part` row is what the vehicle row above it covers: indented; only the chassis shows a price. */
+ *  A `part` row is what the vehicle row above it covers: indented, by name only. */
 interface Row {
   key: string; label: string; detail?: string; qty: number; unit?: string; amount?: number; onRemove?: () => void
   part?: boolean
@@ -96,10 +96,7 @@ function Bucket({ name, amount, sub, children }: { name: string; amount: ReactNo
 const asRows = (items: QuoteItem[], unitOf?: (i: QuoteItem) => string | undefined): Row[] =>
   items.flatMap(i => [
     { key: i.label, label: i.label, detail: i.detail, qty: i.qty, amount: i.amount, unit: unitOf?.(i) },
-    ...(i.parts ?? []).map(p => ({
-      key: `${i.label}:${p.label}`, label: p.label, qty: 0, part: true,
-      unit: p.usd != null ? fullUsd(p.usd) : undefined,
-    })),
+    ...(i.parts ?? []).map(p => ({ key: `${i.label}:${p}`, label: p, qty: 0, part: true })),
   ])
 
 /** One row of the Add option pop-up: what it is, how it prices, and its pills (None first). */
