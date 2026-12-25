@@ -199,6 +199,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
   const toppers = m3.toppers ?? []
   const [topperId, setTopperId] = useState('')
   const topper = toppers.find(t => t.id === topperId) ?? null
+  /** The top it comes with, which a topper takes the place of (E7: its lift table). */
+  const standardTop = vehicle.display.model3d?.parts?.find(p => p.mount && p.on === 'deck')?.name
   /** What is where on the vehicle; where a topper mounts, the one fitted stands in for the bare part. */
   const parts = useMemo(() => (vehicle.display.model3d?.parts ?? []).map((p): Part3d => (!p.mount || !topper ? p : {
     ...p, on: 'top', halfFt: [9, 9, 9], name: topper.kind === 'pin' ? 'Cart pin' : 'Conveyor', note: topper.kind === 'pin' ? 'Rises into a cart to tow it.' : `${topper.name}. Moves loads on and off.`,
@@ -479,8 +481,8 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       )}
       {on.setLoad && loadNote && <p className="v3d-note">{loadNote}</p>}
     </>) },
-    toppers.length > 0 && { id: 'topper', icon: 'accessories', label: 'Accessories', isOn: !!topper, value: !topper ? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
-      <Row on={!topper} onClick={() => pickTopper('')}>None</Row>
+    toppers.length > 0 && { id: 'topper', icon: 'accessories', label: 'Accessories', isOn: !!topper, value: !topper ? standardTop ?? 'None' : topper.kind === 'pin' ? 'Pin' : 'Conveyor', body: () => (<>
+      <Row on={!topper} onClick={() => pickTopper('')} note={standardTop && 'Standard'}>{standardTop ?? 'None'}</Row>
       {toppers.map(t => (
         <Row key={t.id} on={t.id === topperId} onClick={() => pickTopper(t.id)}
           note={t.kind === 'pin' ? 'Tows a cart' : `Conveyor · ${t.loadsAtFt.length === 1 ? '1 load' : `${t.loadsAtFt.length} loads`}`}>{t.name}</Row>
@@ -488,7 +490,7 @@ function Vehicle3DViewer({ vehicle, unitSystem, onClose }: { vehicle: Vehicle; u
       {stationOn && !routeOn && (
         <button type="button" className="v3d-run" onClick={() => { clearView(); api.current?.runTopper() }}><Icon name="play" size={14} />Run a transfer</button>
       )}
-      <p className="v3d-note">{topper?.kind === 'conveyor' && `Rollers at ${inLabel(topper.loadsAtFt[0][1] * 12)}. `}For illustration: fit results and prices don&apos;t include accessories.</p>
+      {(topper || !standardTop) && <p className="v3d-note">{topper?.kind === 'conveyor' && `Rollers at ${inLabel(topper.loadsAtFt[0][1] * 12)}. `}For illustration: fit results and prices don&apos;t include accessories.</p>}
     </>) },
     canTow && { id: 'carts', icon: 'carts', label: 'Carts', isOn: towing, value: carts ? String(carts) : 'None', body: () => (
       <div className="v3d-aisle">

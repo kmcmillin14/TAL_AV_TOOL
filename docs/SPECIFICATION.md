@@ -7,6 +7,7 @@ The functional spec ("what the app does"). For architectural rules ("how it's bu
 ## Look (owner, 2026-12-24)
 
 - **Type:** Toyota Type for everything, figures included; labels in normal case. Seven sizes (`--fs-*`), 12 px smallest.
+- **Scroll bars:** slim, rounded, in the theme's greys, no arrows (`globals.css`); the browser's own controls follow the theme (`color-scheme`).
 - **Corners:** small marks, controls and cards (`--r-*`). Every dropdown shows the same arrow, and the bottom bar
   reaches both window edges.
 
@@ -3171,8 +3172,8 @@ a model shows no button — nothing else changes.
     all off over the front onto one floor conveyor, the vehicle file's time per load; its opening limits the load's width.
     Loads that share a side lane (two deep) share its floor conveyor and take the vehicle file's time each.
   - **E7 conveyors** (owner, 2026-12-23) — *Front to back* and *Side to side*, one pallet each. They stand **in place of the
-    lift table**: it comes off the model, *Lift* leaves the sidebar, and a route has no pallet stand or lift. *None* puts
-    it all back. **Assumed until Oppent's drawing** (`scripts/topper-e7.py`, in the style of the ML2's): rollers at 24 in,
+    lift table**: it comes off the model, *Lift* leaves the sidebar, and a route has no pallet stand or lift. The *Lift table*
+    is the E7's standard top, so *Accessories* lists it first, marked *Standard* and picked by default, in place of *None* (owner, 2026-12-25); picking it puts it all back. **Assumed until Oppent's drawing** (`scripts/topper-e7.py`, in the style of the ML2's): rollers at 24 in,
     42 in and 50 in between the guides (for a 48 × 40 in pallet, 48 in along the vehicle), all sizes, controls and antenna.
   - **Cart pin** — the pin drops, the ML2 backs out from under the cart, drives back in, the pin rises into the cart's
     plate and it tows the cart away and back. While the pin (drawn red) moves, the cart turns see-through

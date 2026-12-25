@@ -34,7 +34,6 @@ export default function ThemeToggle({ theme, onChange }: { theme: Theme; onChang
       freeze.textContent = ':not(.theme-eclipse,.theme-eclipse *),::before,::after{transition:none!important}'
       document.head.appendChild(freeze)
       onChange(next)
-      document.documentElement.style.colorScheme = next
       void window.getComputedStyle(document.body).opacity
       requestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()))
     }

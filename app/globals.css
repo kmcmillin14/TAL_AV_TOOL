@@ -49,6 +49,7 @@
 
 /* Dark theme (default) */
 :root, [data-theme="dark"] {
+  color-scheme: dark;   /* what the browser draws itself: scroll bars, date pickers */
   --bg-base:        #14141a;
   --bg-surface:     #1c1c23;
   --bg-surface-2:   #24242c;
@@ -79,6 +80,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg-base:        #f4f4f5;
   --bg-surface:     #ffffff;
   --bg-surface-2:   #fafafa;
@@ -111,6 +113,14 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+/* Every scroll bar: a slim rounded thumb, no track or arrows, stronger under the pointer. */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb { background: var(--text-disabled) content-box; border: 3px solid transparent; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--text-tertiary); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--text-disabled) transparent; } }
 
 html {
   /* No reserved scrollbar gutter (removed 2026-12-10): 'stable both-edges' left an empty strip down

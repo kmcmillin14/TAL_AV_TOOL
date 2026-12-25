@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25: Scroll bars match the theme; the E7's lift table is an accessory
+
+- Every scroll bar is slim and rounded in the app's greys, dark in dark mode.
+- 3D viewer, E7: *Accessories* lists *Lift table* (Standard, picked by default) instead of *None*, beside the two conveyors.
+
 ## 2026-12-25: Three fixes from the code review
 
 - Intake: a pick or drop height box with no location chosen stays while it is emptied and retyped.
