@@ -18,7 +18,7 @@ export default function StepRibbon({ current, playing, onGo }: { current: number
   return (
     <nav className="hero-nav" aria-label="Steps">
       <div className="step-dots" ref={ref}>
-        <button type="button" className={`step-dot is-home ${current === 'home' ? 'current' : ''}`} aria-label="Home" title="Home" aria-current={current === 'home' ? 'page' : undefined} onClick={() => onGo('home')}>
+        <button type="button" className={`step-dot is-home ${current === 'home' ? 'current' : 'complete'}`} aria-label="Home" title="Home" aria-current={current === 'home' ? 'page' : undefined} onClick={() => onGo('home')}>
           <div className="bar" />
           <div className="label"><Icon name="home" size={17} /></div>
         </button>

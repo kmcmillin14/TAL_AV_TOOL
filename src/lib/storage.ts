@@ -202,6 +202,13 @@ function repairProject(stored: Record<string, unknown>): StoredProject {
   }
   tidyRows(p)
   for (const key of ['versionNumber', 'createdAt', 'updatedAt']) if (typeof p[key] !== 'string') p[key] = ''
+  // A proposal date chosen before it had its own field was written over `createdAt`, at exactly midnight. Moved once:
+  // the extra millisecond marks it done, so a date cleared later stays cleared.
+  const madeAt = p.createdAt as string
+  if (/:00\.000Z$/.test(madeAt)) {
+    p.proposalDate ??= madeAt.slice(0, 10)
+    p.createdAt = madeAt.replace('.000Z', '.001Z')
+  }
   if (p._undoSnapshot && typeof p._undoSnapshot === 'object') p._undoSnapshot = repairProject(p._undoSnapshot as Record<string, unknown>)
   else delete p._undoSnapshot
   return p as unknown as StoredProject
@@ -384,14 +391,14 @@ export const RECORD_FIELDS: ReadonlySet<string> = new Set<keyof StoredProject>([
 const isInFile = (p: Pick<StoredProject, 'updatedAt' | 'revisionSavedAt'>) => (p.revisionSavedAt ?? '') >= p.updatedAt
 const isEmpty = (v: unknown) => v == null || v === '' || (typeof v === 'object' && Object.keys(v).length === 0)
 
-/** What new projects were filled with until 2026-12-24. In a project saved before then these are not answers. */
+/** What new projects were filled with until 2026-12-24. In a project made before then these are not answers. */
 const OLD_STARTING_VALUES: Record<string, unknown> = {
   shiftsPerDay: 1, hoursPerShift: 8, breaksPerShift: 0, breakDurationMin: 0, operatorsPerShift: 0, rampDistanceFt: 0, maxRampGrade: 0,
 }
 
 /** Nothing filled in. */
-function isBlank(p: object): boolean {
-  const blank: Record<string, unknown> = { ...OLD_STARTING_VALUES, ...defaultFields() }
+function isBlank(p: Partial<StoredProject>): boolean {
+  const blank: Record<string, unknown> = { ...((p.createdAt ?? '') < '2026-12-25' && OLD_STARTING_VALUES), ...defaultFields() }
   return Object.entries(p).every(([k, v]) => RECORD_FIELDS.has(k) || isEmpty(v) || v === blank[k])
 }
 

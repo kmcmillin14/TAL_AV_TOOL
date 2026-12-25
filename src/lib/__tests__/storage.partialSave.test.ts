@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
-import { createProject, findOrCreateEntryProject, getProject, recentProjects, undoLastChange, updateProject, resetProjectsCache } from '../storage'
+import { createProject, findOrCreateEntryProject, getProject, importProjectFromJson, recentProjects, undoLastChange, updateProject, resetProjectsCache } from '../storage'
 import { projectSchema } from '../validations/schemas'
 
 // storage.ts gates its persistence behind `typeof window === 'undefined'`.
@@ -140,10 +140,27 @@ describe('a new project starts blank', () => {
 
   it('passes over an untouched project that still holds the old starting values', () => {
     const old = createProject({ shiftsPerDay: 1, hoursPerShift: 8, breaksPerShift: 0 })
+    updateProject(old.id, {}, { createdAt: '2026-12-20T10:00:00.123Z' })
     const fresh = findOrCreateEntryProject()
     expect(fresh.id).not.toBe(old.id)
     expect(fresh.shiftsPerDay).toBeUndefined()
     expect(findOrCreateEntryProject().id).toBe(fresh.id)
     expect(recentProjects()).toEqual([])   // neither is something to go back to
   })
+
+  it('keeps the same figures as answers once they are typed in a new project', () => {
+    const p = createProject({ shiftsPerDay: 1, hoursPerShift: 8 })
+    expect(recentProjects().map(r => r.id)).toEqual([p.id])
+    expect(importProjectFromJson('{"shiftsPerDay":3}', { into: p.id }).id).not.toBe(p.id)
+  })
+})
+
+it('moves an old proposal date to its own field once, so clearing it sticks', () => {
+  const store = (slot.window as { localStorage: Storage }).localStorage
+  store.setItem('tal:projects', JSON.stringify([{ id: 'a', createdAt: '2026-11-03T05:00:00.000Z', updatedAt: '2026-11-04T09:12:33.456Z' }]))
+  expect(getProject('a')!.proposalDate).toBe('2026-11-03')
+  updateProject('a', { proposalDate: undefined })
+  store.setItem('tal:projects', JSON.stringify([getProject('a')]))
+  resetProjectsCache()
+  expect(getProject('a')!.proposalDate).toBeUndefined()
 })

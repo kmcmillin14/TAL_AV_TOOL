@@ -115,6 +115,7 @@ calculation's own (CB18, medium layout, 14 ft lift at the racking, 16 h/day, 85%
 **Home in the ribbon (2026-12-23).** The opening page comes before the project, so it is the ribbon's first tab: a house, no number.
 It is on every page (`StepRibbon`), so any step can get back to it without *Clear*; the project stays saved. On the opening
 page, a step's tab opens the project last worked on at that step (a blank one if there is none).
+The red progress line runs over Home too once the user is past it.
 
 1. **Create new project** (primary) — opens Step 00 Project Setup on a blank project
    (`findOrCreateEntryProject`, which reuses a project only if nothing at all is filled in, named or not).
@@ -2561,6 +2562,9 @@ replace any one later via `figure.shot` (HelpMock prefers the screenshot when se
 Closes on outside-click, `Escape`, or the × in the header.
 
 ## Step 2 — Vehicle qualification matrix
+
+**Active Requirements strip (owner, 2026-12-25, `RequirementsStrip`):** one line with no scroll bar. It shows the requirements
+that fit, then *+N more*, which opens the rest below; *Show less* folds them again.
 
 **Named *Vehicle library* (owner, 2026-12-10)** in the ribbon and page title — formerly *Compatibility*. The
 step is where the library is browsed; each card carries its fit verdict. Exported documents keep their

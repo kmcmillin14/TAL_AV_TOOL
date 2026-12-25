@@ -360,9 +360,6 @@ select:not([multiple]) {
   .hero-top > .hero-meta-line { padding: 2px 0; flex-wrap: wrap; row-gap: 4px; }
   .hero-meta-item, .hero-meta-item.is-long { padding: 4px 8px; flex-shrink: 0; justify-content: center; }
   .hero-meta-sep { display: none; }
-  /* NOT centered: the requirements strip is nowrap + overflow-x, and centering
-     an overflowing flex row makes the first items unreachable by scrolling. */
-  .req-summary { justify-content: flex-start; }
   /* The page-header's absolutely-pinned action row (save/units chip) returns to
      normal flow, centered under the title, so it doesn't overlap on a phone. */
   .page-header > .row { position: static; justify-content: center; }
@@ -1102,17 +1099,21 @@ select.opp-prefix-select {
 /* ============================================ VEHICLE GRID ============================================ */
 
 /* Requirements summary bar */
-/* ONE LINE, always. Nine live gates ran to 1,870px of content in a 1,536px
-   row and wrapped; the worst case (all ten, aisle included) is worse still.
-   `nowrap` + `overflow-x` is the guarantee — short labels below keep it from
-   actually needing to scroll on a normal desktop. */
 .req-summary {
-  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  display: flex; align-items: flex-start; gap: 8px; padding: 8px 16px;
   background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-control);
-  flex-wrap: nowrap; overflow-x: auto; min-height: 42px;
-  scrollbar-width: thin;
+  min-height: 42px;
 }
-.req-summary > * { flex: 0 0 auto; }
+.req-summary > * { flex: 0 0 auto; min-height: 26px; }
+/* One line of tags; the rest wrap out of sight until opened. */
+.req-summary > .req-list { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; height: 26px; overflow: hidden; }
+.req-summary > .req-list.is-open { height: auto; }
+.req-list .req-tag { height: 26px; max-width: 100%; }
+.req-more {
+  padding: 0 10px; border: 0; border-radius: var(--r-control); background: none; cursor: pointer;
+  font: 700 var(--fs-xs) var(--tal-font-family); color: var(--accent); white-space: nowrap;
+}
+.req-more:hover { background: var(--accent-soft); }
 .req-summary-label {
   font-size: var(--fs-xs); font-weight: 700; color: var(--text-secondary);
   display: flex; align-items: center; gap: 6px; margin-right: 4px;

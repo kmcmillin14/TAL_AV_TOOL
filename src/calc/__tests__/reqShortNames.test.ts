@@ -10,7 +10,7 @@ import { GATES } from '../gates'
  *  The map is keyed by gate id with a fallback to the full name, so a gate
  *  added later degrades rather than disappearing. This asserts no gate is
  *  currently relying on that fallback. */
-const SRC = readFileSync(join(process.cwd(), 'app/projects/[id]/step2/page.tsx'), 'utf8')
+const SRC = readFileSync(join(process.cwd(), 'src/components/step2/RequirementsStrip.tsx'), 'utf8')
 const MAP = SRC.slice(SRC.indexOf('const REQ_SHORT'), SRC.indexOf('}', SRC.indexOf('const REQ_SHORT')))
 
 describe('Active Requirements short names', () => {
@@ -26,10 +26,10 @@ describe('Active Requirements short names', () => {
     }
   })
 
-  it('the strip can never wrap to a second line', () => {
+  it('the strip stays on one line, with no scroll bar, until opened', () => {
     const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8')
-    const rule = css.slice(css.indexOf('.req-summary {'), css.indexOf('.req-summary-label'))
-    expect(rule).toContain('flex-wrap: nowrap')
-    expect(rule).toContain('overflow-x: auto')
+    const rule = css.slice(css.indexOf('.req-summary > .req-list {'), css.indexOf('.req-summary > .req-list.is-open'))
+    expect(rule).toContain('height: 26px')
+    expect(rule).toContain('overflow: hidden')
   })
 })

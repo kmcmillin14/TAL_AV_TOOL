@@ -18,36 +18,6 @@ import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { activeRequirements } from '@/src/calc/trafficLight'
 import { checksInPlay } from '@/src/lib/fitChecks'
 
-/** Short labels for the Active Requirements strip. The gate NAMES are written
- *  for the compatibility matrix, where there is room — "Operating Environment"
- *  alone was a 104px tag. With nine gates live the strip ran to 1,870px of
- *  content in a 1,536px row and wrapped to two lines.
- *
- *  Keyed by gate id with a fallback to the full name, so a gate added later
- *  degrades to its long label rather than disappearing. `reqShortNames.test.ts`
- *  asserts every gate currently in the registry has an entry. */
-const REQ_SHORT: Record<string, string> = {
-  weight: 'Weight',
-  payload_type: 'Payload',
-  load_size: 'Size',
-  transfer_method: 'Transfer',
-  lift_height: 'Lift',
-  outdoor: 'Env',
-  temperature_env: 'Temp',
-  ramp: 'Ramp',
-  pallet_entry: 'Pallet',
-  pallet_stacking: 'Stacking',
-  site_conditions: 'Site',
-  special_work: 'Special',
-  stop_type: 'Location',
-  network: 'Wi-Fi',
-  drive_aisle: 'Drive aisle',
-  racking_aisle: 'Rack aisle',
-  stretch_wrap: 'Wrap',
-  bottom_boards: 'Boards',
-  cart_train: 'Train',
-  certifications: 'Certs',
-}
 import { appRequirementsFromProject } from '@/src/lib/appRequirements'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
@@ -55,6 +25,7 @@ import { type StoredProject } from '@/src/lib/storage'
 import { useProjectSync } from '@/src/lib/useProjectSync'
 import { projectFleetSettings } from '@/src/lib/fleetModel'
 import { fleetFromFlows } from '@/src/calc/fleet'
+import RequirementsStrip from '@/src/components/step2/RequirementsStrip'
 import RequirementsMatrix from '@/src/components/rom/RequirementsMatrix'
 
 type ProjectData = StoredProject
@@ -191,19 +162,7 @@ export default function Step2Page() {
               <Link href={`/projects/${id}/step1`} className="req-summary-link">Answer the intake questions to check fit</Link>
             </>}
           </div>
-        ) : <div className="req-summary" data-tour="requirements">
-          <span className="req-summary-label">
-            <Icon name="info" size={12} /> Active Requirements
-            {activeReqs.length > 0 && <span className="req-count mono">{activeReqs.length}</span>}
-          </span>
-          {activeReqs.map(r => (
-            <span key={r.id} className={`req-tag is-${r.severity}`}
-              title={`${r.name}: ${r.value} — ${r.severity === 'hard' ? 'hard gate: a vehicle that fails this is RED' : 'soft gate: a vehicle that fails this is YELLOW'}`}>
-              <span className="req-k">{REQ_SHORT[r.id] ?? r.name}</span>
-              <strong>{r.value}</strong>
-            </span>
-          ))}
-        </div>}
+        ) : <RequirementsStrip reqs={activeReqs} />}
 
         {narrow ? (
           <VehicleListMobile

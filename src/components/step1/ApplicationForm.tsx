@@ -37,7 +37,7 @@ import type { StoredProject } from '@/src/lib/storage'
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 interface Props {
-  initialData?: Partial<ProjectFormData> & { createdAt?: string }
+  initialData?: Partial<ProjectFormData>
   projectId?: string
   unitSystem: UnitSystem
 }
@@ -180,8 +180,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
     mode: 'onBlur',
     defaultValues: {
       ...initialData,
-      // A date chosen before it had its own field was written over `createdAt`, at exactly midnight.
-      proposalDate: initialData?.proposalDate ?? (/:00\.000Z$/.test(initialData?.createdAt ?? '') ? initialData!.createdAt!.slice(0, 10) : undefined),
       certifications: initialData?.certifications ?? [],
       interlocks: initialData?.interlocks ?? [],
       otherAGVs: initialData?.otherAGVs ?? false,

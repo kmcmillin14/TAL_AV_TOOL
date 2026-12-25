@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-25: Three fixes from the code review
+
+- Intake: a pick or drop height box with no location chosen stays while it is emptied and retyped.
+- A new project where only 1 shift × 8 hours was typed counts as filled in: it is in Recent projects, and an import no longer fills it.
+- A proposal date cleared on an older project stays cleared.
+
+## 2026-12-25: Active Requirements without a scroll bar
+
+- On Vehicles, the strip shows the requirements that fit, then *+N more* to open the rest. The sideways scroll bar is gone.
+- The red progress line in the ribbon now runs over Home too.
+
 ## 2026-12-25: Cleanup of the last pushes
 
 - One source each for an empty route, the pill toggle, the assumed schedule (1 shift × 8 h) and the *anything answered* check. No behaviour change.
