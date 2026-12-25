@@ -3141,10 +3141,11 @@ a model shows no button — nothing else changes.
   - **Assumed:** 4 s per 90° turn (no vehicle file has a turn speed; it moves the time, not the path), 1 m/s
     round a radius turn (so 6 in clearance), and 0.5 ft/s lift where the file has none. Speeds, reverse speed and acceleration come from the vehicle file.
   - *Compare* runs both vehicles on the same clock, the second in the next aisle. A vehicle without forks
-    drives onto the pick point; one that only tows (8TB50A) backs up to it. The **E7** picks from a **pallet
-    stand** (owner, 2026-12-22): two side frames it drives between, their ledges half the deck's rise above
-    the lowered deck, so it passes under the pallet, raises it clear and drives out. The stand fits the shown
-    load; its size is drawn, not a product's. Starting the route shows the load; the lift tools
+    drives onto the pick point; one that only tows (8TB50A) backs up to it. The **E7** picks from a **roller
+    station** (owner's picture, 2026-12-25; it replaces the plain pallet stand): two side frames with short rollers along
+    the inside, a post at each front corner, the drive shaft and motor at the back. The rollers sit half the deck's rise
+    above the lowered deck, so it drives in between the frames, under the pallet, raises it clear with the lift table and
+    backs out. The station (`rollerStation.ts`) fits the shown load; its size is drawn, not a product's. Starting the route shows the load; the lift tools
     leave the route. Display only: nothing is stored.
 - **Carts** (2026-12-22) — the 8TB50A tows **1–5 carts** (the ML2, with its pin
   topper, once its towing is back): the sidebar's *Carts*
@@ -3179,7 +3180,7 @@ a model shows no button — nothing else changes.
     all off over the front onto one floor conveyor, the vehicle file's time per load; its opening limits the load's width.
     Loads that share a side lane (two deep) share its floor conveyor and take the vehicle file's time each.
   - **E7 conveyors** (owner, 2026-12-23) — *Front to back* and *Side to side*, one pallet each. They stand **in place of the
-    lift table**: it comes off the model, *Lift* leaves the sidebar, and a route has no pallet stand or lift. The *Lift table*
+    lift table**: it comes off the model, *Lift* leaves the sidebar, and a route has no roller station or lift. The *Lift table*
     is the E7's standard top, so *Accessories* lists it first, marked *Standard* and picked by default, in place of *None* (owner, 2026-12-25); picking it puts it all back. **Assumed until Oppent's drawing** (`scripts/topper-e7.py`, in the style of the ML2's): rollers at 24 in,
     42 in and 50 in between the guides (for a 48 × 40 in pallet, 48 in along the vehicle), all sizes, controls and antenna.
   - **Cart pin** — the pin drops, the ML2 backs out from under the cart, drives back in, the pin rises into the cart's

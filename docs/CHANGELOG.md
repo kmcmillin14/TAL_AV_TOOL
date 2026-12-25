@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: The E7 picks from a roller station
+
+- 3D viewer → *Drive route* → *Pick / drop*: with its lift table, the E7 drives in between a roller station's two frames, lifts the pallet off the rollers and backs out. It replaces the plain pallet stand. Drawn from a picture, to fit the load.
+
 ## 2026-12-25: Cleared answers look cleared; keys stay in the pop-up
 
 - Intake and questionnaire: clicking a saved answer again to clear it now also clears it on screen. It was cleared in the project but still looked picked.

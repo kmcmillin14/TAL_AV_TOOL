@@ -34,6 +34,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { rollerStation } from './rollerStation'
 import { centreOffset, cornerAisle, followTrain, trainLengthFt, unitsTouch, WHEEL_INSET_FT, type CartPose, type CartSpec } from '@/src/calc/cartTrain'
 import type { Part3d, Topper3d } from '@/src/lib/vehicleLibrary'
 import { STANDARD_LOAD, type LoadSize } from '@/src/lib/vehicleDisplay'
@@ -978,7 +979,7 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
     const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), mat)
     m.renderOrder = 2; g.add(m)
   }
-  const standMat = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.55 })
+  const standMat = new THREE.MeshStandardMaterial({ color: 0x3a414e, roughness: 0.5, metalness: 0.1 })
   const rackMat = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.7 })
   /** Corners on the floor (route frame) of a box from `u0` to `u1` along the vehicle and `v` each side. */
   const corners = (p: { x: number; z: number; turn: number }, u0: number, u1: number, v: number) => {
@@ -1149,25 +1150,13 @@ export function createScene(host: HTMLDivElement, o: SceneOptions): SceneApi {
       const w = makeLoad(kind, obj !== truck); w.visible = true; w.rotation.y = -Math.PI / 2
       w.position.set(0, r.pickFt > 0 ? r.pickFt + 0.17 : 0, zf - (load.to - load.from) / 2); g.add(w); fillLoad(w); run.waiting = w
     }
-    // A lift-table vehicle drives under a pallet stand and raises the pallet off it: the ledges sit half the
-    // deck's rise above the lowered deck, so it clears them going in and lifts the pallet free coming out.
+    // A lift-table vehicle drives in between a roller station's frames and raises the pallet off it: the rollers sit
+    // half the deck's rise above the lowered deck, so it clears them going in and lifts the pallet free coming out.
     if (picks && load && kind === 'pallet' && L.parts.deck) {
-      const y = carried.position.y + Math.min(PICK_RISE_FT, L.maxFt) / 2, len = load.to - load.from
-      const s = new THREE.Group(); s.position.z = -r.inFt - (load.from + load.to) / 2; g.add(s)
-      const bar = (sx: number, sy: number, sz: number, x: number, h: number, z: number) => {
-        const q = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), standMat); q.position.set(x, h, z)
-        q.castShadow = q.receiveShadow = true; s.add(q)
-      }
-      // One frame each side: floor plate, four uprights, a panel between them, a ledge and its outer lip.
-      const inner = Math.max(half + 0.08, load.half - 0.15), post = Math.max(0.2, load.half + 0.04 - inner)
-      for (const e of [-1, 1]) {
-        const x = e * (inner + post / 2)
-        bar(post + 0.12, 0.04, len + 0.1, e * (inner + post / 2 + 0.06), 0.02, 0)
-        for (const f of [-0.5, -1 / 6, 1 / 6, 0.5]) bar(post, y - 0.04, 0.3, x, y / 2, f * (len - 0.3))
-        bar(0.06, y * 0.4, len - 0.3, x, y * 0.52, 0)
-        bar(post, 0.04, len + 0.1, x, y - 0.02, 0); bar(0.04, 0.12, len + 0.1, e * (inner + post + 0.02), y + 0.04, 0)
-      }
-      const w = makeLoad(kind, obj !== truck); w.visible = true; w.rotation.y = -Math.PI / 2; w.position.set(0, y, s.position.z)
+      const y = carried.position.y + Math.min(PICK_RISE_FT, L.maxFt) / 2, z = -r.inFt - (load.from + load.to) / 2
+      const s = rollerStation({ rollerFt: y, loadHalfFt: load.half, gapHalfFt: half + 0.08, frontFt: zf - z, backFt: zb - z - 0.25 }, standMat)
+      s.position.z = z; g.add(s)
+      const w = makeLoad(kind, obj !== truck); w.visible = true; w.rotation.y = -Math.PI / 2; w.position.set(0, y, z)
       g.add(w); fillLoad(w); run.waiting = w
     }
     return run
