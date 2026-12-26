@@ -17,6 +17,9 @@ export const TIER_LABELS: Record<SectionTier, string> = {
   proposal: 'Proposal details',
 }
 
+/** The main questions of a section; a list within it counts as one, answered by any of them. */
+export type MainFields = ReadonlyArray<string | readonly string[]>
+
 export interface SectionMeta {
   id: string                                // anchor id (e.g. 'section-01')
   num: string                               // display number ('01') — its position in the list
@@ -24,6 +27,8 @@ export interface SectionMeta {
   short: string                             // short label for nav
   tier: SectionTier
   requiredFields: Array<keyof ProjectFormData>
+  /** Fills the ring of a section without key questions (completeness.ts). */
+  mainFields?: MainFields
   /** Part B: the complexity axis whose questions the section renders. */
   axis?: GateAxis
   /** The flow-row list (shared with Step 3): status from the flows array. */
@@ -48,7 +53,7 @@ const SECTION_DEFS: SectionDef[] = [
   { id: 'section-03', label: 'General Site Info', short: 'Site',
     tier: 'qualification', requiredFields: ['outdoorRequired', 'temperatureEnvironment', 'rampRequired', 'networkReady'] },
   { id: 'section-04', label: 'Certifications', short: 'Certs',
-    tier: 'qualification', requiredFields: [] },
+    tier: 'qualification', requiredFields: [], mainFields: ['certifications'] },
   // ── Part B — SOFTWARE & INSTALLATION (the complexity questions, shared with Pricing) ──
   { id: 'section-05', label: 'Software', short: 'Software',
     tier: 'complexity', requiredFields: [], axis: 'software' },
@@ -60,14 +65,14 @@ const SECTION_DEFS: SectionDef[] = [
   { id: 'section-08', label: 'Throughput & distance', short: 'Throughput',
     tier: 'sizing', requiredFields: [], flows: true },
   { id: 'section-09', label: 'Labor', short: 'Labor',
-    tier: 'sizing', requiredFields: [] },
+    tier: 'sizing', requiredFields: [], mainFields: ['operatorsPerShift'] },
   // ── PROPOSAL DETAILS — feed no gate, fleet or price, so they start collapsed (2026-12-15) ──
   { id: 'section-10', label: 'Dealer & contact', short: 'Dealer',
-    tier: 'proposal', requiredFields: [], startCollapsed: true },
+    tier: 'proposal', requiredFields: [], mainFields: ['facilityLocation', 'bastianRep', 'proposalDate', 'oemDealer'], startCollapsed: true },
   { id: 'section-11', label: 'Timeline', short: 'Timeline',
-    tier: 'proposal', requiredFields: [], startCollapsed: true },
+    tier: 'proposal', requiredFields: [], mainFields: ['desiredInstallDate'], startCollapsed: true },
   { id: 'section-12', label: 'Project notes', short: 'Notes',
-    tier: 'proposal', requiredFields: [], startCollapsed: true },
+    tier: 'proposal', requiredFields: [], mainFields: ['projectNotes'], startCollapsed: true },
 ]
 
 export const FORM_SECTIONS: ReadonlyArray<SectionMeta> =

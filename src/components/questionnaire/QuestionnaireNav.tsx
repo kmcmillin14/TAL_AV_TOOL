@@ -1,7 +1,8 @@
 'use client'
 
 import SectionRail from '@/src/components/SectionRail'
-import { questionnaireProgress } from '@/src/lib/completeness'
+import { questionnaireProgress, ringProgress } from '@/src/lib/completeness'
+import type { MainFields } from '@/src/lib/constants/sections'
 import type { PartialProjectFormData, ProjectFormData } from '@/src/lib/validations/schemas'
 
 export interface QSection {
@@ -10,6 +11,7 @@ export interface QSection {
   short: string              // nav label
   tier: string               // tier band label
   fields: readonly (keyof PartialProjectFormData | `pricingAnswers.${string}`)[]  // the fields it asks; the key ones count toward its %
+  mainFields?: MainFields    // fill the ring of a section without key questions
 }
 
 interface Props {
@@ -28,7 +30,7 @@ export default function QuestionnaireNav({ sections, values }: Props) {
   return (
     <SectionRail
       overall={questionnaireProgress(sections.flatMap(s => s.fields), v)}
-      items={sections.map(s => ({ ...s, progress: questionnaireProgress(s.fields, v), flagged: isRequiredUnmet(s, values) }))}
+      items={sections.map(s => ({ ...s, progress: ringProgress(questionnaireProgress(s.fields, v), s.mainFields, v), flagged: isRequiredUnmet(s, values) }))}
     />
   )
 }

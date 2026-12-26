@@ -5,7 +5,7 @@ import type { ProjectFormData } from '@/src/lib/validations/schemas'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { QUESTIONS, bindingFields } from '@/src/lib/complexityMatrix'
 import { valueAt } from '@/src/lib/answerSources'
-import { FORM_SECTIONS, type SectionMeta } from '@/src/lib/constants/sections'
+import { FORM_SECTIONS, type MainFields, type SectionMeta } from '@/src/lib/constants/sections'
 import { asksStacking, LOAD_FIELDS, loadTypesOf } from '@/src/lib/mirrorFirstLoad'
 
 type Values = Partial<ProjectFormData>
@@ -69,6 +69,14 @@ export const sectionProgress = (s: SectionMeta, v: Values): Progress => progress
 export const intakeProgress = (v: Values): Progress => progressOf(KEY_FIELDS, v, false)
 /** The questionnaire's: the key questions among the fields a section holds, or among all of them. */
 export const questionnaireProgress = (fields: Iterable<string>, v: Values): Progress => progressOf(fields, v, true)
+
+/** A section's ring: its key questions, or for a section without any, its `mainFields`. Those fill the ring only, not the
+ *  overall %, which stays with what decides the fit, the fleet or the price. */
+export function ringProgress(key: Progress, mainFields: MainFields = [], v: Values): Progress {
+  if (key.total > 0) return key
+  const has = (f: string) => isFilled(valueAt(v, f)) || !!v.unsureAnswers?.includes(f)
+  return { done: mainFields.filter(m => (typeof m === 'string' ? has(m) : m.some(has))).length, total: mainFields.length }
+}
 
 /** Whole %; 100 only once everything is answered. */
 export const percentOf = ({ done, total }: Progress): number =>

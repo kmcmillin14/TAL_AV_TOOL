@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26: A progress ring for every section
+
+- Every section in the side list has a ring, on both forms. Sections without key questions (contacts, certifications, labor, commercial, notes) fill from their main questions; these don't change *Complete N%*.
+
 ## 2026-12-26: Fork questions only for forks
 
 - *Must the vehicle stack or unstack?* is asked only when a move is by *Forklift* and a load can stack. On Intake it moved under the transfer type.

@@ -620,7 +620,6 @@ select.opp-prefix-select {
   .section-nav-progress-head { margin: 0; gap: 8px; }
   .section-nav-progress-bar { flex: 1; }
   .section-nav-fit { display: none; }   /* the strip keeps the %; the library is one tab away */
-  .section-ring:empty { display: none; }
   .section-nav-list { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 6px; padding-bottom: 2px; }
   .section-nav-item { flex: 0 0 auto; white-space: nowrap; padding: 7px 10px; }
   .section-nav-tier { display: none; }   /* dividers don't belong in a horizontal strip */

@@ -102,6 +102,7 @@ const TIER_DETAILS = 'Project details'
 // anchor pointing at the wrong section.
 const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-general', num: '01', short: 'General info', tier: TIER_START,
+    mainFields: ['submissionType', 'customerContactName', 'customerContactEmail', 'customerName', 'facilityLocation'],
     fields: ['submissionType', 'projectName', 'customerName', 'facilityLocation', 'customerContactName', 'customerContactRole', 'customerContactEmail', 'customerContactPhone', 'talRepName', 'dealershipName', 'dealerRep', 'partnerCompanyName', 'partnerRepContact', 'opportunityType', 'opportunityNumber', 'isRfq', 'rfqNumber', 'rfqDueDate'] },
   { id: 'q-sec-loads', num: '02', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
@@ -118,8 +119,10 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-install', num: '07', short: 'Installation', tier: TIER_APP,
     fields: ['pricingAnswers.brownfield', 'pricingAnswers.productionDuringInstall', 'pricingAnswers.installWindow'] },
   { id: 'q-sec-commercial', num: '08', short: 'Commercial', tier: TIER_DETAILS,
+    mainFields: ['projectStage', ['budgetMin', 'budgetMax'], 'decisionDate', 'targetGoLiveDate'],
     fields: ['projectStage', 'budgetStatus', 'budgetMin', 'budgetMax', 'roiTargetYears', 'decisionDate', 'targetGoLiveDate', 'toyotaRaymondPartnership', 'toyotaRaymondDealer', 'talHistory'] },
   { id: 'q-sec-notes', num: '09', short: 'Anything else', tier: TIER_DETAILS,
+    mainFields: [['vehicleTypesOfInterest', 'specificVehicleInterest', 'projectNotes']],
     fields: ['vehicleTypesOfInterest', 'specificVehicleInterest', 'vehiclesOfInterest', 'vehicleInMind', 'projectNotes'] },
   { id: 'q-sec-why', num: '10', short: 'Why & today', tier: TIER_DETAILS,
     fields: ['projectDrivers', 'currentProcess', 'fullyBurdenedRateUsdPerYear', 'operatorsPerShift', 'hasExistingAutomation', 'existingAutomation', 'hasAgvExperience'] },

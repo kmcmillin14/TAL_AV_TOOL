@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import SectionRail from '@/src/components/SectionRail'
 import { FORM_SECTIONS, TIER_LABELS } from '@/src/lib/constants/sections'
-import { intakeProgress, sectionProgress } from '@/src/lib/completeness'
+import { intakeProgress, ringProgress, sectionProgress } from '@/src/lib/completeness'
 import type { ProjectFormData } from '@/src/lib/validations/schemas'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -22,7 +22,7 @@ export default function SectionNav({ values, vehicles, projectId }: Props) {
   return (
     <SectionRail
       overall={intakeProgress(values)}
-      items={FORM_SECTIONS.map(s => ({ ...s, tier: TIER_LABELS[s.tier], progress: sectionProgress(s, values) }))}
+      items={FORM_SECTIONS.map(s => ({ ...s, tier: TIER_LABELS[s.tier], progress: ringProgress(sectionProgress(s, values), s.mainFields, values) }))}
     >
       {fit.answered && vehicles.length > 0 && (
         <div className="section-nav-fit">

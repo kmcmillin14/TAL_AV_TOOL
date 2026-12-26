@@ -565,7 +565,8 @@ canonical key first.
 **Completeness** (owner, 2026-12-26; replaces *N / total fit checks answered* here and *N of 10 sections started* on
 the questionnaire). Both rails are one component, `src/components/SectionRail.tsx`: *Complete N%* with a bar, and for
 each section a ring that fills, green with a tick when done (no figure beside it; screen readers hear its %). A section without key questions (Certifications, Labor,
-proposal details; General info, Commercial) shows none.
+proposal details; General info, Commercial, Anything else) fills from its few main questions (`mainFields`, `ringProgress`); those don't count in
+*Complete N%*.
 - **One list** (`src/lib/completeness.ts`): the intake's `requiredFields`, the complexity questions Pricing scores
   (Yes/No and numbers; follow-ups never count) and one flow's distance and moves an hour. Each question counts once overall.
 - With several loads, type, weight and each dimension count as answered only when every load has them.

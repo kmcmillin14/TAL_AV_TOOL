@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { intakeProgress, percentOf, questionnaireProgress, sectionProgress } from '../completeness'
+import { intakeProgress, percentOf, questionnaireProgress, ringProgress, sectionProgress } from '../completeness'
 import { FORM_SECTIONS } from '../constants/sections'
 import { EXAMPLE_ANSWERS } from '../questionnaire/exampleAnswers'
 import type { ProjectFormData } from '../validations/schemas'
@@ -55,6 +55,13 @@ describe('completeness', () => {
   it('takes overall averages as a flow on the questionnaire', () => {
     const q = v({ avgDistanceFt: 200, requiredThroughputPerHour: 30 })
     expect(questionnaireProgress(['flows'], q)).toEqual({ done: 2, total: 2 })
+  })
+
+  it('gives every section a ring, apart from the overall %', () => {
+    for (const s of FORM_SECTIONS) expect(ringProgress(sectionProgress(s, v({})), s.mainFields, v({})).total, s.id).toBeGreaterThan(0)
+    const main = ['projectStage', ['budgetMin', 'budgetMax']]
+    expect(ringProgress({ done: 0, total: 0 }, main, v({ budgetMax: 250000 }))).toEqual({ done: 1, total: 2 })
+    expect(ringProgress({ done: 2, total: 4 }, main, v({}))).toEqual({ done: 2, total: 4 })
   })
 
   it('the filled-in example is complete', () => {

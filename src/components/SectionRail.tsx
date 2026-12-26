@@ -8,7 +8,7 @@ export interface RailItem {
   num: string
   short: string
   tier: string      // band heading, shown where it changes
-  /** Its key questions; a total of 0 shows no ring. */
+  /** What fills its ring (`ringProgress`). */
   progress: Progress
   /** A flagged answer in it is blank. */
   flagged?: boolean
@@ -19,7 +19,7 @@ function Ring({ progress }: { progress: Progress }) {
   const pct = percentOf(progress)
   return (
     <svg className={`section-ring${pct === 100 ? ' is-done' : ''}`} viewBox="0 0 18 18" aria-hidden>
-      {progress.total > 0 && <circle cx="9" cy="9" r="7" className="section-ring-track" />}
+      <circle cx="9" cy="9" r="7" className="section-ring-track" />
       {pct > 0 && <circle cx="9" cy="9" r="7" className="section-ring-fill" pathLength={100} strokeDasharray={`${pct} 100`} transform="rotate(-90 9 9)" />}
       {pct === 100 && <path d="M6 9.2l2 2 4-4.2" className="section-ring-tick" />}
     </svg>
@@ -79,7 +79,7 @@ export default function SectionRail({ items, overall, children }: { items: RailI
           <li key={s.id}>
             {(i === 0 || items[i - 1].tier !== s.tier) && <div className="section-nav-tier">{s.tier}</div>}
             <button type="button" className={`section-nav-item${activeId === s.id ? ' active' : ''}`} onClick={() => goTo(s.id)}
-              aria-label={[s.short, s.progress.total > 0 && `${percentOf(s.progress)}% complete`, s.flagged && 'a flagged answer is blank'].filter(Boolean).join(', ')}>
+              aria-label={[s.short, `${percentOf(s.progress)}% complete`, s.flagged && 'a flagged answer is blank'].filter(Boolean).join(', ')}>
               <Ring progress={s.progress} />
               <span className="section-nav-num">{s.num}</span>
               <span className="section-nav-label">{s.short}</span>
