@@ -3025,7 +3025,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .sc-math dd { display: flex; align-items: center; gap: 4px; min-height: 26px; margin: 0; font-weight: 600; }
 @media (max-width: 700px) {
   .sc-boxes :is(select, input) { min-height: 44px; }
-  .sc-field + .sc-field .sc-boxes { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .sc-boxes.is-four { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
   .sc-table, .sc-table tbody { display: block; }
   .sc-table thead { display: none; }
   .sc-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }

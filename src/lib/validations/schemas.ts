@@ -106,9 +106,11 @@ export const addressSchema = z.object({
   zip: z.string().optional(),
 })
 
+/** The schedule's limits and steps, as every form offers them, and the target utilization's. */
+export const SCHEDULE_LIMITS = { shiftsPerDay: { min: 1, max: 3, step: 1 }, hoursPerShift: { min: 4, max: 12, step: 0.5 } }
+export const TARGET_UTILIZATION_LIMITS = { min: 0.5, max: 1 }
+
 // Shown beside the field, so they say what to enter.
-/** The schedule's limits, as Shift coverage's dropdowns offer them. */
-export const SCHEDULE_LIMITS = { shiftsPerDay: { min: 1, max: 3 }, hoursPerShift: { min: 4, max: 12 } }
 const SHIFTS_MSG = 'Enter 1, 2 or 3', HOURS_MSG = 'Enter 4 to 12 hours', WHOLE_MSG = 'Enter a whole number, 0 or more'
 const wholeFrom = (min: number, msg: string) => z.number(msg).int(msg).min(min, msg)
 
@@ -248,7 +250,7 @@ export const projectSchema = z.object({
    *  `bufferPct`, which made the same field appear under three names on screen.
    *  Legacy `bufferPct` is migrated on read (see `migrateLegacyFields` in
    *  storage.ts). Clamped 0.5–1.0 so headroom stays sane. */
-  targetUtilization: z.number().min(0.5).max(1).default(DEFAULT_TARGET_UTILIZATION),
+  targetUtilization: z.number().min(TARGET_UTILIZATION_LIMITS.min).max(TARGET_UTILIZATION_LIMITS.max).default(DEFAULT_TARGET_UTILIZATION),
   /** Per-vehicleId charge-method override ('opportunity' | 'plugged'). Absent →
    *  derived from the vehicle's chargerType. */
   chargeMethods: z.record(z.string(), z.enum(['opportunity', 'plugged'])).default({}),

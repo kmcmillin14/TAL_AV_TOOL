@@ -9,16 +9,16 @@ import { VehicleDot } from '@/src/components/step3/VehicleSelect'
 import DerivTrigger from '@/src/components/step3/DerivTrigger'
 import { bufferDerivation, chargingDerivation } from '@/src/lib/derivation'
 import { ASSUMED_HOURS, ASSUMED_SHIFTS } from '@/src/lib/fleetModel'
-import { SCHEDULE_LIMITS } from '@/src/lib/validations/schemas'
+import { SCHEDULE_LIMITS, TARGET_UTILIZATION_LIMITS } from '@/src/lib/validations/schemas'
 import { STAGES } from './FleetTotal'
 import type { EnginePatch } from './types'
 
 /** Days/week ↔ standard operating pattern (the days dropdown maps to a pattern). */
 const PATTERN_BY_DAYS: Record<number, string> = { 5: 'Mon–Fri', 6: 'Mon–Sat', 7: 'Mon–Sun' }
 const DAYS = Object.keys(PATTERN_BY_DAYS).map(Number)
-const steps = ({ min, max }: { min: number; max: number }, step: number) => Array.from({ length: (max - min) / step + 1 }, (_, i) => min + i * step)
-const SHIFTS = steps(SCHEDULE_LIMITS.shiftsPerDay, 1)
-const SHIFT_HOURS = steps(SCHEDULE_LIMITS.hoursPerShift, 0.5)
+const steps = ({ min, max, step }: { min: number; max: number; step: number }) => Array.from({ length: (max - min) / step + 1 }, (_, i) => min + i * step)
+const SHIFTS = steps(SCHEDULE_LIMITS.shiftsPerDay)
+const SHIFT_HOURS = steps(SCHEDULE_LIMITS.hoursPerShift)
 const shiftText = (n: number) => `${n} ${n === 1 ? 'shift' : 'shifts'}`
 
 /** Target utilization: the share of its available time a vehicle works. 90% is the standard (owner, 2026-10-09): the moves entered are
@@ -57,10 +57,10 @@ function Pick({ label, blank, text, options, value, onPick }: { label: string; b
  */
 export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPerDay, hoursPerShift, daysPerWeek, daysChosen, onPatch }: Props) {
   const target = fleet.targetUtilization
-  const isPreset = UTIL_PRESETS.some(([u]) => Math.abs(u - target) < 0.001)
+  const preset = UTIL_PRESETS.find(([u]) => Math.abs(u - target) < 0.001)?.[0]
   // *Custom* turns into its box, which stays even while it holds a preset's figure.
   const [customOpen, setCustomOpen] = useState(false)
-  const custom = customOpen || !isPreset
+  const custom = customOpen || preset === undefined
   const [openId, setOpenId] = useState<string | null>(null)
   const filledIn = shiftsPerDay !== undefined && hoursPerShift !== undefined && daysChosen
 
@@ -81,9 +81,9 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
         </fieldset>
         <fieldset className="sc-field">
           <legend>Target utilization</legend>
-          <div className="sc-boxes">
+          <div className="sc-boxes is-four">
             {UTIL_PRESETS.map(([u, label]) => {
-              const on = !custom && Math.abs(u - target) < 0.001
+              const on = !custom && u === preset
               return (
                 <button key={u} type="button" className={`seg-btn${on ? ' on' : ''}`} aria-pressed={on}
                   onClick={() => { setCustomOpen(false); onPatch({ targetUtilization: u }) }}>{label}</button>
@@ -91,7 +91,7 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
             })}
             {custom ? (
               <span className="input-with-unit sc-custom">
-                <NumberBox min={50} max={100} step={1} decimals={0} value={Math.round(target * 100)} autoFocus={customOpen}
+                <NumberBox min={TARGET_UTILIZATION_LIMITS.min * 100} max={TARGET_UTILIZATION_LIMITS.max * 100} step={1} decimals={0} value={Math.round(target * 100)} autoFocus={customOpen}
                   onValue={n => onPatch({ targetUtilization: Math.round(n) / 100 })} aria-label="Custom target utilization percentage" />
                 <span className="unit">%</span>
               </span>

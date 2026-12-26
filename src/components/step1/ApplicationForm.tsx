@@ -11,7 +11,7 @@ import UnitInput from '@/src/components/UnitInput'
 import { cToF, fToC, ftToM, mToFt } from '@/src/lib/questionnaire/useQUnit'
 import Icon from '@/src/design-system/components/Icon'
 import StepHead from '@/src/components/StepHead'
-import { blankZeros, projectSchema, type ProjectFormData } from '@/src/lib/validations/schemas'
+import { blankZeros, projectSchema, SCHEDULE_LIMITS, type ProjectFormData } from '@/src/lib/validations/schemas'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, RECORD_FIELDS, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
@@ -768,8 +768,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               <label>Shifts per Day <Mark roles={['sizing']} /></label>
               <input
                 type="number"
-                min="1"
-                max="3"
+                {...SCHEDULE_LIMITS.shiftsPerDay}
                 className="mono"
                 placeholder="2"
                 {...register('shiftsPerDay', { valueAsNumber: true, onBlur: onBlurSave })}
@@ -784,9 +783,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               <label>Hours per Shift <Mark roles={['sizing']} /></label>
               <input
                 type="number"
-                min="4"
-                max="12"
-                step="0.5"
+                {...SCHEDULE_LIMITS.hoursPerShift}
                 className="mono"
                 placeholder="8"
                 {...register('hoursPerShift', { valueAsNumber: true, onBlur: onBlurSave })}

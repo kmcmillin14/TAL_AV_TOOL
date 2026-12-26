@@ -20,6 +20,7 @@ import QuestionnaireNav, { type QSection } from './QuestionnaireNav'
 import { emptyFlow, newFlowId } from '@/src/lib/ids'
 import {
   blankZeros, partialProjectSchema, projectSchema, type PartialProjectFormData,
+  SCHEDULE_LIMITS,
 } from '@/src/lib/validations/schemas'
 import {
   CERTIFICATIONS, FLOOR_CONDITIONS, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
@@ -373,7 +374,7 @@ function HoursPick() {
         </div>
         {custom && (
           <div className="input-with-unit pd-height">
-            <input type="number" min="4" max="12" step="0.5" inputMode="decimal" className="mono" aria-label="Hours per shift"
+            <input type="number" {...SCHEDULE_LIMITS.hoursPerShift} inputMode="decimal" className="mono" aria-label="Hours per shift"
               value={v ?? ''} onChange={(e) => field.onChange(emptyToNum(e.target.value))} />
             <div className="unit">h</div>
           </div>
