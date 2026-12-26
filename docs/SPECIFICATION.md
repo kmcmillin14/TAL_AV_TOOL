@@ -673,9 +673,10 @@ pure engineering, no multipliers. Fully specified in **Step 3 — Material Flows
 
 ### Section 02 — Shift coverage
 *Vehicles added so the work still gets done while others charge.* Charging and target utilization are both in the
-math; on screen they are one section (`ShiftCoverage`):
-- **Schedule** — three dropdowns: shifts (1–3), hours each (4–12), days a week (5–7). A saved figure off the list (7.5 h, typed on the intake form) stays shown. Blank until filled in; a note then says what the fleet is sized at.
-- **Target utilization** — *The share of their available time vehicles spend working. The rest is room to spare.* *80% · 90% standard · 95% · Custom* (Custom: 50–100%).
+math; on screen they are one section (`ShiftCoverage`): two equal halves, each a row of same-size controls with one
+line under it, on the centre line and edges of the table below:
+- **Schedule** — three dropdowns: shifts (1–3), hours each (4–12, by the half hour), days a week (5–7). A saved figure off the list (7.75 h, typed on the intake form) stays shown. Each shows its name until filled in, and the line says what the fleet is sized at; then it says the hours of work a day and a week.
+- **Target utilization** — *The share of their available time vehicles spend working. The rest is room to spare.* *80% · 90% standard · 95% · Custom* (Custom turns into its box: 50–100%).
 - **One row per vehicle type** — Moving loads, Time available (*69% of 24 h*), Covering charging, Room to spare,
   Vehicles. *Show the math* opens the battery's two times (runs on a charge, full recharge), the two sums, each with
   its worked panel, and how busy this fleet is. A platform with estimated battery data is marked beside its name.

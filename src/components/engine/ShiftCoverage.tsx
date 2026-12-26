@@ -16,9 +16,10 @@ import type { EnginePatch } from './types'
 /** Days/week ↔ standard operating pattern (the days dropdown maps to a pattern). */
 const PATTERN_BY_DAYS: Record<number, string> = { 5: 'Mon–Fri', 6: 'Mon–Sat', 7: 'Mon–Sun' }
 const DAYS = Object.keys(PATTERN_BY_DAYS).map(Number)
-const wholeNumbers = ({ min, max }: { min: number; max: number }) => Array.from({ length: max - min + 1 }, (_, i) => min + i)
-const SHIFTS = wholeNumbers(SCHEDULE_LIMITS.shiftsPerDay)
-const SHIFT_HOURS = wholeNumbers(SCHEDULE_LIMITS.hoursPerShift)
+const steps = ({ min, max }: { min: number; max: number }, step: number) => Array.from({ length: (max - min) / step + 1 }, (_, i) => min + i * step)
+const SHIFTS = steps(SCHEDULE_LIMITS.shiftsPerDay, 1)
+const SHIFT_HOURS = steps(SCHEDULE_LIMITS.hoursPerShift, 0.5)
+const shiftText = (n: number) => `${n} ${n === 1 ? 'shift' : 'shifts'}`
 
 /** Target utilization: the share of its available time a vehicle works. 90% is the standard (owner, 2026-10-09): the moves entered are
  *  already the peak, so 80% bought the same insurance twice. A stored value matching none shows as Custom. */
@@ -39,17 +40,14 @@ interface Props {
 const hours = (h: number | null) => (h == null ? '—' : `${h.toFixed(1)} h`)
 const pct = (a: number) => `${Math.round(a * 100)}%`
 
-/** One schedule figure as a dropdown, blank until chosen. A saved figure not on the list (7.5 h) stays, in its place. */
-function Pick({ label, unit, options, value, onPick }: { label: string; unit: string; options: number[]; value: number | undefined; onPick: (n: number) => void }) {
+/** One schedule figure as a dropdown, its name shown until chosen. A saved figure not on the list (7.75 h) stays, in its place. */
+function Pick({ label, blank, text, options, value, onPick }: { label: string; blank: string; text: (n: number) => string; options: number[]; value: number | undefined; onPick: (n: number) => void }) {
   const all = value === undefined || options.includes(value) ? options : [...options, value].sort((a, b) => a - b)
   return (
-    <span className="input-with-unit">
-      <select value={value ?? ''} aria-label={label} onChange={e => onPick(Number(e.target.value))}>
-        {value === undefined && <option value="">—</option>}
-        {all.map(n => <option key={n} value={n}>{n}</option>)}
-      </select>
-      <span className="unit">{unit}</span>
-    </span>
+    <select value={value ?? ''} className={value === undefined ? 'is-blank' : undefined} aria-label={label} onChange={e => onPick(Number(e.target.value))}>
+      {value === undefined && <option value="">{blank}</option>}
+      {all.map(n => <option key={n} value={n}>{text(n)}</option>)}
+    </select>
   )
 }
 
@@ -60,12 +58,11 @@ function Pick({ label, unit, options, value, onPick }: { label: string; unit: st
 export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPerDay, hoursPerShift, daysPerWeek, daysChosen, onPatch }: Props) {
   const target = fleet.targetUtilization
   const isPreset = UTIL_PRESETS.some(([u]) => Math.abs(u - target) < 0.001)
-  // Once *Custom* is picked the box stays, even while it holds a preset's figure.
+  // *Custom* turns into its box, which stays even while it holds a preset's figure.
   const [customOpen, setCustomOpen] = useState(false)
   const custom = customOpen || !isPreset
   const [openId, setOpenId] = useState<string | null>(null)
   const filledIn = shiftsPerDay !== undefined && hoursPerShift !== undefined && daysChosen
-  const shifts = shiftsPerDay ?? ASSUMED_SHIFTS
 
   return (
     <>
@@ -73,32 +70,32 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
         <fieldset className="sc-field">
           <legend>Schedule</legend>
           <div className="sc-boxes">
-            <Pick label="Shifts per day" unit={shiftsPerDay === 1 ? 'shift' : 'shifts'} options={SHIFTS} value={shiftsPerDay} onPick={n => onPatch({ shiftsPerDay: n })} />
-            <Pick label="Hours per shift" unit="h each" options={SHIFT_HOURS} value={hoursPerShift} onPick={n => onPatch({ hoursPerShift: n })} />
-            <Pick label="Operating days per week" unit="days/week" options={DAYS} value={daysChosen ? daysPerWeek : undefined} onPick={n => onPatch({ operatingDaysPattern: PATTERN_BY_DAYS[n] })} />
+            <Pick label="Shifts per day" blank="Shifts" text={shiftText} options={SHIFTS} value={shiftsPerDay} onPick={n => onPatch({ shiftsPerDay: n })} />
+            <Pick label="Hours per shift" blank="Hours each" text={n => `${n} h each`} options={SHIFT_HOURS} value={hoursPerShift} onPick={n => onPatch({ hoursPerShift: n })} />
+            <Pick label="Operating days per week" blank="Days a week" text={n => `${n} days a week`} options={DAYS} value={daysChosen ? daysPerWeek : undefined} onPick={n => onPatch({ operatingDaysPattern: PATTERN_BY_DAYS[n] })} />
           </div>
-          {!filledIn && <p className="sc-note">Sized at {shifts} {shifts === 1 ? 'shift' : 'shifts'} × {hoursPerShift ?? ASSUMED_HOURS} h × {daysPerWeek} days a week until filled in.</p>}
+          <p className="sc-note">
+            {filledIn ? `${+dailyOpHr.toFixed(2)} h of work a day, ${+(dailyOpHr * daysPerWeek).toFixed(1)} h a week.`
+              : `Sized at ${shiftText(shiftsPerDay ?? ASSUMED_SHIFTS)} × ${hoursPerShift ?? ASSUMED_HOURS} h × ${daysPerWeek} days a week until filled in.`}
+          </p>
         </fieldset>
         <fieldset className="sc-field">
           <legend>Target utilization</legend>
           <div className="sc-boxes">
-            <div className="seg-toggle">
-              {UTIL_PRESETS.map(([u, label]) => {
-                const on = !custom && Math.abs(u - target) < 0.001
-                return (
-                  <button key={u} type="button" className={`seg-btn${on ? ' on' : ''}`} aria-pressed={on}
-                    onClick={() => { setCustomOpen(false); onPatch({ targetUtilization: u }) }}>{label}</button>
-                )
-              })}
-              <button type="button" className={`seg-btn${custom ? ' on' : ''}`} aria-pressed={custom} onClick={() => setCustomOpen(true)}>Custom</button>
-            </div>
-            {custom && (
-              <span className="input-with-unit">
-                <NumberBox min={50} max={100} step={1} decimals={0} value={Math.round(target * 100)}
+            {UTIL_PRESETS.map(([u, label]) => {
+              const on = !custom && Math.abs(u - target) < 0.001
+              return (
+                <button key={u} type="button" className={`seg-btn${on ? ' on' : ''}`} aria-pressed={on}
+                  onClick={() => { setCustomOpen(false); onPatch({ targetUtilization: u }) }}>{label}</button>
+              )
+            })}
+            {custom ? (
+              <span className="input-with-unit sc-custom">
+                <NumberBox min={50} max={100} step={1} decimals={0} value={Math.round(target * 100)} autoFocus={customOpen}
                   onValue={n => onPatch({ targetUtilization: Math.round(n) / 100 })} aria-label="Custom target utilization percentage" />
                 <span className="unit">%</span>
               </span>
-            )}
+            ) : <button type="button" className="seg-btn" onClick={() => setCustomOpen(true)}>Custom</button>}
           </div>
           <p className="sc-note">The share of their available time vehicles spend working. The rest is room to spare.</p>
         </fieldset>

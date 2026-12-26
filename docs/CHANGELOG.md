@@ -6,7 +6,7 @@
 - Its pop-up leads with the speed; turns and traffic sit below it.
 - Shift coverage: shifts, hours each and days a week are all dropdowns.
 - The ML2's *Lift* reads *Lift table*, like the E7's.
-- Shift coverage: the notes sit under their boxes, so the schedule and target utilization line up.
+- Shift coverage is two equal halves over the table: same-size controls, one line under each. Hours go by the half hour; the schedule's line shows the hours of work a day and a week.
 
 ## 2026-12-26: Target utilization; attachment names everywhere
 
