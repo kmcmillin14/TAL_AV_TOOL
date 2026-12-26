@@ -108,18 +108,16 @@ export default function FleetEnginePage() {
             siteTraffic={siteTraffic(project)}
             onPatch={persistPatch}
           />
-          <ScrollSection id="engine-coverage" num="02" title="Shift coverage" sub="Vehicles added so the work still gets done while others charge">
-            <ShiftCoverage
-              fleet={fleet}
-              vehicleById={vehicleById}
-              dailyOpHr={settings.dailyOpHr}
-              shiftsPerDay={project.shiftsPerDay}
-              hoursPerShift={project.hoursPerShift}
-              daysPerWeek={operatingDaysPerWeek(project.operatingDaysPattern, project.operatingDaysCustom)}
-              daysChosen={!!project.operatingDaysPattern}
-              onPatch={persistPatch}
-            />
-          </ScrollSection>
+          <ShiftCoverage
+            fleet={fleet}
+            vehicleById={vehicleById}
+            dailyOpHr={settings.dailyOpHr}
+            shiftsPerDay={project.shiftsPerDay}
+            hoursPerShift={project.hoursPerShift}
+            daysPerWeek={operatingDaysPerWeek(project.operatingDaysPattern, project.operatingDaysCustom)}
+            daysChosen={!!project.operatingDaysPattern}
+            onPatch={persistPatch}
+          />
           {SHOW_OPERATIONS && (
             <ScrollSection id="engine-ops" num="03" title="Operations" sub="How this fleet works through the day: the operation map, utilization, battery and redundancy.">
               <RomOperations project={project} vehicleById={vehicleById} />

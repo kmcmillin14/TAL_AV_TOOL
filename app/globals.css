@@ -672,12 +672,18 @@ select.opp-prefix-select {
   font-family: var(--tal-font-family); font-size: var(--fs-xs); font-weight: 400;
   color: var(--text-tertiary);
 }
-.engine-section-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; }
+.engine-section-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 24px; margin-left: auto; }
+.engine-section .form-section-header { flex-wrap: wrap; gap: 10px 24px; }
+/* A setting for the whole section, in its header: Site traffic, Schedule, Target utilization. */
+.section-setting { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--text-secondary); }
 .engine-section .form-section-body { padding: 16px 24px; }
 @media (max-width: 700px) {
   .engine-section .form-section-header, .engine-section .form-section-body { padding: 16px; }
   .engine-section .form-section-header h3 { flex-wrap: wrap; gap: 2px 8px; }
   .engine-section-sub { flex-basis: 100%; margin-left: 0; }
+  .engine-section-actions { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
+  .section-setting { flex-direction: column; align-items: stretch; width: 100%; gap: 6px; }
+  .section-setting .unit-pill-btn { flex: 1; min-height: 38px; }
 }
 
 /* Step 1 flow rows (section 06 — the same flows Step 3 sizes) */
@@ -2340,7 +2346,6 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .tm-speed .tm-box input { width: 84px; height: 40px; font-size: var(--fs-lg); }
 .tm-about { color: var(--text-tertiary); }
 .tm-note { margin: 0; font-size: var(--fs-xs); font-weight: 400; color: var(--text-tertiary); }
-.flows-traffic { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--text-secondary); }
 
 .veh-dot {
   display: inline-block;
@@ -2994,38 +2999,37 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .ft-empty { margin: 0; grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--text-tertiary); }
 @media (max-width: 760px) { .ft { position: static; max-height: none; grid-template-columns: 1fr; padding: 16px; } }
 
-/* Shift coverage (Sizing · 02): two equal halves, every control in a half the same size. The gap is two table cell
-   paddings wide, so the halves share the table's centre line and edges below. */
-.sc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 20px 24px; }
-.sc-field { min-width: 0; margin: 0; padding: 0; border: 0; }
-.sc-field legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
-.sc-boxes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.sc-boxes :is(select, input) {
-  width: 100%; min-width: 0; min-height: 38px; box-sizing: border-box; padding-block: 0; padding-left: 12px; font: 500 var(--fs-sm) var(--tal-font-family);
-  color: var(--text-primary); background-color: var(--bg-input); border: 1px solid var(--border); border-radius: var(--r-control);
+/* Shift coverage (Sizing · 02): its settings sit in the header, the size of Site traffic's; then a row per vehicle type. */
+.sc-schedule { display: inline-flex; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-control); }
+.sc-schedule select {
+  flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 28px 0 12px; font: 600 var(--fs-xs) var(--tal-font-family); color: var(--text-primary);
+  background-color: transparent; border: 0; border-left: 1px solid var(--border); border-radius: 0; cursor: pointer;
 }
-.sc-boxes select { cursor: pointer; }
-.sc-boxes select.is-blank { color: var(--text-tertiary); }
-.sc-boxes :is(select, input):focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 2px var(--accent-soft); }
-.sc-boxes .seg-btn { padding-inline: 6px; }
-.sc-custom :is(input, .unit) { border-color: var(--accent); }
-.sc-note { margin: 8px 0 0; font-size: var(--fs-xs); color: var(--text-tertiary); }
-.sc-table { width: 100%; margin-top: 20px; table-layout: fixed; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.sc-schedule select:first-child { border-left: 0; }
+.sc-schedule select.is-blank { color: var(--text-tertiary); }
+.sc-schedule select option { background: var(--bg-surface); }
+.sc-schedule select:focus { outline: none; border-radius: var(--r-mark); box-shadow: 0 0 0 2px var(--accent); }
+.sc-custom { display: inline-flex; align-items: center; justify-content: center; cursor: text; }
+.sc-custom input { width: 28px; padding: 0; font: inherit; color: inherit; text-align: right; background: none; border: 0; outline: none; appearance: textfield; }
+.sc-custom input::-webkit-inner-spin-button { display: none; }
+.sc-custom:focus-within { box-shadow: 0 0 0 2px var(--accent-soft); }
+.sc-note { margin: 12px 0 0; font-size: var(--fs-xs); color: var(--text-tertiary); }
+.sc-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .sc-table th { padding: 0 12px 8px; text-align: left; font-size: var(--fs-xs); font-weight: 500; color: var(--text-tertiary); border-bottom: 1px solid var(--border); }
 .sc-table td { padding: 11px 12px; color: var(--text-primary); border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
-.sc-table .num { text-align: right; }
-.sc-table th:first-child { width: 25%; }
-.sc-table :is(th, td):first-child { padding-left: 0; }
-.sc-table :is(th, td):last-child { padding-right: 0; }
+.sc-table .num { padding-left: 32px; text-align: right; white-space: nowrap; }
+.sc-table th:first-child { width: 100%; }
 .sc-table .is-open td { border-bottom-color: transparent; }
 .sc-veh { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
 .sc-sold { font-weight: 700; }
 .sc-math { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 0; padding: 14px 16px; background: var(--bg-base); border-radius: var(--r-control); }
 .sc-math dt { font-size: var(--fs-xs); color: var(--text-tertiary); }
 .sc-math dd { display: flex; align-items: center; gap: 4px; min-height: 26px; margin: 0; font-weight: 600; }
+@media (max-width: 1000px) { .sc-table .num { padding-left: 16px; } }
 @media (max-width: 700px) {
-  .sc-boxes :is(select, input) { min-height: 44px; }
-  .sc-boxes.is-four { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .sc-schedule { display: flex; }
+  .sc-schedule select { height: 44px; }
+  .sc-table .num { padding-left: 0; }
   .sc-table, .sc-table tbody { display: block; }
   .sc-table thead { display: none; }
   .sc-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }

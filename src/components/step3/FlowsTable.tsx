@@ -263,7 +263,7 @@ export default function FlowsTable({
     <ScrollSection id="engine-flows" num="01" title="Material flows" sub="One row for each move" actions={(flows.length > 0 || hasGroups) && (<>
       {/* Older flows keep the pace they were saved with, so there is nothing for it to change until one has turns. */}
       {flows.some(f => f.turns) && (
-        <span className="flows-traffic">Site traffic
+        <span className="section-setting">Site traffic
           <PillToggle label="Site traffic" options={TRAFFIC_OPTIONS} value={siteTraffic} onChange={v => onPatch({ siteTraffic: v })} />
         </span>
       )}

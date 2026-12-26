@@ -10,6 +10,8 @@ import DerivTrigger from '@/src/components/step3/DerivTrigger'
 import { bufferDerivation, chargingDerivation } from '@/src/lib/derivation'
 import { ASSUMED_HOURS, ASSUMED_SHIFTS } from '@/src/lib/fleetModel'
 import { SCHEDULE_LIMITS, TARGET_UTILIZATION_LIMITS } from '@/src/lib/validations/schemas'
+import PillToggle from '@/src/components/PillToggle'
+import ScrollSection from '@/src/components/ScrollSection'
 import { STAGES } from './FleetTotal'
 import type { EnginePatch } from './types'
 
@@ -23,13 +25,13 @@ const shiftText = (n: number) => `${n} ${n === 1 ? 'shift' : 'shifts'}`
 
 /** Target utilization: the share of its available time a vehicle works. 90% is the standard (owner, 2026-10-09): the moves entered are
  *  already the peak, so 80% bought the same insurance twice. A stored value matching none shows as Custom. */
-const UTIL_PRESETS = [[0.8, '80%'], [0.9, '90% standard'], [0.95, '95%']] as const
+const UTIL_PRESETS = [['0.8', '80%'], ['0.9', '90%'], ['0.95', '95%']] as const
 
 interface Props {
   fleet: FleetSummary
   vehicleById: Map<string, Vehicle>
   dailyOpHr: number
-  /** Undefined until filled in; the fleet is then sized at the assumed figure, which the note under the boxes states. */
+  /** Undefined until filled in; the fleet is then sized at the assumed figure, which the note under the table states. */
   shiftsPerDay: number | undefined
   hoursPerShift: number | undefined
   daysPerWeek: number
@@ -52,55 +54,41 @@ function Pick({ label, blank, text, options, value, onPick }: { label: string; b
 }
 
 /**
- * Sizing's second section: the schedule and how busy vehicles should be, then, per vehicle type, what charging and
+ * Sizing's second section: the schedule and how busy vehicles should be in its header, then, per vehicle type, what charging and
  * that target add to the vehicles the loads need. The battery figures and the sums are behind *Show the math*.
  */
 export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPerDay, hoursPerShift, daysPerWeek, daysChosen, onPatch }: Props) {
   const target = fleet.targetUtilization
-  const preset = UTIL_PRESETS.find(([u]) => Math.abs(u - target) < 0.001)?.[0]
+  const preset = UTIL_PRESETS.find(([u]) => Math.abs(Number(u) - target) < 0.001)?.[0]
   // *Custom* turns into its box, which stays even while it holds a preset's figure.
   const [customOpen, setCustomOpen] = useState(false)
   const custom = customOpen || preset === undefined
   const [openId, setOpenId] = useState<string | null>(null)
   const filledIn = shiftsPerDay !== undefined && hoursPerShift !== undefined && daysChosen
 
-  return (
-    <>
-      <div className="sc-form">
-        <fieldset className="sc-field">
-          <legend>Schedule</legend>
-          <div className="sc-boxes">
-            <Pick label="Shifts per day" blank="Shifts" text={shiftText} options={SHIFTS} value={shiftsPerDay} onPick={n => onPatch({ shiftsPerDay: n })} />
-            <Pick label="Hours per shift" blank="Hours each" text={n => `${n} h each`} options={SHIFT_HOURS} value={hoursPerShift} onPick={n => onPatch({ hoursPerShift: n })} />
-            <Pick label="Operating days per week" blank="Days a week" text={n => `${n} days a week`} options={DAYS} value={daysChosen ? daysPerWeek : undefined} onPick={n => onPatch({ operatingDaysPattern: PATTERN_BY_DAYS[n] })} />
-          </div>
-          <p className="sc-note">
-            {filledIn ? `${+dailyOpHr.toFixed(2)} h of work a day, ${+(dailyOpHr * daysPerWeek).toFixed(1)} h a week.`
-              : `Sized at ${shiftText(shiftsPerDay ?? ASSUMED_SHIFTS)} × ${hoursPerShift ?? ASSUMED_HOURS} h × ${daysPerWeek} days a week until filled in.`}
-          </p>
-        </fieldset>
-        <fieldset className="sc-field">
-          <legend>Target utilization</legend>
-          <div className="sc-boxes is-four">
-            {UTIL_PRESETS.map(([u, label]) => {
-              const on = !custom && u === preset
-              return (
-                <button key={u} type="button" className={`seg-btn${on ? ' on' : ''}`} aria-pressed={on}
-                  onClick={() => { setCustomOpen(false); onPatch({ targetUtilization: u }) }}>{label}</button>
-              )
-            })}
-            {custom ? (
-              <span className="input-with-unit sc-custom">
-                <NumberBox min={TARGET_UTILIZATION_LIMITS.min * 100} max={TARGET_UTILIZATION_LIMITS.max * 100} step={1} decimals={0} value={Math.round(target * 100)} autoFocus={customOpen}
-                  onValue={n => onPatch({ targetUtilization: Math.round(n) / 100 })} aria-label="Custom target utilization percentage" />
-                <span className="unit">%</span>
-              </span>
-            ) : <button type="button" className="seg-btn" onClick={() => setCustomOpen(true)}>Custom</button>}
-          </div>
-          <p className="sc-note">The share of their available time vehicles spend working. The rest is room to spare.</p>
-        </fieldset>
-      </div>
+  const settings = (<>
+    <span className="section-setting">Schedule
+      <span className="sc-schedule" role="group" aria-label="Schedule">
+        <Pick label="Shifts per day" blank="Shifts" text={shiftText} options={SHIFTS} value={shiftsPerDay} onPick={n => onPatch({ shiftsPerDay: n })} />
+        <Pick label="Hours per shift" blank="Hours each" text={n => `${n} h each`} options={SHIFT_HOURS} value={hoursPerShift} onPick={n => onPatch({ hoursPerShift: n })} />
+        <Pick label="Operating days per week" blank="Days a week" text={n => `${n} days a week`} options={DAYS} value={daysChosen ? daysPerWeek : undefined} onPick={n => onPatch({ operatingDaysPattern: PATTERN_BY_DAYS[n] })} />
+      </span>
+    </span>
+    <span className="section-setting">Target utilization
+      <PillToggle label="Target utilization" options={UTIL_PRESETS} value={custom ? undefined : preset}
+        onChange={u => { setCustomOpen(false); onPatch({ targetUtilization: Number(u) }) }}>
+        {custom ? (
+          <span className="unit-pill-btn active sc-custom">
+            <NumberBox min={TARGET_UTILIZATION_LIMITS.min * 100} max={TARGET_UTILIZATION_LIMITS.max * 100} step={1} decimals={0} value={Math.round(target * 100)} autoFocus={customOpen}
+              onValue={n => onPatch({ targetUtilization: Math.round(n) / 100 })} aria-label="Custom target utilization percentage" />%
+          </span>
+        ) : <button type="button" role="radio" aria-checked={false} className="unit-pill-btn" onClick={() => setCustomOpen(true)}>Custom</button>}
+      </PillToggle>
+    </span>
+  </>)
 
+  return (
+    <ScrollSection id="engine-coverage" num="02" title="Shift coverage" sub="Vehicles added so the work still gets done while others charge" actions={settings}>
       {fleet.groups.length > 0 && (
         <table className="sc-table">
           <thead>
@@ -146,7 +134,11 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
           </tbody>
         </table>
       )}
-    </>
+      <p className="sc-note">
+        {!filledIn && <>Sized at {shiftText(shiftsPerDay ?? ASSUMED_SHIFTS)} × {hoursPerShift ?? ASSUMED_HOURS} h × {daysPerWeek} days a week until the schedule is filled in.<br /></>}
+        Target utilization is the share of their available time vehicles spend working. The rest is room to spare. 90% is the standard.
+      </p>
+    </ScrollSection>
   )
 }
 

@@ -5,7 +5,7 @@
 - Avg. Speed shows as soon as a vehicle is picked: *about* the speed over a typical 200 ft route until the distance is in. The flow still waits for its distance.
 - Its pop-up leads with the speed; turns and traffic sit below it.
 - The ML2's *Lift* reads *Lift table*, like the E7's.
-- Shift coverage is two equal halves over the table: same-size controls, one line under each. Shifts, hours each and days a week are dropdowns, hours by the half hour; the schedule's line shows the hours of work a day and a week.
+- Shift coverage is built like Material flows: the schedule and target utilization are small settings in its header, like Site traffic, with the vehicle rows below. The schedule is three dropdowns, hours by the half hour.
 
 ## 2026-12-26: Target utilization; attachment names everywhere
 
