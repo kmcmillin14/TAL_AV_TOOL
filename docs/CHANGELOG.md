@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26: Smoother walkthrough video
+
+- **?** → *Watch the video*: the cursor carries on from scene to scene, highlights glide from one to the next, and screen changes fade instead of snapping. It runs 3½ minutes.
+
 ## 2026-12-26: Walkthrough video refreshed, sizing shortcut named
 
 - Start: the *Select Vehicle Type* card says it skips the compatibility check and goes to sizing.

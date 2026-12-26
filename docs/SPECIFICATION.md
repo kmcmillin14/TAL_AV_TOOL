@@ -2520,7 +2520,7 @@ with three structural JS changes where CSS can't carry the layout.
 
 The header's **?** opens four items. Nothing opens on its own.
 
-- **Watch the video** — a silent 3-minute walkthrough (`public/video/walkthrough.mp4`), from Home to the exported
+- **Watch the video** — a silent 3½-minute walkthrough (`public/video/walkthrough.mp4`), from Home to the exported
   PowerPoint, in a pop-up player (`WalkthroughVideo.tsx`). The file is downloaded only when this is opened. It shows the
   example project's prices.
 - **Full walkthrough** — all six steps, 18 stops, in a fresh copy of the example project. The user's own project is not

@@ -403,7 +403,7 @@ export default function PersistentHeader({
               <div className="header-menu-popover" role="menu">
                 <button type="button" className="header-menu-item help-item" role="menuitem" onClick={() => { setMenu(null); setHelp('video') }}>
                   <Icon name="play" size={20} />
-                  <span><b>Watch the video</b><small>Start to finish, 3 minutes</small></span>
+                  <span><b>Watch the video</b><small>Start to finish, 3½ minutes</small></span>
                 </button>
                 <button type="button" className="header-menu-item help-item" role="menuitem" onClick={openFullTour}>
                   <Icon name="route" size={20} />
