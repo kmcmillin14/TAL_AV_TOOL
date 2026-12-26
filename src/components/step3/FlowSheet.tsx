@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
+import { nextGroupName } from '@/src/calc/flowMetrics'
 import NumberBox from '@/src/components/NumberBox'
 import { onVehicle, SpeedFields, SpeedSummary, TransferFields, TransferSummary } from './FlowTiming'
 import { useDialog } from '@/src/lib/useDialog'
@@ -33,13 +34,6 @@ interface Props {
 }
 
 const NEW_GROUP = '__new_group__'
-/** Next free "Group N" name given the current groups. */
-export function nextGroupName(groups: string[]): string {
-  let n = groups.length + 1
-  let name = `Group ${n}`
-  while (groups.includes(name)) name = `Group ${++n}`
-  return name
-}
 
 /**
  * Full-screen phone editor for one flow. Live Cycle/Demand pinned at the top;

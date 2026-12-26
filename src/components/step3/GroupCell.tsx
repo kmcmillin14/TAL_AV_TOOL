@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps } from 'react'
 import type { Flow, FlowDerived } from '@/src/calc/types'
 import { rawDemand, sizedMovesPerHr } from '@/src/calc/flowMetrics'
 import Icon from '@/src/design-system/components/Icon'
@@ -65,6 +65,11 @@ export function GroupName({ name, autoFocus, onFocused, onRename }: {
   )
 }
 
+/** Deletes a group and keeps its flows. */
+export const DeleteGroupButton = ({ name, onDelete }: { name: string; onDelete: () => void }) => (
+  <button type="button" className="flow-act-btn flow-delete" onClick={onDelete} aria-label={`Delete group ${name}`} title="Delete group (keeps its material flows, ungrouped)"><Icon name="x" size={14} /></button>
+)
+
 interface CellProps {
   name: string
   flows: Flow[]
@@ -75,21 +80,19 @@ interface CellProps {
   onRename: (next: string) => void
   onAddFlow: () => void
   onDelete: () => void
-  /** Present only while a flow is being dragged: the cell then takes the dropped flow into this group. */
-  onDragOverGroup?: () => void
-  onDropGroup?: () => void
+  /** Takes a dropped flow into this group; present only while one is being dragged. Stops there: the cell sits in its first
+   *  flow's row, which would take the drop as its own. */
+  dropProps?: Pick<ComponentProps<'td'>, 'onDragOver' | 'onDrop'>
 }
 
 /** A group's cell, beside all its rows: its name, what its flows add up to, add a flow, and a delete that keeps the flows. */
-export function GroupCell({ name, flows, derivedByFlowId, autoFocus, isDragOver, onNameFocused, onRename, onAddFlow, onDelete, onDragOverGroup, onDropGroup }: CellProps) {
+export function GroupCell({ name, flows, derivedByFlowId, autoFocus, isDragOver, onNameFocused, onRename, onAddFlow, onDelete, dropProps }: CellProps) {
   const { work, vehicles } = groupTotals(flows, derivedByFlowId)
   return (
     <td
       className={`fg-cell${isDragOver ? ' drag-over' : ''}`}
       rowSpan={Math.max(1, flows.length)}
-      // The cell sits in its first flow's row, which would take the drop as its own.
-      onDragOver={onDragOverGroup ? e => { e.preventDefault(); e.stopPropagation(); onDragOverGroup() } : undefined}
-      onDrop={onDropGroup ? e => { e.preventDefault(); e.stopPropagation(); onDropGroup() } : undefined}
+      {...dropProps}
     >
       <GroupName name={name} autoFocus={autoFocus} onFocused={onNameFocused} onRename={onRename} />
       <div className="fg-work">{work}</div>
@@ -97,7 +100,7 @@ export function GroupCell({ name, flows, derivedByFlowId, autoFocus, isDragOver,
         <span title="Vehicles this group’s flows need, before rounding up">{vehicles && <><b>{vehicles}</b> vehicles</>}</span>
         <span className="fg-acts">
           <button type="button" className="flow-act-btn" onClick={onAddFlow} aria-label={`Add flow to ${name}`} title="Add a flow to this group"><Icon name="plus" size={14} /></button>
-          <button type="button" className="flow-act-btn flow-delete" onClick={onDelete} aria-label={`Delete group ${name}`} title="Delete group (keeps its material flows, ungrouped)"><Icon name="x" size={14} /></button>
+          <DeleteGroupButton name={name} onDelete={onDelete} />
         </span>
       </div>
     </td>

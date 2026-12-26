@@ -220,6 +220,18 @@ export function effectiveGroups(flowGroups: string[], flows: Flow[]): string[] {
   return out
 }
 
+/** The flows as Sizing shows them: each group's in turn, then those without one. `groups` is `effectiveGroups`. */
+export const flowsInOrder = (groups: string[], flows: Flow[]) =>
+  [...groups.flatMap(g => flows.filter(f => f.sectionName === g)), ...flows.filter(f => !f.sectionName)]
+
+/** Next free "Group N" name given the current groups. */
+export function nextGroupName(groups: string[]): string {
+  let n = groups.length + 1
+  let name = `Group ${n}`
+  while (groups.includes(name)) name = `Group ${++n}`
+  return name
+}
+
 /**
  * Project-wide totals across all groups. Sums baseFleet (each ceiled per
  * group) so the displayed total reflects the actual integer fleet.

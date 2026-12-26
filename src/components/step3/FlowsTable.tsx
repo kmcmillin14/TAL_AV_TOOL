@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useRef, useEffect, useCallback, type DragEvent, type ReactNode } from 'react'
 import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
@@ -9,9 +9,8 @@ import PillToggle from '@/src/components/PillToggle'
 import FlowRow from './FlowRow'
 import { TRAFFIC_OPTIONS } from './FlowTiming'
 import FlowListMobile from './FlowListMobile'
-import { nextGroupName } from './FlowSheet'
 import { GroupCell, NoGroupCell } from './GroupCell'
-import { effectiveGroups as computeEffectiveGroups, NOT_SIZED } from '@/src/calc/flowMetrics'
+import { effectiveGroups as computeEffectiveGroups, flowsInOrder, nextGroupName, NOT_SIZED } from '@/src/calc/flowMetrics'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import FlowImportPanel from './FlowImportPanel'
 import ScrollSection from '@/src/components/ScrollSection'
@@ -39,9 +38,6 @@ interface Props {
 const TABLE_MIN_PX = 1500
 const COLS_AFTER_GROUP = 11
 
-/** A project's saved group list: each name once, up to its limit (a name past it still shows from its flows). */
-const listed = (names: string[]) => computeEffectiveGroups(names, []).slice(0, MAX_GROUPS)
-
 export default function FlowsTable({
   flows,
   flowGroups,
@@ -53,10 +49,14 @@ export default function FlowsTable({
 }: Props) {
   // Under this the table would scale down past reading, so small tablets get the phone's list.
   const narrow = useIsNarrow(900)
-  // Declared groups first, then any name only a flow carries (imported rows, older projects). Every change to the
-  // groups starts from this list, so an imported group counts like any other.
+  // Declared groups first, then any name only a flow carries (older projects).
   const effGroups = computeEffectiveGroups(flowGroups, flows)
   const hasGroups = effGroups.length > 0
+  const ungrouped = flows.filter(f => !f.sectionName)
+  /** Every change to flows or groups: a group is on the project's list as soon as a flow is in it, so it stays once emptied
+   *  (a name past the list's limit still shows from its flows). */
+  const save = useCallback((next: Flow[], groups = computeEffectiveGroups(flowGroups, flows)) =>
+    onPatch({ flows: next, flowGroups: computeEffectiveGroups(groups, next).slice(0, MAX_GROUPS) }), [flowGroups, flows, onPatch])
   const [focusGroup, setFocusGroup] = useState<string | null>(null)
   // Trigger lives in the section header; the panel renders below it.
   const [importOpen, setImportOpen] = useState(false)
@@ -110,7 +110,7 @@ export default function FlowsTable({
     if (idx === -1) return endDrag()
     if (after) idx += 1
     const moved = { ...dragged, sectionName: targetSection }
-    onPatch({ flows: [...without.slice(0, idx), moved, ...without.slice(idx)] })
+    save([...without.slice(0, idx), moved, ...without.slice(idx)])
     endDrag()
   }
   // Drop onto a group's cell: move the dragged flow into that group (first slot).
@@ -122,7 +122,7 @@ export default function FlowsTable({
     const firstIdx = without.findIndex(f => f.sectionName === group)
     const insertAt = firstIdx === -1 ? without.length : firstIdx
     const moved = { ...dragged, sectionName: group }
-    onPatch({ flows: [...without.slice(0, insertAt), moved, ...without.slice(insertAt)] })
+    save([...without.slice(0, insertAt), moved, ...without.slice(insertAt)])
     endDrag()
   }
 
@@ -133,33 +133,30 @@ export default function FlowsTable({
 
   // ---- Flow CRUD ----
   const update = (id: string, next: Flow) =>
-    onPatch({ flows: flows.map(f => (f.id === id ? next : f)) })
+    save(flows.map(f => (f.id === id ? next : f)))
   const remove = useCallback((id: string) => {
     const index = flows.findIndex(f => f.id === id)
     if (index === -1) return
     setDeleted({ flow: flows[index], index })
     if (deleteTimer.current) clearTimeout(deleteTimer.current)
     deleteTimer.current = setTimeout(() => setDeleted(null), 5000)
-    onPatch({ flows: flows.filter(f => f.id !== id) })
-  }, [flows, onPatch])
+    save(flows.filter(f => f.id !== id))
+  }, [flows, save])
   const undoDelete = useCallback(() => {
     if (!deleted) return
     if (deleteTimer.current) clearTimeout(deleteTimer.current)
     const next = [...flows]
     next.splice(Math.min(deleted.index, next.length), 0, deleted.flow)
-    onPatch({ flows: next })
+    save(next)
     setDeleted(null)
-  }, [deleted, flows, onPatch])
+  }, [deleted, flows, save])
 
   // Keyboard reorder operates on the RENDERED order (groups in effGroups order,
   // then ungrouped) — the raw array can interleave groups, where an array-index
   // swap is a visual no-op. The swapped visual order covers every flow, so it
   // becomes the new flows array (normalizing storage order to match display).
   const move = (id: string, dir: -1 | 1) => {
-    const visualOrder = [
-      ...effGroups.flatMap(g => flows.filter(f => f.sectionName === g)),
-      ...flows.filter(f => !f.sectionName || !effGroups.includes(f.sectionName)),
-    ]
+    const visualOrder = flowsInOrder(effGroups, flows)
     const vIdx = visualOrder.findIndex(f => f.id === id)
     const vJ = vIdx + dir
     if (vIdx === -1 || vJ < 0 || vJ >= visualOrder.length) return
@@ -167,28 +164,25 @@ export default function FlowsTable({
     const swapped = [...visualOrder]
     const [f] = swapped.splice(vIdx, 1)
     swapped.splice(vJ, 0, { ...f, sectionName: neighbor.sectionName })
-    onPatch({ flows: swapped })
+    save(swapped)
   }
   const addImported = (rows: import('@/src/lib/flowImport').ParsedFlowRow[]) =>
-    onPatch({
-      flowGroups: listed([...effGroups, ...rows.flatMap(r => r.group ?? [])]),
-      flows: [
-        ...flows,
-        ...rows.map(r => ({
-          ...emptyFlow(),
-          origin: r.origin,
-          destination: r.destination,
-          distanceFt: r.distanceFt,
-          thruPerHr: r.thruPerHr,
-          liftHeightFt: r.liftHeightFt,
-          sectionName: r.group,
-        })),
-      ],
-    })
+    save([
+      ...flows,
+      ...rows.map(r => ({
+        ...emptyFlow(),
+        origin: r.origin,
+        destination: r.destination,
+        distanceFt: r.distanceFt,
+        thruPerHr: r.thruPerHr,
+        liftHeightFt: r.liftHeightFt,
+        sectionName: r.group,
+      })),
+    ])
   // Returns the created flow so the mobile list can open its edit sheet.
   const add = (sectionName?: string): Flow => {
     const f = { ...emptyFlow(), sectionName }
-    onPatch({ flows: [...flows, f] })
+    save([...flows, f])
     return f
   }
   const duplicate = (id: string) => {
@@ -197,7 +191,7 @@ export default function FlowsTable({
     const copy = { ...flows[i], id: newFlowId() }
     const next = [...flows]
     next.splice(i + 1, 0, copy)
-    onPatch({ flows: next })
+    save(next)
   }
 
   // ---- Group ops (no prompts — naming is inline in the group's cell) ----
@@ -205,29 +199,17 @@ export default function FlowsTable({
   const addGroup = () => {
     const name = nextGroupName(effGroups)
     setFocusGroup(name)
-    onPatch({
-      flowGroups: listed([...effGroups, name]),
-      ...(flows.length < MAX_FLOWS && { flows: [...flows, { ...emptyFlow(), sectionName: name }] }),
-    })
+    save(flows.length < MAX_FLOWS ? [...flows, { ...emptyFlow(), sectionName: name }] : flows, [...effGroups, name])
   }
   /** Put flows in a group, which may be a new one. */
   const assignGroup = (moved: Flow[], name: string) =>
-    onPatch({ flowGroups: listed([...effGroups, name]), flows: flows.map(f => (moved.includes(f) ? { ...f, sectionName: name } : f)) })
+    save(flows.map(f => (moved.includes(f) ? { ...f, sectionName: name } : f)))
   const renameGroup = (old: string, next: string) => {
     if (!next || next === old) return
-    onPatch({
-      flowGroups: listed(effGroups.map(g => (g === old ? next : g))),
-      flows: flows.map(f => (f.sectionName === old ? { ...f, sectionName: next } : f)),
-    })
+    save(flows.map(f => (f.sectionName === old ? { ...f, sectionName: next } : f)), effGroups.map(g => (g === old ? next : g)))
   }
-  const deleteGroup = (name: string) => {
-    onPatch({
-      flowGroups: listed(effGroups.filter(g => g !== name)),
-      flows: flows.map(f => (f.sectionName === name ? { ...f, sectionName: undefined } : f)),
-    })
-  }
-
-  const ungrouped = flows.filter(f => !f.sectionName || !effGroups.includes(f.sectionName))
+  const deleteGroup = (name: string) =>
+    save(flows.map(f => (f.sectionName === name ? { ...f, sectionName: undefined } : f)), effGroups.filter(g => g !== name))
 
   // Sequential row number across every rendered flow (groups first, then loose).
   let rowNum = 0
@@ -286,7 +268,7 @@ export default function FlowsTable({
       ) : narrow ? (
         <FlowListMobile
           flows={flows}
-          flowGroups={flowGroups}
+          groups={effGroups}
           vehicles={vehicles}
           derivedByFlowId={derivedByFlowId}
           unitSystem={unitSystem}
@@ -342,8 +324,10 @@ export default function FlowsTable({
             {effGroups.map((g, gi) => {
               const groupFlows = flows.filter(f => f.sectionName === g)
               // While a flow is dragged, the group's cell takes it into the group, and so does the whole row of an empty one.
-              const over = dragId ? () => overGroupCell(g) : undefined
-              const drop = dragId ? () => dropOnGroup(g) : undefined
+              const dropProps = dragId ? {
+                onDragOver: (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); overGroupCell(g) },
+                onDrop: (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); dropOnGroup(g) },
+              } : undefined
               const cell = (
                 <GroupCell
                   name={g}
@@ -355,8 +339,7 @@ export default function FlowsTable({
                   onRename={next => renameGroup(g, next)}
                   onAddFlow={() => add(g)}
                   onDelete={() => deleteGroup(g)}
-                  onDragOverGroup={over}
-                  onDropGroup={drop}
+                  dropProps={dropProps}
                 />
               )
               return (
@@ -364,7 +347,7 @@ export default function FlowsTable({
                 <tbody key={gi} className="flow-group">
                   {groupFlows.map((f, i) => renderFlowRow(f, i === 0 ? cell : undefined))}
                   {groupFlows.length === 0 && (
-                    <tr className="flow-row" onDragOver={over && (e => { e.preventDefault(); over() })} onDrop={drop && (e => { e.preventDefault(); drop() })}>
+                    <tr className="flow-row" {...dropProps}>
                       {cell}
                       <td colSpan={COLS_AFTER_GROUP}><button type="button" className="inv-link" onClick={() => add(g)}><Icon name="plus" size={12} /> Add flow</button></td>
                     </tr>

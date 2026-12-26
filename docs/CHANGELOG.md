@@ -6,9 +6,13 @@
 - A flow without a group has *+ Group*: name one, pick one, or take all the ungrouped rows below too.
 - *Add group* sits under the table and comes with its first row. On a phone, group names can now be edited and show the same totals.
 - *Paste or import* reads a Group, Area or Zone column.
-- An imported group counts like any other: *Add group* no longer reuses its name, and it keeps its place, also once emptied.
+- An imported group counts like any other: *Add group* no longer reuses its name, and it keeps its place, also once emptied. The same goes for a group made on a phone.
 - Phones and small tablets can duplicate a flow, move it up or down, and delete a group.
 - The first click after naming a group works, an empty group takes a dropped flow anywhere on its row, and *Add group* stops adding rows at 500 flows.
+
+## 2026-12-26: Sizing's bottom bar
+
+- The warning icon sits beside *7 answers missing to price*, not above it. On a phone it has its own line.
 
 ## 2026-12-26: Speed first
 
