@@ -30,12 +30,12 @@
   },
   "transferMethods": [
     {
-      "method": "Custom",
+      "method": "Custom", "attachment": "Towed cart",
       "loadTimeSec": 10,
       "unloadTimeSec": 10
     },
     {
-      "method": "Powered Conveyor Cart",
+      "method": "Powered Conveyor Cart", "attachment": "Conveyor cart",
       "loadTimeSec": 5,
       "unloadTimeSec": 5
     }

@@ -71,7 +71,7 @@
       "lifts": true
     },
     {
-      "method": "Custom",
+      "method": "Custom", "attachment": "Pin",
       "loadTimeSec": 8,
       "unloadTimeSec": 8
     }

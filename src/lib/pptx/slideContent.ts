@@ -13,7 +13,7 @@ import { costPerMove } from '@/src/calc/rom'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { ASSUMED_HOURS, ASSUMED_SHIFTS, type FleetModel } from '@/src/lib/fleetModel'
-import type { RouteLayout, TrafficLightStatus } from '@/src/calc/types'
+import type { TrafficLightStatus } from '@/src/calc/types'
 import { qualifyVehicle } from '@/src/calc/trafficLight'
 import { GATES } from '@/src/calc/gates'
 import { fitChecks, type FitCheck } from '@/src/lib/fitChecks'
@@ -139,7 +139,6 @@ const BUDGETARY = 'Budgetary estimate from TAL standard options. Final pricing f
 const BODY_W = 10820400
 const ft = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} ft`
 const TEMP_LABEL: Record<string, string> = { ambient: 'Ambient', refrigerated: 'Refrigerated', freezer: 'Freezer' }
-const ROUTE_LABEL: Record<RouteLayout, string> = { low: 'Congested', medium: 'Mixed', high: 'Open' }
 const redCell = (t: string, align: TableCell['align'] = 'r'): TableCell => ({ t, align, fill: TAL_RED, color: 'FFFFFF', bold: true })
 
 /** Verdict palette — gate glyphs, check pills and verdict cells (pass · review · fail · incomplete). */
@@ -407,7 +406,7 @@ export function materialFlowSlide(model: FleetModel, names: Record<string, strin
     { h: { t: 'Route' }, w: 2300000, on: true },
     { h: { t: 'Distance', align: 'r' }, w: 950000, on: true },
     { h: { t: 'Moves/hr', align: 'r' }, w: 900000, on: true },
-    { h: { t: 'Layout', align: 'ctr' }, w: 900000, on: true },
+    { h: { t: 'Avg speed', align: 'r' }, w: 900000, on: true },
     { h: { t: 'Lift', align: 'r' }, w: 750000, on: true },
     { h: { t: 'Vehicle' }, w: 1560000, on: showVeh },
     { h: { t: 'Work (vehicles)', align: 'r' }, w: 1150000, on: true },
@@ -418,12 +417,13 @@ export function materialFlowSlide(model: FleetModel, names: Record<string, strin
   const rows: TableCell[][] = [keep(COLS.map(c => c.h))]
   flows.slice(0, MAX_FLOW_ROWS).forEach((flow, i) => {
     const { raw, chg, total: buffered } = shares.get(flow.id)!
+    const avgFps = model.derivedByFlowId.get(flow.id)?.breakdown?.avgLoadedFps
     rows.push(keep([
       { t: String(i + 1), align: 'ctr' },
       { t: routeName(flow) },
       { t: ft(flow.distanceFt), align: 'r' },
       { t: String(flow.thruPerHr ?? 0), align: 'r' },
-      { t: ROUTE_LABEL[flow.routeLayout] ?? flow.routeLayout, align: 'ctr' },
+      { t: avgFps == null ? '—' : `${avgFps.toFixed(1)} ft/s`, align: 'r' },
       { t: ft(flow.liftHeightFt), align: 'r' },
       { t: flow.vehicleId ? (names[flow.vehicleId] ?? flow.vehicleId) : 'Unassigned' },
       { t: n2(raw), align: 'r' },
@@ -729,8 +729,6 @@ export function buildTierDerivations(
   const rawDeriv = rawFlow && rawVeh && rawBreak
     ? cycleDerivation(rawBreak, {
         distanceFt: rawFlow.distanceFt, thruPerHr: rawFlow.thruPerHr,
-        speedLoadedFps: rawVeh.calc.speedLoadedFps,
-        speedUnloadedFps: rawVeh.calc.speedUnloadedFps ?? rawVeh.calc.speedLoadedFps,
         liftSpeedFps: rawVeh.calc.liftSpeedFps ?? null,
         rawVehicles: derivedByFlowId.get(rawFlow.id)?.rawVehicles ?? null,
       })
@@ -801,7 +799,7 @@ export function flowMathSlide(
   const vById = new Map(vehicles.map(v => [v.id, v]))
   const nm = (id: string) => names[id] ?? id
   const rows: TableCell[][] = [[
-    { t: 'Material flow' }, { t: 'Cycle = out + back + load + unload + lift  (s)' },
+    { t: 'Material flow' }, { t: 'Cycle = out + back + pick up + drop off + lift  (s)' },
     { t: 'Cycle', align: 'r' }, { t: 'Vehicles = Q \xd7 cycle \xf7 3600', align: 'r' },
   ]]
   for (const fl of flows) {
@@ -810,8 +808,6 @@ export function flowMathSlide(
     if (!v || !b) continue
     const d = cycleDerivation(b, {
       distanceFt: fl.distanceFt, thruPerHr: fl.thruPerHr,
-      speedLoadedFps: v.calc.speedLoadedFps,
-      speedUnloadedFps: v.calc.speedUnloadedFps ?? v.calc.speedLoadedFps,
       liftSpeedFps: v.calc.liftSpeedFps ?? null,
       rawVehicles: model.derivedByFlowId.get(fl.id)?.rawVehicles ?? null,
     })

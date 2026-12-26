@@ -2,14 +2,11 @@
 
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { liftSeconds, methodIndex } from '@/src/calc/flowMetrics'
-import type { Flow, FlowDerived, RouteLayout } from '@/src/calc/types'
-import { ROUTE_LAYOUT_FACTORS } from '@/src/calc/types'
+import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
-import { MAX_LIFT_FT, MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
+import { MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
-import { transferOverride } from './MethodSelect'
-import TypedInput from '@/src/components/TypedInput'
+import { onVehicle, SpeedFields, SpeedSummary, TransferFields, TransferSummary } from './FlowTiming'
 import { useDialog } from '@/src/lib/useDialog'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
@@ -26,6 +23,7 @@ interface Props {
   groups: string[]
   derived: FlowDerived
   unitSystem: UnitSystem
+  siteTraffic: Traffic
   onChange: (next: Flow) => void
   onDelete: () => void
   onClose: () => void
@@ -40,19 +38,16 @@ function nextGroupName(groups: string[]): string {
   return name
 }
 
-const LAYOUT_LABEL: Record<RouteLayout, string> = { low: 'Low — congested', medium: 'Medium — mixed', high: 'High — open' }
-
 /**
  * Full-screen phone editor for one flow. Live Cycle/Demand pinned at the top;
- * fields grouped Route / Vehicle & transfer; vehicle + avg-speed are
- * SheetSelect pickers, transfer is a bespoke BottomSheet (method + transfer
- * time + lift height). Reads/writes the same Flow via onChange (autosave live).
+ * fields grouped Route / Vehicle; transfer and average speed open the table's own
+ * fields in a BottomSheet. Reads/writes the same Flow via onChange (autosave live).
  */
-export default function FlowSheet({ flow, index, vehicles, groups, derived, unitSystem, onChange, onDelete, onClose }: Props) {
+export default function FlowSheet({ flow, index, vehicles, groups, derived, unitSystem, siteTraffic, onChange, onDelete, onClose }: Props) {
   const metric = unitSystem === 'metric'
   const v = flow.vehicleId ? vehicles.find(x => x.id === flow.vehicleId) : undefined
-  const methodIdx = methodIndex(v, flow.transferMethodIdx)
-  const [transferOpen, setTransferOpen] = useState(false)
+  const timing = v && { flow, vehicle: v, unitSystem, siteTraffic, onChange }
+  const [sheet, setSheet] = useState<'transfer' | 'speed' | null>(null)
   const dialog = useDialog(onClose)
 
   // One-way distance (2026-07-22) — display stored value directly; calc doubles it.
@@ -60,18 +55,6 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
   const fromLayout = flow.distanceSource === 'layout'   // measured on the Simulate layout, read-only here
 
   const vehOptions: SheetOption[] = vehicles.map(vv => ({ id: vv.id, label: vv.name, dot: vehicleColor(vv.id), sub: vv.display.category }))
-  const layoutOptions: SheetOption[] = (['high', 'medium', 'low'] as RouteLayout[]).map(l => ({
-    id: l, label: LAYOUT_LABEL[l], sub: `${Math.round(ROUTE_LAYOUT_FACTORS[l] * 100)}% of rated cruise`,
-  }))
-
-  const active = v?.transferMethods?.[methodIdx] ?? v?.transferMethods?.[0]
-  const isCustom = active?.method === 'Custom'
-  const isLifting = active?.lifts === true
-  const overridden = flow.transferSecOverride != null && flow.transferSecOverride > 0
-  const defaultSec = isCustom ? 0 : ((active?.loadTimeSec ?? 0) + (active?.unloadTimeSec ?? 0))
-  const transferSec = overridden ? flow.transferSecOverride! : defaultSec
-  const liftTimeSec = active ? liftSeconds(flow.liftHeightFt, active, v?.calc.liftSpeedFps) : 0
-  const transferSummary = active ? `${active.method} · ${Math.round(transferSec + (isLifting ? liftTimeSec : 0))}s${overridden ? '*' : ''}` : '—'
 
   const cycleTxt = derived.cycleSeconds == null ? '—' : `${Math.round(derived.cycleSeconds)}s`
   const demandTxt = derived.rawVehicles == null ? '—' : derived.rawVehicles.toFixed(2)
@@ -95,8 +78,6 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
               className="m-outcell-math"
               derivation={() => cycleDerivation(derived.breakdown!, {
                 distanceFt: flow.distanceFt, thruPerHr: flow.thruPerHr,
-                speedLoadedFps: v.calc.speedLoadedFps,
-                speedUnloadedFps: v.calc.speedUnloadedFps ?? v.calc.speedLoadedFps,
                 liftSpeedFps: v.calc.liftSpeedFps ?? null,
                 rawVehicles: derived.rawVehicles,
               })}
@@ -125,20 +106,18 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
         <div className="m-group">Vehicle &amp; transfer</div>
         <SheetSelect label="Vehicle" sheetTitle="Choose a vehicle" placeholder="Select a vehicle"
           value={flow.vehicleId} options={vehOptions}
-          onChange={id => onChange({ ...flow, vehicleId: id, transferMethodIdx: 0, transferSecOverride: undefined })}
+          onChange={id => onChange(onVehicle(flow, id))}
           renderValue={o => o ? (<><span className="m-dot" style={{ background: o.dot }} />{o.label}</>) : undefined}
         />
-        <div className="m-field">
-          <label className="m-field-label">Transfer</label>
-          <button type="button" className="m-input m-pick" onClick={() => v && setTransferOpen(true)} disabled={!v}>
-            <span className="m-pick-val">{transferSummary}</span>
-            <span className="m-pick-chev" aria-hidden>⌄</span>
-          </button>
-        </div>
-        <SheetSelect label="Avg. Speed" sheetTitle="Route average speed"
-          value={flow.routeLayout} options={layoutOptions}
-          onChange={id => onChange({ ...flow, routeLayout: id as RouteLayout })}
-        />
+        {([['transfer', 'Transfer', timing && <TransferSummary {...timing} />], ['speed', 'Avg. Speed', timing && <SpeedSummary {...timing} />]] as const).map(([key, label, summary]) => (
+          <div key={key} className="m-field">
+            <span className="m-field-label">{label}</span>
+            <button type="button" className="m-input m-pick" onClick={() => setSheet(key)} disabled={!timing} aria-label={label}>
+              <span className="m-pick-val">{summary ?? '—'}</span>
+              <span className="m-pick-chev" aria-hidden>⌄</span>
+            </button>
+          </div>
+        ))}
 
         <div className="m-group">Grouping</div>
         <SheetSelect label="Group" sheetTitle="Assign to a group" placeholder="No group"
@@ -159,25 +138,8 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
         <button type="button" className="btn primary m-fs-done" onClick={onClose}>Done</button>
       </div>
 
-      {/* Transfer bottom sheet: method list + transfer-time override + lift height. */}
-      <BottomSheet open={transferOpen} onClose={() => setTransferOpen(false)} title="Transfer">
-        {(v?.transferMethods ?? []).map((m, i) => (
-          <button key={`${m.method}-${i}`} type="button" className={`m-sheet-opt${i === methodIdx ? ' is-sel' : ''}`}
-            onClick={() => onChange({ ...flow, transferMethodIdx: i, transferSecOverride: undefined })}>
-            <span className="m-sheet-opt-main">{m.method}
-              <span className="m-sheet-opt-sub">{m.method === 'Custom' ? 'engineer-defined — enter a time' : `default ${(m.loadTimeSec ?? 0) + (m.unloadTimeSec ?? 0)}s`}</span></span>
-            {i === methodIdx && <span className="m-sheet-opt-check" aria-hidden>✓</span>}
-          </button>
-        ))}
-        <div className="m-sheet-fields">
-          <div className="m-field"><label className="m-field-label">Transfer time (s){overridden ? ' · override' : ''}</label>
-            <TypedInput className="m-input mono" type="number" min="0" inputMode="decimal" placeholder={String(defaultSec)}
-              shown={String(flow.transferSecOverride ?? '')} onText={raw => onChange({ ...flow, transferSecOverride: transferOverride(raw) })} /></div>
-          {isLifting && (
-            <div className="m-field"><label className="m-field-label">Lift height ({metric ? 'm' : 'ft'})</label>
-              <NumberBox className="m-input mono" value={toShown(flow.liftHeightFt)} decimals={metric ? 2 : 1} min={0} max={toShown(MAX_LIFT_FT)} blank={0} readOnly={fromLayout} title={fromLayout ? 'From layout — pick height + drop height' : undefined} onValue={n => onChange({ ...flow, liftHeightFt: metric ? units.distance.toImperial(n) : n })} /></div>
-          )}
-        </div>
+      <BottomSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet === 'speed' ? 'Average speed' : 'Transfer'}>
+        {timing && <div className="m-sheet-fields">{sheet === 'speed' ? <SpeedFields {...timing} /> : <TransferFields {...timing} />}</div>}
       </BottomSheet>
     </div>,
     document.body,

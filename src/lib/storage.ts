@@ -1,3 +1,4 @@
+import { DRIVE_UP_SEC, PULL_AWAY_SEC } from '../calc/types'
 import type { PptxSelection } from './pptx/sections'
 import { FLOW_LIMITS, flowSchema, loadSchema, partialProjectSchema, SCHEMA_VERSION, transferSetSchema, type PartialProjectFormData } from './validations/schemas'
 import { projectFilename } from './projectFilename'
@@ -171,9 +172,17 @@ function withinLimits(flow: Record<string, unknown>): Record<string, unknown> {
   return { ...flow, ...Object.fromEntries(over) }
 }
 
+/** An older project's one typed transfer time covered both whole stops: what is left of it after driving up and pulling
+ *  away becomes the time to take and set the load, so the trip takes as long as was typed. */
+function stopSeconds({ transferSecOverride: typed, ...flow }: Record<string, unknown>): Record<string, unknown> {
+  if (typeof typed !== 'number' || typed <= 0) return flow
+  const each = Math.max(0, typed / 2 - DRIVE_UP_SEC - PULL_AWAY_SEC)
+  return { loadSec: each, unloadSec: each, ...flow }
+}
+
 /** Rows as the app expects them, from a saved project or a file: one-way distances, within the limits, ids of their own. */
 function tidyRows(p: Record<string, unknown>): void {
-  if (Array.isArray(p.flows)) p.flows = oneWayFlows(p.flows).map(withinLimits)
+  if (Array.isArray(p.flows)) p.flows = oneWayFlows(p.flows).map(withinLimits).map(stopSeconds)
   for (const key of Object.keys(ROW_SCHEMAS)) if (Array.isArray(p[key])) p[key] = ownIds(p[key] as { id: string }[])
 }
 

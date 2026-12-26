@@ -762,11 +762,17 @@ Each stage models a distinct cause: Step 3 is engineering, Step 4 is physics, St
 - `destination` — free text (e.g. "Storage 1")
 - `distanceFt` — **one-way** distance in feet. 0 means not given: the flow **waits** — no cycle, no demand, not in the fleet (owner, 2026-12-26). ROM Pricing, Presentation and the deck read only the sized flows (`sizedFlows`); while any flow waits, Pricing shows *so far* and the affected slides *Needs input*. The cycle multiplies by 2: vehicle travels loaded out and empty back.
 - `thruPerHr` — cycles per hour, ≥ 0. One cycle = one full round-trip pick-and-place.
-- `routeLayout` — `'low' | 'medium' | 'high'`. The vehicle's **route-average** speed as a fraction of its rated cruise. This is an *average over the whole route*, not an instantaneous cap: a vehicle accelerates, decelerates, and rounds corners, so it never sustains rated cruise end-to-end. **70% (High/Open) is the realistic ceiling** — open lanes, low traffic, few turns. Medium/Mixed (50%): typical warehouse mix of straightaways and turns. Low/Congested (30%): heavy traffic, lots of turns, tight corners, blind intersections, frequent slowdowns. Defaults to `'medium'`. Surfaced in the UI as **Route Average Speed** — a tiered dropdown listing each tier's % and condition (highest first).
+- `turns` — `'few' | 'some' | 'many'` (0–2, 3–6, 7+ turns and stops). With the distance, the vehicle and the traffic it sets the **average speed** (below). New and imported flows start at `some`.
+- `traffic` — `'clear' | 'shared' | 'busy'`, only where this route differs from the site's `siteTraffic`.
+- `avgSpeedFps` — an average speed typed by hand; wins over the route, and never counts above the vehicle's top speed. Cleared when the vehicle changes.
+- `routeLayout` — `'low' | 'medium' | 'high'`, 30 / 50 / 70% of top speed: the pace chosen before 2026-12-26. **A flow without `turns` keeps it**, so a saved project's speeds do not move until its turns are chosen.
 - `liftHeightFt` — total vertical travel of the load per cycle, feet, ≥ 0. 0 when transfer method does not lift. Engineer enters the per-cycle total (e.g., 4 ft for a single Floor→Height delivery; 8 ft for Height-Height = 4 up + 4 down).
 - `vehicleId` — id of a vehicle from `src/content/vehicles/*.json`
 - `transferMethodIdx` — index into `vehicle.transferMethods[]`; defaults to 0. Surfaced in the UI as a dedicated **Transfer** column whose options are scoped to the selected vehicle.
-- `transferSecOverride` — optional, ≥ 0. Engineer override for the **total** transfer time (load + unload seconds) of this flow. Absent → the vehicle method's `loadTimeSec + unloadTimeSec` is used. When set (and > 0), `cycleBreakdown` uses it as the total transfer time, split 50/50 into `loadSec`/`unloadSec` for the breakdown display, and marks `transferOverridden: true`. No migration — legacy flows simply omit it.
+- `loadSec`, `unloadSec` — seconds to take / set the load at this station, where they differ from the attachment's. Cleared when the vehicle or attachment changes.
+- `pickWaitSec`, `dropWaitSec` — additional waiting at each end; 0 when absent.
+- `floorLevel` — nothing to lift: a height of 0 is the answer, not a blank. Typing a height clears it.
+- `transferSecOverride` (older projects) — one typed time for both whole stops. Read once on load: `loadSec = unloadSec = max(0, typed ÷ 2 − 10)`, so the trip takes as long as was typed (20 s at least).
 
 ### Vehicle JSON additions for Step 3
 
@@ -775,35 +781,38 @@ Vehicles with a lift-capable transfer method gain two fields:
 - `calc.liftSpeedFps` — vertical lift speed in feet per second (e.g., 0.5 fps for a standard mast).
 - `transferMethods[i].lifts: true` — flag identifying which transfer methods derive their cycle time from height. Vehicles without any lifting transfer method omit both.
 
-In the current library, the lifting transfer methods are the `Lift` appliances on **CB18, ML2, E7, and 8HBC40A**, each flagged `lifts: true`. CB18 (0.65), E7 (0.0328 — 10 mm/s rise, Oppent data sheet Rev.BS), and 8HBC40A (0.6) declare a `liftSpeedFps`; ML2's lift appliance uses an estimated `liftSpeedFps` (0.5) pending a real value. Non-lifting methods — Pin, Conveyor, Custom, Powered Conveyor Cart — omit the flag and add 0 lift time.
+In the current library, the lifting transfer methods are the `Lift` appliances on **CB18, ML2, E7, and 8HBC40A**, each flagged `lifts: true`. CB18 (0.65), E7 (0.0328 — 10 mm/s rise, Oppent data sheet Rev.BS), and 8HBC40A (0.6) declare a `liftSpeedFps`; ML2's lift appliance uses an estimated `liftSpeedFps` (0.5) pending a real value. `transferMethods[i].attachment` is the name Sizing shows (*Forks*, *Lift table*, *Pin*, *Towed cart*, *Conveyor cart*); `method` stays the name the fit check matches on. Non-lifting methods — Pin, Conveyor, Custom, Powered Conveyor Cart — omit the flag and add 0 lift time.
 
 ### Constants
 
-- `ROUTE_LAYOUT_FACTORS = { low: 0.3, medium: 0.5, high: 0.7 }` — route-average speed multipliers applied to rated cruise. The scale tops out at `0.7`: even the best-case open-lane *average* is ~70% of rated, because no route sustains full cruise (accel/decel/turns).
+- `DRIVE_UP_SEC = 5`, `PULL_AWAY_SEC = 5` — at every stop, for every vehicle; shown, not editable. `loadTimeSec` / `unloadTimeSec` are the load alone.
+- `TURN_COUNTS = { few: 2, some: 4, many: 8 }`; `TRAFFIC_FACTORS = { clear: 0.8, shared: 0.6, busy: 0.45 }` — starting figures until TAL confirms measured ones.
+- Acceleration and braking come from `calc.sim` (2.3 ft/s² when absent); turning speed too (half of top speed when absent).
+- `ROUTE_LAYOUT_FACTORS = { low: 0.3, medium: 0.5, high: 0.7 }` — older flows only.
 - `T_hr = 3600` — seconds per hour.
 - `DEFAULT_BUFFER_PCT = 0.111` (= 90% target utilization) — used in Step 5, declared in `src/calc/types.ts` for cross-step visibility.
 
 ### Per-flow derived
 
 ```
-factor           = ROUTE_LAYOUT_FACTORS[routeLayout]            // 0.5 / 0.7 / 0.9
-travelLoadedSec  = distanceFt / (vehicle.calc.speedLoadedFps × factor)
-travelEmptySec   = distanceFt / (vehicle.calc.speedUnloadedFps × factor)
-transfer         = vehicle.transferMethods[transferMethodIdx ?? 0]
-loadSec          = transfer.loadTimeSec
-unloadSec        = transfer.unloadTimeSec
+route speed(top) = distanceFt ÷ Σ straights                       // turns + 1 equal straights: speed up, cruise, slow for each turn
+averageSpeed     = avgSpeedFps  (set by hand, ≤ top)
+                 | routeLayout share × top                         // no turns given (older flow)
+                 | route speed(top) × TRAFFIC_FACTORS[traffic ?? siteTraffic]
+travelLoadedSec  = distanceFt ÷ averageSpeed loaded
+travelEmptySec   = distanceFt ÷ averageSpeed empty
+pickSec          = 5 + (loadSec ?? transfer.loadTimeSec) + 5 + pickWaitSec
+dropSec          = 5 + (unloadSec ?? transfer.unloadTimeSec) + 5 + dropWaitSec
 liftTimeSec      = (transfer.lifts && vehicle.calc.liftSpeedFps > 0)
                    ? liftHeightFt / vehicle.calc.liftSpeedFps
                    : 0
 
-cycleSeconds     = travelLoadedSec + travelEmptySec
-                 + loadSec + unloadSec
-                 + liftTimeSec
+cycleSeconds     = travelLoadedSec + travelEmptySec + pickSec + dropSec + liftTimeSec
 
 rawVehicles      = thruPerHr × cycleSeconds / 3600
 ```
 
-`distanceFt` is **one-way**; the cycle includes the empty return trip (both travel components run at the route-layout-derated speed).
+`distanceFt` is **one-way**; the cycle includes the empty return trip (both at the average speed).
 
 `liftTimeSec` is 0 for non-lifting transfers (Pin, Conveyor, Custom, Powered Conveyor Cart). For lifting transfers (`Lift`), the engineer enters the per-cycle total `liftHeightFt`; the vehicle's `liftSpeedFps` does the conversion.
 
@@ -866,9 +875,11 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 - **A value that is not saved** is named under the header on every step (Intake says it at the field).
 - **Undo delete** — deleting a flow shows a 5 s "Flow deleted — Undo" toast (`aria-live polite`) that restores it at its original index. It goes away when the header's Undo has already restored the flow.
 - **Keyboard reorder** — the drag handle is a focusable button; ArrowUp/ArrowDown moves the flow (crossing a boundary adopts the neighbor's group).
-- **Layout** (column header; the explanatory tooltip on route-average speed is kept) is a one-line tier picker: the closed trigger shows the layout name only — **High / Medium / Low** (highest-first). The avg/max ft·s⁻¹ detail moves **into the dropdown option rows** (small secondary text) and the header tooltip; there is no second line in the grid. A click-through panel explains each tier (`High — Open lanes, few turns · 70%`, `Medium — Mixed warehouse traffic · 50%`, `Low — Congested, many turns · 30%`), each row showing the resulting **Avg** and the vehicle's **Max** (rated) speed, loaded / empty, in the active unit (**ft/s** imperial · **m/s** metric). Backed by the unchanged `routeLayout` enum.
-- **Transfer** is a one-line select whose closed trigger reads `Method · Ns` — the method name and the effective transfer seconds (`transferSecOverride` if set, else the method's `load + unload`). The dropdown carries the method chooser, the lift-height field for lifting methods (an accent dot hints when height is still 0), and a **`Transfer time (s)`** numeric field prefilled with the effective value. **Custom transfer override:** committing a number ≠ the vehicle-method default sets `Flow.transferSecOverride` (total load+unload seconds); the closed trigger then renders in accent color with a trailing `*`; clearing the field removes the override and reverts to the method default.
-- **Cycle** renders as whole seconds (e.g. `234s`) — a button that opens the click-through breakdown popover. The popover leads with a **full-width labeled composition bar** (travel / transfer / lift, each segment proportional to its seconds with a small label + seconds); when the transfer time is engineer-overridden the transfer segment is marked (`*` + "engineer override" note). The 4-px in-cell anatomy bar is removed. **Demand** renders fractional `rawVehicles` to 2 dp (e.g. `2.34 vehicles`); the integer `⌈baseFleet⌉` appears only in the summary box.
+- **Transfer** — one cell in words that opens its pop-up: *Lift to 12 ft, 58 s*, else the attachment and seconds; amber *add height* when a lifting attachment has none. The pop-up: **Attachment** (when there is a choice); **Pick up** and **Drop off** side by side with *Drive up* 5 s and *Pull away* 5 s (shown only), *Take or set the load* (from the vehicle and attachment, editable) and *Additional waiting time*; one *Lift to* per trip, or *Floor level*; *Total each trip*.
+- **Avg. Speed** — the speed itself (*4.9 ft/s*), filled in once there is a distance. The pop-up asks *How many turns and stops?*, shows the **Traffic** (from the site unless changed here) and the average speed, which can be typed over. A flow from an older project says what it was set at until its turns are chosen.
+- **Site traffic** — *Clear / Shared / Busy* above the table, for every flow. Blank, it follows the answers: *None* sharing the routes → clear; pedestrians *Constant or shared aisles* → busy; else shared. Hidden while every flow is an older one, which it does not affect.
+- The phone's flow sheet opens the same fields.
+- **Cycle** renders as whole seconds (e.g. `234s`) — a button that opens the click-through breakdown popover. The popover leads with a **full-width labeled composition bar** (travel / transfer / lift, each segment proportional to its seconds with a small label + seconds). The 4-px in-cell anatomy bar is removed. **Demand** renders fractional `rawVehicles` to 2 dp (e.g. `2.34 vehicles`); the integer `⌈baseFleet⌉` appears only in the summary box.
 - Distance shown in m when the unit toggle is metric, ft in imperial. **Storage always imperial** per ARCHITECTURE.md §3.
 - The Vehicle cell renders the vehicle's `heroImage` thumbnail, falling back to a deterministic per-vehicle color dot (hash → palette) on image error.
 
@@ -902,7 +913,7 @@ Groups are named, organizational zones (e.g. "ASRS", "Dock") — they structure 
 5. Calc engine (`src/calc/flowMetrics.ts`) has zero React, fetch, or localStorage imports.
 6. All Vitest cases for cycle / raw / group / project pass.
 7. A flow with a lifting transfer method and `liftHeightFt = 10` against a vehicle with `liftSpeedFps = 0.5` adds exactly 20 s to its `cycleSeconds` (independent of `routeLayout`, since lift time is not derated).
-8. Changing a flow from `routeLayout = 'medium'` to `'high'` (factor 0.5 → 0.7) reduces travel time by ~29% (`(0.7-0.5)/0.7 = 28.6%`).
+8. Changing an older flow (no `turns`) from `routeLayout = 'medium'` to `'high'` (factor 0.5 → 0.7) reduces travel time by ~29% (`(0.7-0.5)/0.7 = 28.6%`).
 
 ### Verification table (test data)
 
@@ -910,23 +921,22 @@ Vehicles: **CB18** (Lift, sL = 9.84 fps, sU = 9.84 fps, load+unload = 10s) · **
 
 | Row | Vehicle | Distance (ft) | Thru/hr | cycle (s) | rawVehicles |
 |-----|---------|-----:|-----:|--------:|-----------:|
-| 1   | CB18    |  590 |   45 | 249.84  | 3.123 |
-| 2   | CB18    |  394 |   30 | 170.16  | 1.418 |
-| 3   | ML2     |  295 |   15 | 206.00  | 0.858 |
-| 4   | CB18    |  722 |   38 | 303.50  | 3.204 |
-| 5   | CB18    |  476 |   25 | 203.50  | 1.413 |
-| 6   | CB18    |  312 |   22 | 136.83  | 0.836 |
-| 7   | ML2     |  197 |   28 | 139.56  | 1.085 |
-| 8   | ML2     |  246 |   18 | 172.78  | 0.864 |
+| 1   | CB18    |  590 |   45 | 269.84  | 3.373 |
+| 2   | CB18    |  394 |   30 | 190.16  | 1.585 |
+| 3   | ML2     |  295 |   15 | 226.00  | 0.942 |
+| 4   | CB18    |  722 |   38 | 323.50  | 3.415 |
+| 5   | CB18    |  476 |   25 | 223.50  | 1.552 |
+| 6   | CB18    |  312 |   22 | 156.83  | 0.958 |
+| 7   | ML2     |  197 |   28 | 159.56  | 1.241 |
+| 8   | ML2     |  246 |   18 | 192.78  | 0.964 |
 
 | Group | groupRaw | baseFleet | headroom |
 |-------|---------:|----------:|---------:|
-| CB18 (1, 2, 4, 5, 6) | 9.994 | **10** | (10 − 9.994) / 10 ≈ 0.1% |
-| ML2  (3, 7, 8)       | 2.808 | **3** | (3 − 2.808) / 3 ≈ 6.4% |
+| CB18 (1, 2, 4, 5, 6) | 10.883 | **11** | (11 − 10.883) / 11 ≈ 1.1% |
+| ML2  (3, 7, 8)       | 3.147 | **4** | (4 − 3.147) / 4 ≈ 21.3% |
 
-Project totals: `totalFlows = 8`, `totalThru = 221`, `totalRawFleet ≈ 12.80`, `totalBaseFleet = 13`.
-
-CB18 is effectively at capacity (~0.1% headroom — a hair from needing an 11th), ML2 sits in the **yellow** band (6.4%). Two model corrections drive the longer cycles vs. early rounds: the medium route-average factor is `0.5` (70% is the best-case *average*, not 90%), and **empty travel now uses the same speed as loaded** (the cutsheets give one automated speed; no faster empty-return assumption). Both push fleet counts up relative to a sustained-cruise model.
+Project totals: `totalFlows = 8`, `totalThru = 221`, `totalRawFleet ≈ 14.03`, `totalBaseFleet = 15`.
+Each cycle includes 20 s of driving up and pulling away (2026-12-26). Empty travel uses the loaded speed: the cutsheets give one automated speed.
 
 ---
 

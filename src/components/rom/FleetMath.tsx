@@ -143,14 +143,14 @@ export default function FleetMath({ project, flows, derivedByFlowId, fleet, vehi
     const b = d.breakdown
     return (
       <>
-        <Step n={1} tag="kinematics" title="Cycle time" formula="cycle = travel loaded + travel empty + load + unload + lift" why="One round-trip per cycle: drive out loaded, transfer, drive back empty, plus any lift. Travel time uses the route-average speed (a fraction of rated cruise once accel/decel/turns are averaged in).">
+        <Step n={1} tag="kinematics" title="Cycle time" formula="cycle = travel loaded + travel empty + pick up + drop off + lift" why="One round-trip per cycle: drive out loaded, transfer, drive back empty, plus any lift. Travel time uses the route-average speed (starting, stopping, turns and traffic included).">
           {b ? (
             <>
               <div className="fm-eq mono">
-                {f1(b.travelLoadedSec)}s loaded + {f1(b.travelEmptySec)}s empty + {f1(b.loadSec)}s load + {f1(b.unloadSec)}s unload + {f1(b.liftTimeSec)}s lift = <strong>{secs(b.totalSec)}</strong>
+                {f1(b.travelLoadedSec)}s loaded + {f1(b.travelEmptySec)}s empty + {f1(b.pickSec)}s pick up + {f1(b.dropSec)}s drop off + {f1(b.liftTimeSec)}s lift = <strong>{secs(b.totalSec)}</strong>
               </div>
               <div className="fm-eq mono fm-eq-muted">
-                route {b.routeLayout} (×{f2(b.routeLayoutFactor)} speed) · transfer {b.methodName}{b.liftHeightFt > 0 ? ` · lift ${f1(b.liftHeightFt)} ft` : ''}
+                {f1(b.avgLoadedFps)} ft/s, {b.speedBasis} · transfer {b.attachment}{b.liftHeightFt > 0 ? ` · lift ${f1(b.liftHeightFt)} ft` : ''}
               </div>
             </>
           ) : <div className="fm-eq mono">Assign a vehicle to compute cycle time.</div>}

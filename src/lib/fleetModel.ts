@@ -2,7 +2,7 @@
 // same derivation chain useFleetData runs in React, as one pure call.
 import type { StoredProject } from './storage'
 import type { Vehicle } from './vehicleLibrary'
-import { DEFAULT_TARGET_UTILIZATION, type FleetSettings, type Flow, type FlowDerived, type FleetSummary } from '../calc/types'
+import { DEFAULT_TARGET_UTILIZATION, type FleetSettings, type Flow, type FlowDerived, type FleetSummary, type Traffic } from '../calc/types'
 import { defaultChargeRegime, fleetFromFlows } from '../calc/fleet'
 import { sizedFlows, waitingFlows } from '../calc/flowMetrics'
 import { romPricing, romOpex, romPayback, type RomPricing, type RomSummary, type RomCostInputs } from '../calc/rom'
@@ -31,6 +31,14 @@ export interface FleetModel {
   quote: { lines: RomSellPriceLine[]; total: FleetSellPriceTotal }
 }
 
+/** The site's traffic: chosen on Sizing, else read from what the customer said shares the route. */
+export function siteTraffic(p: Pick<StoredProject, 'siteTraffic' | 'sharedTrafficTypes' | 'pricingAnswers'>): Traffic {
+  if (p.siteTraffic) return p.siteTraffic
+  if (p.pricingAnswers?.pedestrianLevel === 'constant') return 'busy'
+  const types = p.sharedTrafficTypes ?? []
+  return types.length > 0 && types.every(t => t === 'None') ? 'clear' : 'shared'
+}
+
 /** What the fleet is sized at until the schedule is filled in. Any screen using these says so. */
 export const ASSUMED_SHIFTS = 1
 export const ASSUMED_HOURS = 8
@@ -41,12 +49,13 @@ export const ASSUMED_HOURS = 8
  * engine toggle writes the explicit choice, which always wins. (A simulated fleet a project may carry
  * from the Simulation branch is kept in the project but never applied here.)
  */
-export function projectFleetSettings(project: Pick<StoredProject, 'shiftsPerDay' | 'hoursPerShift' | 'chargeRegime' | 'targetUtilization' | 'chargeMethods'>): FleetSettings {
+export function projectFleetSettings(project: Pick<StoredProject, 'shiftsPerDay' | 'hoursPerShift' | 'chargeRegime' | 'targetUtilization' | 'chargeMethods' | 'siteTraffic' | 'sharedTrafficTypes' | 'pricingAnswers'>): FleetSettings {
   const dailyOpHr = Math.min(24, (project.shiftsPerDay ?? ASSUMED_SHIFTS) * (project.hoursPerShift ?? ASSUMED_HOURS))
   return {
     regime: project.chargeRegime ?? defaultChargeRegime(dailyOpHr),
     targetUtilization: project.targetUtilization ?? DEFAULT_TARGET_UTILIZATION,
     dailyOpHr,
+    siteTraffic: siteTraffic(project),
     chargeMethods: project.chargeMethods ?? {},
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeFleetModel } from '../fleetModel'
+import { computeFleetModel, siteTraffic } from '../fleetModel'
 import type { StoredProject } from '../storage'
 import type { Vehicle } from '../vehicleLibrary'
 import cb18 from '../../content/vehicles/cb18.json'
@@ -22,7 +22,7 @@ const project = {
 describe('computeFleetModel (exporters share useFleetData’s derivation)', () => {
   it('derives flows → fleet → ROM in one pure call', () => {
     const m = computeFleetModel(project, vehicles)
-    expect(m.derivedByFlowId.get('f1')?.cycleSeconds).toBeCloseTo(249.84, 1) // spec verification row 1
+    expect(m.derivedByFlowId.get('f1')?.cycleSeconds).toBeCloseTo(269.84, 1) // spec verification row 1
     expect(m.fleet.totalBaseFleet).toBeGreaterThan(0)
     expect(m.fleet.totalFleetSold).toBeGreaterThanOrEqual(m.fleet.totalBaseFleet)
     // derived defaults port: Mon–Fri → 260 days; operators 3 × 2 shifts = 6
@@ -38,5 +38,15 @@ describe('computeFleetModel (exporters share useFleetData’s derivation)', () =
     const m = computeFleetModel(empty, vehicles)
     expect(m.fleet.totalFleetSold).toBe(0)
     expect(m.rom.payback.paybackYears).toBeNull()
+  })
+})
+
+describe('siteTraffic', () => {
+  it('is what Sizing chose, else what the customer said shares the route, else shared', () => {
+    expect(siteTraffic({})).toBe('shared')
+    expect(siteTraffic({ sharedTrafficTypes: ['None'] })).toBe('clear')
+    expect(siteTraffic({ sharedTrafficTypes: ['Pedestrians'] })).toBe('shared')
+    expect(siteTraffic({ sharedTrafficTypes: ['Pedestrians'], pricingAnswers: { pedestrianLevel: 'constant' } })).toBe('busy')
+    expect(siteTraffic({ sharedTrafficTypes: ['None'], siteTraffic: 'busy' })).toBe('busy')
   })
 })

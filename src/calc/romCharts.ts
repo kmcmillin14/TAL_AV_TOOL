@@ -62,7 +62,7 @@ export function dutyCycleSeries(
     if (!b || w <= 0 || b.totalSec <= 0) continue
     wLoaded += w * b.travelLoadedSec
     wEmpty += w * b.travelEmptySec
-    wTransfer += w * (b.loadSec + b.unloadSec)
+    wTransfer += w * (b.pickSec + b.dropSec)
     wLift += w * b.liftTimeSec
     wTotal += w * b.totalSec
   }

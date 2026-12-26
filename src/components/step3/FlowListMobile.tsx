@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { Flow, FlowDerived } from '@/src/calc/types'
+import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
@@ -15,6 +15,7 @@ interface Props {
   vehicles: Vehicle[]
   derivedByFlowId: Map<string, FlowDerived>
   unitSystem: UnitSystem
+  siteTraffic: Traffic
   onUpdate: (id: string, next: Flow) => void
   onDelete: (id: string) => void
   onAdd: (sectionName?: string) => Flow      // returns the created flow so we can open its sheet
@@ -22,7 +23,7 @@ interface Props {
 
 
 /** Phone-native flows: a scannable summary list; tapping a row opens FlowSheet. */
-export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByFlowId, unitSystem, onUpdate, onDelete, onAdd }: Props) {
+export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByFlowId, unitSystem, siteTraffic, onUpdate, onDelete, onAdd }: Props) {
   const [editId, setEditId] = useState<string | null>(null)
   const effGroups = computeEffectiveGroups(flowGroups, flows)
   const ungrouped = flows.filter(f => !f.sectionName || !effGroups.includes(f.sectionName))
@@ -93,7 +94,7 @@ export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByF
           vehicles={vehicles}
           groups={effGroups}
           derived={derivedByFlowId.get(editing.id) ?? NOT_SIZED}
-          unitSystem={unitSystem}
+          unitSystem={unitSystem} siteTraffic={siteTraffic}
           onChange={next => onUpdate(editing.id, next)}
           onDelete={() => onDelete(editing.id)}
           onClose={() => setEditId(null)}

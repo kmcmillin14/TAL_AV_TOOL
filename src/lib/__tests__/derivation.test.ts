@@ -4,8 +4,9 @@ import type { CycleBreakdown, FleetGroup } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
 const breakdown: CycleBreakdown = {
-  travelLoadedSec: 30, travelEmptySec: 20, loadSec: 8, unloadSec: 6, liftTimeSec: 0,
-  totalSec: 64, methodName: 'Lift', liftHeightFt: 0, routeLayout: 'medium', routeLayoutFactor: 0.5,
+  travelLoadedSec: 30, travelEmptySec: 20, pickSec: 18, dropSec: 46, liftTimeSec: 0,
+  totalSec: 114, loadSec: 8, unloadSec: 6, pickWaitSec: 0, dropWaitSec: 30, attachment: 'Forks', liftHeightFt: 0,
+  avgLoadedFps: 5, avgEmptyFps: 7.5, speedBasis: '3–6 turns, shared traffic',
 }
 
 const vehicle = { calc: {
@@ -24,28 +25,29 @@ const group = (over: Partial<FleetGroup> = {}): FleetGroup => ({
 describe('cycleDerivation', () => {
   it('sums the cycle steps and divides throughput × cycle ÷ 3600', () => {
     const d = cycleDerivation(breakdown, {
-      distanceFt: 150, thruPerHr: 20, speedLoadedFps: 5, speedUnloadedFps: 5, liftSpeedFps: null, rawVehicles: 0.356,
+      distanceFt: 150, thruPerHr: 20, liftSpeedFps: null, rawVehicles: 0.633,
     })
     const cycle = d.steps.find(s => s.label === 'Cycle time')!
-    expect(cycle.result).toBe('64.0s')
+    expect(cycle.result).toBe('114.0s')
+    expect(cycle.sub).toBe('30.0 + 20.0 + 18.0 + 46.0 + 0.0')
     expect(cycle.emphasis).toBe(true)
     const count = d.steps.find(s => s.label === 'Vehicle count')!
     expect(count.expr).toContain('÷ 3600')
-    expect(count.result).toBe('0.36')
+    expect(count.result).toBe('0.63')
     expect(d.note).toContain('÷3600')
   })
 
   it('lists every input variable with its value', () => {
     const d = cycleDerivation(breakdown, {
-      distanceFt: 150, thruPerHr: 20, speedLoadedFps: 5, speedUnloadedFps: 4, liftSpeedFps: null, rawVehicles: 0.356,
+      distanceFt: 150, thruPerHr: 20, liftSpeedFps: null, rawVehicles: 0.633,
     })
     const inputs = d.steps.filter(s => s.kind === 'input')
     const byLabel = Object.fromEntries(inputs.map(s => [s.label, s.result]))
     expect(byLabel['Distance (one-way leg)']).toBe('150.0 ft')
-    expect(byLabel['Loaded speed']).toBe('5.0 ft/s')
-    expect(byLabel['Empty speed']).toBe('4.0 ft/s')
-    expect(byLabel['Route pace']).toBe('×0.5')
-    expect(byLabel['Load (Lift)']).toBe('8.0 s')
+    expect(byLabel['Average speed, loaded']).toBe('5.0 ft/s')
+    expect(byLabel['Average speed, empty']).toBe('7.5 ft/s')
+    expect(byLabel['Attachment']).toBe('Forks')
+    expect(d.steps.find(s => s.label === 'Drop off')).toMatchObject({ sub: '5 + 6.0 + 5 + 30.0', result: '46.0s' })
     expect(byLabel['Throughput']).toBe('20 /hr')
   })
 })

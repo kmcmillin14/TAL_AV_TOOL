@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-26: Transfer times and average speed
+
+- **Transfer is one cell, one pop-up.** Attachment, then pick up and drop off side by side: drive up 5 s, take or set the load, pull away 5 s, additional waiting time. One lift per trip, or *Floor level*.
+- **Quoted times move.** Every stop now includes driving up and pulling away. The CB18's load time went from 20 s to 10 s, so its trips take as long as before; every other vehicle's trip is 20 s longer, saved projects included. ML2 *Pin* and 8TB50A *Towed cart* now have a time; both were 0 s until typed.
+- A transfer time typed in an older project keeps its total (20 s at least).
+- **Average speed is worked out** from the vehicle, distance, turns and traffic, and the cell shows the speed. Saved projects keep the pace they had until the turns are chosen. *Site traffic* sits above the table, filled in from the questionnaire. The turn counts, traffic shares and 5 s are starting figures until TAL confirms them.
+- Attachment names in Sizing: *Forks*, *Lift table*, *Pin*, *Towed cart*, *Conveyor cart*. The fit check is unchanged.
+- Sizing's pop-ups open exactly at their cell on wide screens.
+- The deck's routes table shows the average speed in place of *Layout*.
+
 ## 2026-12-26: Sizing, simpler
 
 - **The answer comes first.** One bar at the top: a block per vehicle, for moving loads, covering charging and room to spare.

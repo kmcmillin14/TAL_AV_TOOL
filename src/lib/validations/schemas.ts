@@ -7,9 +7,10 @@ import { simLayoutSchema, simSettingsSchema } from './simSchemas'
 export const SCHEMA_VERSION = 1
 
 /** Limits on routes: far past any real site, and low enough that the sizing stays a number. */
-export const MAX_FLOWS = 500, MAX_ROUTE_FT = 100_000, MAX_MOVES_PER_HR = 10_000, MAX_LIFT_FT = 100, MAX_TRANSFER_SEC = 3600
+export const MAX_FLOWS = 500, MAX_ROUTE_FT = 100_000, MAX_MOVES_PER_HR = 10_000, MAX_LIFT_FT = 100, MAX_TRANSFER_SEC = 3600, MAX_SPEED_FPS = 30
 /** The limit on each route figure, by field. */
-export const FLOW_LIMITS = { distanceFt: MAX_ROUTE_FT, thruPerHr: MAX_MOVES_PER_HR, liftHeightFt: MAX_LIFT_FT, transferSecOverride: MAX_TRANSFER_SEC }
+export const FLOW_LIMITS = { distanceFt: MAX_ROUTE_FT, thruPerHr: MAX_MOVES_PER_HR, liftHeightFt: MAX_LIFT_FT, transferSecOverride: MAX_TRANSFER_SEC,
+  loadSec: MAX_TRANSFER_SEC, unloadSec: MAX_TRANSFER_SEC, pickWaitSec: MAX_TRANSFER_SEC, dropWaitSec: MAX_TRANSFER_SEC, avgSpeedFps: MAX_SPEED_FPS }
 
 export const projectHeaderSchema = z.object({
   projectName: z.string().optional(),
@@ -28,7 +29,16 @@ export const flowSchema = z.object({
   liftHeightFt: z.number().min(0).max(FLOW_LIMITS.liftHeightFt).default(0),
   vehicleId: z.string().optional(),
   transferMethodIdx: z.number().int().min(0).optional(),
+  /** Older projects' one typed transfer time; read once into `loadSec` / `unloadSec` (storage.ts, `stopSeconds`). */
   transferSecOverride: z.number().min(0).max(FLOW_LIMITS.transferSecOverride).optional(),
+  loadSec: z.number().min(0).max(FLOW_LIMITS.loadSec).optional(),
+  unloadSec: z.number().min(0).max(FLOW_LIMITS.unloadSec).optional(),
+  pickWaitSec: z.number().min(0).max(FLOW_LIMITS.pickWaitSec).optional(),
+  dropWaitSec: z.number().min(0).max(FLOW_LIMITS.dropWaitSec).optional(),
+  floorLevel: z.boolean().optional(),
+  turns: z.enum(['few', 'some', 'many']).optional(),
+  traffic: z.enum(['clear', 'shared', 'busy']).optional(),
+  avgSpeedFps: z.number().min(0).max(FLOW_LIMITS.avgSpeedFps).optional(),
   sectionName: z.string().optional(),
   /** Per-flow distance semantics (questionnaire §07). Display/intake only —
    *  Step 3 sizing continues to use the flow's distanceFt directly. */
@@ -365,6 +375,8 @@ export const projectSchema = z.object({
   cartClearHeightIn: z.number().min(0).optional().nullable(),
   cartClearWidthIn: z.number().min(0).optional().nullable(),
   sharedTrafficTypes: z.array(z.string()).max(10).default([]),
+  /** Sizing's traffic for every flow; blank follows `sharedTrafficTypes` (siteTraffic in src/lib/fleetModel.ts). */
+  siteTraffic: z.enum(['clear', 'shared', 'busy']).optional(),
   guidanceType: z.enum(['wire', 'rail']).optional(),
   // §09 certs / controls
   hazardZoneClassification: z.string().optional(),

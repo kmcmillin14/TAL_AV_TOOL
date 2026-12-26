@@ -4,7 +4,11 @@ import path from 'path'
 const VEHICLES_DIR = path.join(process.cwd(), 'src/content/vehicles')
 
 export interface TransferMethod {
+  /** The name the fit check matches on. */
   method: string
+  /** What Sizing calls it (*Forks*, *Lift table*), where that differs. */
+  attachment?: string
+  /** Seconds to take / set the load alone; driving up and pulling away are added at every stop (`DRIVE_UP_SEC`). */
   loadTimeSec: number
   unloadTimeSec: number
   /** True when this transfer method lifts the load vertically. When true, Step 3

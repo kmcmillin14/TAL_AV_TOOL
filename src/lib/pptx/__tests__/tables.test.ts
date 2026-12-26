@@ -109,7 +109,7 @@ describe('slide renderer (end-to-end on the real template)', () => {
   it('The routes in detail = inputs → vehicles per route with a TOTAL row', () => {
     const model = computeFleetModel(PROJECT, vehicles)
     const xml = draw(18, materialFlowSlide(model, names))
-    for (const l of ['Route', 'Distance', 'Moves/hr', 'Layout', 'Lift', 'Vehicle', 'Work (vehicles)', 'Vehicles']) {
+    for (const l of ['Route', 'Distance', 'Moves/hr', 'Avg speed', 'Lift', 'Vehicle', 'Work (vehicles)', 'Vehicles']) {
       expect(xml).toContain(`<a:t>${l}</a:t>`)
     }
     expect(xml).toContain('300 ft')

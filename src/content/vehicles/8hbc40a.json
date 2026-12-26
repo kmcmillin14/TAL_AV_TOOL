@@ -30,7 +30,7 @@
   },
   "transferMethods": [
     {
-      "method": "Lift",
+      "method": "Lift", "attachment": "Forks",
       "loadTimeSec": 6,
       "unloadTimeSec": 6,
       "lifts": true

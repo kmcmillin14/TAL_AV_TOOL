@@ -1,16 +1,15 @@
 'use client'
 
 import { useRef, useState, type DragEvent } from 'react'
-import { flowMissing, methodIndex } from '@/src/calc/flowMetrics'
-import type { Flow, FlowDerived } from '@/src/calc/types'
+import { flowMissing } from '@/src/calc/flowMetrics'
+import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSelect, { VehicleDot } from './VehicleSelect'
-import MethodSelect from './MethodSelect'
-import SpeedsUsedSelect from './SpeedsUsedSelect'
+import { onVehicle, SpeedFields, SpeedSummary, TimingCell, TransferFields, TransferSummary } from './FlowTiming'
 import CyclePopover from './CyclePopover'
 import DerivTrigger from './DerivTrigger'
 import { cycleDerivation } from '@/src/lib/derivation'
@@ -21,6 +20,7 @@ interface Props {
   vehicles: Vehicle[]
   derived: FlowDerived
   unitSystem: UnitSystem
+  siteTraffic: Traffic
   isDragging: boolean
   isDragOver: boolean
   dragOverAfter: boolean
@@ -45,6 +45,7 @@ export default function FlowRow({
   vehicles,
   derived,
   unitSystem,
+  siteTraffic,
   isDragging,
   isDragOver,
   dragOverAfter,
@@ -87,7 +88,7 @@ export default function FlowRow({
   const missing = flowMissing(flow)
   const needs = (k: (typeof missing)[number]) => (missing.includes(k) ? ' needs' : '')
 
-  const methodIdx = methodIndex(selectedVehicle, flow.transferMethodIdx)
+  const timing = selectedVehicle && { flow, vehicle: selectedVehicle, unitSystem, siteTraffic, onChange }
 
   return (
     <tr
@@ -124,39 +125,17 @@ export default function FlowRow({
           <VehicleSelect
             vehicles={vehicles}
             value={flow.vehicleId}
-            onChange={vid =>
-              onChange({
-                ...flow,
-                vehicleId: vid,
-                transferMethodIdx: vid ? 0 : undefined,
-                transferSecOverride: undefined,   // typed for the vehicle before
-              })
-            }
+            onChange={vid => onChange(onVehicle(flow, vid))}
           />
         </div>
       </td>
 
       <td>
-        <MethodSelect
-          vehicle={selectedVehicle}
-          methodIdx={methodIdx}
-          liftHeightFt={flow.liftHeightFt}
-          transferSecOverride={flow.transferSecOverride}
-          unitSystem={unitSystem}
-          onMethodChange={idx => onChange({ ...flow, transferMethodIdx: idx, transferSecOverride: undefined })}
-          onLiftChange={ft => onChange({ ...flow, liftHeightFt: ft })}
-          liftFromLayout={fromLayout}
-          onOverrideChange={sec => onChange({ ...flow, transferSecOverride: sec })}
-        />
+        <TimingCell label="Transfer" summary={timing && <TransferSummary {...timing} />}>{timing && <TransferFields {...timing} />}</TimingCell>
       </td>
 
       <td>
-        <SpeedsUsedSelect
-          value={flow.routeLayout}
-          vehicle={selectedVehicle}
-          unitSystem={unitSystem}
-          onChange={layout => onChange({ ...flow, routeLayout: layout })}
-        />
+        <TimingCell label="Average speed" summary={timing && <SpeedSummary {...timing} />}>{timing && <SpeedFields {...timing} />}</TimingCell>
       </td>
 
       <td>
@@ -236,8 +215,6 @@ export default function FlowRow({
               derivation={() => cycleDerivation(derived.breakdown!, {
                 distanceFt: flow.distanceFt,
                 thruPerHr: flow.thruPerHr,
-                speedLoadedFps: selectedVehicle.calc.speedLoadedFps,
-                speedUnloadedFps: selectedVehicle.calc.speedUnloadedFps ?? selectedVehicle.calc.speedLoadedFps,
                 liftSpeedFps: selectedVehicle.calc.liftSpeedFps ?? null,
                 rawVehicles: derived.rawVehicles,
               })}

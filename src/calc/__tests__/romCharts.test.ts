@@ -25,8 +25,8 @@ function fleetWith(fleetSold: Record<string, number>): FleetSummary {
   }
 }
 function bd(over: Partial<CycleBreakdown>): CycleBreakdown {
-  return { travelLoadedSec: 0, travelEmptySec: 0, loadSec: 0, unloadSec: 0, liftTimeSec: 0, totalSec: 0,
-    methodName: '', liftHeightFt: 0, routeLayout: 'medium', routeLayoutFactor: 0.5, ...over }
+  return { travelLoadedSec: 0, travelEmptySec: 0, pickSec: 0, dropSec: 0, liftTimeSec: 0, totalSec: 0,
+    loadSec: 0, unloadSec: 0, pickWaitSec: 0, dropWaitSec: 0, attachment: '', liftHeightFt: 0, avgLoadedFps: 5, avgEmptyFps: 5, speedBasis: '', ...over }
 }
 
 describe('flowDiagramSeries', () => {
@@ -50,7 +50,7 @@ describe('dutyCycleSeries', () => {
   it('weights activity seconds by throughput and adds a charging fraction', () => {
     const flows = [flow('f1', 'A', 'C', 100, 'cb18')]
     const dByF = new Map<string, FlowDerived>([['f1', { cycleSeconds: 100, rawVehicles: 1,
-      breakdown: bd({ travelLoadedSec: 40, travelEmptySec: 20, loadSec: 10, unloadSec: 10, liftTimeSec: 20, totalSec: 100 }) }]])
+      breakdown: bd({ travelLoadedSec: 40, travelEmptySec: 20, pickSec: 10, dropSec: 10, liftTimeSec: 20, totalSec: 100 }) }]])
     const f = fleetWith({ cb18: 1 })
     f.groups[0].charging.availability = 0.8
     const s = dutyCycleSeries(flows, dByF, f)

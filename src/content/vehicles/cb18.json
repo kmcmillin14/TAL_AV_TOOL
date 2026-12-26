@@ -34,15 +34,15 @@
   },
   "transferMethods": [
     {
-      "method": "Lift",
-      "loadTimeSec": 20,
-      "unloadTimeSec": 20,
+      "method": "Lift", "attachment": "Forks",
+      "loadTimeSec": 10,
+      "unloadTimeSec": 10,
       "lifts": true
     },
     {
       "method": "Conveyor",
-      "loadTimeSec": 20,
-      "unloadTimeSec": 20,
+      "loadTimeSec": 10,
+      "unloadTimeSec": 10,
       "lifts": true
     }
   ],

@@ -3,6 +3,7 @@
  * (`VehicleCard`) and the comparison modal (`ComparisonModal`) so both render
  * identical strings. No React, no I/O — formatting only.
  */
+import { attachmentName } from '@/src/calc/flowMetrics'
 import type { Vehicle, NavigationType } from '@/src/lib/vehicleLibrary'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import { LIFT_CLASS_LABEL } from '@/src/calc/gates'
@@ -205,7 +206,7 @@ export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[]
       title: 'Transfer',
       rows: [
         { label: 'Methods', value: orDash(transferMethods.map(m => m.method).join(', ')) },
-        { label: 'Load / unload', value: orDash(transferMethods.map(m => `${m.method} ${m.loadTimeSec}/${m.unloadTimeSec}s`).join(' · ')) },
+        { label: 'Load / unload', value: orDash(transferMethods.map(m => `${attachmentName(m)} ${m.loadTimeSec}/${m.unloadTimeSec}s`).join(' · ')) },
       ],
     },
     {

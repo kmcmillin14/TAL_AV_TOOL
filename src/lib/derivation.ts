@@ -3,6 +3,7 @@
 // deck. Each tier (Raw cycle→demand, Charging, Utilization) explains HOW its
 // number is reached: the symbolic formula, the value-substituted form, and the
 // result. Pure: composes calc outputs + vehicle specs into display strings. Imperial.
+import { DRIVE_UP_SEC, PULL_AWAY_SEC } from '@/src/calc/types'
 import type { CycleBreakdown, FleetGroup, FleetSettings } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
@@ -22,14 +23,13 @@ export interface DerivStep {
 
 export interface Derivation {
   title: string
-  tag?: string           // small mono badge (e.g. "Medium ×0.5", "Overnight")
+  tag?: string           // small mono badge (e.g. "3–6 turns, shared traffic", "Overnight")
   steps: DerivStep[]
   note?: string
 }
 
 const n1 = (v: number) => v.toFixed(1)
 const n2 = (v: number) => v.toFixed(2)
-const ROUTE_LABEL: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High' }
 const sec = (label: string): DerivStep => ({ kind: 'section', label })
 /** A named input variable + its value (and where it comes from). */
 const inp = (label: string, result: string, expr: string): DerivStep => ({ kind: 'input', label, expr, result })
@@ -39,8 +39,6 @@ const inp = (label: string, result: string, expr: string): DerivStep => ({ kind:
 export interface CycleDerivInputs {
   distanceFt: number
   thruPerHr: number
-  speedLoadedFps: number
-  speedUnloadedFps: number
   liftSpeedFps: number | null
   rawVehicles: number | null
 }
@@ -48,36 +46,36 @@ export interface CycleDerivInputs {
 /** Raw tier: travel + transfer + lift = cycle, then throughput × cycle ÷ 3600
  *  = vehicle demand. Mirrors `cycleBreakdown` / `rawVehicles` in flowMetrics. */
 export function cycleDerivation(b: CycleBreakdown, p: CycleDerivInputs): Derivation {
-  const f = b.routeLayoutFactor
   const d = n1(p.distanceFt)
-  const route = ROUTE_LABEL[b.routeLayout] ?? 'Medium'
+  const stop = (label: string, load: string, loadSec: number, waitSec: number, result: number): DerivStep => ({
+    label, expr: `drive up + ${load} + pull away${waitSec > 0 ? ' + waiting' : ''}`,
+    sub: `${DRIVE_UP_SEC} + ${n1(loadSec)} + ${PULL_AWAY_SEC}${waitSec > 0 ? ` + ${n1(waitSec)}` : ''}`, result: `${n1(result)}s`,
+  })
   const lifts = b.liftTimeSec > 0 && p.liftSpeedFps != null && p.liftSpeedFps > 0
   return {
     title: 'Raw fleet — cycle time → demand',
-    tag: `${route} ×${f}`,
+    tag: b.speedBasis,
     steps: [
       // Every variable that feeds the cycle, with its value and where it comes from.
       sec('Inputs'),
       inp('Distance (one-way leg)', `${d} ft`, 'route length'),
-      inp('Loaded speed', `${n1(p.speedLoadedFps)} ft/s`, 'vehicle rated'),
-      inp('Empty speed', `${n1(p.speedUnloadedFps)} ft/s`, 'vehicle rated'),
-      inp('Route pace', `×${f}`, `${route} traffic — fraction of rated`),
-      inp(`Load (${b.methodName})`, `${n1(b.loadSec)} s`, 'transfer method'),
-      inp(`Unload (${b.methodName})`, `${n1(b.unloadSec)} s`, 'transfer method'),
+      inp('Average speed, loaded', `${n1(b.avgLoadedFps)} ft/s`, b.speedBasis),
+      inp('Average speed, empty', `${n1(b.avgEmptyFps)} ft/s`, b.speedBasis),
+      inp('Attachment', b.attachment, 'flow input'),
       ...(lifts ? [
         inp('Lift height', `${n1(b.liftHeightFt)} ft`, 'flow input'),
         inp('Lift speed', `${n1(p.liftSpeedFps!)} ft/s`, 'vehicle rated'),
       ] : []),
       inp('Throughput', `${p.thruPerHr} /hr`, 'demand'),
       sec('Time per cycle  (distance = one-way leg; times in seconds)'),
-      { label: 'Travel out (loaded)', expr: 'distance ÷ (speed × pace)', sub: `${d} ÷ (${n1(p.speedLoadedFps)} × ${f})`, result: `${n1(b.travelLoadedSec)}s` },
-      { label: 'Travel back (empty)', expr: 'distance ÷ (speed × pace)', sub: `${d} ÷ (${n1(p.speedUnloadedFps)} × ${f})`, result: `${n1(b.travelEmptySec)}s` },
-      { label: `${b.methodName} · load`, expr: 'from transfer method', result: `${n1(b.loadSec)}s` },
-      { label: `${b.methodName} · unload`, expr: 'from transfer method', result: `${n1(b.unloadSec)}s` },
+      { label: 'Travel out (loaded)', expr: 'distance ÷ average speed', sub: `${d} ÷ ${n1(b.avgLoadedFps)}`, result: `${n1(b.travelLoadedSec)}s` },
+      { label: 'Travel back (empty)', expr: 'distance ÷ average speed', sub: `${d} ÷ ${n1(b.avgEmptyFps)}`, result: `${n1(b.travelEmptySec)}s` },
+      stop('Pick up', 'take the load', b.loadSec, b.pickWaitSec, b.pickSec),
+      stop('Drop off', 'set the load', b.unloadSec, b.dropWaitSec, b.dropSec),
       lifts
         ? { label: 'Lift', expr: 'lift height ÷ lift speed', sub: `${n1(b.liftHeightFt)} ÷ ${n1(p.liftSpeedFps!)}`, result: `${n1(b.liftTimeSec)}s` }
         : { label: 'Lift', expr: 'no vertical lift', result: '0.0s', muted: true },
-      { label: 'Cycle time', expr: 'sum of the steps above', sub: `${n1(b.travelLoadedSec)} + ${n1(b.travelEmptySec)} + ${n1(b.loadSec)} + ${n1(b.unloadSec)} + ${n1(b.liftTimeSec)}`, result: `${n1(b.totalSec)}s`, emphasis: true },
+      { label: 'Cycle time', expr: 'sum of the steps above', sub: `${n1(b.travelLoadedSec)} + ${n1(b.travelEmptySec)} + ${n1(b.pickSec)} + ${n1(b.dropSec)} + ${n1(b.liftTimeSec)}`, result: `${n1(b.totalSec)}s`, emphasis: true },
       sec('Vehicle demand'),
       { label: 'Vehicle count', expr: 'throughput × cycle ÷ 3600', sub: `${p.thruPerHr} × ${n1(b.totalSec)} ÷ 3600`, result: p.rawVehicles == null ? '—' : n2(p.rawVehicles), unit: p.rawVehicles == null ? undefined : 'veh', emphasis: true },
     ],

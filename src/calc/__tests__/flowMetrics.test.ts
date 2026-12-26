@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { cycleSeconds, routeLayoutFactor, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
-import { ROUTE_LAYOUT_FACTORS } from '../types'
+import { averageSpeed, cycleBreakdown, routeSpeedFps, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
+import type { Traffic } from '../types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
 const cb18: Pick<Vehicle, 'calc' | 'transferMethods'> = {
@@ -15,129 +15,77 @@ const cb18: Pick<Vehicle, 'calc' | 'transferMethods'> = {
   ],
 }
 
-const noLiftSpeed: Pick<Vehicle, 'calc' | 'transferMethods'> = {
-  calc: { speedLoadedFps: 9.84, speedUnloadedFps: 11.5 } as Vehicle['calc'],
-  transferMethods: [
-    { method: 'Lift Platform', loadTimeSec: 8, unloadTimeSec: 8, lifts: true },
-  ],
-}
+type Route = Parameters<typeof cycleBreakdown>[0]
+/** 100 ft on an older project's 50% pace, unless the test says otherwise. */
+const trip = (over: Partial<Route> = {}, vehicle: Partial<typeof cb18> = {}, site?: Traffic) =>
+  cycleBreakdown({ distanceFt: 100, routeLayout: 'medium', liftHeightFt: 0, ...over }, { ...cb18, ...vehicle } as Vehicle, site)
+const calc = (over: object) => ({ calc: { ...cb18.calc, ...over } as Vehicle['calc'] })
 
-describe('routeLayoutFactor', () => {
-  it('maps low/medium/high to 0.3/0.5/0.7 (route-average; 0.7 ceiling)', () => {
-    expect(routeLayoutFactor('low')).toBe(0.3)
-    expect(routeLayoutFactor('medium')).toBe(0.5)
-    expect(routeLayoutFactor('high')).toBe(0.7)
+describe('averageSpeed', () => {
+  const route = { distanceFt: 400, routeLayout: 'medium', turns: 'some' } as const
+  const top = 9.84
+
+  it('works a new flow out from its distance, turns and traffic', () => {
+    // 4 turns, five 80 ft straights, 2.3 ft/s², turns at half speed: 8.14 ft/s, then shared traffic ×0.6.
+    const v = averageSpeed(route, cb18.calc)!
+    expect(v.loaded).toBeCloseTo(4.89, 1)
+    expect(v.basis).toBe('3–6 turns, shared traffic')
   })
-
-  it('pins the constants exported on the type module', () => {
-    expect(ROUTE_LAYOUT_FACTORS.low).toBe(0.3)
-    expect(ROUTE_LAYOUT_FACTORS.medium).toBe(0.5)
-    expect(ROUTE_LAYOUT_FACTORS.high).toBe(0.7)
+  it('never beats the top speed, and nears it on a long straight', () => {
+    expect(routeSpeedFps(20_000, top, undefined, 0, 'clear')).toBeCloseTo(top * 0.8, 0)
+    expect(routeSpeedFps(5, top, undefined, 8, 'clear')).toBeGreaterThan(0)
+  })
+  it('is slower with more turns, more traffic or a shorter route', () => {
+    const at = (o: object, site?: Traffic) => averageSpeed({ ...route, ...o }, cb18.calc, site)!.loaded
+    expect(at({ turns: 'few' })).toBeGreaterThan(at({}))
+    expect(at({ turns: 'many' })).toBeLessThan(at({}))
+    expect(at({ distanceFt: 60 })).toBeLessThan(at({}))
+    expect(at({}, 'busy')).toBeLessThan(at({}, 'clear'))
+    expect(at({ traffic: 'clear' }, 'busy')).toBe(at({}, 'clear'))
+  })
+  it('keeps an older flow on the pace it was saved with, whatever the site’s traffic', () => {
+    for (const [routeLayout, share] of [['low', 0.3], ['medium', 0.5], ['high', 0.7]] as const)
+      expect(averageSpeed({ distanceFt: 400, routeLayout }, cb18.calc, 'busy')!.loaded).toBeCloseTo(top * share, 5)
+  })
+  it('takes a speed typed by hand, up to the top speed', () => {
+    expect(averageSpeed({ ...route, avgSpeedFps: 6 }, cb18.calc)).toEqual({ loaded: 6, empty: 6, basis: 'set by hand' })
+    expect(averageSpeed({ ...route, avgSpeedFps: 25 }, cb18.calc)!.loaded).toBe(top)
+  })
+  it('waits for the distance', () => {
+    expect(averageSpeed({ ...route, distanceFt: 0 }, cb18.calc)).toBeNull()
   })
 })
 
-describe('cycleSeconds', () => {
-  it('medium routeLayout (×0.5): travel + load + unload', () => {
-    // distance 100 ft, Fork, medium routeLayout, no lift, no delay
-    //   effective speed loaded = 9.84 × 0.5 = 4.92 fps → 100 / 4.92 ≈ 20.33 s
-    //   effective speed empty  = 11.5 × 0.5 = 5.75 fps → 100 / 5.75 ≈ 17.39 s
-    //   load + unload                                  = 10 s
-    //   total                                          ≈ 47.72 s
-    expect(cycleSeconds(100, cb18 as Vehicle, 'medium', 0, 0)).toBeCloseTo(47.72, 1)
+describe('cycleBreakdown', () => {
+  it('adds up travel, both stops and the lift', () => {
+    const b = trip()!
+    expect(b.travelLoadedSec).toBeCloseTo(100 / 4.92, 3)
+    expect(b.travelEmptySec).toBeCloseTo(100 / 5.75, 3)
+    expect([b.pickSec, b.dropSec]).toEqual([15, 15])   // drive up 5 + load 5 + pull away 5
+    expect(b.totalSec).toBeCloseTo(b.travelLoadedSec + b.travelEmptySec + 30, 5)
+    expect(b).toMatchObject({ attachment: 'Fork', liftTimeSec: 0, speedBasis: '50% of top speed' })
   })
-
-  it('high routeLayout (×0.7): faster travel', () => {
-    // 100 / (9.84*0.7) + 100 / (11.5*0.7) + 10 = 14.52 + 12.42 + 10 = 36.94 s
-    expect(cycleSeconds(100, cb18 as Vehicle, 'high', 0, 0)).toBeCloseTo(36.94, 1)
+  it('takes this station’s own load times and waiting, a typed 0 included', () => {
+    const b = trip({ loadSec: 0, unloadSec: 12, pickWaitSec: 30 })!
+    expect([b.pickSec, b.dropSec]).toEqual([40, 22])
   })
-
-  it('low routeLayout (×0.3): much slower travel', () => {
-    // 100 / (9.84*0.3) + 100 / (11.5*0.3) + 10 = 33.88 + 28.99 + 10 = 72.86 s
-    expect(cycleSeconds(100, cb18 as Vehicle, 'low', 0, 0)).toBeCloseTo(72.86, 1)
+  it('lifts at the vehicle’s speed, for an attachment that lifts', () => {
+    expect(trip({ liftHeightFt: 13, transferMethodIdx: 1 })!.liftTimeSec).toBeCloseTo(20, 5)
+    expect(trip({ liftHeightFt: 13 })!.liftTimeSec).toBe(0)
+    expect(trip({ liftHeightFt: 13, transferMethodIdx: 1 }, calc({ liftSpeedFps: undefined }))!.liftTimeSec).toBe(0)
   })
-
-  it('uses transferMethodIdx to pick load/unload times', () => {
-    // medium routeLayout, Lift Platform (idx 1), liftHeightFt 0:
-    //   20.33 + 17.39 + 8 + 8 = 53.72 s
-    expect(cycleSeconds(100, cb18 as Vehicle, 'medium', 0, 1)).toBeCloseTo(53.72, 1)
-  })
-
-  it('defaults transferMethodIdx to 0 when omitted', () => {
-    expect(cycleSeconds(100, cb18 as Vehicle, 'medium', 0)).toBeCloseTo(47.72, 1)
-  })
-
-  it('returns load+unload only when distance is 0 and no lift', () => {
-    expect(cycleSeconds(0, cb18 as Vehicle, 'medium', 0, 0)).toBeCloseTo(10, 5)
-  })
-
-  it('adds liftHeightFt / liftSpeedFps for lifts:true transfer methods', () => {
-    // distance 0, Lift Platform (idx 1), liftHeightFt = 10 ft, liftSpeedFps = 0.65
-    //   liftTime = 10 / 0.65 = 15.38 s; load + unload = 16, + 15.38 = 31.38 s
-    expect(cycleSeconds(0, cb18 as Vehicle, 'medium', 10, 1)).toBeCloseTo(31.38, 1)
-  })
-
-  it('uses the spec example: liftHeight 10 ft at 0.5 fps → +20 s', () => {
-    const v: Pick<Vehicle, 'calc' | 'transferMethods'> = {
-      calc: { speedLoadedFps: 5, speedUnloadedFps: 5, liftSpeedFps: 0.5 } as Vehicle['calc'],
-      transferMethods: [{ method: 'Lift', loadTimeSec: 0, unloadTimeSec: 0, lifts: true }],
-    }
-    // distance 0 (routeLayout irrelevant when distance is 0), liftHeight 10, liftSpeed 0.5 → 20 s exactly
-    expect(cycleSeconds(0, v as Vehicle, 'medium', 10, 0)).toBeCloseTo(20, 5)
-  })
-
-  it('ignores liftHeightFt when the transfer method does not have lifts: true', () => {
-    // Fork (idx 0) in this fixture has no lifts flag. liftHeightFt provided but adds 0.
-    //   medium routeLayout: 20.33 + 17.39 + 5 + 5 = 47.72 s
-    expect(cycleSeconds(100, cb18 as Vehicle, 'medium', 50, 0)).toBeCloseTo(47.72, 1)
-  })
-
-  it('adds 0 lift time when liftSpeedFps is missing on the vehicle', () => {
-    // Transfer has lifts:true but vehicle has no liftSpeedFps → graceful 0.
-    //   medium: 20.33 + 17.39 + 8 + 8 = 53.72 s
-    expect(cycleSeconds(100, noLiftSpeed as Vehicle, 'medium', 10, 0)).toBeCloseTo(53.72, 1)
-  })
-
-  it('applies transferSecOverride as the total transfer time', () => {
-    // distance 0, no lift: cycle == the override total (30s), not Fork's 10s.
-    expect(cycleSeconds(0, cb18 as Vehicle, 'medium', 0, 0, 30)).toBeCloseTo(30, 5)
-  })
-
-  it("the 'Custom' method contributes 0s until the engineer supplies the time", () => {
-    const custom: Pick<Vehicle, 'calc' | 'transferMethods'> = {
-      ...cb18,
-      transferMethods: [{ method: 'Custom', loadTimeSec: 10, unloadTimeSec: 10 }],
-    }
-    // No override → the JSON times are IGNORED for Custom: transfer is 0s.
-    expect(cycleSeconds(0, custom as Vehicle, 'medium', 0, 0)).toBeCloseTo(0, 5)
-    // Engineer override supplies the time.
-    expect(cycleSeconds(0, custom as Vehicle, 'medium', 0, 0, 24)).toBeCloseTo(24, 5)
-  })
-
-  it('returns null when distance is negative', () => {
-    expect(cycleSeconds(-1, cb18 as Vehicle, 'medium', 0, 0)).toBeNull()
-  })
-
-  it('returns null when liftHeightFt is negative', () => {
-    expect(cycleSeconds(100, cb18 as Vehicle, 'medium', -1, 0)).toBeNull()
-  })
-
-  it('returns null when vehicle has no transferMethods', () => {
-    const broken: Pick<Vehicle, 'calc' | 'transferMethods'> = { ...cb18, transferMethods: [] }
-    expect(cycleSeconds(100, broken, 'medium', 0, 0)).toBeNull()
-  })
-
   it('uses the last method left when the saved one is no longer on the vehicle', () => {
-    expect(cycleSeconds(100, cb18, 'medium', 0, 99)).toBe(cycleSeconds(100, cb18, 'medium', 0, cb18.transferMethods.length - 1))
+    expect(trip({ transferMethodIdx: 99 })).toEqual(trip({ transferMethodIdx: 1 }))
   })
-
-  it('returns null when speedLoadedFps is 0', () => {
-    const broken: Pick<Vehicle, 'calc' | 'transferMethods'> = { ...cb18, calc: { ...cb18.calc, speedLoadedFps: 0 } }
-    expect(cycleSeconds(100, broken, 'medium', 0, 0)).toBeNull()
+  it('names the attachment the vehicle’s file gives', () => {
+    expect(trip({}, { transferMethods: [{ method: 'Lift', attachment: 'Forks', loadTimeSec: 6, unloadTimeSec: 6 }] })!.attachment).toBe('Forks')
   })
-
-  it('returns null when speedUnloadedFps is 0', () => {
-    const broken: Pick<Vehicle, 'calc' | 'transferMethods'> = { ...cb18, calc: { ...cb18.calc, speedUnloadedFps: 0 } }
-    expect(cycleSeconds(100, broken, 'medium', 0, 0)).toBeNull()
+  it('is null for a negative figure, no transfer method or no speed', () => {
+    expect(trip({ distanceFt: -1 })).toBeNull()
+    expect(trip({ liftHeightFt: -1 })).toBeNull()
+    expect(trip({}, { transferMethods: [] })).toBeNull()
+    expect(trip({}, calc({ speedLoadedFps: 0 }))).toBeNull()
+    expect(trip({}, calc({ speedUnloadedFps: 0 }))).toBeNull()
   })
 })
 
@@ -194,21 +142,16 @@ describe('flowDerived (orchestrator)', () => {
       vehicleId: 'cb18', transferMethodIdx: 0,
     }
     const d = flowDerived(flow, cb18Veh)
-    // medium ×0.5: 20.33 + 17.39 + 5 + 5 = 47.72 s
-    expect(d.cycleSeconds).toBeCloseTo(47.72, 1)
-    // raw = 30 × 47.72 / 3600 ≈ 0.398
-    expect(d.rawVehicles).toBeCloseTo(0.398, 3)
+    // medium ×0.5: 20.33 + 17.39 + two 15 s stops = 67.72 s
+    expect(d.cycleSeconds).toBeCloseTo(67.72, 1)
+    // raw = 30 × 67.72 / 3600 ≈ 0.564
+    expect(d.rawVehicles).toBeCloseTo(0.564, 3)
   })
 
-  it('threads transferSecOverride through to the breakdown', () => {
-    const flow: Flow = {
-      id: 'f1', origin: 'A', destination: 'B',
-      distanceFt: 1e-6, thruPerHr: 30, routeLayout: 'medium', liftHeightFt: 0,
-      vehicleId: 'cb18', transferMethodIdx: 0, transferSecOverride: 30,
-    }
-    const d = flowDerived(flow, cb18Veh)
-    expect(d.cycleSeconds).toBeCloseTo(30, 5)
-    expect(d.breakdown?.transferOverridden).toBe(true)
+  it('passes the site’s traffic on to a flow with none of its own', () => {
+    const flow: Flow = { id: 'f1', origin: 'A', destination: 'B', distanceFt: 400, thruPerHr: 30, routeLayout: 'medium', turns: 'some', liftHeightFt: 0, vehicleId: 'cb18' }
+    expect(flowDerived(flow, cb18Veh, 'busy').breakdown?.speedBasis).toBe('3–6 turns, busy traffic')
+    expect(flowDerived({ ...flow, traffic: 'clear' }, cb18Veh, 'busy').breakdown?.speedBasis).toBe('3–6 turns, clear traffic')
   })
 
   it('threads liftHeightFt through to cycleSeconds (Lift Platform)', () => {
@@ -218,10 +161,10 @@ describe('flowDerived (orchestrator)', () => {
       vehicleId: 'cb18', transferMethodIdx: 1,
     }
     const d = flowDerived(flow, cb18Veh)
-    // travel 0; load + unload = 16; lift 13 / 0.65 = 20 → cycle 36 s
-    expect(d.cycleSeconds).toBeCloseTo(36, 1)
-    // raw = 60 × 36 / 3600 = 0.6
-    expect(d.rawVehicles).toBeCloseTo(0.6, 3)
+    // travel 0; two 18 s stops; lift 13 / 0.65 = 20 → cycle 56 s
+    expect(d.cycleSeconds).toBeCloseTo(56, 1)
+    // raw = 60 × 56 / 3600 = 0.933
+    expect(d.rawVehicles).toBeCloseTo(0.933, 3)
   })
 })
 
@@ -359,110 +302,6 @@ describe('projectFlowSummary', () => {
     expect(s.totalThru).toBe(0)
     expect(s.totalRawFleet).toBe(0)
     expect(s.totalBaseFleet).toBe(0)
-  })
-})
-
-import { cycleBreakdown } from '../flowMetrics'
-
-describe('cycleBreakdown', () => {
-  it('returns components that sum to totalSec (CB18, 100 ft, medium routeLayout, Fork, 0 lift)', () => {
-    const b = cycleBreakdown(100, cb18 as Vehicle, 'medium', 0, 0)
-    expect(b).not.toBeNull()
-    if (!b) return
-    // medium factor 0.5
-    expect(b.travelLoadedSec).toBeCloseTo(100 / (9.84 * 0.5), 3)
-    expect(b.travelEmptySec).toBeCloseTo(100 / (11.5 * 0.5), 3)
-    expect(b.loadSec).toBe(5)
-    expect(b.unloadSec).toBe(5)
-    expect(b.liftTimeSec).toBe(0)
-    expect(b.methodName).toBe('Fork')
-    expect(b.liftHeightFt).toBe(0)
-    expect(b.routeLayout).toBe('medium')
-    expect(b.routeLayoutFactor).toBe(0.5)
-    const sum = b.travelLoadedSec + b.travelEmptySec
-              + b.loadSec + b.unloadSec
-              + b.liftTimeSec
-    expect(b.totalSec).toBeCloseTo(sum, 5)
-  })
-
-  it('routeLayout choice scales travel speed (loaded + empty)', () => {
-    const low = cycleBreakdown(100, cb18 as Vehicle, 'low', 0, 0)!
-    const med = cycleBreakdown(100, cb18 as Vehicle, 'medium', 0, 0)!
-    const hi  = cycleBreakdown(100, cb18 as Vehicle, 'high', 0, 0)!
-    expect(low.travelLoadedSec).toBeGreaterThan(med.travelLoadedSec)
-    expect(med.travelLoadedSec).toBeGreaterThan(hi.travelLoadedSec)
-    // load + unload identical across the three
-    expect(low.loadSec).toBe(med.loadSec)
-    expect(med.loadSec).toBe(hi.loadSec)
-  })
-
-  it('echoes methodName, liftHeightFt, routeLayout, and factor for popover display', () => {
-    const b = cycleBreakdown(0, cb18 as Vehicle, 'high', 4, 1)
-    expect(b).not.toBeNull()
-    if (!b) return
-    expect(b.methodName).toBe('Lift Platform')
-    expect(b.liftHeightFt).toBe(4)
-    expect(b.routeLayout).toBe('high')
-    expect(b.routeLayoutFactor).toBe(0.7)
-  })
-
-  it('adds lift time when transfer method has lifts: true and liftSpeedFps > 0', () => {
-    const lifter: Pick<Vehicle, 'calc' | 'transferMethods'> = {
-      calc: {
-        speedLoadedFps: 9.84,
-        speedUnloadedFps: 11.5,
-        liftSpeedFps: 0.5,
-      } as Vehicle['calc'],
-      transferMethods: [
-        { method: 'Lift Platform', loadTimeSec: 8, unloadTimeSec: 8, lifts: true },
-      ],
-    }
-    // distance 0 → travel is 0 regardless of routeLayout; 10 ft / 0.5 fps = 20 s
-    const b = cycleBreakdown(0, lifter as Vehicle, 'medium', 10, 0)
-    expect(b).not.toBeNull()
-    if (!b) return
-    expect(b.liftTimeSec).toBe(20)
-    expect(b.totalSec).toBeCloseTo(8 + 8 + 20, 5)
-  })
-
-  it('respects transferSecOverride as the total load+unload, split 50/50', () => {
-    // Fork default load+unload = 10s. Override to 30s total → 15/15 split.
-    const b = cycleBreakdown(0, cb18 as Vehicle, 'medium', 0, 0, 30)
-    expect(b).not.toBeNull()
-    if (!b) return
-    expect(b.loadSec).toBe(15)
-    expect(b.unloadSec).toBe(15)
-    expect(b.transferOverridden).toBe(true)
-    // distance 0 → travel 0, no lift → total is just the override
-    expect(b.totalSec).toBeCloseTo(30, 5)
-  })
-
-  it('uses the vehicle method times when no override (flag absent/false)', () => {
-    const b = cycleBreakdown(0, cb18 as Vehicle, 'medium', 0, 0)
-    expect(b).not.toBeNull()
-    if (!b) return
-    expect(b.loadSec).toBe(5)
-    expect(b.unloadSec).toBe(5)
-    expect(b.transferOverridden).toBe(false)
-  })
-
-  it('ignores a zero or negative override (falls back to method default)', () => {
-    const zero = cycleBreakdown(0, cb18 as Vehicle, 'medium', 0, 0, 0)!
-    expect(zero.loadSec).toBe(5)
-    expect(zero.transferOverridden).toBe(false)
-    const neg = cycleBreakdown(0, cb18 as Vehicle, 'medium', 0, 0, -10)!
-    expect(neg.loadSec).toBe(5)
-    expect(neg.transferOverridden).toBe(false)
-  })
-
-  it('returns null for the same edge cases as cycleSeconds', () => {
-    expect(cycleBreakdown(-1, cb18 as Vehicle, 'medium', 0, 0)).toBeNull()
-    expect(cycleBreakdown(100, cb18 as Vehicle, 'medium', -1, 0)).toBeNull()
-    const noTransfers: Pick<Vehicle, 'calc' | 'transferMethods'> = {
-      ...cb18,
-      transferMethods: [],
-    }
-    expect(cycleBreakdown(100, noTransfers as Vehicle, 'medium', 0, 0)).toBeNull()
   })
 })
 

@@ -187,19 +187,36 @@ export interface ApplicationRequirements {
 
 export type RouteLayout = 'low' | 'medium' | 'high'
 
+/** Turns and stops on a route: 0–2, 3–6, 7 or more. */
+export type Turns = 'few' | 'some' | 'many'
+/** What shares the route: nothing much, people and trucks, or a crowded aisle. */
+export type Traffic = 'clear' | 'shared' | 'busy'
+
 export interface Flow {
   id: string
   origin: string
   destination: string
   distanceFt: number           // ≥ 0; one-way (cycle multiplies by 2 for round-trip)
   thruPerHr: number            // cycles/hr, ≥ 0
-  routeLayout: RouteLayout     // route-average speed: low 30% / medium 50% / high 70% of rated cruise
+  /** The pace chosen before speed was worked out from the route; used only while `turns` is unset (older projects). */
+  routeLayout: RouteLayout
+  /** With the distance and vehicle, sets the average speed. New flows start at `some`. */
+  turns?: Turns
+  /** This route's traffic where it differs from the site's. */
+  traffic?: Traffic
+  /** An average speed typed by hand; wins over the route. */
+  avgSpeedFps?: number
   liftHeightFt: number         // ft, ≥ 0; total vertical travel per cycle
+  /** Nothing to lift: a height of 0 is the answer, not a blank. */
+  floorLevel?: boolean
   vehicleId?: string
   transferMethodIdx?: number   // defaults to 0
-  /** Engineer override for the TOTAL transfer time (load + unload seconds) of
-   *  this flow. Absent → the vehicle method's loadTimeSec + unloadTimeSec. */
-  transferSecOverride?: number
+  /** Seconds to take / set the load at this station, where they differ from the vehicle's attachment. */
+  loadSec?: number
+  unloadSec?: number
+  /** Additional waiting at each end: a stretch wrapper, a door, a queue. */
+  pickWaitSec?: number
+  dropWaitSec?: number
   sectionName?: string         // optional engineer-named section for visual grouping
   /** 'layout' when the flow was drawn on a Simulation layout (the Simulation branch): `distanceFt` and
    *  `liftHeightFt` were measured there and stay read-only in Sizing, so the two never disagree. */
@@ -209,18 +226,22 @@ export interface Flow {
 export interface CycleBreakdown {
   travelLoadedSec: number
   travelEmptySec: number
-  loadSec: number
-  unloadSec: number
+  /** Each whole stop: drive up + take or set the load + pull away + additional waiting. */
+  pickSec: number
+  dropSec: number
   liftTimeSec: number
   totalSec: number
-  /** True when loadSec/unloadSec came from Flow.transferSecOverride rather than
-   *  the vehicle method's declared load/unload times. Display-only. */
-  transferOverridden?: boolean
   // Display-only context (not used in any sum)
-  methodName: string
+  loadSec: number
+  unloadSec: number
+  pickWaitSec: number
+  dropWaitSec: number
+  attachment: string
   liftHeightFt: number
-  routeLayout: RouteLayout
-  routeLayoutFactor: number
+  avgLoadedFps: number
+  avgEmptyFps: number
+  /** Where the average speed comes from, e.g. "3–6 turns, shared traffic". */
+  speedBasis: string
 }
 
 export interface FlowDerived {
@@ -311,18 +332,29 @@ export interface FleetSettings {
    *  of availability. v4 renamed this from the inverse `bufferPct` so one
    *  vocabulary runs end to end. */
   targetUtilization: number
+  /** The site's traffic, for every flow without its own; shared when not given. */
+  siteTraffic?: Traffic
   dailyOpHr: number               // H = min(24, shifts × hours)
   chargeMethods: Record<string, ChargeMethod>
 }
 
-/** Route-average speed factor map. Engineers pick low/medium/high per flow;
- *  the calc scales rated cruise speed by this fraction to get the effective
- *  route-average travel speed. These are *averages over the whole route*, not
- *  instantaneous caps — a vehicle accelerates, decelerates, and rounds corners,
- *  so it never sustains rated cruise end-to-end. The scale therefore tops out
- *  at 0.7 (High/Open, low-traffic): even the best case averages ~70% of rated.
- *  Medium/Mixed (0.5) is typical warehouse traffic; Low/Congested (0.3) is
- *  heavy traffic with many turns and tight corners. */
+/** Fixed at every stop, whatever the vehicle (owner, 2026-12-26). The 5 s is a starting figure until TAL confirms it. */
+export const DRIVE_UP_SEC = 5
+export const PULL_AWAY_SEC = 5
+
+/** Turns modelled for each answer. */
+export const TURN_COUNTS: Record<Turns, number> = { few: 2, some: 4, many: 8 }
+export const TURN_LABELS: Record<Turns, string> = { few: '0–2', some: '3–6', many: '7+' }
+
+/** Share of the traffic-free average speed left in traffic. Starting figures, set so a typical route comes out near the
+ *  pace it replaces (open 70%, mixed 50%, congested 30% of top speed), until TAL confirms measured ones. */
+export const TRAFFIC_FACTORS: Record<Traffic, number> = { clear: 0.8, shared: 0.6, busy: 0.45 }
+
+/** Fallbacks where a vehicle's file has no figure: acceleration and braking, and turning speed as a share of top speed. */
+export const DEFAULT_ACCEL_FPS2 = 2.3
+export const DEFAULT_TURN_SPEED_SHARE = 0.5
+
+/** Older projects' route pace as a share of top speed; a flow uses it only until its turns are chosen. */
 export const ROUTE_LAYOUT_FACTORS: Record<RouteLayout, number> = {
   low: 0.3,
   medium: 0.5,

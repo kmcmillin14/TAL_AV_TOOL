@@ -1,38 +1,10 @@
 import type { TransferMethod, Vehicle } from '@/src/lib/vehicleLibrary'
-import { ROUTE_LAYOUT_FACTORS } from './types'
-import type {
-  Flow,
-  FlowDerived,
-  CycleBreakdown,
-  GroupSummary,
-  ProjectFlowSummary,
-  RouteLayout,
+import {
+  DEFAULT_ACCEL_FPS2, DEFAULT_TURN_SPEED_SHARE, DRIVE_UP_SEC, PULL_AWAY_SEC, ROUTE_LAYOUT_FACTORS, TRAFFIC_FACTORS, TURN_COUNTS, TURN_LABELS,
 } from './types'
+import type { Flow, FlowDerived, CycleBreakdown, GroupSummary, ProjectFlowSummary, Traffic } from './types'
 
-export function routeLayoutFactor(layout: RouteLayout): number {
-  return ROUTE_LAYOUT_FACTORS[layout]
-}
-
-/**
- * Load / unload seconds for one transfer method — the single rule shared by the
- * Fleet Engine cycle and the simulation's pick/drop handling.
- *
- * An engineer override replaces the method's total load+unload and is split
- * 50/50. The 'Custom' method is engineer-defined by design: it contributes 0 s
- * until the engineer supplies the time (the UI flags the missing input).
- */
-export function transferSeconds(
-  transfer: TransferMethod,
-  transferSecOverride?: number,
-): { loadSec: number; unloadSec: number; overridden: boolean } {
-  const overridden = transferSecOverride != null && transferSecOverride > 0
-  const isCustom = transfer.method === 'Custom'
-  return {
-    loadSec: overridden ? transferSecOverride / 2 : isCustom ? 0 : transfer.loadTimeSec,
-    unloadSec: overridden ? transferSecOverride / 2 : isCustom ? 0 : transfer.unloadTimeSec,
-    overridden,
-  }
-}
+type CycleVehicle = Pick<Vehicle, 'calc' | 'transferMethods'>
 
 /** Lift seconds for a vertical travel — 0 unless the method lifts and the vehicle
  *  declares a positive `liftSpeedFps`. Shared by the Fleet Engine and the simulation. */
@@ -45,84 +17,80 @@ export function liftSeconds(heightFt: number | undefined, transfer: TransferMeth
 export const methodIndex = (vehicle: Pick<Vehicle, 'transferMethods'> | null | undefined, saved: number | undefined) =>
   Math.max(0, Math.min(saved ?? 0, (vehicle?.transferMethods?.length ?? 1) - 1))
 
-/**
- * Per-component breakdown of a flow's round-trip cycle time. Pure.
- *
- *   travelLoaded + travelEmpty + load + unload + lift = total
- *
- * Travel speed is rated cruise scaled by the per-flow route-layout factor
- * (ROUTE_LAYOUT_FACTORS), which already absorbs accel/decel and cornering as a
- * route-average haircut — there is no discrete "turns" term.
- *
- * `liftTimeSec` is 0 unless the chosen transfer method has `lifts: true`
- * AND the vehicle declares a positive `liftSpeedFps`. Returns `null` for
- * the same input conditions that make `cycleSeconds` undefined.
- */
-export function cycleBreakdown(
-  distanceFt: number,
-  vehicle: Pick<Vehicle, 'calc' | 'transferMethods'>,
-  routeLayout: RouteLayout,
-  liftHeightFt: number,
-  transferMethodIdx: number = 0,
-  transferSecOverride?: number,
-): CycleBreakdown | null {
-  if (distanceFt < 0) return null
-  if (liftHeightFt < 0) return null
-  if (!vehicle.transferMethods || vehicle.transferMethods.length === 0) return null
-  const transfer = vehicle.transferMethods[methodIndex(vehicle, transferMethodIdx)]
-  if (!transfer) return null
-
-  const sLoaded = vehicle.calc.speedLoadedFps
-  const sEmpty = vehicle.calc.speedUnloadedFps
-  if (!sLoaded || sLoaded <= 0) return null
-  if (!sEmpty || sEmpty <= 0) return null
-
-  const factor = routeLayoutFactor(routeLayout)
-  const effectiveLoaded = sLoaded * factor
-  const effectiveEmpty = sEmpty * factor
-  const travelLoadedSec = distanceFt / effectiveLoaded
-  const travelEmptySec = distanceFt / effectiveEmpty
-  const { loadSec, unloadSec, overridden } = transferSeconds(transfer, transferSecOverride)
-  const liftTimeSec = liftSeconds(liftHeightFt, transfer, vehicle.calc.liftSpeedFps)
-  const totalSec =
-    travelLoadedSec + travelEmptySec +
-    loadSec + unloadSec +
-    liftTimeSec
-
-  return {
-    travelLoadedSec,
-    travelEmptySec,
-    loadSec,
-    unloadSec,
-    liftTimeSec,
-    totalSec,
-    transferOverridden: overridden,
-    methodName: transfer.method,
-    liftHeightFt,
-    routeLayout,
-    routeLayoutFactor: factor,
-  }
+/** Seconds over a straight of `leg` ft between two speeds, never faster than `top`. */
+function legSec(leg: number, from: number, to: number, top: number, accel: number, decel: number): number {
+  const peak = Math.min(top, Math.max(from, to, Math.sqrt((2 * accel * decel * leg + decel * from ** 2 + accel * to ** 2) / (accel + decel))))
+  const ramps = (peak ** 2 - from ** 2) / (2 * accel) + (peak ** 2 - to ** 2) / (2 * decel)
+  return (peak - from) / accel + (peak - to) / decel + Math.max(0, leg - ramps) / peak
 }
 
+/** Average speed over a route: start and stop at rest, slow for each turn, then the traffic. Turns are spread evenly;
+ *  bunching them after one long straight moves a trip by 2 s at most. */
+export function routeSpeedFps(distanceFt: number, topFps: number, sim: Vehicle['calc']['sim'], turns: number, traffic: Traffic): number {
+  const accel = sim?.accelFps2 || DEFAULT_ACCEL_FPS2, decel = sim?.decelFps2 || accel
+  const leg = distanceFt / (turns + 1)
+  const corner = Math.min(topFps, sim?.turnSpeedFps || topFps * DEFAULT_TURN_SPEED_SHARE, Math.sqrt(2 * Math.min(accel, decel) * leg))
+  let sec = 0
+  for (let i = 0; i <= turns; i++) sec += legSec(leg, i > 0 ? corner : 0, i < turns ? corner : 0, topFps, accel, decel)
+  return (distanceFt / sec) * TRAFFIC_FACTORS[traffic]
+}
+
+type SpeedFlow = Pick<Flow, 'distanceFt' | 'routeLayout' | 'turns' | 'traffic' | 'avgSpeedFps'>
+
+/** A flow's average speeds and where they come from: typed by hand, worked out from the route, or an older project's
+ *  pace. Null while the route has no distance to work from, or the vehicle no speed. */
+export function averageSpeed(flow: SpeedFlow, calc: Vehicle['calc'], siteTraffic: Traffic = 'shared'): { loaded: number; empty: number; basis: string } | null {
+  const top = { loaded: calc.speedLoadedFps, empty: calc.speedUnloadedFps }
+  if (!top.loaded || !top.empty || top.loaded < 0 || top.empty < 0) return null
+  const each = (f: (t: number) => number, basis: string) => ({ loaded: f(top.loaded!), empty: f(top.empty!), basis })
+  if (flow.avgSpeedFps) return each(t => Math.min(t, flow.avgSpeedFps!), 'set by hand')
+  if (!flow.turns) {
+    const factor = ROUTE_LAYOUT_FACTORS[flow.routeLayout ?? 'medium']
+    return each(t => t * factor, `${Math.round(factor * 100)}% of top speed`)
+  }
+  if (!(flow.distanceFt > 0)) return null
+  const traffic = flow.traffic ?? siteTraffic
+  return each(t => routeSpeedFps(flow.distanceFt, t, calc.sim, TURN_COUNTS[flow.turns!], traffic), `${TURN_LABELS[flow.turns]} turns, ${traffic} traffic`)
+}
+
+/** One flow's stops. The load times follow the vehicle and its attachment unless this station's are typed in. */
+export function stopTimes(flow: Pick<Flow, 'loadSec' | 'unloadSec' | 'pickWaitSec' | 'dropWaitSec'>, transfer: TransferMethod) {
+  const loadSec = flow.loadSec ?? transfer.loadTimeSec, unloadSec = flow.unloadSec ?? transfer.unloadTimeSec
+  const pickWaitSec = flow.pickWaitSec ?? 0, dropWaitSec = flow.dropWaitSec ?? 0
+  const fixed = DRIVE_UP_SEC + PULL_AWAY_SEC
+  return { loadSec, unloadSec, pickWaitSec, dropWaitSec, pickSec: fixed + loadSec + pickWaitSec, dropSec: fixed + unloadSec + dropWaitSec }
+}
+
+/** What Sizing calls a transfer method: the attachment, where the vehicle's file names one. */
+export const attachmentName = (m: TransferMethod) => m.attachment ?? m.method
+
 /**
- * Round-trip cycle time in seconds. Thin delegate over `cycleBreakdown`.
+ * One round trip, part by part. Pure.
  *
- *   cycle = (distance / speedLoaded) + (distance / speedUnloaded)
- *         + load + unload
- *         + (lifts ? liftHeightFt / liftSpeedFps : 0)
+ *   travel out + travel back + pick up + drop off + lift = total
  *
- * Returns `null` when inputs make the calculation undefined. Callers display
- * "—" rather than render a number.
+ * Null when a figure is negative or the vehicle has no speed or transfer method.
  */
-export function cycleSeconds(
-  distanceFt: number,
-  vehicle: Pick<Vehicle, 'calc' | 'transferMethods'>,
-  routeLayout: RouteLayout,
-  liftHeightFt: number,
-  transferMethodIdx: number = 0,
-  transferSecOverride?: number,
-): number | null {
-  return cycleBreakdown(distanceFt, vehicle, routeLayout, liftHeightFt, transferMethodIdx, transferSecOverride)?.totalSec ?? null
+export function cycleBreakdown(
+  flow: SpeedFlow & Pick<Flow, 'liftHeightFt' | 'transferMethodIdx' | 'loadSec' | 'unloadSec' | 'pickWaitSec' | 'dropWaitSec'>,
+  vehicle: CycleVehicle,
+  siteTraffic?: Traffic,
+): CycleBreakdown | null {
+  const { distanceFt } = flow, liftHeightFt = flow.liftHeightFt || 0
+  if (distanceFt < 0 || liftHeightFt < 0) return null
+  const transfer = vehicle.transferMethods?.[methodIndex(vehicle, flow.transferMethodIdx)]
+  const speed = averageSpeed(flow, vehicle.calc, siteTraffic)
+  if (!transfer || !speed) return null
+
+  const travelLoadedSec = distanceFt / speed.loaded, travelEmptySec = distanceFt / speed.empty
+  const stops = stopTimes(flow, transfer)
+  const liftTimeSec = liftSeconds(liftHeightFt, transfer, vehicle.calc.liftSpeedFps)
+  return {
+    travelLoadedSec, travelEmptySec, ...stops, liftTimeSec,
+    totalSec: travelLoadedSec + travelEmptySec + stops.pickSec + stops.dropSec + liftTimeSec,
+    attachment: attachmentName(transfer), liftHeightFt,
+    avgLoadedFps: speed.loaded, avgEmptyFps: speed.empty, speedBasis: speed.basis,
+  }
 }
 
 /**
@@ -149,21 +117,11 @@ export const NOT_SIZED: FlowDerived = { cycleSeconds: null, rawVehicles: null, b
 export function flowDerived(
   flow: Flow,
   vehicle: Vehicle | undefined,
+  siteTraffic?: Traffic,
 ): FlowDerived {
   // A distance of 0 is one not given yet (owner, 2026-12-26): the flow waits instead of counting as a 0 ft trip.
   if (!vehicle || !(flow.distanceFt > 0)) return NOT_SIZED
-  // Defensive `?? 0` on each numeric flow field: stored projects from prior
-  // schema versions may have missing keys at runtime even though TS sees them
-  // as required. Zod's .default(0) covers parses, but localStorage reads on
-  // pre-existing data don't currently re-parse.
-  const breakdown = cycleBreakdown(
-    flow.distanceFt,
-    vehicle,
-    flow.routeLayout ?? 'medium',
-    flow.liftHeightFt ?? 0,
-    flow.transferMethodIdx ?? 0,
-    flow.transferSecOverride,
-  )
+  const breakdown = cycleBreakdown(flow, vehicle, siteTraffic)
   const cycle = breakdown?.totalSec ?? null
   return {
     cycleSeconds: cycle,

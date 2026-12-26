@@ -13,13 +13,6 @@ function fmt(sec: number): string {
   return `${sec.toFixed(1)}s`
 }
 
-function layoutLabel(layout: string): string {
-  if (layout === 'low') return 'Low'
-  if (layout === 'medium') return 'Medium'
-  if (layout === 'high') return 'High'
-  return layout
-}
-
 export default function CyclePopover({ breakdown, onClose, triggerRef }: Props) {
   const popoverRef = useRef<HTMLDivElement>(null)
 
@@ -41,18 +34,12 @@ export default function CyclePopover({ breakdown, onClose, triggerRef }: Props) 
     }
   }, [onClose, triggerRef])
 
-  const method = breakdown.methodName || 'Transfer'
-  const liftLabel =
-    breakdown.liftHeightFt > 0
-      ? `${method} — lift (${breakdown.liftHeightFt.toFixed(1)} ft)`
-      : `${method} — lift`
-
   // Composition bar — the share of the cycle each phase takes, labeled.
   const travelSec = breakdown.travelLoadedSec + breakdown.travelEmptySec
-  const transferSec = breakdown.loadSec + breakdown.unloadSec
+  const transferSec = breakdown.pickSec + breakdown.dropSec
   const segments = [
     { label: 'Travel', sec: travelSec, cls: 'cab-travel' },
-    { label: breakdown.transferOverridden ? 'Transfer*' : 'Transfer', sec: transferSec, cls: 'cab-transfer' },
+    { label: 'Transfer', sec: transferSec, cls: 'cab-transfer' },
     { label: 'Lift', sec: breakdown.liftTimeSec, cls: 'cab-lift' },
   ].filter(s => s.sec > 0)
 
@@ -60,9 +47,7 @@ export default function CyclePopover({ breakdown, onClose, triggerRef }: Props) 
     <div ref={popoverRef} className="cycle-popover" role="dialog" aria-label="Cycle breakdown">
       <div className="cycle-popover-head">
         <span className="cycle-popover-title">Cycle breakdown</span>
-        <span className="cycle-popover-tag">
-          Route layout: {layoutLabel(breakdown.routeLayout)} (×{breakdown.routeLayoutFactor})
-        </span>
+        <span className="cycle-popover-tag">{breakdown.speedBasis}</span>
       </div>
       {breakdown.totalSec > 0 && (
         <div className="cycle-popover-comp">
@@ -76,9 +61,6 @@ export default function CyclePopover({ breakdown, onClose, triggerRef }: Props) 
               <span key={s.label} className={`cycle-comp-key ${s.cls}`}>{s.label} {fmt(s.sec)}</span>
             ))}
           </div>
-          {breakdown.transferOverridden && (
-            <div className="cycle-comp-note">* transfer time is an engineer override</div>
-          )}
         </div>
       )}
       <dl className="cycle-popover-list">
@@ -92,15 +74,15 @@ export default function CyclePopover({ breakdown, onClose, triggerRef }: Props) 
           <dd className="mono">{fmt(breakdown.travelEmptySec)}</dd>
         </div>
         <div className="cycle-popover-row">
-          <dt>{method} — load</dt>
-          <dd className="mono">{fmt(breakdown.loadSec)}</dd>
+          <dt>Pick up</dt>
+          <dd className="mono">{fmt(breakdown.pickSec)}</dd>
         </div>
         <div className="cycle-popover-row">
-          <dt>{method} — unload</dt>
-          <dd className="mono">{fmt(breakdown.unloadSec)}</dd>
+          <dt>Drop off</dt>
+          <dd className="mono">{fmt(breakdown.dropSec)}</dd>
         </div>
         <div className="cycle-popover-row">
-          <dt>{liftLabel}</dt>
+          <dt>Lift{breakdown.liftHeightFt > 0 ? ` (${breakdown.liftHeightFt.toFixed(1)} ft)` : ''}</dt>
           <dd className="mono">{fmt(breakdown.liftTimeSec)}</dd>
         </div>
         <div className="cycle-popover-row total">

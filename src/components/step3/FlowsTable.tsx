@@ -1,11 +1,13 @@
 'use client'
 
 import { Fragment, useState, useRef, useEffect, useCallback } from 'react'
-import type { Flow, FlowDerived } from '@/src/calc/types'
+import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
+import PillToggle from '@/src/components/PillToggle'
 import FlowRow from './FlowRow'
+import { TRAFFIC_OPTIONS } from './FlowTiming'
 import FlowListMobile from './FlowListMobile'
 import GroupHeader from './GroupHeader'
 import { effectiveGroups as computeEffectiveGroups, NOT_SIZED } from '@/src/calc/flowMetrics'
@@ -19,6 +21,7 @@ import { MAX_FLOWS } from '@/src/lib/validations/schemas'
 export interface FlowsPatch {
   flows?: Flow[]
   flowGroups?: string[]
+  siteTraffic?: Traffic
 }
 
 interface Props {
@@ -27,6 +30,7 @@ interface Props {
   vehicles: Vehicle[]
   derivedByFlowId: Map<string, FlowDerived>
   unitSystem: UnitSystem
+  siteTraffic: Traffic
   onPatch: (patch: FlowsPatch) => void
 }
 
@@ -52,6 +56,7 @@ export default function FlowsTable({
   vehicles,
   derivedByFlowId,
   unitSystem,
+  siteTraffic,
   onPatch,
 }: Props) {
   const narrow = useIsNarrow()
@@ -173,12 +178,11 @@ export default function FlowsTable({
       flows: [
         ...flows,
         ...rows.map(r => ({
-          id: newFlowId(),
+          ...emptyFlow(),
           origin: r.origin,
           destination: r.destination,
           distanceFt: r.distanceFt,
           thruPerHr: r.thruPerHr,
-          routeLayout: 'medium' as const,
           liftHeightFt: r.liftHeightFt,
         })),
       ],
@@ -240,6 +244,7 @@ export default function FlowsTable({
       vehicles={vehicles}
       derived={derivedByFlowId.get(f.id) ?? NOT_SIZED}
       unitSystem={unitSystem}
+      siteTraffic={siteTraffic}
       isDragging={dragId === f.id}
       isDragOver={overFlowId === f.id}
       dragOverAfter={overAfter}
@@ -256,6 +261,12 @@ export default function FlowsTable({
 
   return (
     <ScrollSection id="engine-flows" num="01" title="Material flows" sub="One row for each move" actions={(flows.length > 0 || hasGroups) && (<>
+      {/* Older flows keep the pace they were saved with, so there is nothing for it to change until one has turns. */}
+      {flows.some(f => f.turns) && (
+        <span className="flows-traffic">Site traffic
+          <PillToggle label="Site traffic" options={TRAFFIC_OPTIONS} value={siteTraffic} onChange={v => onPatch({ siteTraffic: v })} />
+        </span>
+      )}
       <button type="button" className="inv-link" onClick={() => setImportOpen(o => !o)} aria-expanded={importOpen}>
         <Icon name="download" size={12} /> Paste or import
       </button>
@@ -284,6 +295,7 @@ export default function FlowsTable({
           vehicles={vehicles}
           derivedByFlowId={derivedByFlowId}
           unitSystem={unitSystem}
+          siteTraffic={siteTraffic}
           onUpdate={update}
           onDelete={remove}
           onAdd={add}
@@ -312,13 +324,13 @@ export default function FlowsTable({
               <tr>
                 <th aria-label="Row" />
                 <th>Vehicle</th>
-                <th>Transfer</th>
-                <th title="The route’s average speed as a share of the vehicle’s rated speed. Turns and traffic keep it at 70% or less.">Avg. Speed</th>
+                <th title="Seconds each trip to pick up, drop off and lift. Click a value to change it.">Transfer</th>
+                <th title="Worked out from the vehicle, the distance, the turns and the traffic. Click a value to change it.">Avg. Speed</th>
                 <th>Origin</th>
                 <th>Destination</th>
                 <th className="num" data-tour="distance" title="From origin to destination. The trip back empty is added for you.">Distance, one way</th>
                 <th className="num" title="Loads moved in an hour. One move is a full round trip.">Throughput /hr</th>
-                <th className="num" title="Seconds for one full trip: travel out and back, load, unload and lift. Click a value for the breakdown.">Cycle</th>
+                <th className="num" title="Seconds for one full trip: travel out and back, pick up, drop off and lift. Click a value for the breakdown.">Cycle</th>
                 <th className="num" title="Vehicles this flow needs before rounding up: moves × cycle ÷ 3600.">Demand</th>
                 <th aria-label="Actions" />
               </tr>

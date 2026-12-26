@@ -108,6 +108,11 @@ describe('routes that would break the sizing (pre-launch audit)', () => {
     expect(p.flows![0]).toMatchObject({ distanceFt: 100, liftHeightFt: 0 })
     expect(p.flows![0].transferSecOverride).toBeUndefined()
   })
+  it('turns an older typed transfer time into the time left for the load, so the trip takes as long', () => {
+    const p = importProjectFromJson(file({ flows: [route('f', { transferSecOverride: 50 }), route('g', { transferSecOverride: 12 }), route('h', {})] }))
+    expect(p.flows!.map(f => [f.loadSec, f.unloadSec])).toEqual([[15, 15], [0, 0], [undefined, undefined]])
+    expect(p.flows![0]).not.toHaveProperty('transferSecOverride')
+  })
   it('holds a stored route to the limits, separates repeated ids, and says so', () => {
     const store = shim()
     store.set('tal:projects', JSON.stringify([{ ...proj('a', '2026-01-01', 'A'), flows: [route('f', { distanceFt: 1e300 }), route('f', { liftHeightFt: 1e9 })] }]))

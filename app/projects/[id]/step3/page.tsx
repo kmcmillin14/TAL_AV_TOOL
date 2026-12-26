@@ -23,7 +23,7 @@ import { waitingFlows } from '@/src/calc/flowMetrics'
 import FlowsTable from '@/src/components/step3/FlowsTable'
 import ShiftCoverage from '@/src/components/engine/ShiftCoverage'
 import { pricingGate } from '@/src/lib/romComplexityFromProject'
-import { projectFleetSettings } from '@/src/lib/fleetModel'
+import { projectFleetSettings, siteTraffic } from '@/src/lib/fleetModel'
 import { RomOperations } from '@/src/components/rom/RomView'
 import { roadStatus } from '@/src/lib/roadStatus'
 
@@ -105,6 +105,7 @@ export default function FleetEnginePage() {
             vehicles={vehicles}
             derivedByFlowId={derivedByFlowId}
             unitSystem={unitSystem}
+            siteTraffic={siteTraffic(project)}
             onPatch={persistPatch}
           />
           <ScrollSection id="engine-coverage" num="02" title="Shift coverage" sub="Vehicles added so the work still gets done while others charge">
