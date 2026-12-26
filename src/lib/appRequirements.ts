@@ -1,5 +1,6 @@
 import type { StoredProject } from './storage'
 import type { ApplicationRequirements, LoadSpec, TransferSpec } from '../calc/types'
+import { loadTypesOf } from './mirrorFirstLoad'
 import { effectivePalletEntryType } from './palletEntry'
 import { loadLabel, transferLabel } from './fitLabels'
 import { transferSets } from './pickDrop'
@@ -38,9 +39,9 @@ export function effectiveTransfers(p: StoredProject): TransferSpec[] {
 export function appRequirementsFromProject(p: StoredProject): ApplicationRequirements {
   // An answer whose question is hidden doesn't count: entry side or bottom boards without a pallet, the cart's size beside a
   // Cart load (which gives its own).
-  const types = p.loads?.length ? p.loads.map(l => l.unitType) : [p.typicalUnitType]
+  const types = loadTypesOf(p)
   const cartLoad = types.includes('Cart')
-  const noPallet = types.some(Boolean) && !types.includes('Standard Pallet')
+  const noPallet = types.length > 0 && !types.includes('Standard Pallet')
   return {
     loads: effectiveLoads(p),
     transfers: effectiveTransfers(p),

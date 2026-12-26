@@ -1,15 +1,9 @@
 import type { ProjectFormData } from '@/src/lib/validations/schemas'
+import { STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 
 /** Mirror loads[0] into the legacy singular load fields so every consumer that
- *  still reads them keeps working: the Step 1 readiness meter and section
- *  badges, the PDF rows, and old-app parsers of new exports. The gate engine
- *  itself reads the loads array.
- *
- *  This lives outside the form because BOTH sides need it. It was previously
- *  applied only on the way to storage, so the live form state the badges and
- *  the "N of 8" meter read never carried these fields — the meter sat at 3 of 8
- *  and section 01 could not reach 'complete' however much of the load table was
- *  filled in (audit 2026-10-03). One mapping, used by both paths. */
+ *  still reads them keeps working: the completeness counts, the PDF rows, and
+ *  old-app parsers of new exports. The gate engine itself reads the loads array. */
 export function mirrorFirstLoad(data: Partial<ProjectFormData>): Partial<ProjectFormData> {
   const l0 = data.loads?.[0]
   if (!l0) return data
@@ -25,6 +19,14 @@ export function mirrorFirstLoad(data: Partial<ProjectFormData>): Partial<Project
     otherUnitTypeDescription: l0.otherDescription,
   }
 }
+
+/** The unit type of every load, or of the single-load fields on a project without rows. */
+export const loadTypesOf = (p: Partial<ProjectFormData>): string[] =>
+  (p.loads?.length ? p.loads.map(l => l.unitType) : [p.typicalUnitType]).filter((t): t is string => !!t)
+
+/** Stacking is asked for a load that can stack, and while an answer still decides the fit or the price. */
+export const asksStacking = (p: Partial<ProjectFormData>): boolean =>
+  loadTypesOf(p).some(t => STACKABLE_UNIT_TYPES.has(t)) || p.palletStacking === 'yes' || p.palletStacking === 'not_sure'
 
 /** The heaviest load given (whole lb): the first load's mirror alone misses a heavier second one. */
 export const heaviestLoadLbs = (p: Partial<ProjectFormData>): number =>

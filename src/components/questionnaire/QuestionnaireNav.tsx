@@ -28,7 +28,7 @@ export default function QuestionnaireNav({ sections, values }: Props) {
   return (
     <SectionRail
       overall={questionnaireProgress(sections.flatMap(s => s.fields), v)}
-      items={sections.map(({ fields, ...s }) => ({ ...s, progress: questionnaireProgress(fields, v), flagged: isRequiredUnmet({ ...s, fields }, values) }))}
+      items={sections.map(s => ({ ...s, progress: questionnaireProgress(s.fields, v), flagged: isRequiredUnmet(s, values) }))}
     />
   )
 }

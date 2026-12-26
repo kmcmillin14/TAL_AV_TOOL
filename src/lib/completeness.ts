@@ -4,9 +4,9 @@
 import type { ProjectFormData } from '@/src/lib/validations/schemas'
 import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { QUESTIONS, bindingFields } from '@/src/lib/complexityMatrix'
-import { STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { valueAt } from '@/src/lib/answerSources'
 import { FORM_SECTIONS, type SectionMeta } from '@/src/lib/constants/sections'
-import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
+import { asksStacking, loadTypesOf, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 
 type Values = Partial<ProjectFormData>
 export interface Progress { done: number; total: number }
@@ -14,11 +14,10 @@ export interface Progress { done: number; total: number }
 /** 'optional' = the section holds no key question that applies, not that its answers are blank. */
 export type SectionStatus = 'complete' | 'partial' | 'untouched' | 'optional'
 
-const PART_A = new Set<string>(FORM_SECTIONS.flatMap(s => s.requiredFields))
-/** An axis's Yes/No and number questions, less those Part A asks (stacking, ramps). Follow-ups never count. */
-const axisFields = (axis: GateAxis): string[] => [...new Set(
-  QUESTIONS[axis].filter(q => q.kind === 'yesno' || q.kind === 'number').flatMap(q => bindingFields(q.answer)),
-)].filter(f => !PART_A.has(f))
+const ASKED = new Set<string>(FORM_SECTIONS.flatMap(s => s.requiredFields))
+/** An axis's Yes/No and number questions, less those another section asks (stacking, ramps, Wi-Fi). Follow-ups never count. */
+const axisFields = (axis: GateAxis): string[] =>
+  QUESTIONS[axis].filter(q => q.kind === 'yesno' || q.kind === 'number').flatMap(q => bindingFields(q.answer)).filter(f => !ASKED.has(f))
 
 const fieldsOf = (s: SectionMeta): string[] =>
   s.flows ? ['flows'] : s.axis ? axisFields(s.axis) : s.requiredFields
@@ -35,10 +34,8 @@ function isFilled(value: unknown): boolean {
 /** The pallet questions count until the load types rule them out. */
 function applies(field: string, v: Values): boolean {
   if (field !== 'palletEntryType' && field !== 'palletStacking') return true
-  const types = (v.loads?.length ? v.loads.map(l => l.unitType) : [v.typicalUnitType]).filter(Boolean) as string[]
-  if (types.length === 0) return true
-  if (field === 'palletEntryType') return types.includes('Standard Pallet')
-  return types.some(t => STACKABLE_UNIT_TYPES.has(t)) || v.palletStacking === 'yes' || v.palletStacking === 'not_sure'
+  const types = loadTypesOf(v)
+  return types.length === 0 || (field === 'palletEntryType' ? types.includes('Standard Pallet') : asksStacking(v))
 }
 
 /** Progress over some fields; those that aren't key questions are ignored. `customer` = the questionnaire, where
@@ -56,8 +53,7 @@ function progressOf(fields: Iterable<string>, values: Values, customer: boolean)
       continue
     }
     p.total++
-    // A dotted field (`pricingAnswers.brownfield`) is one stored answer.
-    const value = f.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], v)
+    const value = valueAt(v, f)
     // The questionnaire asks the interlocks as "PLC communication?".
     const isUnsure = unsure.has(f === 'interlocks' ? 'plcRequired' : f)
     if (isUnsure || (isFilled(value) && (customer || value !== 'not_sure'))) p.done++

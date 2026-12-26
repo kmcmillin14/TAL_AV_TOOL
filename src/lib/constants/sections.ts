@@ -5,7 +5,7 @@ import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 // qualification (feeds Compatibility) → Part B software & installation (Pricing's complexity score) →
 // fleet sizing → proposal detail. The order here is the order they render on the
 // page and in the SectionNav, and `num` is derived from it. `requiredFields` mirrors the visible
-// markers ONE FOR ONE — red asterisks (fit check) plus the grey Sizing tags on the schedule — that is
+// markers ONE FOR ONE — red asterisks (fit check), the Wi-Fi marker and the grey Sizing tags on the schedule — that is
 // the contract. Part B sections carry an `axis` instead: their questions are the complexity list's own,
 // so they can't drift. How much of a section is answered: `src/lib/completeness.ts`.
 
@@ -47,7 +47,7 @@ const SECTION_DEFS: SectionDef[] = [
   // 'Environment & site' and the old Tier-2 'Site details' were merged 2026-09-14 to mirror the
   // customer questionnaire's 'General Site Info'.
   { id: 'section-03', label: 'General Site Info', short: 'Site',
-    tier: 'qualification', requiredFields: ['outdoorRequired', 'temperatureEnvironment', 'rampRequired'] },
+    tier: 'qualification', requiredFields: ['outdoorRequired', 'temperatureEnvironment', 'rampRequired', 'networkReady'] },
   { id: 'section-04', label: 'Certifications', short: 'Certs',
     tier: 'qualification', requiredFields: [] },
   // ── Part B — SOFTWARE & INSTALLATION (the complexity questions, shared with Pricing) ──

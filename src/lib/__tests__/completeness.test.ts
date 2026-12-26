@@ -12,7 +12,8 @@ const site = ['rampRequired', 'networkReady', 'projectNotes']
 describe('completeness', () => {
   it('starts at 0 and never asks a Part A question again in Installation', () => {
     expect(percentOf(intakeProgress(v({})))).toBe(0)
-    expect(sec('section-06').total).toBe(7)
+    expect(sec('section-06').total).toBe(6)
+    expect(sec('section-03').total).toBe(4)
   })
 
   it('reaches 100 with every key question answered, never on rounding', () => {

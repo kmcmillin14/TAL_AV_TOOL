@@ -152,7 +152,10 @@ export const hasUnanswered = (axis: GateAxis, project: P): boolean => asked(axis
 
 /** Nothing to show a tier for yet: no question of the section answered, and no points from the project itself. */
 export const notStarted = (axis: GateAxis, project: P, score: number): boolean =>
-  score === 0 && !project.romTierOverrides?.[axis] && axisStatus(axis, project) === 'untouched'
+  score === 0 && !project.romTierOverrides?.[axis] && !QUESTIONS[axis].some(q =>
+    q.kind === 'yesno' ? isAnswered(q, project)
+      : q.kind === 'number' ? field(project, q.answer?.number) != null
+        : q.kind === 'any' && picksOf(q.answer ?? {}, project, q.options ?? []).length > 0)
 
 /** Any question of the section still unanswered — a Yes/No or a typed number. What the status line
  *  offers a Configure button for. Follow-ups never count: unanswered, a question keeps its Yes points. */
@@ -176,17 +179,6 @@ export function bindingFields(b: CxBinding | undefined): string[] {
 /** Every field a question (and its follow-ups) reads. */
 export const questionFields = (q: CxQuestion): string[] =>
   [...bindingFields(q.answer), ...(q.followUps ?? []).flatMap(f => bindingFields(f.answer))]
-
-/** A section's progress over its questions: complete when nothing is left to answer (needsAnswers),
- *  partial once any question — Yes/No, number or choose-any — has an answer. */
-export function axisStatus(axis: GateAxis, project: P): 'complete' | 'partial' | 'untouched' {
-  if (!needsAnswers(axis, project)) return 'complete'
-  const touched = QUESTIONS[axis].some(q =>
-    q.kind === 'yesno' ? isAnswered(q, project)
-      : q.kind === 'number' ? field(project, q.answer?.number) != null
-        : q.kind === 'any' && picksOf(q.answer ?? {}, project, q.options ?? []).length > 0)
-  return touched ? 'partial' : 'untouched'
-}
 
 /** What one question did to the price, in customer words: it adds work, it was answered and adds
  *  nothing, or it still needs an answer. */

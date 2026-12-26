@@ -15,10 +15,10 @@ import { blankZeros, projectSchema, SCHEDULE_LIMITS, type ProjectFormData } from
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, RECORD_FIELDS, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
-import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS } from '@/src/lib/constants/sections'
 import { sectionStatus } from '@/src/lib/completeness'
-import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
+import { asksStacking, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
@@ -231,17 +231,11 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // palletEntryType and palletStacking are project-level: asked once under the load table when any row
   // is of the applicable type (a [Tote, Standard Pallet] project still asks both — code review, 2026-10-02).
   const hasPalletLoad = loadFields.some(l => l?.unitType === 'Standard Pallet')
-  // An answer that still decides the fit stays on screen, whatever the load is changed to.
-  const hasStackableLoad = loadFields.some(l => STACKABLE_UNIT_TYPES.has(l?.unitType ?? '')) || ['yes', 'not_sure'].includes(watch('palletStacking') ?? '')
   const stackNoun = loadFields.every(l => !l?.unitType || l.unitType === 'Standard Pallet') ? 'pallets' : 'loads'
 
-  // Section badges + the readiness meter read the legacy singular load fields
-  // (maxLoadWeightLbs, typicalUnitType, loadLengthIn/WidthIn/HeightIn). The form
-  // no longer registers those — they are derived from loads[0] on the way to
-  // storage — so reading raw watch() values pinned the meter at 3 of 8 and kept
-  // section 01 off 'complete' no matter what was typed in the load table. Mirror
-  // through the same function the save path uses, so one mapping serves both.
+  // With loads[0] in the single-load fields, as it is saved: what the fit line and Part B read.
   const formValues = mirrorFirstLoad(watch())
+  const hasStackableLoad = asksStacking(formValues)
   const oemDealer = watch('oemDealer')
   const certifications = watch('certifications') || []
   const palletStacking = watch('palletStacking')
@@ -254,7 +248,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // ── Part B: Pricing's complexity questions, asked as a questionnaire ─────────────────
   // Answers patch project fields; each goes through setValue so the form's own autosave carries it
   // (writing storage directly would be overwritten by the form's next save). A question whose answer
-  // Part A already asks (the gate inputs — ramps, stacking) is left out: one question, asked once.
+  // Part A already asks (the gate inputs — ramps, stacking, Wi-Fi) is left out: one question, asked once.
   // Fleet size comes from Sizing and the custom-load check from Part A's load types, so neither is asked.
   const { vehicles } = useVehicleLibrary()
   const partA = qualificationFields(vehicles)

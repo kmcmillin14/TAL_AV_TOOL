@@ -22,7 +22,7 @@ export default function SectionNav({ values, vehicles, projectId }: Props) {
   return (
     <SectionRail
       overall={intakeProgress(values)}
-      items={FORM_SECTIONS.map(s => ({ id: s.id, num: s.num, short: s.short, tier: TIER_LABELS[s.tier], progress: sectionProgress(s, values) }))}
+      items={FORM_SECTIONS.map(s => ({ ...s, tier: TIER_LABELS[s.tier], progress: sectionProgress(s, values) }))}
     >
       {fit.answered && vehicles.length > 0 && (
         <div className="section-nav-fit">

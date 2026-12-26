@@ -99,6 +99,13 @@ describe('the intake asks every qualification and complexity field', () => {
     expect(FORM_SECTIONS.filter(s => s.axis).map(s => s.axis)).toEqual(['software', 'integration'])
   })
 
+  it('completeness counts such a question where Part A asks it', () => {
+    const counted = new Set<string>(FORM_SECTIONS.flatMap(s => s.requiredFields))
+    const left = [...QUESTIONS.software, ...QUESTIONS.integration].filter(q => q.kind === 'yesno' || q.kind === 'number')
+      .flatMap(q => bindingFields(q.answer)).filter(f => qualification.has(f) && !counted.has(f))
+    expect(left).toEqual([])
+  })
+
   it('a question Part B leaves out (its answer is a gate input) is asked in Part A — every field of it', () => {
     for (const q of [...QUESTIONS.software, ...QUESTIONS.integration]) {
       if (!bindingFields(q.answer).every(f => qualification.has(f))) continue

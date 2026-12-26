@@ -19,7 +19,7 @@ describe('section status — partial, never falsely complete', () => {
   it('reaches complete only when every required field is answered', () => {
     const all = v({
       outdoorRequired: false, temperatureEnvironment: 'ambient',
-      rampRequired: false,
+      rampRequired: false, networkReady: true,
     })
     expect(sectionStatus(sec('section-03'), all)).toBe('complete')
   })
