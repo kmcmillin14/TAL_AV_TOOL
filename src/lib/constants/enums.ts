@@ -62,6 +62,9 @@ export const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough'] as const
 export const TEMPERATURES = [
   { value: 'ambient', label: 'Ambient' }, { value: 'refrigerated', label: 'Refrigerated' }, { value: 'freezer', label: 'Freezer' },
 ] as const
+/** The coldest and warmest temperature are asked for a cold site only. One already stored shows, as the fit check reads it. */
+export const asksTempRange = (v: { temperatureEnvironment?: string | null; tempMinF?: number | null; tempMaxF?: number | null }): boolean =>
+  v.temperatureEnvironment === 'refrigerated' || v.temperatureEnvironment === 'freezer' || v.tempMinF != null || v.tempMaxF != null
 export const OPERATING_DAYS = ['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom'] as const
 export const DUST_MOISTURE_OPTS = ['None', 'Dusty environment', 'Wash-down required', 'High humidity'] as const
 

@@ -1,7 +1,7 @@
 import { SCHEMA_VERSION, type StoredProject } from './storage'
 import { winAnsiSafe } from './utils/winAnsi'
 import { money } from './vehicleDisplay'
-import { stackingSummary, YES_NO_UNSURE_LABELS } from './constants/enums'
+import { asksTempRange, stackingSummary, YES_NO_UNSURE_LABELS } from './constants/enums'
 import { qualifyVehicle } from '../calc/trafficLight'
 import { appRequirementsFromProject, rampOf } from './appRequirements'
 import type { Vehicle } from './vehicleLibrary'
@@ -449,8 +449,10 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     row('Other AGV vendor', project.otherAGVVendor)
 
     sec('Section 11 — Environment')
-    row('Min temperature', project.tempMinF != null ? `${project.tempMinF}°F` : null)
-    row('Max temperature', project.tempMaxF != null ? `${project.tempMaxF}°F` : null)
+    if (asksTempRange(project)) {
+      row('Min temperature', project.tempMinF != null ? `${project.tempMinF}°F` : null)
+      row('Max temperature', project.tempMaxF != null ? `${project.tempMaxF}°F` : null)
+    }
     row('Outdoor required', project.outdoorRequired ? 'Yes' : 'No')
     row('Freezer required', project.freezerCapable ? 'Yes' : 'No')
     row('Dust / moisture', Array.isArray(project.dustMoisture) ? project.dustMoisture.join(', ') : project.dustMoisture)

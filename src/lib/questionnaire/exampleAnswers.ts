@@ -77,8 +77,6 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   dustMoisture: ['None'],
   outdoorRequired: false,
   temperatureEnvironment: 'ambient',
-  tempMinF: 50,
-  tempMaxF: 90,
   sharedTrafficTypes: ['Pedestrians', 'Manual forklifts', 'Other AGVs'],
   rampRequired: true,
   maxRampGrade: 2,

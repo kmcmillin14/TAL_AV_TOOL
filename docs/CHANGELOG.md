@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: No temperature range for ambient sites
+
+- Intake and the questionnaire ask *Coldest* and *Warmest temperature* only for *Refrigerated* or *Freezer*. Choosing *Ambient* clears both.
+- An older project with a range stored still shows it, as the fit check uses it. Both PDFs leave the rows out when there is nothing to show.
+
 ## 2026-12-26: Review fixes, Intake and import
 
 - A questionnaire with an average and a peak rate is now sized on the peak. One with a blank move row keeps its overall averages.

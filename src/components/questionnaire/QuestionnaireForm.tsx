@@ -23,7 +23,7 @@ import {
   SCHEDULE_LIMITS,
 } from '@/src/lib/validations/schemas'
 import {
-  CERTIFICATIONS, FLOOR_CONDITIONS, OPERATING_DAYS, TEMPERATURES, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
+  asksTempRange, CERTIFICATIONS, FLOOR_CONDITIONS, OPERATING_DAYS, TEMPERATURES, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
   PROJECT_DRIVERS,
   SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
   REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS, PLC_PROTOCOLS,
@@ -798,9 +798,13 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRow label="Indoor or outdoor?">
                 <Pick control={control} name="outdoorRequired" options={INDOOR_OUTDOOR} />
               </QRow>
-              <QRow label="Temperature"><Pick control={control} name="temperatureEnvironment" options={TEMPERATURES} /></QRow>
-              <QRow label="Coldest temperature"><UnitInput ariaLabel="Coldest temperature" name="tempMinF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '2' : '35'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
-              <QRow label="Warmest temperature"><UnitInput ariaLabel="Warmest temperature" name="tempMaxF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '38' : '100'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
+              <QRow label="Temperature"><Pick control={control} name="temperatureEnvironment" options={TEMPERATURES} onPicked={v => {
+                if (v === 'ambient') { setValue('tempMinF', undefined); setValue('tempMaxF', undefined) }
+              }} /></QRow>
+              {asksTempRange(values) && <>
+                <QRow follow label="Coldest temperature"><UnitInput ariaLabel="Coldest temperature" name="tempMinF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '2' : '35'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
+                <QRow follow label="Warmest temperature"><UnitInput ariaLabel="Warmest temperature" name="tempMaxF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '38' : '100'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
+              </>}
               <QRow label="Dust, wash-down or humidity?" hint="Choose any"><Chips name="dustMoisture" options={DUST_MOISTURE_OPTS} /></QRow>
               <QRow label="Who else uses the routes?" hint="Choose any">
                 <Chips name="sharedTrafficTypes" options={SHARED_TRAFFIC_TYPES} />

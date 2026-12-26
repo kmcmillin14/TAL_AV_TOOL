@@ -4,7 +4,7 @@ import { type PartialProjectFormData } from '@/src/lib/validations/schemas'
 import { buildQuestionnaireEnvelope } from './questionnaireExport'
 import { winAnsiSafe } from '@/src/lib/utils/winAnsi'
 import { effectivePalletEntryType, PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
-import { PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS, TRANSFER_TYPE_OPTIONS, YES_NO_UNSURE_LABELS } from '@/src/lib/constants/enums'
+import { asksTempRange, PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS, TRANSFER_TYPE_OPTIONS, YES_NO_UNSURE_LABELS } from '@/src/lib/constants/enums'
 import { loadCarried, pickDropHeightLabel, transferSets } from '@/src/lib/pickDrop'
 import { rampOf } from '@/src/lib/appRequirements'
 import { storedLabels, TRAFFIC_FOLLOWUPS } from './complexityOptions'
@@ -314,8 +314,10 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Indoor / outdoor', p.outdoorRequired == null ? '—' : p.outdoorRequired ? 'Outdoor' : 'Indoor')
   const tempEnvLabels: Record<string, string> = { ambient: 'Ambient', refrigerated: 'Refrigerated', freezer: 'Freezer' }
   row('Temperature environment', p.temperatureEnvironment ? tempEnvLabels[p.temperatureEnvironment] ?? p.temperatureEnvironment : '—')
-  row('Min temperature', fmtTemp(p.tempMinF))
-  row('Max temperature', fmtTemp(p.tempMaxF))
+  if (asksTempRange(p)) {
+    row('Min temperature', fmtTemp(p.tempMinF))
+    row('Max temperature', fmtTemp(p.tempMaxF))
+  }
   row('Dust / moisture', Array.isArray(p.dustMoisture) ? (p.dustMoisture.length ? p.dustMoisture.join(' · ') : '—') : fmt(p.dustMoisture))
   row('Floor condition', fmt(p.floorCondition))
   row('Drive aisle width', fmtFt(p.driveAisleWidthFt))

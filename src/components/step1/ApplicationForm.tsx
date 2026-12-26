@@ -15,7 +15,7 @@ import { blankZeros, projectSchema, SCHEDULE_LIMITS, type ProjectFormData } from
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, RECORD_FIELDS, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
-import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, OPERATING_DAYS, PALLET_STACKING_TYPES, TEMPERATURES, YES_NO_UNSURE_ANSWERS } from '@/src/lib/constants/enums'
+import { ASKED_SPECIALTIES, asksTempRange, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, OPERATING_DAYS, PALLET_STACKING_TYPES, TEMPERATURES, YES_NO_UNSURE_ANSWERS } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS } from '@/src/lib/constants/sections'
 import { sectionStatus } from '@/src/lib/completeness'
 import { asksStacking, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
@@ -470,15 +470,21 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               <Pick {...pickProps} name="outdoorRequired" keep options={INDOOR_OUTDOOR} />
             </QRow>
             <QRow label="Temperature" hint="Refrigerated is a review · Freezer rules a vehicle out unless rated">
-              <Pick {...pickProps} name="temperatureEnvironment" keep options={TEMPERATURES} />
+              <Pick {...pickProps} name="temperatureEnvironment" keep options={TEMPERATURES} onPicked={v => {
+                if (v !== 'ambient') return
+                setValue('tempMinF', null, { shouldDirty: true })
+                setValue('tempMaxF', null, { shouldDirty: true })
+              }} />
             </QRow>
-            {/* Checked against each vehicle's rated range (either end outside it rules the vehicle out). */}
-            <QRow label="Coldest temperature">
-              <UnitInput {...tempProps} name="tempMinF" ariaLabel="Coldest temperature" placeholder={unitSystem === 'metric' ? '2' : '35'} />
-            </QRow>
-            <QRow label="Warmest temperature">
-              <UnitInput {...tempProps} name="tempMaxF" ariaLabel="Warmest temperature" placeholder={unitSystem === 'metric' ? '40' : '104'} />
-            </QRow>
+            {/* Asked for a cold site only; checked against each vehicle's rated range (either end outside it rules the vehicle out). */}
+            {asksTempRange({ temperatureEnvironment: watch('temperatureEnvironment'), tempMinF: watch('tempMinF'), tempMaxF: watch('tempMaxF') }) && <>
+              <QRow follow label="Coldest temperature">
+                <UnitInput {...tempProps} name="tempMinF" ariaLabel="Coldest temperature" placeholder={unitSystem === 'metric' ? '2' : '35'} />
+              </QRow>
+              <QRow follow label="Warmest temperature">
+                <UnitInput {...tempProps} name="tempMaxF" ariaLabel="Warmest temperature" placeholder={unitSystem === 'metric' ? '40' : '104'} />
+              </QRow>
+            </>}
             <QRow label="Ramps on site?" hint="Checked against each vehicle’s slope rating">
               <Controller name="rampRequired" control={control} render={({ field }) => (
                 <Seg opts={[['no', 'No'], ['yes', 'Yes'], ['unsure', 'Not sure']]}

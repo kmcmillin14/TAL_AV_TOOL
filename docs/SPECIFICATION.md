@@ -415,7 +415,7 @@ The 13-section questionnaire was extended with new fields across six sections:
   (`rackingAisleWidthFt`) replace the single aisle input; `minAisleWidthFt` is
   retired (2026-12-22) and converted when an older project is read. `sharedTrafficTypes` (multi-select),
   `guidanceType`, VNA guidance note, ramp fields (`rampRequired` / `maxRampGrade` — now
-  collected from customers, conditional on Outdoor), and the temperature range (always asked since 2026-12-22).
+  collected from customers, conditional on Outdoor), and the temperature range (asked for Refrigerated or Freezer only, 2026-12-26).
 - **§06 — CAD single home.** CAD availability (`cadAvailable`) consolidated to §06; the
   earlier duplicate in §09 removed.
 - **§07 — Per-flow distance type.** `distanceType` (`'one_way' | 'round_trip'`) added to
@@ -2951,7 +2951,8 @@ from one set of tabs (*Fit results*, above).
 the train: carts, total loaded weight, clear height and width under the cart, and the cart's size unless a *Cart* load
 already gives it. Both forms ask *Drive aisle width* (the narrowest aisle
 the vehicle only travels through) and, once a stop is racking, *Rack aisle width* (between rack faces, where it turns
-to pick or place), and always ask the coldest and warmest temperature.
+to pick or place), and ask the coldest and warmest temperature for *Refrigerated* or *Freezer* only (2026-12-26). Choosing *Ambient* clears both; a
+stored one still shows, because the fit check reads it.
 
 Step 1 asks each of these in *General Site Info* (Wi-Fi, temperatures, floor, dust / wash-down, special applications, and
 *Not sure* on ramps), so a result can always be traced and changed there. Wi-Fi moves up from Part B; it still

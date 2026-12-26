@@ -42,8 +42,6 @@
     "floorCondition": "Smooth",
     "outdoorRequired": false,
     "temperatureEnvironment": "ambient",
-    "tempMinF": 60,
-    "tempMaxF": 85,
     "dustMoisture": [],
     "facilitySizeSqFt": 600000,
     "dockDoors": 32,
