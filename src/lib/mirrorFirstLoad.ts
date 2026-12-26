@@ -33,9 +33,15 @@ const stillCounts = (answer?: string | null) => answer === 'yes' || answer === '
 
 const FORKS = ['forklift', 'pallet_truck']
 
+const canStack = (p: Partial<ProjectFormData>): boolean => loadTypesOf(p).some(t => STACKABLE_UNIT_TYPES.has(t))
+
 /** Stacking is asked for a load that can stack, moved by forklift (nothing else stacks: gates.ts). */
 export const asksStacking = (p: Partial<ProjectFormData>): boolean =>
-  (movedBy(p, ['forklift']) && loadTypesOf(p).some(t => STACKABLE_UNIT_TYPES.has(t))) || stillCounts(p.palletStacking)
+  (movedBy(p, ['forklift']) && canStack(p)) || stillCounts(p.palletStacking)
+
+/** Stacking can still change the price: it is asked, or nobody has said yet how a load that can stack is moved. */
+export const stackingOpen = (p: Partial<ProjectFormData>): boolean =>
+  asksStacking(p) || (canStack(p) && !transferSets(p).some(t => t.transferType))
 
 /** Wrap over the fork pockets matters only to a vehicle with forks. A Yes still shows, as it counts in the fit and the price. */
 export const asksStretchWrap = (p: Partial<ProjectFormData>): boolean =>

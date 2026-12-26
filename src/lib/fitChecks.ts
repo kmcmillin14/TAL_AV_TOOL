@@ -30,8 +30,8 @@ export interface FitCheck {
 
 /** Gate → the Step 1 section that asks it (FORM_SECTIONS ids). Anything unlisted is a site answer. */
 const SECTION: Record<string, string> = {
-  weight: 'section-01', payload_type: 'section-01', load_size: 'section-01', pallet_entry: 'section-01', pallet_stacking: 'section-01',
-  bottom_boards: 'section-01', transfer_method: 'section-02', lift_height: 'section-02', stop_type: 'section-02',
+  weight: 'section-01', payload_type: 'section-01', load_size: 'section-01', pallet_entry: 'section-01',
+  pallet_stacking: 'section-02', bottom_boards: 'section-02', transfer_method: 'section-02', lift_height: 'section-02', stop_type: 'section-02',
   cart_train: 'section-02', certifications: 'section-04',
   // One of Pricing's load checks, asked with the installation questions.
   stretch_wrap: 'section-06',

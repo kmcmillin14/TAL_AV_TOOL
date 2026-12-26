@@ -594,7 +594,11 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
             )}
             <QRow label="Breaks per shift" htmlFor="i-breaks">
               <input id="i-breaks" type="number" min="0" max="4" className="mono" placeholder="1"
-                {...register('breaksPerShift', { valueAsNumber: true, onBlur: onBlurSave })} />
+                {...register('breaksPerShift', { valueAsNumber: true, onBlur: () => {
+                  // No breaks: its length leaves the page, so it must not stay behind to fail a check nobody can see.
+                  if (!getValues('breaksPerShift')) setValue('breakDurationMin', undefined, { shouldDirty: true })
+                  onBlurSave()
+                } })} />
               <FieldError error={errors.breaksPerShift} />
             </QRow>
             {watch('breaksPerShift')! > 0 && (

@@ -780,7 +780,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 {values.operatingDaysPattern === 'Custom' && (
                   <QRow follow label="Which days?" hint="Choose any"><Chips name="operatingDaysCustom" options={WEEKDAYS} /></QRow>
                 )}
-                <QRow label="Breaks per shift" htmlFor="q-breaks"><input id="q-breaks" type="number" min="0" inputMode="numeric" className="mono" {...register('breaksPerShift', { setValueAs: emptyToNum })} /></QRow>
+                <QRow label="Breaks per shift" htmlFor="q-breaks"><input id="q-breaks" type="number" min="0" inputMode="numeric" className="mono" {...register('breaksPerShift', { setValueAs: emptyToNum, onBlur: () => { if (!getValues('breaksPerShift')) setValue('breakDurationMin', undefined) } })} /></QRow>
                 {values.breaksPerShift! > 0 && (
                   <QRow follow label="Minutes per break" htmlFor="q-break-min"><input id="q-break-min" type="number" min="0" inputMode="numeric" className="mono" {...register('breakDurationMin', { setValueAs: emptyToNum })} /></QRow>
                 )}

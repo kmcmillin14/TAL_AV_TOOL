@@ -2181,7 +2181,7 @@ scores zero, which is indistinguishable from "simple", so quoting on a thin
 intake under-prices the job; the owner's rule is that no number beats a bad
 number. Gating inputs are chosen by score swing, not completeness, and are
 defined once in `PRICING_GATE_INPUTS` (`src/lib/romComplexityFromProject.ts`).
-Hardware is never gated. *Pallet stacking* is one of them while a forklift moves a load that can be stacked; *Not sure* still withholds the
+Hardware is never gated. *Pallet stacking* is one of them while a forklift moves a load that can be stacked, or that load has no transfer type yet; *Not sure* still withholds the
 price (owner, 2026-12-23). Low-swing inputs (ramps, custom load, barcode
 scanning) still widen the band rather than blocking.
 

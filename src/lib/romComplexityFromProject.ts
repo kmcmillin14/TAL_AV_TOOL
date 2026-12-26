@@ -2,7 +2,7 @@
 // sections may be priced (the pricing gate). The answers themselves are resolved off the project in
 // src/lib/complexityMatrix.ts (complexityAnswersFromProject).
 import type { StoredProject } from '@/src/lib/storage'
-import { asksStacking } from '@/src/lib/mirrorFirstLoad'
+import { stackingOpen } from '@/src/lib/mirrorFirstLoad'
 /** Every project field that feeds a complexity point table AND whose
  *  "unanswered" state is actually detectable, with the label Step 4 shows.
  *
@@ -88,9 +88,9 @@ const PRICING_GATE_INPUTS: GateInput[] = [
     unanswered: p => p.facilitySizeSqFt == null },
   { label: 'AGV/AMR experience', axes: ['integration'],
     unanswered: p => p.hasAgvExperience === undefined },
-  // Only where Intake asks it: a forklift moving a load that can be stacked. "Not sure" is not an answer to price on.
+  // A forklift moving a load that can be stacked, or one with no transfer type yet. "Not sure" is not an answer to price on.
   { label: 'Pallet stacking', axes: ['integration'],
-    unanswered: p => p.palletStacking !== 'yes' && p.palletStacking !== 'no' && asksStacking(p) },
+    unanswered: p => p.palletStacking !== 'yes' && p.palletStacking !== 'no' && stackingOpen(p) },
   // Empty is genuinely "never asked" for both of these: each list carries an
   // explicit 'None' option, so an answered project is never empty.
   { label: 'Shared traffic in the area', axes: ['integration', 'software'],

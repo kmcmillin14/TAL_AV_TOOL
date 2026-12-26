@@ -3,6 +3,9 @@
 ## 2026-12-26: Review fixes, conditional questions
 
 - Intake: clearing a stored WMS or other AGV vendor to retype it no longer removes the box.
+- Prices: professional services wait for *Pallet stacking* again while a load that can stack has no transfer type.
+- Emptying *Breaks per shift* clears the break length, so a hidden value can't block an export.
+- In the library, the *Pallet Stacking* and *Bottom Boards* links open Intake's transfer section, where they are asked.
 - The questionnaire PDF leaves out break duration, REST API and operator cost when they weren't asked and hold no answer.
 
 ## 2026-12-26: A progress ring for every section

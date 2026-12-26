@@ -27,6 +27,7 @@ describe('pallet stacking and stops (owner, 2026-12-23)', () => {
     expect(held({ ...by('forklift'), palletStacking: 'yes' })).toBe(false)
     expect(held(by('forklift', 'Tote'))).toBe(false)
     expect(held(by('conveyor'))).toBe(false)
+    expect(held({ loads: by('').loads })).toBe(true)   // nobody has said how it is moved
     expect(held({})).toBe(false)
   })
   it('a Stack stop adds 4 points', () => {
