@@ -11,6 +11,8 @@ export interface ParsedFlowRow {
   distanceFt: number
   thruPerHr: number
   liftHeightFt: number
+  /** From a column headed Group, Area or Zone. */
+  group?: string
 }
 
 export interface FlowImportResult {
@@ -19,7 +21,7 @@ export interface FlowImportResult {
   headerDetected: boolean
 }
 
-type Col = 'origin' | 'destination' | 'distance' | 'thru' | 'lift'
+type Col = 'origin' | 'destination' | 'distance' | 'thru' | 'lift' | 'group'
 
 const SYNONYMS: Record<Col, RegExp> = {
   origin: /^(origin|from|start)\b/i,
@@ -27,6 +29,7 @@ const SYNONYMS: Record<Col, RegExp> = {
   distance: /\b(distances?|dist|length)\b/i,
   thru: /\b(moves?|thru|throughput|rate|trips?|cycles?)\b/i,
   lift: /\b(lift|height)\b/i,
+  group: /^(group|area|zone)\b/i,
 }
 const FT_PER_M = units.distance.toImperial(1)
 /** Feet per unit, by how a heading names it. Feet are first: "Distance in ft" isn't inches. */
@@ -140,7 +143,7 @@ export function parseFlowImport(text: string): FlowImportResult {
     if (thru === null) { skipped.push({ line: lineNo, reason: 'throughput is not a number' }); continue }
     const lift = toNum(cell('lift'))
     if (lift === null) { skipped.push({ line: lineNo, reason: 'lift height is not a number' }); continue }
-    const row = { origin, destination, distanceFt: scaled(dist, distanceBy), thruPerHr: scaled(thru, thruBy), liftHeightFt: scaled(lift, liftBy) }
+    const row = { origin, destination, distanceFt: scaled(dist, distanceBy), thruPerHr: scaled(thru, thruBy), liftHeightFt: scaled(lift, liftBy), ...(cell('group') && { group: cell('group') }) }
     const over = (Object.keys(OVER) as (keyof typeof OVER)[]).find(k => row[k] > FLOW_LIMITS[k])
     if (over) { skipped.push({ line: lineNo, reason: `${OVER[over][0]} over ${FLOW_LIMITS[over].toLocaleString('en-US')}${OVER[over][1]}` }); continue }
     rows.push(row)

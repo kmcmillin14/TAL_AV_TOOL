@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: Groups are a column
+
+- Sizing's groups are the flow table's first column: one cell beside a group's rows with its name, flows, moves an hour and vehicles. The grey bands are gone.
+- A flow without a group has *+ Group*: name one, pick one, or take all the ungrouped rows below too.
+- *Add group* sits under the table and comes with its first row. On a phone, group names can now be edited and show the same totals.
+- *Paste or import* reads a Group, Area or Zone column.
+
 ## 2026-12-26: Speed first
 
 - Avg. Speed shows as soon as a vehicle is picked: *about* the speed over a typical 200 ft route until the distance is in. The flow still waits for its distance.

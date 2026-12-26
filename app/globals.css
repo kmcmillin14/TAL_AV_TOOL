@@ -2247,19 +2247,42 @@ html[data-sky="dawn"]::view-transition-new(root) {
 
 /* ============================================ STEP 3 — MATERIAL FLOWS ============================================ */
 
-/* ===== Step 3 — a group's band (the look of ROM Pricing's .inv-group) ===== */
-.flow-group-header td { background: var(--bg-base); }
-.fg-head { display: flex; align-items: center; gap: 10px; }
-.flows-table .fg-name {
-  width: auto; min-width: 60px; max-width: 260px; field-sizing: content; padding: 3px 6px; margin-left: 2px;
+/* ===== Step 3 — the Group column: one cell beside all of a group's rows ===== */
+.flows-table thead .fg-th { padding-left: 10px; }
+.flows-table tbody .fg-cell { padding: 7px 8px 7px 4px; vertical-align: top; background: var(--bg-surface); border-right: 1px solid var(--border); }
+.flows-table tbody .fg-cell.is-none { vertical-align: middle; }
+/* A group ends on a stronger line: under its cell and under its last row. */
+.flows-table tbody .fg-cell:not(.is-none), .flows-table tbody .flow-row:not(:has(.is-none)):is(:has(+ .starts-group), :last-child) > td { border-bottom-color: var(--text-tertiary); }
+.fg-name {
+  display: block; width: 100%; padding: 2px 5px; text-overflow: ellipsis;
   background: transparent; border: 1px solid transparent; border-radius: var(--r-control);
   font: 700 var(--fs-sm) var(--tal-font-family); color: var(--text-primary);
   transition: border-color 0.1s ease, box-shadow 0.1s ease;
 }
-.flows-table .fg-name:hover { border-color: var(--border); }
-.flows-table .fg-name:focus { outline: none; border-color: var(--border-strong); box-shadow: 0 0 0 2px var(--accent-soft); background: var(--bg-surface); }
-.fg-count { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--text-tertiary); white-space: nowrap; }
-.flows-table .fg-demand { text-align: right; padding-right: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fg-name:hover { border-color: var(--border); }
+.fg-name:focus { outline: none; border-color: var(--border-strong); box-shadow: 0 0 0 2px var(--accent-soft); background: var(--bg-surface); }
+.fg-work, .fg-foot { padding-left: 6px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--text-tertiary); white-space: nowrap; }
+.fg-foot { display: flex; align-items: center; justify-content: space-between; min-height: 18px; }
+.fg-foot b, .m-listgroup-meta b { font-weight: 700; color: var(--text-primary); }
+.fg-acts { display: inline-flex; margin: -4px 0; opacity: 0; transition: opacity 0.12s ease; }
+.fg-cell:hover .fg-acts, .fg-acts:focus-within { opacity: 1; }
+@media (hover: none) { .fg-acts { opacity: 1; } }
+.fg-add {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px; font: 500 var(--fs-xs) var(--tal-font-family); color: var(--text-tertiary);
+  background: none; border: 1px solid transparent; border-radius: var(--r-control); cursor: pointer;
+}
+.fg-add:hover, .fg-add[aria-expanded="true"] { border-color: var(--border); color: var(--text-primary); }
+.fg-add:focus-visible { outline: none; border-color: var(--border-strong); box-shadow: 0 0 0 2px var(--accent-soft); }
+.fg-panel { width: 280px; padding: 10px; font-size: var(--fs-sm); color: var(--text-primary); }
+.fg-new { display: flex; gap: 8px; }
+.fg-new input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; font: inherit; color: inherit; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--r-control); }
+.fg-new input:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 2px var(--accent-soft); }
+.fg-list { display: flex; flex-direction: column; margin-top: 10px; }
+.fg-list-head { padding: 0 10px 4px; font-size: var(--fs-xs); color: var(--text-tertiary); }
+.fg-list button { padding: 8px 10px; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: var(--r-mark); cursor: pointer; overflow-wrap: anywhere; }
+.fg-list button:hover, .fg-list button:focus-visible { outline: none; background: var(--bg-hover); }
+.fg-below { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 10px 2px; border-top: 1px solid var(--border); font-size: var(--fs-xs); cursor: pointer; }
+.fg-below input { accent-color: var(--accent); }
 
 /* ===== Step 3 R6 — row meta cell (drag handle + #) ===== */
 .flows-table .flow-meta-cell {
@@ -2285,11 +2308,11 @@ button.flow-drag-handle { background: none; border: 0; padding: 0; color: inheri
 button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-control); }
 
 /* ===== Step 3 — drag-to-reorder feedback ===== */
-.flow-row.dragging { opacity: 0.4; }
+.flow-row.dragging > td:not(.fg-cell) { opacity: 0.4; }
 .flow-row.dragging .flow-drag-handle { cursor: grabbing; }
-.flow-row.drag-over-before td { box-shadow: inset 0 2px 0 0 var(--accent); }
-.flow-row.drag-over-after td { box-shadow: inset 0 -2px 0 0 var(--accent); }
-.flow-group-header.drag-over td {
+.flow-row.drag-over-before > td:not(.fg-cell) { box-shadow: inset 0 2px 0 0 var(--accent); }
+.flow-row.drag-over-after > td:not(.fg-cell) { box-shadow: inset 0 -2px 0 0 var(--accent); }
+.flows-table tbody .fg-cell.drag-over {
   box-shadow: inset 0 0 0 2px var(--accent);
   background: var(--accent-soft);
 }
@@ -2652,7 +2675,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
   color: var(--text-tertiary);
 }
 
-.inv-link.flows-add-bottom { padding: 12px 8px 4px; }
+.flows-add-bottom { display: flex; gap: 24px; padding: 12px 8px 4px; }
 
 /* ---- Step 3 — Vehicle cell ----
    IMPORTANT: never set `display: flex` on a <td>. Browsers handle it
@@ -4125,7 +4148,8 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .m-flowlist { display: flex; flex-direction: column; }
 .m-listgroup { margin-bottom: 4px; }
 .m-listgroup-head { display: flex; align-items: center; gap: 8px; padding: 12px 2px 8px; border-bottom: 1px solid var(--border); }
-.m-listgroup-name { font-weight: 700; font-size: var(--fs-sm); color: var(--text-primary); }
+.m-listgroup-main { flex: 1; min-width: 0; }
+.m-listgroup-main .fg-name { padding-left: 0; }
 .m-listgroup-meta { font-size: var(--fs-xs); color: var(--text-tertiary); }
 .m-listgroup-add { margin-left: auto; }
 .m-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--border); padding: 12px 4px; cursor: pointer; font-family: var(--tal-font-family); }

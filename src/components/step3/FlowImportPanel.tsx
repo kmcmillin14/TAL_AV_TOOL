@@ -8,7 +8,7 @@ interface Props {
   /** Routes the project still has room for. */
   room: number
   /** Open state is OWNED BY THE PARENT (2026-10-09): the trigger button moved
-   *  up into the header's actions row beside "+ Group", while the panel itself
+   *  up into the header's actions row, while the panel itself
    *  must still render full-width BELOW the header. One component rendering
    *  both would have put the paste area inside a flex row of buttons. */
   open: boolean
@@ -16,7 +16,7 @@ interface Props {
 }
 
 const PLACEHOLDER =
-  'Paste rows from Excel/Sheets — columns: Origin, Destination, Distance (ft, one-way), Moves/hr, Lift height (optional).\nA header row is detected automatically.'
+  'Paste rows from Excel/Sheets — columns: Origin, Destination, Distance (ft, one-way), Moves/hr, Lift height (optional).\nA header row is detected automatically. With one, a Group column puts each flow in its group.'
 
 /** Inline paste-import panel (no modal — app convention is inline editing).
  *  Pure parsing lives in src/lib/flowImport.ts; this only previews + confirms. */
@@ -74,6 +74,7 @@ export default function FlowImportPanel({ onAdd, room, open, onClose }: Props) {
               <tbody>
                 {parsed.rows.slice(0, 8).map((r, i) => (
                   <tr key={i}>
+                    {parsed.rows.some(x => x.group) && <td>{r.group}</td>}
                     <td>{r.origin || '—'}</td><td>→ {r.destination || '—'}</td>
                     <td className="num">{r.distanceFt} ft</td>
                     <td className="num">{r.thruPerHr}/hr</td>
@@ -81,7 +82,7 @@ export default function FlowImportPanel({ onAdd, room, open, onClose }: Props) {
                   </tr>
                 ))}
                 {parsed.rows.length > 8 && (
-                  <tr><td colSpan={5}>… +{parsed.rows.length - 8} more</td></tr>
+                  <tr><td colSpan={6}>… +{parsed.rows.length - 8} more</td></tr>
                 )}
               </tbody>
             </table>

@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
 import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
@@ -9,7 +9,7 @@ import PillToggle from '@/src/components/PillToggle'
 import FlowRow from './FlowRow'
 import { TRAFFIC_OPTIONS } from './FlowTiming'
 import FlowListMobile from './FlowListMobile'
-import GroupHeader from './GroupHeader'
+import { GroupCell, NoGroupCell } from './GroupCell'
 import { effectiveGroups as computeEffectiveGroups, NOT_SIZED } from '@/src/calc/flowMetrics'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import FlowImportPanel from './FlowImportPanel'
@@ -34,9 +34,9 @@ interface Props {
   onPatch: (patch: FlowsPatch) => void
 }
 
-/** The table's least width; also the columns before Demand, where a group's total sits (colgroup below). */
-const TABLE_MIN_PX = 1240
-const COLS_BEFORE_DEMAND = 9
+/** The table's least width, and how many columns follow Group (colgroup below). */
+const TABLE_MIN_PX = 1500
+const COLS_AFTER_GROUP = 11
 
 function dedupe(names: string[]): string[] {
   const seen = new Set<string>()
@@ -59,9 +59,10 @@ export default function FlowsTable({
   siteTraffic,
   onPatch,
 }: Props) {
-  const narrow = useIsNarrow()
+  // Under this the table would scale down past reading, so small tablets get the phone's list.
+  const narrow = useIsNarrow(900)
   const [focusGroup, setFocusGroup] = useState<string | null>(null)
-  // Trigger lives in the section header beside *Add group*; the panel renders below it.
+  // Trigger lives in the section header; the panel renders below it.
   const [importOpen, setImportOpen] = useState(false)
 
   // ---- Fit-to-width: where the wrapper is narrower than the table's least width, `zoom` scales the whole table
@@ -97,7 +98,7 @@ export default function FlowsTable({
     setOverAfter(after)
     setOverGroup(null)
   }
-  const overGroupHeader = (group: string) => {
+  const overGroupCell = (group: string) => {
     if (!dragId || group === overGroup) return
     setOverGroup(group)
     setOverFlowId(null)
@@ -116,7 +117,7 @@ export default function FlowsTable({
     onPatch({ flows: [...without.slice(0, idx), moved, ...without.slice(idx)] })
     endDrag()
   }
-  // Drop onto a group header: move the dragged flow into that group (first slot).
+  // Drop onto a group's cell: move the dragged flow into that group (first slot).
   const dropOnGroup = (group: string) => {
     if (!dragId) return endDrag()
     const dragged = flows.find(f => f.id === dragId)
@@ -184,6 +185,7 @@ export default function FlowsTable({
           distanceFt: r.distanceFt,
           thruPerHr: r.thruPerHr,
           liftHeightFt: r.liftHeightFt,
+          sectionName: r.group,
         })),
       ],
     })
@@ -202,15 +204,19 @@ export default function FlowsTable({
     onPatch({ flows: next })
   }
 
-  // ---- Group ops (no prompts — naming is inline in the header) ----
+  // ---- Group ops (no prompts — naming is inline in the group's cell) ----
+  /** A new group comes with its first row, ready to fill in. */
   const addGroup = () => {
     let n = flowGroups.length + 1
     let name = `Group ${n}`
     const existing = new Set(flowGroups)
     while (existing.has(name)) name = `Group ${++n}`
     setFocusGroup(name)
-    onPatch({ flowGroups: [...flowGroups, name] })
+    onPatch({ flowGroups: [...flowGroups, name], flows: [...flows, { ...emptyFlow(), sectionName: name }] })
   }
+  /** Put flows in a group, which may be a new one. */
+  const assignGroup = (ids: string[], name: string) =>
+    onPatch({ flowGroups: dedupe([...flowGroups, name]), flows: flows.map(f => (ids.includes(f.id) ? { ...f, sectionName: name } : f)) })
   const renameGroup = (old: string, next: string) => {
     if (!next || next === old) return
     setFocusGroup(null)
@@ -236,10 +242,11 @@ export default function FlowsTable({
 
   // Sequential row number across every rendered flow (groups first, then loose).
   let rowNum = 0
-  const renderFlowRow = (f: Flow) => (
+  const renderFlowRow = (f: Flow, groupCell?: ReactNode) => (
     <FlowRow
       key={f.id}
       index={rowNum++}
+      groupCell={groupCell}
       flow={f}
       vehicles={vehicles}
       derived={derivedByFlowId.get(f.id) ?? NOT_SIZED}
@@ -270,7 +277,6 @@ export default function FlowsTable({
       <button type="button" className="inv-link" onClick={() => setImportOpen(o => !o)} aria-expanded={importOpen}>
         <Icon name="download" size={12} /> Paste or import
       </button>
-      <button type="button" className="inv-link" onClick={addGroup}><Icon name="plus" size={12} /> Add group</button>
     </>)}>
       <FlowImportPanel onAdd={addImported} room={MAX_FLOWS - flows.length} open={importOpen} onClose={() => setImportOpen(false)} />
 
@@ -299,6 +305,9 @@ export default function FlowsTable({
           onUpdate={update}
           onDelete={remove}
           onAdd={add}
+          focusGroup={focusGroup}
+          onAddGroup={addGroup}
+          onRenameGroup={renameGroup}
         />
       ) : (
         <div className="flows-scroll" ref={fitRef}>
@@ -306,8 +315,9 @@ export default function FlowsTable({
             className="flows-table"
             style={{ zoom: tableScale, minWidth: TABLE_MIN_PX }}
           >
-            {/* #, Vehicle, Transfer, Avg. Speed, Origin, Destination (the two that grow), Distance, Throughput, Cycle, Demand, actions. */}
+            {/* Group, #, Vehicle, Transfer, Avg. Speed, Origin, Destination (the two that grow), Distance, Throughput, Cycle, Demand, actions. */}
             <colgroup>
+              <col style={{ width: '184px' }} />
               <col style={{ width: '52px' }} />
               <col style={{ width: '216px' }} />
               <col style={{ width: '176px' }} />
@@ -322,6 +332,7 @@ export default function FlowsTable({
             </colgroup>
             <thead>
               <tr>
+                <th className="fg-th">Group</th>
                 <th aria-label="Row" />
                 <th>Vehicle</th>
                 <th title="Seconds each trip to pick up, drop off and lift. Click a value to change it.">Transfer</th>
@@ -338,37 +349,40 @@ export default function FlowsTable({
             <tbody>
               {effGroups.map(g => {
                 const groupFlows = flows.filter(f => f.sectionName === g)
-                // Total vehicle demand for the group = Σ per-flow rawVehicles.
-                const groupDemand = groupFlows.reduce(
-                  (s, f) => s + (derivedByFlowId.get(f.id)?.rawVehicles ?? 0),
-                  0,
+                const cell = (
+                  <GroupCell
+                    name={g}
+                    flows={groupFlows}
+                    derivedByFlowId={derivedByFlowId}
+                    autoFocus={focusGroup === g}
+                    isDragOver={overGroup === g}
+                    onRename={next => renameGroup(g, next)}
+                    onAddFlow={() => add(g)}
+                    onDelete={() => deleteGroup(g)}
+                    onDragOverGroup={dragId ? () => overGroupCell(g) : undefined}
+                    onDropGroup={dragId ? () => dropOnGroup(g) : undefined}
+                  />
                 )
+                if (groupFlows.length > 0) return groupFlows.map((f, i) => renderFlowRow(f, i === 0 ? cell : undefined))
                 return (
-                  <Fragment key={`g-${g}`}>
-                    <GroupHeader
-                      name={g}
-                      colsBeforeTotal={COLS_BEFORE_DEMAND}
-                      count={groupFlows.length}
-                      vehicleDemand={groupDemand}
-                      autoFocus={focusGroup === g}
-                      isDragOver={overGroup === g}
-                      onRename={next => renameGroup(g, next)}
-                      onAddFlow={() => add(g)}
-                      onDelete={() => deleteGroup(g)}
-                      onDragOverGroup={dragId ? () => overGroupHeader(g) : undefined}
-                      onDropGroup={dragId ? () => dropOnGroup(g) : undefined}
-                    />
-                    {groupFlows.map(renderFlowRow)}
-                  </Fragment>
+                  <tr key={`g-${g}`} className="flow-row starts-group">
+                    {cell}
+                    <td colSpan={COLS_AFTER_GROUP}><button type="button" className="inv-link" onClick={() => add(g)}><Icon name="plus" size={12} /> Add flow</button></td>
+                  </tr>
                 )
               })}
-              {ungrouped.map(renderFlowRow)}
+              {ungrouped.map((f, i) => {
+                const below = ungrouped.slice(i + 1)
+                return renderFlowRow(f, <NoGroupCell groups={effGroups} rowsBelow={below.length}
+                  onAssign={(name, withBelow) => assignGroup((withBelow ? [f, ...below] : [f]).map(x => x.id), name)} />)
+              })}
             </tbody>
           </table>
 
-          <button type="button" className="inv-link flows-add-bottom" data-tour="add-flow" onClick={() => add()}>
-            <Icon name="plus" size={12} /> Add flow
-          </button>
+          <div className="flows-add-bottom">
+            <button type="button" className="inv-link" data-tour="add-flow" onClick={() => add()}><Icon name="plus" size={12} /> Add flow</button>
+            <button type="button" className="inv-link" onClick={addGroup}><Icon name="plus" size={12} /> Add group</button>
+          </div>
         </div>
       )}
 

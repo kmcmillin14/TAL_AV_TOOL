@@ -13,6 +13,14 @@ describe('parseFlowImport', () => {
     expect(r.skipped).toEqual([])
   })
 
+  it('reads a Group, Area or Zone column, and leaves a blank one out', () => {
+    for (const heading of ['Group', 'Area', 'Zone name']) {
+      const r = parseFlowImport(`${heading}\tFrom\tTo\tDistance\tMoves/hr\nInbound\tDock A\tStorage 1\t300\t55\n\tDock B\tStorage 2\t450\t20`)
+      expect(r.rows.map(x => x.group)).toEqual(['Inbound', undefined])
+      expect(r.rows[0].origin).toBe('Dock A')
+    }
+  })
+
   it('headerless CSV assumes origin, destination, distance, thru[, lift] order', () => {
     const r = parseFlowImport('Dock A,Rack 1,300,55\nDock B,Rack 2,120,10,4')
     expect(r.headerDetected).toBe(false)

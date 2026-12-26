@@ -853,9 +853,9 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 
 - Table is fully inline-editable. Every keystroke writes to storage (using the same `watch()` save pattern from Step 1).
 - The table is centered on the page (`margin-inline: auto`).
-- Columns, in this order (owner): `# · Vehicle · Transfer · Avg. Speed · Origin · Destination · Distance, one way · Throughput /hr · Cycle · Demand · actions`. One header row, light row lines, no column borders; figures align right under their headers.
+- Columns, in this order (owner): `Group · # · Vehicle · Transfer · Avg. Speed · Origin · Destination · Distance, one way · Throughput /hr · Cycle · Demand · actions`. One header row, light row lines, no column borders except beside Group; figures align right under their headers.
 - **Missing answers stand out.** Once a row has any content, its missing vehicle, distance or moves show in amber (*Add distance*) and its Demand reads *Waiting*. An untouched row stays quiet.
-- *Paste or import* and *Add group* are links in the section's header; **Add flow** sits under the table and beside each group's name. Each row has **fleet-math** (Σ), **duplicate** and **delete**.
+- *Paste or import* is a link in the section's header; **Add flow** and **Add group** sit under the table. Each row has **fleet-math** (Σ), **duplicate** and **delete**.
 - **Fleet-math derivation panels (all three tiers).** A "show the math" button opens a
   `DerivationPanel` (anchored popover) rendering a pure `Derivation` from `src/lib/derivation.ts`
   — each step as *label · symbolic form (what it means) · substituted form → result*. The model is
@@ -868,7 +868,7 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
   base`. **Buffer** (`bufferDerivation`): `(base + charging) × (1 + buffer)`, rounded up = fleet.
   Triggers live on each flow row and in Shift coverage's *Show the math* via the shared `DerivTrigger`;
   values come from the engine outputs so they stay live. Disabled when the figure is undefined.
-- **Drag to reorder.** A grip handle in the `#` gutter drags a flow to a new position (insertion line shows where it lands). Dropping onto another group's rows — or onto a group header — moves the flow into that group, so drag doubles as the regroup gesture.
+- **Drag to reorder.** A grip handle in the `#` gutter drags a flow to a new position (insertion line shows where it lands). Dropping onto another group's rows — or onto a group's cell — moves the flow into that group, so drag doubles as the regroup gesture.
 - **First flow (2026-12-22)** — with no flows or groups, the table and its toolbar give way to one starter:
   *Start with your first flow*, a large red **Add flow**, and links to import from a spreadsheet or set up a group.
 - **Import flows** — an inline paste panel (no modal) above the flow table, under the flow toolbar: paste spreadsheet rows (TSV/CSV, header auto-detect: `origin`/`from` · `destination`/`to` · `distance` [km, m, cm, mm, yd, mi and in convert to ft] · `moves`/`thru`/`rate` · `lift`/`height`; each column converts by its own heading, `m`/`metres` included; semicolons work; `12,5` and moves *per day*, cycle times and rows over the limits are skipped with the reason; moves per minute or second become per hour; headerless input assumes origin, destination, distance, thru[, lift] order) → preview + skipped-row reasons → "Add N flows". A project holds 500 routes: the panel says how many still fit. Parser is pure (`src/lib/flowImport.ts`).
@@ -888,13 +888,14 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 
 Groups are named, organizational zones (e.g. "ASRS", "Dock") — they structure the table visually but do **not** change fleet sizing: demand still pools **per `vehicleId`** across the whole project (`⌈Σ raw CB18⌉`, `⌈Σ raw ML2⌉`). A CB18 used in two different groups shares one pool.
 
-- **No grouping UI appears until a group is created.** With zero groups the table is a plain flat list of flows.
+- **Group is the table's first column** (2026-12-26). A flow without a group shows *+ Group*: name a new one, pick one of the project's, and tick *Also the N rows below* to take the rest of the ungrouped rows with it. The tool suggests no names.
 - Group names live at the project level in `flowGroups: string[]` (ordered; Zod `.default([])`). The effective group list is `flowGroups ∪ distinct flow.sectionName` so legacy projects that only carry `sectionName` still display.
 - Each flow references its group via the existing `flow.sectionName` (no flow-schema change).
-- **`+Group`** appends a new group with a placeholder name and focuses its header for **inline renaming** (a real text input committed on blur/Enter — no browser prompt).
-- A group renders as a **grey band**, the look of ROM Pricing's: inline-editable name · flow count · a red **Add flow** · its **total demand** under the Demand column (`Σ rawVehicles`, before rounding; the fleet still pools per `vehicleId`) · × to delete. Groups have no colours (retired 2026-12-26; a saved `flowGroupColors` is ignored on load).
-- Flows with no `sectionName` render as plain rows (no header) after the group sections.
-- Deleting a group (× on its header) un-assigns its member flows (`sectionName → undefined`); it does not delete the flows.
+- **Add group** sits under the table beside **Add flow** (and as *set up a group first* on the starter). It adds a group with its first row, its name ready to type over. The name is a text box in the cell, stored on blur or Enter.
+- A group is **one cell beside all its rows**: name · *3 flows, 40 moves/hr* · *2.62 vehicles* (`Σ rawVehicles`, not rounded, as groups share vehicles; moves count the flows the fleet is sized for) · **+** and **×**, shown on hover, focus and touch. Until a flow is filled in it shows only the flow count. An emptied group keeps a row with **Add flow**. A stronger line separates groups. Phones and small tablets (900 px and under) show the list, with the same name and totals over each group. Groups have no colours (a saved `flowGroupColors` is ignored on load).
+- **Import** reads a *Group*, *Area* or *Zone* column when the pasted rows have a header.
+- Flows with no `sectionName` come after the groups.
+- Deleting a group (× in its cell) un-assigns its member flows (`sectionName → undefined`); it does not delete the flows.
 
 ### Headroom color thresholds (display only)
 

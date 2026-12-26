@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { flowMissing } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -16,6 +16,8 @@ import { cycleDerivation } from '@/src/lib/derivation'
 
 interface Props {
   index: number
+  /** The Group column's cell, on a group's first row and on every row without a group. */
+  groupCell?: ReactNode
   flow: Flow
   vehicles: Vehicle[]
   derived: FlowDerived
@@ -41,6 +43,7 @@ function fmtCycle(sec: number | null): string {
 
 export default function FlowRow({
   index,
+  groupCell,
   flow,
   vehicles,
   derived,
@@ -62,6 +65,7 @@ export default function FlowRow({
 
   const rowClass = [
     'flow-row',
+    groupCell ? 'starts-group' : '',
     isDragging ? 'dragging' : '',
     isDragOver ? (dragOverAfter ? 'drag-over-after' : 'drag-over-before') : '',
   ].filter(Boolean).join(' ')
@@ -96,6 +100,7 @@ export default function FlowRow({
       onDragOver={e => { e.preventDefault(); onDragOverFlow(overFromEvent(e)) }}
       onDrop={e => { e.preventDefault(); onDropFlow(overFromEvent(e)) }}
     >
+      {groupCell}
       <td className="flow-meta-cell">
         <button
           type="button"
