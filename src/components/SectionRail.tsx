@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { percentOf, type Progress } from '@/src/lib/completeness'
 
 export interface RailItem {
@@ -32,27 +32,29 @@ export default function SectionRail({ items, overall, children }: { items: RailI
   const [activeId, setActiveId] = useState<string>(items[0]?.id ?? '')
   const ids = items.map(s => s.id).join(' ')
 
+  /** Set while a click scrolls the page: the section clicked stays highlighted, also one too near the end to reach the top. */
+  const jump = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const holdJump = () => {
+    if (jump.current) clearTimeout(jump.current)
+    jump.current = setTimeout(() => { jump.current = null }, 200)
+  }
+
   useEffect(() => {
-    // Highlight the section currently closest to the top of the viewport.
-    const observer = new IntersectionObserver(
-      entries => {
-        const visible = entries.filter(e => e.isIntersecting)
-        if (visible.length === 0) return
-        const top = visible.reduce((a, b) => (a.intersectionRatio >= b.intersectionRatio ? a : b))
-        if (top.target.id) setActiveId(top.target.id)
-      },
-      { rootMargin: '-30% 0px -60% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
-    )
-    for (const id of ids.split(' ')) {
-      const el = document.getElementById(id)
-      if (el) observer.observe(el)
+    // Highlight the last section whose top is at the header or above it.
+    const onScroll = () => {
+      if (jump.current) { holdJump(); return }
+      const line = (document.querySelector('.hero-bar')?.getBoundingClientRect().bottom ?? 0) + 40
+      const at = ids.split(' ').filter(id => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line).at(-1)
+      setActiveId(at ?? ids.split(' ')[0])
     }
-    return () => observer.disconnect()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [ids])
 
   const goTo = (id: string) => {
     const el = document.getElementById(id)
     if (!el) return
+    holdJump()
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     setActiveId(id)
   }

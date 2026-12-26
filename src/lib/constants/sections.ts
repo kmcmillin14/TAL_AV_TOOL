@@ -4,9 +4,8 @@ import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 // All 12 sections of the Step 1 intake form, in four tiers (owner, 2026-12-15): Part A vehicle
 // qualification (feeds Compatibility) → Part B software & installation (Pricing's complexity score) →
 // fleet sizing → proposal detail. The order here is the order they render on the
-// page and in the SectionNav, and `num` is derived from it. `requiredFields` mirrors the visible
-// markers ONE FOR ONE — red asterisks (fit check), the Wi-Fi marker and the grey Sizing tags on the schedule — that is
-// the contract. Part B sections carry an `axis` instead: their questions are the complexity list's own,
+// page and in the SectionNav, and `num` is derived from it. `requiredFields` are the
+// answers completeness counts. Part B sections carry an `axis` instead: their questions are the complexity list's own,
 // so they can't drift. How much of a section is answered: `src/lib/completeness.ts`.
 
 export type SectionTier = 'qualification' | 'complexity' | 'sizing' | 'proposal'

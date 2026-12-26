@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { reportError } from '@/src/lib/notify'
-import { get, set, useForm, useFieldArray, type Resolver, type SubmitHandler } from 'react-hook-form'
+import { get, set, useForm, useFieldArray, type Control, type FieldPath, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { Controller } from '@/src/components/Controller'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
@@ -20,10 +20,10 @@ import { FORM_SECTIONS, TIER_LABELS } from '@/src/lib/constants/sections'
 import { sectionStatus } from '@/src/lib/completeness'
 import { asksStacking, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
-import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
 import SectionNav from './SectionNav'
 import { emptyFlow, newFlowId } from '@/src/lib/ids'
-import QuestionList from '@/src/components/QuestionList'
+import QuestionList, { QRow, QRows } from '@/src/components/QuestionList'
+import Seg from '@/src/components/Seg'
 import { hasRackingStop, pickDropLocations } from '@/src/lib/pickDrop'
 import PickDropHeights from '@/src/components/PickDropHeights'
 import LoadTable from '@/src/components/LoadTable'
@@ -67,19 +67,6 @@ function initialLoadRows(initialData?: Partial<ProjectFormData>): LoadRow[] {
     customDescription: initialData?.customPalletDescription,
     otherDescription: initialData?.otherUnitTypeDescription,
   }]
-}
-
-/** Legacy projects captured one avgDistance + throughput pair instead of flows.
- *  Synthesize a single starter flow row from them (round-trip ÷ 2, same as the
- *  retired Step 3 seed button) — persisted only once the user edits the form. */
-function initialFlowRows(initialData?: Partial<ProjectFormData>): ProjectFormData['flows'] {
-  if (initialData?.flows?.length) return initialData.flows.map(blankZeros)
-  const thru = initialData?.requiredThroughputPerHour ?? 0
-  const dist = initialData?.avgDistanceFt ?? 0
-  if (thru <= 0 && dist <= 0) return []
-  return [blankZeros({
-    ...emptyFlow(), distanceFt: initialData?.distanceType === 'round_trip' ? dist / 2 : dist, thruPerHr: thru,
-  })]
 }
 
 // Empty strings and NaN mean "the user cleared this field". Keep the key with
@@ -136,26 +123,6 @@ export function cleanFormData(data: Partial<ProjectFormData>): Partial<ProjectFo
   ) as Partial<ProjectFormData>
 }
 
-/** Field markers. Fit-check inputs carry no per-field mark: Part A's heading says it once
- *  ("Used by the fit check"), and the inputs no gate reads sit behind "More site details".
- *  Inputs another step reads get a small grey tag naming that step. Hover gives the detail.
- *  No intake answer is required — red is kept for the questionnaire's flagged answers.
- */
-const MARK_TITLES = {
-  compat: 'Used by the fit check — Step 2 matches this against every vehicle, and a blank leaves the vehicle In Progress rather than Compatible',
-  widens: 'Feeds ROM pricing — leaving it blank scores as "simple" and widens the quoted range',
-  sizing: 'Used by Fleet Sizing — sets the hours the fleet runs',
-} as const
-
-type MarkRole = keyof typeof MARK_TITLES
-const TAG_TEXT: Partial<Record<MarkRole, string>> = { widens: 'ROM Pricing', sizing: 'Sizing' }
-
-function Mark({ roles }: { roles: MarkRole[] }) {
-  const tags = roles.map(r => TAG_TEXT[r]).filter(Boolean)
-  if (tags.length === 0) return null
-  return <span className="fld-tag" title={roles.map(r => MARK_TITLES[r]).join(' · ')}>{tags.join(' · ')}</span>
-}
-
 function TierBand({ label, hint }: { label: string; hint?: string }) {
   return (
     <div className="form-tier-band">
@@ -170,6 +137,31 @@ function TierBand({ label, hint }: { label: string; hint?: string }) {
 // leaves the raw imperial number in a metric-labelled field, which then re-parses
 // (÷ factor) into a corrupted value on the next edit. The Step-1 page listens.
 const reloadForm = () => window.dispatchEvent(new Event('tal:form-reload'))
+
+const PALLET_ENTRIES = Object.entries(PALLET_ENTRY_LABELS)
+const YES_NO_UNSURE = YES_NO_UNSURE_ANSWERS.map(o => [o.value, o.label] as const)
+const STACKING_TYPES = PALLET_STACKING_TYPES.map(t => [t.value, t.label] as const)
+
+/** A row of buttons bound to a field. Pressing the chosen one clears it, unless `keep`. */
+function Pick({ name, control, opts, keep, onPicked, onSave }: {
+  name: FieldPath<ProjectFormData>; control: Control<ProjectFormData, unknown, ProjectFormData>
+  opts: readonly (readonly [string | boolean, string])[]; keep?: boolean
+  onPicked?: (value: string | boolean | undefined) => void; onSave: () => void
+}) {
+  return (
+    <Controller name={name} control={control} render={({ field }) => (
+      <Seg opts={opts} value={field.value as string | boolean | undefined} onPick={k => {
+        const next = !keep && field.value === k ? undefined : k
+        field.onChange(next)
+        onPicked?.(next)
+        onSave()
+      }} />
+    )} />
+  )
+}
+
+const FieldError = ({ error }: { error?: { message?: string } }) =>
+  error ? <div className="help" style={{ color: 'var(--bad)' }}>{error.message}</div> : null
 
 export default function ApplicationForm({ initialData, projectId, unitSystem }: Props) {
   const router = useRouter()
@@ -197,7 +189,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
       barcodeScanningRequired: initialData?.barcodeScanningRequired,
       sharedTrafficTypes: initialData?.sharedTrafficTypes ?? [],
       distanceType: initialData?.distanceType ?? 'one_way',
-      flows: initialFlowRows(initialData),
+      flows: (initialData?.flows ?? []).map(blankZeros),
       loads: initialLoadRows(initialData),
     },
   })
@@ -393,18 +385,8 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   // Display helpers
   const dLabel = unitSystem === 'metric' ? 'm' : 'ft'
 
-  // Checked against each vehicle's rated range (either end outside it rules the vehicle out).
   const tempProps = { control, imperialUnit: '°F', metricUnit: '°C', toDisplay: fToC, toStorage: cToF, step: '1', isMetric: unitSystem === 'metric', iDec: 0, mDec: 1, empty: null }
-  const tempRange = (<>
-    <div className="fld">
-      <label>Coldest temperature</label>
-      <UnitInput {...tempProps} name="tempMinF" ariaLabel="Coldest temperature" placeholder={unitSystem === 'metric' ? '2' : '35'} />
-    </div>
-    <div className="fld">
-      <label>Warmest temperature</label>
-      <UnitInput {...tempProps} name="tempMaxF" ariaLabel="Warmest temperature" placeholder={unitSystem === 'metric' ? '40' : '104'} />
-    </div>
-  </>)
+  const pickProps = { control, onSave: onBlurSave }
 
   const toggled = (list: string[], value: string) => (list.includes(value) ? list.filter(x => x !== value) : [...list, value])
   const chip = (label: string, on: boolean, onChange: () => void, locked = false) => (
@@ -457,113 +439,41 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         {/* ===== Section 01: What are you moving? — one block per load ===== */}
         <FormSection {...secProps('section-01')}>
           {/* Shared with the questionnaire — one row per load (src/components/LoadTable.tsx). */}
-          <div data-tour="loads"><LoadTable control={control} isMetric={unitSystem === 'metric'} mark={<Mark roles={['compat']} />} /></div>
-          {(hasPalletLoad || hasStackableLoad) && (
-            <div className="fld-grid-4" style={{ marginTop: 16 }}>
-              {/* Pallet entry drives the Pallet Entry soft gate
-                  (src/calc/gates.ts) — project-level, asked once under the table. */}
-              {hasPalletLoad && (
-                <div className="fld">
-                  <label>Pallet Entry <Mark roles={['compat']} /></label>
-                  <select
-                    {...register('palletEntryType', {
-                      setValueAs: v => (v === '' ? undefined : v),
-                      onBlur: onBlurSave,
-                    })}
-                    defaultValue={initialData?.palletEntryType || ''}
-                  >
-                    <option value="">Select…</option>
-                    {Object.entries(PALLET_ENTRY_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-                  </select>
-                  <div className="help">Matched against each vehicle in Step 2.</div>
-                </div>
-              )}
-
-              {hasPalletLoad && (
-                <div className="fld">
-                  <label>Boards across the bottom?</label>
-                  <Controller
-                    name="bottomBoardsBlock"
-                    control={control}
-                    render={({ field }) => (
-                      <div className="seg-toggle">
-                        {YES_NO_UNSURE_ANSWERS.map(o => (
-                          <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
-                            onClick={() => { field.onChange(field.value === o.value ? undefined : o.value); onBlurSave() }}>{o.label}</button>
-                        ))}
-                      </div>
-                    )}
-                  />
-                  <div className="help">Where the forks go in</div>
-                </div>
-              )}
-
-              {/* Stacking is project-level like pallet entry, asked once under the
-                  table. Pin-and-post / cup-and-cap interlock
-                  the stack and RED-flag every vehicle; flat / other are a
-                  site-walk review (src/calc/gates.ts). */}
-              {hasStackableLoad && (
-                <div className="fld">
-                  <label>AGV required to stack or destack {stackNoun}? <Mark roles={['compat']} /> <FollowUpMarker /></label>
-                  <Controller
-                    name="palletStacking"
-                    control={control}
-                    render={({ field }) => (
-                      <div className="seg-toggle">
-                        {YES_NO_UNSURE_ANSWERS.map(o => (
-                          <button
-                            key={o.value} type="button"
-                            className={`seg-btn${field.value === o.value ? ' on' : ''}`}
-                            onClick={() => {
-                              const next = field.value === o.value ? undefined : o.value
-                              field.onChange(next)
-                              if (next !== 'yes') {
-                                setValue('palletStackingType', undefined, { shouldDirty: true })
-                                setValue('palletStackCount', undefined, { shouldDirty: true })
-                              }
-                              onBlurSave()
-                            }}
-                          >{o.label}</button>
-                        ))}
-                      </div>
-                    )}
-                  />
-                  {palletStacking === 'yes' && (
-                    <SubQuestions>
-                      <div className="fld">
-                        <label>Stacking type</label>
-                        <select
-                          {...register('palletStackingType', { setValueAs: v => (v === '' ? undefined : v), onBlur: onBlurSave })}
-                          defaultValue={initialData?.palletStackingType || ''}
-                        >
-                          <option value="">Select…</option>
-                          {PALLET_STACKING_TYPES.map(t => (
-                            <option key={t.value} value={t.value}>{t.label}</option>
-                          ))}
-                        </select>
-                        <div className="help">Pin and post or cup and cap interlock the stack, so no vehicle can handle it. Only the CB18 stacks at all.</div>
-                      </div>
-                      <div className="fld">
-                        <label>How many stacked?</label>
-                        <input
-                          type="number" min="2" max="20" step="1" inputMode="numeric" className="mono"
-                          placeholder="2"
-                          defaultValue={initialData?.palletStackCount ?? ''}
-                          {...register('palletStackCount', { valueAsNumber: true, onBlur: onBlurSave })}
-                        />
-                        <div className="help">Pallets per stack.</div>
-                      </div>
-                    </SubQuestions>
-                  )}
-                </div>
-              )}
-
-            </div>
-          )}
+          <div data-tour="loads"><LoadTable control={control} isMetric={unitSystem === 'metric'} /></div>
+          <QRows>
+            {/* Pallet entry drives the Pallet Entry soft gate (src/calc/gates.ts); both pallet questions and stacking are
+                project-level, asked once under the table. */}
+            {hasPalletLoad && <>
+              <QRow label="Pallet entry" hint="Checked against each vehicle in Step 2">
+                <Pick {...pickProps} name="palletEntryType" opts={PALLET_ENTRIES} />
+              </QRow>
+              <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
+                <Pick {...pickProps} name="bottomBoardsBlock" opts={YES_NO_UNSURE} />
+              </QRow>
+            </>}
+            {/* Pin-and-post / cup-and-cap interlock the stack and RED-flag every vehicle; flat / other are a review. */}
+            {hasStackableLoad && (
+              <QRow label={`Must the vehicle stack or unstack ${stackNoun}?`}>
+                <Pick {...pickProps} name="palletStacking" opts={YES_NO_UNSURE} onPicked={v => {
+                  if (v === 'yes') return
+                  setValue('palletStackingType', undefined, { shouldDirty: true })
+                  setValue('palletStackCount', undefined, { shouldDirty: true })
+                }} />
+              </QRow>
+            )}
+            {hasStackableLoad && palletStacking === 'yes' && <>
+              <QRow follow label="Stacking type" hint="No vehicle can handle pin and post or cup and cap. Only the CB18 stacks at all.">
+                <Pick {...pickProps} name="palletStackingType" opts={STACKING_TYPES} />
+              </QRow>
+              <QRow follow label="How many high?" hint="Pallets per stack" htmlFor="i-stack-count">
+                <input id="i-stack-count" type="number" min="2" max="20" step="1" inputMode="numeric" className="mono" placeholder="2"
+                  {...register('palletStackCount', { valueAsNumber: true, onBlur: onBlurSave })} />
+              </QRow>
+            </>}
+          </QRows>
           {loadFields.length > 1 && (
             <div className="help" style={{ marginTop: 8 }}>
-              Each load is checked separately in Step 2. A vehicle that fits some
-              (not all) loads is judged on the ones it takes.
+              Each load is checked separately. A vehicle that fits only some loads is judged on the ones it takes.
             </div>
           )}
         </FormSection>
@@ -572,145 +482,70 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         <FormSection {...secProps('section-02')}>
           {/* Shared with the questionnaire — one way to ask transfer type and
               pick-off / drop-off (heights drive the lift gate in Step 2). */}
-          <PickDropHeights control={control} isMetric={unitSystem === 'metric'} />
+          <QRows><PickDropHeights control={control} isMetric={unitSystem === 'metric'} /></QRows>
         </FormSection>
 
         {/* ===== Section 03: General Site Info ===== */}
         <FormSection {...secProps('section-03')}>
-          <div className="fld-grid-4">
-            <div className="fld">
-              <label>Operating Environment <Mark roles={['compat']} /></label>
-              <Controller
-                name="outdoorRequired"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => { field.onChange(false); onBlurSave() }}>Indoor</button>
-                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => { field.onChange(true); onBlurSave() }}>Outdoor</button>
-                  </div>
-                )}
-              />
-              <div className="help">Outdoor red-flags vehicles not rated for it</div>
-            </div>
-            <div className="fld">
-              <label>Temperature Environment <Mark roles={['compat']} /></label>
-              <Controller
-                name="temperatureEnvironment"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    {(['ambient', 'refrigerated', 'freezer'] as const).map(opt => (
-                      <button
-                        key={opt}
-                        type="button"
-                        className={`seg-btn${field.value === opt ? ' on' : ''}`}
-                        onClick={() => { field.onChange(opt); onBlurSave() }}
-                      >
-                        {opt === 'ambient' ? 'Ambient' : opt === 'refrigerated' ? 'Refrigerated' : 'Freezer'}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              />
-              <div className="help">Refrigerated is a review · Freezer rules a vehicle out unless rated</div>
-            </div>
-            {tempRange}
-            <div className="fld">
-              <label>Ramps on Site? <Mark roles={['compat', 'widens']} /></label>
-              <Controller
-                name="rampRequired"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    {([[false, 'No'], [true, 'Yes'], [undefined, 'Not sure']] as const).map(([v, label]) => (
-                      <button key={label} type="button" className={`seg-btn${(v === undefined ? rampUnsure : field.value === v) ? ' on' : ''}`}
-                        onClick={() => {
-                          field.onChange(v)
-                          const rest = (getValues('unsureAnswers') ?? []).filter(k => k !== 'rampRequired')
-                          setValue('unsureAnswers', v === undefined ? [...rest, 'rampRequired'] : rest)
-                          onBlurSave()
-                        }}>{label}</button>
-                    ))}
-                  </div>
-                )}
-              />
-              <div className="help">Checked against each vehicle&rsquo;s slope rating</div>
-            </div>
-            {rampRequired && (
-              <>
-                <div className="fld">
-                  <label>Max Ramp Grade</label>
-                  <div className="input-with-unit">
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      max="30"
-                      className="mono"
-                      placeholder="0"
-                      {...register('maxRampGrade', { valueAsNumber: true, onBlur: onBlurSave })}
-                    />
-                    <div className="unit">%</div>
-                  </div>
+          <QRows>
+            <QRow label="Indoor or outdoor?" hint="Outdoor rules out vehicles not rated for it">
+              <Pick {...pickProps} name="outdoorRequired" keep opts={[[false, 'Indoor'], [true, 'Outdoor']]} />
+            </QRow>
+            <QRow label="Temperature" hint="Refrigerated is a review · Freezer rules a vehicle out unless rated">
+              <Pick {...pickProps} name="temperatureEnvironment" keep opts={[['ambient', 'Ambient'], ['refrigerated', 'Refrigerated'], ['freezer', 'Freezer']]} />
+            </QRow>
+            {/* Checked against each vehicle's rated range (either end outside it rules the vehicle out). */}
+            <QRow label="Coldest temperature">
+              <UnitInput {...tempProps} name="tempMinF" ariaLabel="Coldest temperature" placeholder={unitSystem === 'metric' ? '2' : '35'} />
+            </QRow>
+            <QRow label="Warmest temperature">
+              <UnitInput {...tempProps} name="tempMaxF" ariaLabel="Warmest temperature" placeholder={unitSystem === 'metric' ? '40' : '104'} />
+            </QRow>
+            <QRow label="Ramps on site?" hint="Checked against each vehicle’s slope rating">
+              <Controller name="rampRequired" control={control} render={({ field }) => (
+                <Seg opts={[['no', 'No'], ['yes', 'Yes'], ['unsure', 'Not sure']]}
+                  value={rampUnsure ? 'unsure' : field.value == null ? undefined : field.value ? 'yes' : 'no'}
+                  onPick={k => {
+                    field.onChange(k === 'unsure' ? undefined : k === 'yes')
+                    const rest = (getValues('unsureAnswers') ?? []).filter(u => u !== 'rampRequired')
+                    setValue('unsureAnswers', k === 'unsure' ? [...rest, 'rampRequired'] : rest)
+                    onBlurSave()
+                  }} />
+              )} />
+            </QRow>
+            {rampRequired && <>
+              <QRow follow label="Steepest slope">
+                <div className="input-with-unit">
+                  <input type="number" step="0.5" min="0" max="30" className="mono" placeholder="0" aria-label="Steepest slope"
+                    {...register('maxRampGrade', { valueAsNumber: true, onBlur: onBlurSave })} />
+                  <div className="unit">%</div>
                 </div>
-                <div className="fld">
-                  <label>Ramp Distance ({dLabel})</label>
-                  <UnitInput {...aisleProps} name="rampDistanceFt" ariaLabel="Ramp distance" placeholder="0" />
-                </div>
-              </>
-            )}
-            <div className="fld">
-              <label>Wi-Fi Along the Routes? <Mark roles={['widens']} /></label>
-              <Controller
-                name="networkReady"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => { field.onChange(field.value === false ? undefined : false); onBlurSave() }}>No</button>
-                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => { field.onChange(field.value === true ? undefined : true); onBlurSave() }}>Yes</button>
-                  </div>
-                )}
-              />
-              <div className="help">Every vehicle needs it · blank is a review</div>
-            </div>
-            <div className="fld">
-              <label>Floor Condition</label>
-              <Controller
-                name="floorCondition"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    {FLOOR_CONDITIONS.map(c => (
-                      <button key={c} type="button" className={`seg-btn${field.value === c ? ' on' : ''}`} onClick={() => { field.onChange(field.value === c ? '' : c); onBlurSave() }}>{c}</button>
-                    ))}
-                  </div>
-                )}
-              />
-              <div className="help">Rough is a review</div>
-            </div>
+              </QRow>
+              <QRow follow label="Ramp length">
+                <UnitInput {...aisleProps} name="rampDistanceFt" ariaLabel="Ramp length" placeholder="0" />
+              </QRow>
+            </>}
+            <QRow label="Wi-Fi along the routes?" hint="Every vehicle needs it · blank is a review">
+              <Pick {...pickProps} name="networkReady" opts={[[false, 'No'], [true, 'Yes']]} />
+            </QRow>
+            <QRow label="Floor condition" hint="Rough is a review">
+              <Pick {...pickProps} name="floorCondition" opts={FLOOR_CONDITIONS.map(c => [c, c] as const)} />
+            </QRow>
             {/* Two aisles, two checks: driving through, and turning to pick or place. */}
-            <div className="fld">
-              <label>Drive aisle width</label>
+            <QRow label="Drive aisle width" hint="Narrowest aisle the vehicle only travels through">
               <UnitInput {...aisleProps} name="driveAisleWidthFt" ariaLabel="Drive aisle width" placeholder={unitSystem === 'metric' ? '2.4' : '8'} />
-              <div className="help">Narrowest aisle the vehicle only travels through</div>
-            </div>
+            </QRow>
             {atRack && (
-              <div className="fld">
-                <label>Rack aisle width</label>
+              <QRow label="Rack aisle width" hint="Between rack faces, where it turns to pick or place">
                 <UnitInput {...aisleProps} name="rackingAisleWidthFt" ariaLabel="Rack aisle width" placeholder={unitSystem === 'metric' ? '3.7' : '12'} />
-                <div className="help">Between rack faces, where it turns to pick or place</div>
-              </div>
+              </QRow>
             )}
-          </div>
-          <div className="fld-grid-4" style={{ marginTop: 16 }}>
-            <div className="fld span-2">
-              <label>Dust, Wash-down or Humidity?</label>
+            <QRow label="Dust, wash-down or humidity?" hint="Choose any">
               <div className="cert-grid">
                 {DUST_MOISTURE_OPTS.map(o => chip(o, dustMoisture.includes(o), () => setValue('dustMoisture', toggled(dustMoisture, o), { shouldDirty: true })))}
               </div>
-            </div>
-            <div className="fld span-2">
-              <label>Special Applications</label>
+            </QRow>
+            <QRow label="Special applications" hint="Choose any">
               <div className="cert-grid">
                 {ASKED_SPECIALTIES.map(o => chip(o.label, specialties.includes(o.value), () => setValue('specialtyApplications', toggled(specialties, o.value), { shouldDirty: true })))}
                 {chip('Trailer loading or unloading', trailerOn, () => {
@@ -719,28 +554,21 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                   if (trailerOn) setValue('specialtyApplications', specialties.filter(s => !s.startsWith('Trailer')), { shouldDirty: true })
                 }, trailerStop)}
               </div>
-            </div>
-          </div>
+            </QRow>
+          </QRows>
         </FormSection>
 
         {/* ===== Section 04: Certifications ===== */}
         <FormSection {...secProps('section-04')}>
-          <div className="fld-grid-4">
-            <div className="fld span-4">
-              {/* No marker: an empty certifications list is the NORMAL answer —
-                  most projects need none, and the gate skips when nothing is
-                  selected (ARCHITECTURE §3, "optional soft gate"). Marking it
-                  would nag every project for a field that is already answered
-                  by being left alone. */}
-              <label>Required Certifications</label>
+          <QRows>
+            {/* No marker: an empty certifications list is the NORMAL answer — most projects need none, and the gate
+                skips when nothing is selected (ARCHITECTURE §3, "optional soft gate"). */}
+            <QRow label="Required certifications" hint="A vehicle without a chosen one is ruled out · a missing ISO 3691-4 or ANSI B56.1 / B56.5 is a review">
               <div className="cert-grid">
                 {CERTIFICATIONS.map(cert => chip(cert, certifications.includes(cert), () => setValue('certifications', toggled(certifications, cert), { shouldDirty: true })))}
               </div>
-              <div className="help">
-                A vehicle without a selected certification is ruled out · a missing ISO 3691-4 or ANSI B56.1 / B56.5 is a review
-              </div>
-            </div>
-          </div>
+            </QRow>
+          </QRows>
         </FormSection>
 
         <TierBand label={TIER_LABELS.complexity} hint="Answers here configure Software and Professional services on ROM Pricing" />
@@ -758,125 +586,40 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
         {/* ===== Section 07: Operating schedule ===== */}
         <FormSection {...secProps('section-07')}>
-          <div className="fld-row-3">
-            <div className="fld">
-              <label>Shifts per Day <Mark roles={['sizing']} /></label>
-              <input
-                type="number"
-                {...SCHEDULE_LIMITS.shiftsPerDay}
-                className="mono"
-                placeholder="2"
-                {...register('shiftsPerDay', { valueAsNumber: true, onBlur: onBlurSave })}
-              />
-              <div className="help">Integer, 1–3</div>
-              {errors.shiftsPerDay && (
-                <div className="help" style={{ color: 'var(--bad)' }}>{errors.shiftsPerDay.message}</div>
-              )}
-            </div>
-
-            <div className="fld">
-              <label>Hours per Shift <Mark roles={['sizing']} /></label>
-              <input
-                type="number"
-                {...SCHEDULE_LIMITS.hoursPerShift}
-                className="mono"
-                placeholder="8"
-                {...register('hoursPerShift', { valueAsNumber: true, onBlur: onBlurSave })}
-              />
-              <div className="help">4–12, decimal OK (e.g. 8.5)</div>
-              {errors.hoursPerShift && (
-                <div className="help" style={{ color: 'var(--bad)' }}>{errors.hoursPerShift.message}</div>
-              )}
-            </div>
-
-            <div className="fld">
-              <label>Op. Hours / Day</label>
-              <input
-                readOnly
-                className="mono"
-                style={{ background: 'var(--bg-surface-2)', color: 'var(--text-tertiary)' }}
-                value={shiftsPerDay && hoursPerShift ? `${(shiftsPerDay * hoursPerShift).toFixed(1)} hr/day` : '—'}
-              />
-              <div className="help">Auto: shifts × hours</div>
-            </div>
-          </div>
-
-          <div className="fld-row-3">
-            <div className="fld">
-              <label>Operating Days Pattern <Mark roles={['sizing']} /></label>
-              <Controller
-                name="operatingDaysPattern"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    {['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom'].map(opt => (
-                      <button
-                        key={opt}
-                        type="button"
-                        className={`seg-btn${field.value === opt ? ' on' : ''}`}
-                        onClick={() => { field.onChange(opt); onBlurSave() }}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              />
-              {operatingDaysPattern === 'Custom' && (
-                <div className="cert-grid" style={{ marginTop: 8 }}>
-                  {WEEKDAYS.map(day => {
-                    const on = operatingDaysCustom.includes(day)
-                    return (
-                      <label key={day} className={`chk${on ? ' on' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          onChange={() => toggleCustomDay(day)}
-                        />
-                        <span className="box">
-                          {on && <Icon name="check" size={10} />}
-                        </span>
-                        <span>{day}</span>
-                      </label>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="fld">
-              <label>Breaks per Shift</label>
-              <input
-                type="number"
-                min="0"
-                max="4"
-                className="mono"
-                placeholder="1"
-                {...register('breaksPerShift', { valueAsNumber: true, onBlur: onBlurSave })}
-              />
-              {errors.breaksPerShift && (
-                <div className="help" style={{ color: 'var(--bad)' }}>{errors.breaksPerShift.message}</div>
-              )}
-            </div>
-
-            <div className="fld">
-              <label>Break Duration (min)</label>
+          <QRows>
+            <QRow label="Shifts per day" hint="1 to 3" htmlFor="i-shifts">
+              <input id="i-shifts" type="number" {...SCHEDULE_LIMITS.shiftsPerDay} className="mono" placeholder="2"
+                {...register('shiftsPerDay', { valueAsNumber: true, onBlur: onBlurSave })} />
+              <FieldError error={errors.shiftsPerDay} />
+            </QRow>
+            <QRow label="Hours per shift" htmlFor="i-hours"
+              hint={shiftsPerDay && hoursPerShift ? `${+(shiftsPerDay * hoursPerShift).toFixed(1)} operating hours a day` : '4 to 12, decimals OK'}>
+              <input id="i-hours" type="number" {...SCHEDULE_LIMITS.hoursPerShift} className="mono" placeholder="8"
+                {...register('hoursPerShift', { valueAsNumber: true, onBlur: onBlurSave })} />
+              <FieldError error={errors.hoursPerShift} />
+            </QRow>
+            <QRow label="Operating days">
+              <Pick {...pickProps} name="operatingDaysPattern" keep opts={['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom'].map(d => [d, d] as const)} />
+            </QRow>
+            {operatingDaysPattern === 'Custom' && (
+              <QRow follow label="Which days?">
+                <div className="cert-grid">{WEEKDAYS.map(day => chip(day, operatingDaysCustom.includes(day), () => toggleCustomDay(day)))}</div>
+              </QRow>
+            )}
+            <QRow label="Breaks per shift" htmlFor="i-breaks">
+              <input id="i-breaks" type="number" min="0" max="4" className="mono" placeholder="1"
+                {...register('breaksPerShift', { valueAsNumber: true, onBlur: onBlurSave })} />
+              <FieldError error={errors.breaksPerShift} />
+            </QRow>
+            <QRow label="Length of a break">
               <div className="input-with-unit">
-                <input
-                  type="number"
-                  min="0"
-                  max="60"
-                  className="mono"
-                  placeholder="30"
-                  {...register('breakDurationMin', { valueAsNumber: true, onBlur: onBlurSave })}
-                />
+                <input type="number" min="0" max="60" className="mono" placeholder="30" aria-label="Length of a break"
+                  {...register('breakDurationMin', { valueAsNumber: true, onBlur: onBlurSave })} />
                 <div className="unit">min</div>
               </div>
-              {errors.breakDurationMin && (
-                <div className="help" style={{ color: 'var(--bad)' }}>{errors.breakDurationMin.message}</div>
-              )}
-            </div>
-          </div>
+              <FieldError error={errors.breakDurationMin} />
+            </QRow>
+          </QRows>
         </FormSection>
 
         {/* ===== Section 08: Throughput & distance — the same flows Step 3 sizes ===== */}
@@ -906,7 +649,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                     <UnitInput {...aisleProps} name={`flows.${i}.distanceFt`} ariaLabel={`Route ${i + 1} distance`} placeholder={unitSystem === 'metric' ? '61' : '200'}
                       readOnly={f.distanceSource === 'layout'} />
                     {errors.flows?.[i]?.distanceFt
-                      ? <div className="help" style={{ color: 'var(--bad)' }}>{errors.flows[i].distanceFt.message}</div>
+                      ? <FieldError error={errors.flows[i].distanceFt} />
                       : <div className="help">One-way — the cycle adds the return leg</div>}
                   </div>
                   <div className="fld">
@@ -921,7 +664,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                       />
                       <div className="unit">moves/hr</div>
                     </div>
-                    {errors.flows?.[i]?.thruPerHr && <div className="help" style={{ color: 'var(--bad)' }}>{errors.flows[i].thruPerHr.message}</div>}
+                    <FieldError error={errors.flows?.[i]?.thruPerHr} />
                   </div>
                   <div className="step1-flow-actions">
                     <button
@@ -951,153 +694,77 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
             + Add flow
           </button>
           <div className="help" style={{ marginTop: 8 }}>
-            Material flows — one row per origin → destination movement. These are the same
-            flows the Fleet Engine sizes in Step 3; vehicles are assigned there, never here.
-            Throughput is peak capacity, not average.
+            One row per move. Sizing uses the same flows, and vehicles are chosen there. Enter the peak rate, not the average.
           </div>
         </FormSection>
 
         {/* ===== Section 09: Labor ===== */}
         <FormSection {...secProps('section-09')}>
-          <div className="fld-grid-4">
-            <div className="fld">
-              <label>Operators per Shift</label>
-              <input
-                type="number"
-                min="0"
-                className="mono"
-                placeholder="3"
-                {...register('operatorsPerShift', { valueAsNumber: true, onBlur: onBlurSave })}
-              />
-              <div className="help">Used for labor ROI calculation (optional)</div>
-            </div>
-            <div className="fld">
-              <label>Fully-burdened rate / operator</label>
+          <QRows>
+            <QRow label="Operators per shift doing this work" hint="Used for the payback" htmlFor="i-operators">
+              <input id="i-operators" type="number" min="0" className="mono" placeholder="3"
+                {...register('operatorsPerShift', { valueAsNumber: true, onBlur: onBlurSave })} />
+            </QRow>
+            <QRow label="Yearly cost per operator, all-in" hint="Wages plus benefits and overhead. $65,000 is used if blank.">
               <div className="fld-money">
                 <span className="fld-money-sym" aria-hidden>$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1000"
-                  className="mono"
-                  placeholder="65,000"
-                  {...register('fullyBurdenedRateUsdPerYear', { valueAsNumber: true, onBlur: onBlurSave })}
-                />
+                <input type="number" min="0" step="1000" className="mono" placeholder="65,000" aria-label="Yearly cost per operator"
+                  {...register('fullyBurdenedRateUsdPerYear', { valueAsNumber: true, onBlur: onBlurSave })} />
               </div>
-              <div className="help">$/yr all-in (wage + benefits + overhead). Feeds the payback on Presentation (default $65,000).</div>
-            </div>
-          </div>
+            </QRow>
+          </QRows>
         </FormSection>
 
         <TierBand label={TIER_LABELS.proposal} hint="For the proposal documents — no gate, fleet or price reads these" />
 
         {/* ===== Section 10: Dealer & contact ===== */}
         <FormSection {...secProps('section-10')}>
-          {/* Shared with the questionnaire — look-up plus street / city / state / ZIP. */}
-          <AddressFields control={control} />
-          <div className="fld-grid-4">
-            <div className="fld">
-              <label>TAL Engineer</label>
-              <input
-                type="text"
-                placeholder="e.g. M. Rodriguez"
-                {...register('bastianRep', { onBlur: onBlurSave })}
-              />
-            </div>
-            <div className="fld">
-              <label>Proposal Date</label>
-              <input
-                type="date"
-                className="mono"
-                {...register('proposalDate', { onBlur: onBlurSave })}
-              />
-              <div className="help">Used on customer-facing proposal output</div>
-            </div>
-          </div>
-
-          <div className="fld-grid-4" style={{ marginTop: 14 }}>
-            <div className="fld">
-              <label>OEM Dealer</label>
-              <Controller
-                name="oemDealer"
-                control={control}
-                render={({ field }) => (
-                  <div className="seg-toggle">
-                    {['Raymond', 'Toyota', 'Direct'].map(opt => (
-                      <button
-                        key={opt}
-                        type="button"
-                        className={`seg-btn${field.value === opt ? ' on' : ''}`}
-                        onClick={() => { field.onChange(field.value === opt ? '' : opt); onBlurSave() }}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              />
-            </div>
-            {oemDealer && oemDealer !== 'Direct' && (
-              <>
-                <div className="fld">
-                  <label>Dealership Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Empire Forklift"
-                    {...register('dealershipName', { onBlur: onBlurSave })}
-                  />
-                </div>
-                <div className="fld">
-                  <label>Dealer Representative</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. J. Smith"
-                    {...register('dealerRep', { onBlur: onBlurSave })}
-                  />
-                </div>
-              </>
-            )}
-          </div>
+          <QRows>
+            {/* Shared with the questionnaire — look-up plus street / city / state / ZIP. */}
+            <QRow label="Facility address"><AddressFields control={control} /></QRow>
+            <QRow label="TAL engineer" htmlFor="i-engineer">
+              <input id="i-engineer" type="text" placeholder="e.g. M. Rodriguez" {...register('bastianRep', { onBlur: onBlurSave })} />
+            </QRow>
+            <QRow label="Proposal date" hint="Shown on the presentation" htmlFor="i-proposal">
+              <input id="i-proposal" type="date" className="mono" {...register('proposalDate', { onBlur: onBlurSave })} />
+            </QRow>
+            <QRow label="OEM dealer">
+              <Pick {...pickProps} name="oemDealer" opts={[['Raymond', 'Raymond'], ['Toyota', 'Toyota'], ['Direct', 'Direct']]} />
+            </QRow>
+            {oemDealer && oemDealer !== 'Direct' && <>
+              <QRow follow label="Dealership name" htmlFor="i-dealership">
+                <input id="i-dealership" type="text" placeholder="e.g. Empire Forklift" {...register('dealershipName', { onBlur: onBlurSave })} />
+              </QRow>
+              <QRow follow label="Dealer rep" htmlFor="i-dealer-rep">
+                <input id="i-dealer-rep" type="text" placeholder="e.g. J. Smith" {...register('dealerRep', { onBlur: onBlurSave })} />
+              </QRow>
+            </>}
+          </QRows>
         </FormSection>
 
         {/* ===== Section 11: Timeline ===== */}
         <FormSection {...secProps('section-11')}>
-          <div className="fld-grid-4">
-            <div className="fld">
-              <label>Desired Install Date</label>
-              <input
-                type="date"
-                className="mono"
-                defaultValue={initialData?.desiredInstallDate || ''}
-                {...register('desiredInstallDate', { onBlur: onBlurSave })}
-              />
-              <div className="help">Customer&apos;s target go-live date</div>
-            </div>
-          </div>
+          <QRows>
+            <QRow label="Desired install date" hint="The customer’s target go-live" htmlFor="i-install">
+              <input id="i-install" type="date" className="mono" {...register('desiredInstallDate', { onBlur: onBlurSave })} />
+            </QRow>
+          </QRows>
         </FormSection>
 
         {/* ===== Section 12: Project notes ===== */}
         <FormSection {...secProps('section-12')}>
-          <div className="fld-grid-4">
+          <QRows>
             {/* Site systems the proposal names but no price reads (moved from the Pricing card 2026-12-10). */}
-            <div className="fld span-2">
-              <label>WMS vendor</label>
-              <input type="text" placeholder="e.g. Manhattan, SAP EWM" {...register('wmsVendor', { onBlur: onBlurSave })} />
-            </div>
-            <div className="fld span-2">
-              <label>Other AGV vendor on site</label>
-              <input type="text" placeholder="e.g. Linde, Jungheinrich" {...register('otherAGVVendor', { onBlur: onBlurSave })} />
-            </div>
-            <div className="fld span-4">
-              <label>Notes</label>
-              <textarea
-                rows={4}
-                placeholder="Any additional context, constraints, or notes about this project…"
-                {...register('projectNotes', { onBlur: onBlurSave })}
-              />
-              <div className="help">Visible to all steps. Not included in automated qualification.</div>
-            </div>
-          </div>
+            <QRow label="WMS vendor" htmlFor="i-wms">
+              <input id="i-wms" type="text" placeholder="e.g. Manhattan, SAP EWM" {...register('wmsVendor', { onBlur: onBlurSave })} />
+            </QRow>
+            <QRow label="Other AGV vendor on site" htmlFor="i-agv">
+              <input id="i-agv" type="text" placeholder="e.g. Linde, Jungheinrich" {...register('otherAGVVendor', { onBlur: onBlurSave })} />
+            </QRow>
+            <QRow label="Notes" hint="Seen on every step. Not part of the fit check." htmlFor="i-notes">
+              <textarea id="i-notes" rows={4} placeholder="Anything that would help understand the application" {...register('projectNotes', { onBlur: onBlurSave })} />
+            </QRow>
+          </QRows>
         </FormSection>
 
       </div>

@@ -9,7 +9,6 @@
 import { Fragment, type ReactNode } from 'react'
 import Icon from '@/src/design-system/components/Icon'
 import TypedInput from './TypedInput'
-import { FollowUpMarker } from './SubQuestions'
 import type { CxBinding, CxOption } from '@/src/calc/complexityInputs'
 import { answerOf, fixedPicks, picksOf, setAnswer, setPicks, wholeCount, type CxQuestion } from '@/src/lib/complexityMatrix'
 import type { StoredProject } from '@/src/lib/storage'
@@ -117,7 +116,7 @@ export default function QuestionList({ questions, project, onPatch }: { question
         const followUps = (q.followUps ?? []).filter(fu => !fu.readonly)
         return (
           <Fragment key={q.id}>
-            <QRow label={<>{q.label}{followUps.length > 0 && <FollowUpMarker />}</>}>
+            <QRow label={q.label}>
               <YesNo value={answer} onChange={v => onPatch(setAnswer(q, project, v))} />
             </QRow>
             {answer === true && followUps.map(fu => (

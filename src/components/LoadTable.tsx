@@ -4,8 +4,8 @@
 // way: one row per load, each with its own type (two pallet sizes are two Pallet rows). The type is
 // set by the + button that added the row and shown as the row's label, numbered when there are several
 // of one type. A pallet's standard size is its own column; choosing one fills length, width and height.
+// The weight comes first: it decides the most (owner, 2026-12-26).
 // Sizes store in inches and pounds whatever the display unit (UnitInput converts).
-import type { ReactNode } from 'react'
 import { useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
 import { Controller } from '@/src/components/Controller'
 import Icon from '@/src/design-system/components/Icon'
@@ -27,11 +27,9 @@ const DIMS = [
   { key: 'heightIn', label: 'Height', placeholder: ['60', '152'] },
 ] as const
 
-export default function LoadTable<T extends FieldValues>({ control, isMetric, mark }: {
+export default function LoadTable<T extends FieldValues>({ control, isMetric }: {
   control: Control<T>
   isMetric: boolean
-  /** Beside the title — the intake's "used by the fit check" mark. */
-  mark?: ReactNode
 }) {
   const { fields, append, remove, update } = useFieldArray({ control, name: 'loads' as ArrayPath<T> })
   const rows = ((useWatch({ control, name: 'loads' as Path<T> }) ?? []) as LoadRow[])
@@ -54,11 +52,11 @@ export default function LoadTable<T extends FieldValues>({ control, isMetric, ma
   return (
     <div className="load-list">
       <div className="fld-group-head">
-        <span className="fld-group-title">Your loads {mark}</span>
-        <span className="fld-group-hint">Outside size with the goods on it · weight of the heaviest</span>
+        <span className="fld-group-title">Your loads</span>
+        <span className="fld-group-hint">Outside size with the goods on it</span>
       </div>
       <div className="load-table" role="group" aria-label="Your loads">
-        <div className="load-head" aria-hidden="true"><span>Load</span><span>Pallet size</span><span>Length</span><span>Width</span><span>Height</span><span>Weight</span><span /></div>
+        <div className="load-head" aria-hidden="true"><span>Load</span><b>Weight of the heaviest</b><span>Pallet size</span><span>Length</span><span>Width</span><span>Height</span><span /></div>
         {fields.length === 0 && <div className="load-empty">No loads yet — add the first one below.</div>}
         {fields.map((f, i) => {
           const l = rows[i]
@@ -67,6 +65,11 @@ export default function LoadTable<T extends FieldValues>({ control, isMetric, ma
           return (
             <div className="load-row" key={f.id}>
               <div className="fld load-type"><span className="load-name">{name}</span></div>
+              <div className="fld load-weight">
+                <span className="load-lbl">Weight of the heaviest</span>
+                <UnitInput empty={null} ariaLabel={`${name} weight`} name={path(`loads.${i}.weightLbs`)} control={control} isMetric={isMetric}
+                  imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2,000'} step="1" commas iDec={0} mDec={1} />
+              </div>
               <div className="fld load-size">
                 {isPallet ? (
                   <>
@@ -79,17 +82,12 @@ export default function LoadTable<T extends FieldValues>({ control, isMetric, ma
                 ) : <span className="load-na" aria-hidden="true">—</span>}
               </div>
               {DIMS.map(d => (
-                <div className="fld" key={d.key}>
+                <div className="fld load-dim" key={d.key}>
                   <span className="load-lbl">{d.label}</span>
                   <UnitInput empty={null} ariaLabel={`${name} ${d.label.toLowerCase()}`} name={path(`loads.${i}.${d.key}`)} control={control} isMetric={isMetric}
                     imperialUnit="in" metricUnit="cm" toDisplay={inToCm} toStorage={cmToIn} placeholder={d.placeholder[isMetric ? 1 : 0]} iDec={1} mDec={1} />
                 </div>
               ))}
-              <div className="fld">
-                <span className="load-lbl">Weight</span>
-                <UnitInput empty={null} ariaLabel={`${name} weight`} name={path(`loads.${i}.weightLbs`)} control={control} isMetric={isMetric}
-                  imperialUnit="lbs" metricUnit="kg" toDisplay={lbsToKg} toStorage={kgToLbs} placeholder={isMetric ? '900' : '2000'} step="1" iDec={0} mDec={1} />
-              </div>
               <button type="button" className="tbtn-icon load-remove" aria-label={`Remove ${name}`} title="Remove this load" onClick={() => remove(i)}>
                 <Icon name="x" size={13} />
               </button>

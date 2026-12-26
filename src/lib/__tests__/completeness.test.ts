@@ -36,6 +36,12 @@ describe('completeness', () => {
     expect(sectionProgress(load01, v({ loads: [load('Tote')], palletStacking: 'not_sure' }))).toEqual({ done: 5, total: 6 })
   })
 
+  it('counts a load question only once every load has it', () => {
+    const second = { ...load('Tote'), id: 'l2', weightLbs: undefined, heightIn: null }
+    expect(sectionProgress(FORM_SECTIONS[0], v({ loads: [load('Tote'), second] }))).toEqual({ done: 3, total: 5 })
+    expect(sectionProgress(FORM_SECTIONS[0], v({ loads: [load('Tote'), load('Tote')] }))).toEqual({ done: 5, total: 5 })
+  })
+
   it('counts "Not sure" on the questionnaire, not in the app', () => {
     const q = v({ unsureAnswers: ['rampRequired', 'plcRequired'] })
     expect(questionnaireProgress(site, q)).toEqual({ done: 1, total: 2 })

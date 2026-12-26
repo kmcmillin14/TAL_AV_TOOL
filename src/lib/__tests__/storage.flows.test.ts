@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
-import { createProject, getProject, updateProject, resetProjectsCache } from '../storage'
+import { createProject, getProject, importProjectFromJson, updateProject, resetProjectsCache } from '../storage'
 
 // storage.ts gates its persistence behind `typeof window === 'undefined'`.
 // Vitest runs under the `node` environment, so we attach a minimal
@@ -151,5 +151,39 @@ describe('partial update preserves unspecified fields', () => {
     window.localStorage.setItem('tal:projects', JSON.stringify([saved]))
     resetProjectsCache()
     expect(getProject(p.id)?.flowGroups).toEqual(['Dock'])
+  })
+})
+
+describe('overall averages become one flow', () => {
+  const averages = { requiredThroughputPerHour: 30, avgDistanceFt: 400, distanceType: 'round_trip' }
+  /** Written to the browser, then read as a new session does. */
+  const reopen = (id: string) => {
+    window.localStorage.setItem('tal:projects', JSON.stringify([getProject(id)]))
+    resetProjectsCache()
+  }
+
+  it('on import, one way, and stays deleted once deleted', () => {
+    const { id, flows } = importProjectFromJson(JSON.stringify(averages))
+    expect(flows).toHaveLength(1)
+    expect(flows![0]).toMatchObject({ distanceFt: 200, thruPerHr: 30 })
+    updateProject(id, { flows: [] })
+    reopen(id)
+    expect(getProject(id)?.flows).toEqual([])
+  })
+
+  it('on opening an older project, with the same id every time', () => {
+    const { id } = createProject({ projectName: 'Old', ...averages } as never)
+    reopen(id)
+    const first = getProject(id)?.flows
+    expect(first).toHaveLength(1)
+    resetProjectsCache()
+    expect(getProject(id)?.flows).toEqual(first)
+  })
+
+  it('never replaces the flows a project has', () => {
+    const flow = { id: 'f1', origin: 'A', destination: 'B', distanceFt: 100, thruPerHr: 10 }
+    const { flows } = importProjectFromJson(JSON.stringify({ ...averages, flows: [flow] }))
+    expect(flows).toHaveLength(1)
+    expect(flows![0]).toMatchObject(flow)
   })
 })

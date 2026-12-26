@@ -5,7 +5,6 @@ import { useForm, useFieldArray, useFormContext, useWatch, FormProvider, type Co
 import { Controller } from '@/src/components/Controller'
 import { zodResolver } from '@hookform/resolvers/zod'
 import FormSection from '@/src/components/step1/FormSection'
-import { FollowUpMarker } from '@/src/components/SubQuestions'
 import { QRow, QRows } from '@/src/components/QuestionList'
 import Icon from '@/src/design-system/components/Icon'
 import PickDropHeights from '@/src/components/PickDropHeights'
@@ -95,8 +94,9 @@ const TIER_DETAILS = 'Project details'
 // section headings' numbers, and the per-section "started" progress meter.
 //
 // Order follows how a customer actually thinks about their own project: who
-// they are, why they're here, what they move, how and where it moves, then the
-// specialist topics (certs, interlocks, software), then commercial context.
+// they are, what they move, how and where it moves, then the specialist topics
+// (certs, interlocks, software), then commercial context, and why they are
+// automating last (owner, 2026-12-26).
 // Vehicle interest sits near the end deliberately — asking which truck they
 // want before understanding the application invites anchoring on the wrong one.
 //
@@ -105,26 +105,26 @@ const TIER_DETAILS = 'Project details'
 const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-general', num: '01', short: 'General info', tier: TIER_START,
     fields: ['submissionType', 'projectName', 'customerName', 'facilityLocation', 'customerContactName', 'customerContactRole', 'customerContactEmail', 'customerContactPhone', 'talRepName', 'dealershipName', 'dealerRep', 'partnerCompanyName', 'partnerRepContact', 'opportunityType', 'opportunityNumber', 'isRfq', 'rfqNumber', 'rfqDueDate'] },
-  { id: 'q-sec-why', num: '02', short: 'Why & today', tier: TIER_START,
-    fields: ['projectDrivers', 'currentProcess', 'fullyBurdenedRateUsdPerYear', 'operatorsPerShift', 'hasExistingAutomation', 'existingAutomation', 'hasAgvExperience'] },
-  { id: 'q-sec-loads', num: '03', short: 'What you move', tier: TIER_APP,
+  { id: 'q-sec-loads', num: '02', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'bottomBoardsBlock', 'palletMaterial'] },
-  { id: "q-sec-handling", num: "04", short: "How it's moved", tier: TIER_APP,
+  { id: "q-sec-handling", num: "03", short: "How it's moved", tier: TIER_APP,
     fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'extraTransfers', 'cartsPerTrain', 'trainWeightLbs', 'cartLengthIn', 'cartWidthIn', 'cartClearHeightIn', 'cartClearWidthIn', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
-  { id: 'q-sec-throughput', num: '05', short: 'Volume & schedule', tier: TIER_APP,
+  { id: 'q-sec-throughput', num: '04', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'pickDropLocationCount', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
-  { id: 'q-sec-site', num: '06', short: 'Site', tier: TIER_APP,
+  { id: 'q-sec-site', num: '05', short: 'Site', tier: TIER_APP,
     fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes', 'certifications', 'hazardZoneClassification'] },
-  { id: 'q-sec-software', num: '07', short: 'Equipment & software', tier: TIER_APP,
+  { id: 'q-sec-software', num: '06', short: 'Equipment & software', tier: TIER_APP,
     fields: ['plcRequired', 'plcProtocols', 'interlocks', 'barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable', 'storageTrackingRequired', 'pricingAnswers.wmsTestCopy', 'pricingAnswers.storageLocations'] },
   // Installation (2026-12-15): the complexity questions about the install itself — every one scores
   // Professional services on Pricing (spec: Customer Questionnaire, *Complexity questions*).
-  { id: 'q-sec-install', num: '08', short: 'Installation', tier: TIER_APP,
+  { id: 'q-sec-install', num: '07', short: 'Installation', tier: TIER_APP,
     fields: ['pricingAnswers.brownfield', 'pricingAnswers.productionDuringInstall', 'pricingAnswers.installWindow'] },
-  { id: 'q-sec-commercial', num: '09', short: 'Commercial', tier: TIER_DETAILS,
+  { id: 'q-sec-commercial', num: '08', short: 'Commercial', tier: TIER_DETAILS,
     fields: ['projectStage', 'budgetStatus', 'budgetMin', 'budgetMax', 'roiTargetYears', 'decisionDate', 'targetGoLiveDate', 'toyotaRaymondPartnership', 'toyotaRaymondDealer', 'talHistory'] },
-  { id: 'q-sec-notes', num: '10', short: 'Anything else', tier: TIER_DETAILS,
+  { id: 'q-sec-notes', num: '09', short: 'Anything else', tier: TIER_DETAILS,
     fields: ['vehicleTypesOfInterest', 'specificVehicleInterest', 'vehiclesOfInterest', 'vehicleInMind', 'projectNotes'] },
+  { id: 'q-sec-why', num: '10', short: 'Why & today', tier: TIER_DETAILS,
+    fields: ['projectDrivers', 'currentProcess', 'fullyBurdenedRateUsdPerYear', 'operatorsPerShift', 'hasExistingAutomation', 'existingAutomation', 'hasAgvExperience'] },
 ]
 
 const SECTION_NUM: Record<string, string> = Object.fromEntries(SECTIONS.map(s => [s.id, s.num]))
@@ -654,36 +654,13 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   </QRow>
                   <QRow label="Lead / opportunity number" htmlFor="q-opp"><input id="q-opp" className="mono" {...register('opportunityNumber')} placeholder="e.g. OPP-12345" /></QRow>
                 </>}
-                <QRow label={<>Is there an RFQ? <FollowUpMarker /></>}><YesNo name="isRfq" /></QRow>
+                <QRow label="Is there an RFQ?"><YesNo name="isRfq" /></QRow>
                 {isRfq && <>
                   <QRow follow label="RFQ number" htmlFor="q-rfq"><input id="q-rfq" className="mono" {...register('rfqNumber')} /></QRow>
                   <QRow follow label="RFQ due date" htmlFor="q-rfq-due"><input id="q-rfq-due" type="date" {...register('rfqDueDate')} /></QRow>
                 </>}
               </QRows>
             </FieldGroup>
-          </Section>
-
-          <Section id="q-sec-why" title="Why & how it's done today">
-            <QRows>
-              <QRow label="Why are you automating?" hint="Choose any"><Chips name="projectDrivers" options={PROJECT_DRIVERS} /></QRow>
-              <QRow label="How is this done today?" htmlFor="q-today"><textarea id="q-today" {...register('currentProcess')} placeholder="Manual forklifts, hand carts, …" /></QRow>
-              <QRow label="Yearly cost per operator, all-in" hint="Wages plus benefits and overhead">
-                <div className="fld-money">
-                  <span className="fld-money-sym">$</span>
-                  <ThousandsInput name="fullyBurdenedRateUsdPerYear" control={control} placeholder="65,000" className="mono" />
-                </div>
-              </QRow>
-              {/* The operators the fleet would free up — the ROI reads this (operatorsPerShift × shifts). */}
-              <QRow label="Operators per shift doing this work" htmlFor="q-ops"><input id="q-ops" type="number" min="0" inputMode="numeric" className="mono" {...register('operatorsPerShift', { setValueAs: emptyToNum })} /></QRow>
-              <QRow label={<>Any driverless vehicles (AGVs / AMRs) on site today? <FollowUpMarker /></>}><YesNo name="hasExistingAutomation" /></QRow>
-              {hasExistingAutomation && (
-                <QRow follow label="Which brand, and how many?" htmlFor="q-existing"><input id="q-existing" {...register('existingAutomation')} placeholder="e.g. 3 tuggers, Brand X" /></QRow>
-              )}
-              {/* Yes above already answers this (derivedAnswers), so it is asked only after a No. */}
-              {values.hasExistingAutomation === false && (
-                <QRow follow label="Has your team run AGVs or AMRs before?"><YesNo name="hasAgvExperience" /></QRow>
-              )}
-            </QRows>
           </Section>
 
           {/* ── Your application ── */}
@@ -707,8 +684,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             <QRows>
               {/* Shared with the intake — transfer type, then pick-off and drop-off, each with its
                   height on the same line once a location is chosen. */}
-              <PickDropHeights control={control} isMetric={isMetric} rows />
-              <QRow label={<>Must the vehicle stack or unstack {stackLabel}? <FollowUpMarker /></>}>
+              <PickDropHeights control={control} isMetric={isMetric} />
+              <QRow label={`Must the vehicle stack or unstack ${stackLabel}?`}>
                 <Controller control={control} name="palletStacking" render={({ field }) => (
                   <div className="seg-toggle">
                     {YES_NO_UNSURE_ANSWERS.map(o => (
@@ -737,7 +714,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               {/* Outdoor and freezer work are read from the answers that state them (derivedAnswers). */}
               {/* Trailer work is its own answer (trailerWork); a Trailer pick-off / drop-off answers it and locks
                   its direction (derivedAnswers). Unticking stores No, which clears the directions. */}
-              <QRow label={<>Specialty applications <FollowUpMarker /></>} hint="Choose any that apply">
+              <QRow label="Specialty applications" hint="Choose any that apply">
                 <Chips name="specialtyApplications" options={ASKED_SPECIALTIES} extra={
                   <label className={`chk${trailerOn ? ' on' : ''}${trailerStop ? ' is-fixed' : ''}`}>
                     <input type="checkbox" checked={trailerOn} disabled={trailerStop} onChange={() => setValue('trailerWork', !trailerOn, { shouldDirty: true })} />
@@ -832,7 +809,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRows>
                 <QRow label="Shifts per day"><Choice name="shiftsPerDay" options={SHIFT_CHOICES} /></QRow>
                 <QRow label="Hours per shift"><HoursPick /></QRow>
-                <QRow label={<>Operating days <FollowUpMarker /></>}><Seg name="operatingDaysPattern" options={OPERATING_DAYS.map(d => ({ value: d, label: d }))} /></QRow>
+                <QRow label="Operating days"><Seg name="operatingDaysPattern" options={OPERATING_DAYS.map(d => ({ value: d, label: d }))} /></QRow>
                 {values.operatingDaysPattern === 'Custom' && (
                   <QRow follow label="Which days?" hint="Choose any"><Chips name="operatingDaysCustom" options={WEEKDAYS} /></QRow>
                 )}
@@ -866,11 +843,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRow label="Coldest temperature"><UnitInput ariaLabel="Coldest temperature" name="tempMinF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '2' : '35'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
               <QRow label="Warmest temperature"><UnitInput ariaLabel="Warmest temperature" name="tempMaxF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '38' : '100'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
               <QRow label="Dust, wash-down or humidity?" hint="Choose any"><Chips name="dustMoisture" options={DUST_MOISTURE_OPTS} /></QRow>
-              <QRow label={<>Who else uses the routes? {trafficFollowUps.length > 0 && <FollowUpMarker />}</>} hint="Choose any">
+              <QRow label="Who else uses the routes?" hint="Choose any">
                 <Chips name="sharedTrafficTypes" options={SHARED_TRAFFIC_TYPES} />
               </QRow>
               {trafficFollowUps.map(t => <QRow key={t.key} follow label={t.label}><StoredPick k={t.key} control={control} /></QRow>)}
-              <QRow label={<>Any ramps or slopes on the routes? <FollowUpMarker /></>}><YesNo name="rampRequired" /></QRow>
+              <QRow label="Any ramps or slopes on the routes?"><YesNo name="rampRequired" /></QRow>
               {values.rampRequired && <>
                 <QRow follow label="Steepest slope">
                   <div className="input-with-unit">
@@ -882,7 +859,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               </>}
               <QRow label="Wi-Fi along the vehicle routes?"><YesNo name="networkReady" /></QRow>
               <QRow label="Can TAL walk the site?"><YesNo name="siteWalkthroughAvailable" /></QRow>
-              <QRow label={<>CAD drawings available? <FollowUpMarker /></>}><YesNo name="cadAvailable" /></QRow>
+              <QRow label="CAD drawings available?"><YesNo name="cadAvailable" /></QRow>
               {cadAvailable && <QRow follow label="CAD notes" htmlFor="q-cad"><input id="q-cad" {...register('cadNotes')} placeholder="Format, what's included…" /></QRow>}
               <QRow label="Required certifications" hint="Choose any"><Chips name="certifications" options={CERTIFICATIONS} /></QRow>
               {showHazardZone && (
@@ -895,12 +872,12 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
           <Section id="q-sec-software" title="Equipment &amp; software">
             <QRows>
-              <QRow label={<>PLC communication needed? <FollowUpMarker /></>}><YesNo name="plcRequired" /></QRow>
+              <QRow label="PLC communication needed?"><YesNo name="plcRequired" /></QRow>
               {values.plcRequired === true && <>
                 <QRow follow label="Which protocol?" hint="Choose any"><Chips name="plcProtocols" options={PLC_PROTOCOLS} /></QRow>
                 <QRow follow label="Equipment the vehicles wait on" hint="Choose any"><Chips name="interlocks" options={PLC_EQUIPMENT} /></QRow>
               </>}
-              <QRow label={<>Connect to your warehouse system (WMS)? <FollowUpMarker /></>}><YesNo name="wmsRequired" /></QRow>
+              <QRow label="Connect to your warehouse system (WMS)?"><YesNo name="wmsRequired" /></QRow>
               {wmsRequired && <>
                 <QRow follow label="WMS vendor" htmlFor="q-wms-vendor"><input id="q-wms-vendor" {...register('wmsVendor')} /></QRow>
                 <QRow follow label="How does it connect?">
@@ -917,11 +894,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 </QRow>
                 <QRow follow label="Test copy of the WMS available?"><StoredPick k="wmsTestCopy" control={control} /></QRow>
               </>}
-              <QRow label={<>Track what is stored in each location? <FollowUpMarker /></>}><YesNo name="storageTrackingRequired" /></QRow>
+              <QRow label="Track what is stored in each location?"><YesNo name="storageTrackingRequired" /></QRow>
               {values.storageTrackingRequired && (
                 <QRow follow label="How many storage locations?"><StoredPick k="storageLocations" control={control} /></QRow>
               )}
-              <QRow label={<>Scan loads (barcode, QR, RFID)? <FollowUpMarker /></>}><YesNo name="barcodeScanningRequired" /></QRow>
+              <QRow label="Scan loads (barcode, QR, RFID)?"><YesNo name="barcodeScanningRequired" /></QRow>
               {values.barcodeScanningRequired && (
                 <QRow follow label="Tagging / scan method">
                   <select {...register('taggingScanMethod', { setValueAs: emptyToUndef })} defaultValue="">
@@ -935,7 +912,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
           <Section id="q-sec-install" title="Installation">
             <QRows>
-              <QRow label={<>Existing, operating building? <FollowUpMarker /></>}><YesNo name="pricingAnswers.brownfield" /></QRow>
+              <QRow label="Existing, operating building?"><YesNo name="pricingAnswers.brownfield" /></QRow>
               {values.pricingAnswers?.brownfield === true && (
                 <QRow follow label="During installation"><StoredPick k="productionDuringInstall" control={control} /></QRow>
               )}
@@ -985,7 +962,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRow label="Target go-live" htmlFor="q-golive"><input id="q-golive" type="date" {...register('targetGoLiveDate')} /></QRow>
               {/* A dealer filling in the form already works with a dealer (derivedAnswers). */}
               {submissionType !== 'dealer' && <>
-                <QRow label={<>Already work with a Toyota or Raymond dealer? <FollowUpMarker /></>}><YesNo name="toyotaRaymondPartnership" /></QRow>
+                <QRow label="Already work with a Toyota or Raymond dealer?"><YesNo name="toyotaRaymondPartnership" /></QRow>
                 {values.toyotaRaymondPartnership && (
                   <QRow follow label="Dealership name" htmlFor="q-tr-dealer"><input id="q-tr-dealer" {...register('toyotaRaymondDealer')} placeholder="Dealer name / location" /></QRow>
                 )}
@@ -997,7 +974,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
           <Section id="q-sec-notes" title="Anything else">
             <QRows>
               <QRow label="Vehicle types you're considering" hint="Choose any"><Chips name="vehicleTypesOfInterest" options={VEHICLE_TYPES} /></QRow>
-              <QRow label={<>Interested in a specific TAL vehicle? <FollowUpMarker /></>}><YesNo name="specificVehicleInterest" /></QRow>
+              <QRow label="Interested in a specific TAL vehicle?"><YesNo name="specificVehicleInterest" /></QRow>
             </QRows>
             {values.specificVehicleInterest === true && (
               <div className="q-vehicles">
@@ -1011,6 +988,29 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             )}
             <QRows>
               <QRow label="Notes" htmlFor="q-notes"><textarea id="q-notes" {...register('projectNotes')} placeholder="Anything that would help us understand the application" /></QRow>
+            </QRows>
+          </Section>
+
+          <Section id="q-sec-why" title="Why & how it's done today">
+            <QRows>
+              <QRow label="Why are you automating?" hint="Choose any"><Chips name="projectDrivers" options={PROJECT_DRIVERS} /></QRow>
+              <QRow label="How is this done today?" htmlFor="q-today"><textarea id="q-today" {...register('currentProcess')} placeholder="Manual forklifts, hand carts, …" /></QRow>
+              <QRow label="Yearly cost per operator, all-in" hint="Wages plus benefits and overhead">
+                <div className="fld-money">
+                  <span className="fld-money-sym">$</span>
+                  <ThousandsInput name="fullyBurdenedRateUsdPerYear" control={control} placeholder="65,000" className="mono" />
+                </div>
+              </QRow>
+              {/* The operators the fleet would free up — the ROI reads this (operatorsPerShift × shifts). */}
+              <QRow label="Operators per shift doing this work" htmlFor="q-ops"><input id="q-ops" type="number" min="0" inputMode="numeric" className="mono" {...register('operatorsPerShift', { setValueAs: emptyToNum })} /></QRow>
+              <QRow label="Any driverless vehicles (AGVs / AMRs) on site today?"><YesNo name="hasExistingAutomation" /></QRow>
+              {hasExistingAutomation && (
+                <QRow follow label="Which brand, and how many?" htmlFor="q-existing"><input id="q-existing" {...register('existingAutomation')} placeholder="e.g. 3 tuggers, Brand X" /></QRow>
+              )}
+              {/* Yes above already answers this (derivedAnswers), so it is asked only after a No. */}
+              {values.hasExistingAutomation === false && (
+                <QRow follow label="Has your team run AGVs or AMRs before?"><YesNo name="hasAgvExperience" /></QRow>
+              )}
             </QRows>
           </Section>
         </div>

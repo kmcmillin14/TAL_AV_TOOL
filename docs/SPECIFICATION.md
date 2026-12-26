@@ -314,15 +314,9 @@ pattern as Step 1: progress meter + click-to-scroll + active-section highlight).
 how complete the answers are (see Step 1, *Completeness*). Labels use
 plain customer language; sections reveal follow-up fields conditionally (RFQ→number/date,
 budget→range, CAD→notes, forklift/lift-table→transfer height, network→IT contact,
-WMS→vendor), rendered as nested `SubQuestions` under their parent with a `FollowUpMarker`
-on the parent label.
+WMS→vendor), shown as indented rows under their parent.
 
-**Section list (folded 2026-12-15).** 01 *General info* (submission channel, project
-and customer identity, contacts, **RFQ**) · 02 *Why & how it's done today* · 03 *What you're
-moving* · 04 *How it's moved* · 05 *Site* (certifications and hazard zone as a group at the
-end) · 06 *Volume & schedule* (throughput, flows, then the operating schedule group) ·
-07 *Equipment & software* (interlocks first) · 08 *Installation* · 09 *Commercial* (Toyota
-and Raymond group at the end) · 10 *Anything else* (vehicles of interest, then notes).
+**Section list (folded 2026-12-15; order in *Questionnaire: order, follow-ups and the example*).**
 Sections with one or two questions were folded into the neighbour they belong with; every
 question is still asked. Before the fold (2026-09-14 → 2026-12-15) the list was 15 sections:
 General Info · Why & today · What you're moving · How it's moved · General Site Info ·
@@ -456,7 +450,7 @@ engineer can see which answers move the Step 2 traffic lights:
 1. **VEHICLE QUALIFICATION** — every field the gate engine reads:
    01 *What are you moving?* — the **load table shared with the questionnaire**
    (`src/components/LoadTable.tsx`, 2026-12-18; see *Your loads*): one row per load with its type,
-   pallet size, L×W×H and weight; then **pallet entry** and **stacking**, asked once under the table
+   weight, pallet size and L×W×H; then **pallet entry** and **stacking**, asked once under the table
    when any row is a pallet / stackable (they used to sit inside the first load's card). A new project
    starts with no rows; a legacy project's singular load fields seed the first, 02 *How is it transferred?* (one **Transfer type**, then
    **Pick-off from** and **Drop-off at** — each a location dropdown with its height; see
@@ -574,9 +568,11 @@ each section a ring that fills, green with a tick when done (no figure beside it
 proposal details; General info, Commercial) shows none.
 - **One list** (`src/lib/completeness.ts`): the intake's `requiredFields`, the complexity questions Pricing scores
   (Yes/No and numbers; follow-ups never count) and one flow's distance and moves an hour. Each question counts once overall.
+- With several loads, type, weight and each dimension count as answered only when every load has them.
 - Pallet entry counts only with a standard pallet, stacking only with a load that can stack; until a load type is picked, both count.
 - *Not sure* counts as answered on the questionnaire. In the app it stays open, because the fit check or the price still
-  needs the answer. Overall averages count as a flow on the questionnaire; the import turns them into one.
+  needs the answer. Overall averages count as a flow on the questionnaire; the import, or opening an older project, turns them into one
+  (`averagesToFlow`, storage.ts) and uses them up, so a flow the user deletes doesn't come back.
 - The section badges (*Complete*, *Partial*, *Not started*, *Optional*) read the same counts.
 - Once anything is answered, Intake's panel adds "X compatible · Y incompatible" and **See the library**
   (`fitSummary`, the library's own verdicts; review vehicles are in neither count). On a phone that line is hidden.
@@ -617,8 +613,8 @@ Moves/hr per row, plus add/duplicate/remove. **No vehicle column**: vehicles are
 assigned only in Step 3 (hard rule — never auto-selected). New rows carry flow
 defaults (`routeLayout 'medium'`, `liftHeightFt 0`). Porting Step 1 ↔ Step 3 is
 therefore live in both directions; the old Step 3 "seed from Step 1" button is
-removed. Legacy projects with only `requiredThroughputPerHour`/`avgDistanceFt` and
-zero flows get one prefilled row (round-trip distance ÷ 2), persisted on first edit.
+removed. A project with only `requiredThroughputPerHour`/`avgDistanceFt` and zero flows gets one flow when it is
+imported or read (round-trip distance ÷ 2), so Intake and Sizing both have it.
 
 ### A new project starts blank (owner, 2026-12-24)
 
@@ -2657,15 +2653,16 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
 **Layout.** Every section uses the complexity sections' row: the question in a fixed left column
 (hint text under it, in grey), the answer to its right, follow-ups indented under the answer that
 reveals them (`QRow` / `QRows`, src/components/QuestionList.tsx). Pick-off / drop-off renders the
-same way (`<PickDropHeights rows />`; the intake keeps its three-column grid). Only lists of things
+same way. **The intake uses the same rows in every section** (owner, 2026-12-26), with the same wording where both
+ask a question; the drive and rack aisle, ramp and stacking follow-ups open under their answer. Only lists of things
 stay tables: the load list, the material flows and the vehicle picker. Short pick-one lists are
 buttons (floor condition, temperature, project stage, operating days, distance type).
 
 **Your loads.** (Both forms — the intake renders the same `LoadTable`.) A list of rows, each led by its **type as the row's label** — plain semibold text, not a pill (owner, 2026-12-18) (Pallet, Tote, Cart, Roll, Rack,
-Other — numbered *Pallet 1*, *Pallet 2* when there are several of one type) plus Length · Width ·
-Height · Weight and a remove button (an ✕ with no box until hover or focus). *Add a load: + Pallet · + Tote · …* adds a row of that type,
+Other — numbered *Pallet 1*, *Pallet 2* when there are several of one type), then *Weight of the heaviest* (first and
+bold, with a thousands comma: owner, 2026-12-26), *Pallet size*, and after a gap Length · Width · Height, and a remove button (an ✕ with no box until hover or focus). *Add a load: + Pallet · + Tote · …* adds a row of that type,
 so two pallet sizes are two Pallet rows; to change a row's type, remove it and add the other.
-A Pallet row's **size** (GMA · Euro · CHEP · Custom) is its own **Pallet size** column between Load and
+A Pallet row's **size** (GMA · Euro · CHEP · Custom) is its own **Pallet size** column between Weight and
 Length, a full-width dropdown styled like the other fields (a quiet dash on non-pallet rows; on a phone it is a
 full-width line under the label, hidden on non-pallet rows); choosing a standard size fills Length · Width · Height. Custom adds a description line under the row. A Pallet row has its own **pallet size**
 (GMA / Euro / CHEP fill its size via the shared `palletLoadPatch`, now in src/lib/mirrorFirstLoad.ts,
@@ -2721,9 +2718,9 @@ budget detail* under the budget bands, with the exact figures.
 
 ### Questionnaire: order, follow-ups and the example (2026-12-15, second pass)
 
-**Section order** follows how the customer explains the job: 01 General info · 02 Why & today ·
-03 What you're moving · 04 How it's moved · 05 Volume & schedule · 06 Site · 07 Equipment & software ·
-08 Installation · 09 Commercial · 10 Anything else. Volume & schedule now comes before Site (what and how
+**Section order** follows how the customer explains the job: 01 General info ·
+02 What you're moving · 03 How it's moved · 04 Volume & schedule · 05 Site · 06 Equipment & software ·
+07 Installation · 08 Commercial · 09 Anything else · 10 Why & today (last: owner, 2026-12-26). Volume & schedule now comes before Site (what and how
 much before where). The PDF follows the same order.
 
 **Follow-ups stay folded until their parent is answered.** Pick-off / drop-off height shows only once a
@@ -2807,8 +2804,8 @@ marker blocks moving on or exporting.
 - **Fit check, said once.** The intake's Part A heading reads "Used by the fit check"; its
   fields carry no per-field mark (hover text still explains each). The intake has no unread
   site answers left, so *More site details* is gone (2026-12-22).
-- **Grey tag = another step reads it** — Pricing, Sizing or Info (intake).
-- **Grey "+" = answering reveals follow-up questions** (both forms).
+- **No other marks.** The grey step tags (*ROM Pricing*, *Sizing*) and the "+" beside questions with follow-ups are gone
+  (owner, 2026-12-26); follow-ups simply open under their answer.
 - **Section status** reads Not started · Partial · Complete · Optional — never "Required".
 - **Choice buttons** are separate buttons that wrap on a narrow screen (all `.seg-toggle`s).
 

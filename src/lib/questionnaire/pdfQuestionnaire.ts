@@ -192,25 +192,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     row('RFQ due date', fmt(p.rfqDueDate), true)
   }
 
-  // ── §02  Why & how it's done today ──────────────────────────────────────────
-  sec("Why & how it's done today")
-  row('Why automating', fmt(p.projectDrivers))
-  row('Current process', fmt(p.currentProcess))
-  row('Fully burdened rate', p.fullyBurdenedRateUsdPerYear != null ? `$${p.fullyBurdenedRateUsdPerYear.toLocaleString()}/yr per operator` : '—')
-  row('Operators per shift doing this work', p.operatorsPerShift ? `${p.operatorsPerShift}` : '—')
-  // No longer asked (2026-12-15); printed for older answers.
-  if (p.currentHeadcount != null) row('People / forklifts doing this today', `${p.currentHeadcount}`)
-  row('Existing automation', yn('hasExistingAutomation', p.hasExistingAutomation))
-  if (p.hasExistingAutomation) {
-    row('Automation (brand / fleet)', fmt(p.existingAutomation), true)
-    // No longer asked (shared traffic → Other AGVs says it); printed for older answers.
-    if (p.existingAutomationInterop) row('AV fleet paths cross?', fmt(p.existingAutomationInterop), true)
-  }
-  if (p.hasExistingAutomation !== true) row('Team has run AGVs / AMRs before', yn('hasAgvExperience', p.hasAgvExperience), true)
-  // No longer asked (2026-12-15); printed for older answers.
-  if (p.volumeGrowthNote) row('Volume growth', fmt(p.volumeGrowthNote))
-
-  // ── §03  What you're moving ─────────────────────────────────────────────────
+  // ── §02  What you're moving ─────────────────────────────────────────────────
   sec("What you're moving")
   // Prefer multi-select unitLoadTypes; fall back to legacy singular typicalUnitType
   const loadTypes = (p.unitLoadTypes ?? []).length
@@ -247,7 +229,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     row('Load L × W × H', dims)
   }
 
-  // ── §04  How it's moved ─────────────────────────────────────────────────────
+  // ── §03  How it's moved ─────────────────────────────────────────────────────
   sec("How it's moved")
   // Every pick-up / drop-off set; the second onward under its own numbered sub-label.
   transferSets(p).forEach((t, i) => {
@@ -296,7 +278,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   // Other load checks are configured on Pricing; printed when an older questionnaire carries them.
   if ((p.pricingAnswers?.loadChecks as string[] | undefined)?.some(c => c !== 'wrap')) row('Checks when picking a load up', fmtStored(p, 'loadChecks'))
 
-  // ── §05  Volume & schedule ──────────────────────────────────────────────────
+  // ── §04  Volume & schedule ──────────────────────────────────────────────────
   sec('Volume & schedule')
   row('Average throughput', p.requiredThroughputPerHour ? `${p.requiredThroughputPerHour} moves/hr` : '—')
   row('Peak throughput', p.peakThroughputPerHour ? `${p.peakThroughputPerHour} moves/hr` : '—')
@@ -325,7 +307,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Breaks per shift', p.breaksPerShift ? `${p.breaksPerShift}` : '—')
   row('Break duration', p.breakDurationMin ? `${p.breakDurationMin} min` : '—')
 
-  // ── §06  Site (certifications folded in, 2026-12-15) ────────────────────────
+  // ── §05  Site (certifications folded in, 2026-12-15) ────────────────────────
   sec('Site')
   row('Facility size', fmtSqft(p.facilitySizeSqFt))
   row('Dock doors', fmt(p.dockDoors))
@@ -356,7 +338,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Certifications', fmt(p.certifications))
   row('Hazard zone classification', fmt(p.hazardZoneClassification))
 
-  // ── §07  Equipment & software ───────────────────────────────────────────────
+  // ── §06  Equipment & software ───────────────────────────────────────────────
   sec('Equipment & software')
   row('PLC communication needed', yn('plcRequired', p.plcRequired))
   if (p.plcRequired) {
@@ -380,13 +362,13 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
     row('Test copy of the WMS', fmtStored(p, 'wmsTestCopy'), true)
   }
 
-  // ── §08  Installation ───────────────────────────────────────────────────────
+  // ── §07  Installation ───────────────────────────────────────────────────────
   sec('Installation')
   row('Existing, operating building', unsure.has('pricingAnswers.brownfield') ? 'Not sure' : fmtStored(p, 'brownfield'))
   if (p.pricingAnswers?.brownfield === true) row('During installation', fmtStored(p, 'productionDuringInstall'), true)
   row('Installation limited to', fmtStored(p, 'installWindow'))
 
-  // ── §09  Commercial (TAL / Toyota folded in) ────────────────────────────────
+  // ── §08  Commercial (TAL / Toyota folded in) ────────────────────────────────
   sec('Commercial')
   row('Project stage', fmt(p.projectStage))
   row('Budget status', fmt(p.budgetStatus))
@@ -401,7 +383,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   if (p.toyotaRaymondPartnership) row('Dealership', fmt(p.toyotaRaymondDealer), true)
   row('History with TAL / Toyota', fmt(p.talHistory))
 
-  // ── §10  Anything else (vehicles + notes) ───────────────────────────────────
+  // ── §09  Anything else (vehicles + notes) ───────────────────────────────────
   sec('Anything else')
   row('Vehicle types considered', fmt(p.vehicleTypesOfInterest?.length ? p.vehicleTypesOfInterest : null))
   row('Specific TAL vehicle in mind', yn('specificVehicleInterest', p.specificVehicleInterest))
@@ -409,6 +391,24 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   if (p.vehicleInMind) row('Vehicle not listed', fmt(p.vehicleInMind), true)
   row('Install date', fmt(p.desiredInstallDate))
   if (p.projectNotes) row('Notes', fmt(p.projectNotes))
+
+  // ── §10  Why & how it's done today ──────────────────────────────────────────
+  sec("Why & how it's done today")
+  row('Why automating', fmt(p.projectDrivers))
+  row('Current process', fmt(p.currentProcess))
+  row('Fully burdened rate', p.fullyBurdenedRateUsdPerYear != null ? `$${p.fullyBurdenedRateUsdPerYear.toLocaleString()}/yr per operator` : '—')
+  row('Operators per shift doing this work', p.operatorsPerShift ? `${p.operatorsPerShift}` : '—')
+  // No longer asked (2026-12-15); printed for older answers.
+  if (p.currentHeadcount != null) row('People / forklifts doing this today', `${p.currentHeadcount}`)
+  row('Existing automation', yn('hasExistingAutomation', p.hasExistingAutomation))
+  if (p.hasExistingAutomation) {
+    row('Automation (brand / fleet)', fmt(p.existingAutomation), true)
+    // No longer asked (shared traffic → Other AGVs says it); printed for older answers.
+    if (p.existingAutomationInterop) row('AV fleet paths cross?', fmt(p.existingAutomationInterop), true)
+  }
+  if (p.hasExistingAutomation !== true) row('Team has run AGVs / AMRs before', yn('hasAgvExperience', p.hasAgvExperience), true)
+  // No longer asked (2026-12-15); printed for older answers.
+  if (p.volumeGrowthNote) row('Volume growth', fmt(p.volumeGrowthNote))
 
   // ── Embed JSON envelope ──────────────────────────────────────────────────────
   const env = buildQuestionnaireEnvelope(p)

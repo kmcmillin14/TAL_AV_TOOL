@@ -6,7 +6,7 @@ import type { GateAxis } from '@/src/lib/romComplexityFromProject'
 import { QUESTIONS, bindingFields } from '@/src/lib/complexityMatrix'
 import { valueAt } from '@/src/lib/answerSources'
 import { FORM_SECTIONS, type SectionMeta } from '@/src/lib/constants/sections'
-import { asksStacking, loadTypesOf, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
+import { asksStacking, loadTypesOf } from '@/src/lib/mirrorFirstLoad'
 
 type Values = Partial<ProjectFormData>
 export interface Progress { done: number; total: number }
@@ -38,10 +38,16 @@ function applies(field: string, v: Values): boolean {
   return types.length === 0 || (field === 'palletEntryType' ? types.includes('Standard Pallet') : asksStacking(v))
 }
 
+/** The load answers, asked once per row: done when every row has them. Without rows, the older single-load field counts. */
+const PER_LOAD = {
+  typicalUnitType: 'unitType', maxLoadWeightLbs: 'weightLbs', loadLengthIn: 'lengthIn', loadWidthIn: 'widthIn', loadHeightIn: 'heightIn',
+} as const
+const loadsHave = (field: string, v: Values): boolean | null =>
+  field in PER_LOAD && v.loads?.length ? v.loads.every(l => isFilled(l[PER_LOAD[field as keyof typeof PER_LOAD]])) : null
+
 /** Progress over some fields; those that aren't key questions are ignored. `customer` = the questionnaire, where
  *  "Not sure" is an answer and overall averages stand in for a flow. In the app both still wait for the engineer. */
-function progressOf(fields: Iterable<string>, values: Values, customer: boolean): Progress {
-  const v = mirrorFirstLoad(values)
+function progressOf(fields: Iterable<string>, v: Values, customer: boolean): Progress {
   const unsure = new Set(customer ? v.unsureAnswers : [])
   const p: Progress = { done: 0, total: 0 }
   for (const f of new Set(fields)) {
@@ -56,7 +62,7 @@ function progressOf(fields: Iterable<string>, values: Values, customer: boolean)
     const value = valueAt(v, f)
     // The questionnaire asks the interlocks as "PLC communication?".
     const isUnsure = unsure.has(f === 'interlocks' ? 'plcRequired' : f)
-    if (isUnsure || (isFilled(value) && (customer || value !== 'not_sure'))) p.done++
+    if (isUnsure || ((loadsHave(f, v) ?? isFilled(value)) && (customer || value !== 'not_sure'))) p.done++
   }
   return p
 }

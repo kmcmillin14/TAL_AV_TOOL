@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26: Intake on single lines
+
+- Every Intake section asks one question per line, the answer beside it, like the questionnaire. Follow-ups open indented under their answer.
+- Loads, on both forms: *Weight of the heaviest* comes right after the load, bold and with a comma. Pallet size and the outside size follow.
+- Questionnaire: *Why & how it's done today* is the last section, on screen and in the PDF.
+- A project with only overall averages gets its flow when it is imported or opened, so Sizing has it too. Deleting that flow removes it for good.
+- With several loads, *Load* is complete only when every load has its weight and size.
+- The grey *ROM Pricing* / *Sizing* tags and the "+" circles beside questions are gone from both forms.
+- The side list highlights the section you clicked or scrolled to, short ones included.
+- *Add group* on a long list, and a section picked from the side list, no longer end up under the header.
+
 ## 2026-12-26: How complete, as a %
 
 - Intake and the questionnaire show *Complete N%* with a bar, and every section has a ring that fills, green with a tick when done. It replaces *fit checks answered* and *sections started*.

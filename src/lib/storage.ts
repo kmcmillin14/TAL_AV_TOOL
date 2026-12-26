@@ -1,3 +1,4 @@
+import { emptyFlow } from '@/src/lib/ids'
 import { DRIVE_UP_SEC, PULL_AWAY_SEC } from '../calc/types'
 import type { PptxSelection } from './pptx/sections'
 import { FLOW_LIMITS, flowSchema, loadSchema, partialProjectSchema, SCHEMA_VERSION, transferSetSchema, type PartialProjectFormData } from './validations/schemas'
@@ -180,8 +181,19 @@ function stopSeconds({ transferSecOverride: typed, ...flow }: Record<string, unk
   return { loadSec: each, unloadSec: each, ...flow }
 }
 
+/** Overall averages (the questionnaire, or an older project) become one flow, the only thing Sizing reads. They are then
+ *  used up, so a flow the user deletes does not come back. Its id is fixed: the project may be read again before it is saved. */
+function averagesToFlow(p: Record<string, unknown>): void {
+  const thruPerHr = Number(p.requiredThroughputPerHour) || 0, distanceFt = Number(p.avgDistanceFt) || 0
+  if (thruPerHr <= 0 && distanceFt <= 0) return
+  if (!Array.isArray(p.flows) || !p.flows.length) p.flows = [{ ...emptyFlow(), id: 'f_averages', distanceFt, thruPerHr, distanceType: p.distanceType }]
+  p.requiredThroughputPerHour = 0
+  p.avgDistanceFt = 0
+}
+
 /** Rows as the app expects them, from a saved project or a file: one-way distances, within the limits, ids of their own. */
 function tidyRows(p: Record<string, unknown>): void {
+  averagesToFlow(p)
   if (Array.isArray(p.flows)) p.flows = oneWayFlows(p.flows).map(withinLimits).map(stopSeconds)
   for (const key of Object.keys(ROW_SCHEMAS)) if (Array.isArray(p[key])) p[key] = ownIds(p[key] as { id: string }[])
 }
