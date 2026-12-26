@@ -350,6 +350,9 @@ export const TURN_LABELS: Record<Turns, string> = { few: '0–2', some: '3–6',
  *  pace it replaces (open 70%, mixed 50%, congested 30% of top speed), until TAL confirms measured ones. */
 export const TRAFFIC_FACTORS: Record<Traffic, number> = { clear: 0.8, shared: 0.6, busy: 0.45 }
 
+/** The route a speed is estimated over until the flow has a distance (owner, 2026-12-26). Shown only; the flow still waits. */
+export const TYPICAL_ROUTE_FT = 200
+
 /** Fallbacks where a vehicle's file has no figure: acceleration and braking, and turning speed as a share of top speed. */
 export const DEFAULT_ACCEL_FPS2 = 2.3
 export const DEFAULT_TURN_SPEED_SHARE = 0.5

@@ -674,7 +674,7 @@ pure engineering, no multipliers. Fully specified in **Step 3 — Material Flows
 ### Section 02 — Shift coverage
 *Vehicles added so the work still gets done while others charge.* Charging and target utilization are both in the
 math; on screen they are one section (`ShiftCoverage`):
-- **Schedule** — shifts, hours each, days a week. Blank until filled in; a note then says what the fleet is sized at.
+- **Schedule** — three dropdowns: shifts (1–3), hours each (4–12), days a week (5–7). A saved figure off the list (7.5 h, typed on the intake form) stays shown. Blank until filled in; a note then says what the fleet is sized at.
 - **Target utilization** — *The share of their available time vehicles spend working. The rest is room to spare.* *80% · 90% standard · 95% · Custom* (Custom: 50–100%).
 - **One row per vehicle type** — Moving loads, Time available (*69% of 24 h*), Covering charging, Room to spare,
   Vehicles. *Show the math* opens the battery's two times (runs on a charge, full recharge), the two sums, each with
@@ -876,7 +876,7 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 - **Undo delete** — deleting a flow shows a 5 s "Flow deleted — Undo" toast (`aria-live polite`) that restores it at its original index. It goes away when the header's Undo has already restored the flow.
 - **Keyboard reorder** — the drag handle is a focusable button; ArrowUp/ArrowDown moves the flow (crossing a boundary adopts the neighbor's group).
 - **Transfer** — one cell in words that opens its pop-up: *Lift to 12 ft, 58 s*, else the attachment and seconds; amber *add height* when a lifting attachment has none. The pop-up: **Attachment** (when there is a choice); **Pick up** and **Drop off** side by side with *Drive up* 5 s and *Pull away* 5 s (shown only), *Take or set the load* (from the vehicle and attachment, editable) and *Additional waiting time*; one *Lift to* per trip, or *Floor level*; *Total each trip*.
-- **Avg. Speed** — the speed itself (*4.9 ft/s*), filled in once there is a distance. The pop-up asks *How many turns and stops?*, shows the **Traffic** (from the site unless changed here) and the average speed, which can be typed over. A flow from an older project says what it was set at until its turns are chosen.
+- **Avg. Speed** — the speed itself (*4.9 ft/s*), shown as soon as a vehicle is picked. With no distance yet it is an estimate over a typical route (`TYPICAL_ROUTE_FT` = 200): *about 4.4 ft/s*; the flow still waits for its distance and counts toward nothing. The pop-up leads with the speed, which can be typed over, then what sets it: *How many turns and stops?* and the **Traffic** (from the site unless changed here). A flow from an older project says what it was set at until its turns are chosen.
 - **Site traffic** — *Clear / Shared / Busy* above the table, for every flow. Blank, it follows the answers: *None* sharing the routes → clear; pedestrians *Constant or shared aisles* → busy; else shared. Hidden while every flow is an older one, which it does not affect.
 - The phone's flow sheet opens the same fields.
 - **Cycle** renders as whole seconds (e.g. `234s`) — a button that opens the click-through breakdown popover. The popover leads with a **full-width labeled composition bar** (travel / transfer / lift, each segment proportional to its seconds with a small label + seconds). The 4-px in-cell anatomy bar is removed. **Demand** renders fractional `rawVehicles` to 2 dp (e.g. `2.34 vehicles`); the integer `⌈baseFleet⌉` appears only in the summary box.

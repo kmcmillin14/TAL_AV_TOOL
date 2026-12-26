@@ -12,8 +12,11 @@ import { ASSUMED_HOURS, ASSUMED_SHIFTS } from '@/src/lib/fleetModel'
 import { STAGES } from './FleetTotal'
 import type { EnginePatch } from './types'
 
-/** Days/week ↔ standard operating pattern (the days box maps to a pattern). */
+/** Days/week ↔ standard operating pattern (the days dropdown maps to a pattern). */
 const PATTERN_BY_DAYS: Record<number, string> = { 5: 'Mon–Fri', 6: 'Mon–Sat', 7: 'Mon–Sun' }
+const DAYS = Object.keys(PATTERN_BY_DAYS).map(Number)
+const SHIFTS = [1, 2, 3]
+const SHIFT_HOURS = [4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 /** Target utilization: the share of its available time a vehicle works. 90% is the standard (owner, 2026-10-09): the moves entered are
  *  already the peak, so 80% bought the same insurance twice. A stored value matching none shows as Custom. */
@@ -33,6 +36,20 @@ interface Props {
 
 const hours = (h: number | null) => (h == null ? '—' : `${h.toFixed(1)} h`)
 const pct = (a: number) => `${Math.round(a * 100)}%`
+
+/** One schedule figure as a dropdown, blank until chosen. A saved figure not on the list (7.5 h) stays, in its place. */
+function Pick({ label, unit, options, value, onPick }: { label: string; unit: string; options: number[]; value: number | undefined; onPick: (n: number) => void }) {
+  const all = value === undefined || options.includes(value) ? options : [...options, value].sort((a, b) => a - b)
+  return (
+    <span className="input-with-unit">
+      <select value={value ?? ''} aria-label={label} onChange={e => { if (options.includes(Number(e.target.value))) onPick(Number(e.target.value)) }}>
+        {value === undefined && <option value="">—</option>}
+        {all.map(n => <option key={n} value={n}>{n}</option>)}
+      </select>
+      <span className="unit">{unit}</span>
+    </span>
+  )
+}
 
 /**
  * Sizing's second section: the schedule and how busy vehicles should be, then, per vehicle type, what charging and
@@ -54,23 +71,9 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
         <fieldset className="sc-field">
           <legend>Schedule</legend>
           <div className="sc-boxes">
-            <span className="input-with-unit">
-              <NumberBox min={1} max={3} decimals={0} value={shiftsPerDay} onValue={n => onPatch({ shiftsPerDay: Math.round(n) })} aria-label="Shifts per day" />
-              <span className="unit">{shiftsPerDay === 1 ? 'shift' : 'shifts'}</span>
-            </span>
-            <span className="input-with-unit">
-              <NumberBox min={4} max={12} step={0.5} decimals={2} value={hoursPerShift} onValue={n => onPatch({ hoursPerShift: n })} aria-label="Hours per shift" />
-              <span className="unit">h each</span>
-            </span>
-            <span className="input-with-unit">
-              <select value={daysChosen ? String(daysPerWeek) : ''} aria-label="Operating days per week"
-                onChange={e => { const p = PATTERN_BY_DAYS[Number(e.target.value)]; if (p) onPatch({ operatingDaysPattern: p }) }}>
-                {!daysChosen && <option value="">—</option>}
-                {!PATTERN_BY_DAYS[daysPerWeek] && <option value={String(daysPerWeek)}>{daysPerWeek}</option>}
-                {Object.keys(PATTERN_BY_DAYS).map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-              <span className="unit">days/week</span>
-            </span>
+            <Pick label="Shifts per day" unit={shiftsPerDay === 1 ? 'shift' : 'shifts'} options={SHIFTS} value={shiftsPerDay} onPick={n => onPatch({ shiftsPerDay: n })} />
+            <Pick label="Hours per shift" unit="h each" options={SHIFT_HOURS} value={hoursPerShift} onPick={n => onPatch({ hoursPerShift: n })} />
+            <Pick label="Operating days per week" unit="days/week" options={DAYS} value={daysChosen ? daysPerWeek : undefined} onPick={n => onPatch({ operatingDaysPattern: PATTERN_BY_DAYS[n] })} />
           </div>
         </fieldset>
         <fieldset className="sc-field">

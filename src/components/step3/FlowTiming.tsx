@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { attachmentName, averageSpeed, liftSeconds, methodIndex, needsLiftHeight, stopTimes } from '@/src/calc/flowMetrics'
-import { DRIVE_UP_SEC, PULL_AWAY_SEC, TURN_LABELS, type Flow, type Traffic, type Turns } from '@/src/calc/types'
+import { DRIVE_UP_SEC, PULL_AWAY_SEC, TURN_LABELS, TYPICAL_ROUTE_FT, type Flow, type Traffic, type Turns } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { FLOW_LIMITS, MAX_LIFT_FT, MAX_TRANSFER_SEC } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
@@ -41,10 +41,16 @@ export function TransferSummary({ flow, vehicle, unitSystem }: Pick<TimingProps,
   return <>{liftSec > 0 ? `Lift to ${+lengthToDisplay(flow.liftHeightFt, unitSystem).toFixed(1)} ${units.distance.label(unitSystem)}` : attachmentName(method)}, {Math.round(totalSec)} s</>
 }
 
-/** The Avg. Speed cell: the speed itself, once there is a distance to work from. */
-export function SpeedSummary({ flow, vehicle, unitSystem, siteTraffic }: Omit<TimingProps, 'onChange'>) {
-  const speed = averageSpeed(flow, vehicle.calc, siteTraffic)
-  return <>{fmtSpeed(speed?.loaded, unitSystem, 1)}</>
+/** The speed to show: the flow's own, or an estimate over a typical route while its distance is missing. */
+function shownSpeed({ flow, vehicle, siteTraffic }: Pick<TimingProps, 'flow' | 'vehicle' | 'siteTraffic'>) {
+  const own = averageSpeed(flow, vehicle.calc, siteTraffic)
+  return { speed: own ?? averageSpeed({ ...flow, distanceFt: TYPICAL_ROUTE_FT }, vehicle.calc, siteTraffic), estimated: !own }
+}
+
+/** The Avg. Speed cell: the speed itself, *about* while the flow has no distance. */
+export function SpeedSummary({ unitSystem, ...rest }: Omit<TimingProps, 'onChange'>) {
+  const { speed, estimated } = shownSpeed(rest)
+  return <>{estimated && speed && <span className="tm-about">about </span>}{fmtSpeed(speed?.loaded, unitSystem, 1)}</>
 }
 
 function Choice<T extends string>({ label, note, options, value, onPick }: { label: string; note?: ReactNode; options: Array<[T, string]>; value?: T; onPick: (v: T) => void }) {
@@ -107,14 +113,28 @@ export function TransferFields({ flow, vehicle, unitSystem, onChange }: TimingPr
   )
 }
 
-/** The route's turns and traffic, and the average speed they give; or a speed typed by hand. */
+/** The average speed first, to read or type over; then what it is worked out from. */
 export function SpeedFields({ flow, vehicle, unitSystem, siteTraffic, onChange }: TimingProps) {
-  const speed = averageSpeed(flow, vehicle.calc, siteTraffic)
+  const { speed, estimated } = shownSpeed({ flow, vehicle, siteTraffic })
   const byHand = !!flow.avgSpeedFps
+  const length = (ft: number) => `${Math.round(lengthToDisplay(ft, unitSystem))} ${units.distance.label(unitSystem)}`
   const unit = `${units.distance.label(unitSystem)}/s`
   const max = Math.min(FLOW_LIMITS.avgSpeedFps, vehicle.calc.speedLoadedFps ?? FLOW_LIMITS.avgSpeedFps)
   return (
     <div className="tm">
+      <div className="tm-speed">
+        <div>
+          <span className="tm-box">
+            <NumberBox value={speed ? lengthToDisplay(speed.loaded, unitSystem) : undefined} min={0} max={lengthToDisplay(max, unitSystem)} blank={0} placeholder="" aria-label={`Average speed (${unit})`}
+              onValue={n => onChange({ ...flow, avgSpeedFps: n > 0 ? lengthFromDisplay(n, unitSystem) : undefined })} /> {unit}
+          </span>
+          {byHand && <button type="button" className="inv-link" onClick={() => onChange({ ...flow, avgSpeedFps: undefined })}>{flow.turns ? 'Work it out from the route' : 'Use the earlier setting'}</button>}
+        </div>
+        <p className="tm-note">
+          {byHand ? 'Set by hand' : !flow.turns ? `Set earlier at ${speed?.basis}` : estimated ? `Estimate over a typical ${length(TYPICAL_ROUTE_FT)} route until you add the distance` : `Over ${length(flow.distanceFt)}`}
+          . Top speed {fmtSpeed(vehicle.calc.speedLoadedFps, unitSystem, 1)}.
+        </p>
+      </div>
       <Choice label="How many turns and stops?" options={TURN_OPTIONS} value={byHand ? undefined : flow.turns}
         onPick={turns => onChange({ ...flow, turns, avgSpeedFps: undefined })} />
       {flow.turns && (
@@ -124,18 +144,6 @@ export function SpeedFields({ flow, vehicle, unitSystem, siteTraffic, onChange }
             : <span className="tm-note">from the site</span>}
           onPick={traffic => onChange({ ...flow, traffic: traffic === siteTraffic ? undefined : traffic, avgSpeedFps: undefined })} />
       )}
-      <div className="tm-speed">
-        <span>Average speed</span>
-        <span className="tm-box">
-          <NumberBox value={speed ? lengthToDisplay(speed.loaded, unitSystem) : undefined} min={0} max={lengthToDisplay(max, unitSystem)} blank={0} placeholder="" aria-label={`Average speed (${unit})`}
-            onValue={n => onChange({ ...flow, avgSpeedFps: n > 0 ? lengthFromDisplay(n, unitSystem) : undefined })} /> {unit}
-        </span>
-      </div>
-      {byHand && <button type="button" className="inv-link" onClick={() => onChange({ ...flow, avgSpeedFps: undefined })}>{flow.turns ? 'Work it out from the route' : 'Use the earlier setting'}</button>}
-      <p className="tm-note">
-        {byHand ? 'Set by hand. ' : !flow.turns ? `Set earlier at ${speed?.basis}. Choose the turns to work it out from the route. ` : !speed ? 'Add the distance to see the speed. ' : ''}
-        {vehicle.name}{flow.distanceFt > 0 ? ` over ${Math.round(lengthToDisplay(flow.distanceFt, unitSystem))} ${units.distance.label(unitSystem)}` : ''}, top speed {fmtSpeed(vehicle.calc.speedLoadedFps, unitSystem, 1)}.
-      </p>
     </div>
   )
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26: Speed first
+
+- Avg. Speed shows as soon as a vehicle is picked: *about* the speed over a typical 200 ft route until the distance is in. The flow still waits for its distance.
+- Its pop-up leads with the speed; turns and traffic sit below it.
+- Shift coverage: shifts, hours each and days a week are all dropdowns.
+
 ## 2026-12-26: Target utilization; attachment names everywhere
 
 - Sizing asks for **Target utilization** (it was *How busy should vehicles be?*), with a line saying what it means.
