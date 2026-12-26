@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Icon from '@/src/design-system/components/Icon'
-import type { SectionStatus } from '@/src/lib/constants/sections'
+import type { SectionStatus } from '@/src/lib/completeness'
 
 interface FormSectionProps {
   sectionNum: string

@@ -310,8 +310,8 @@ overrides.
 
 **Layout.** The form is organized into 10 sections (15 until the 2026-12-15 fold) across three tiers ("Getting started",
 "Your application", "Project details") with a sticky **section scroller** (the same component
-pattern as Step 1: progress meter + click-to-scroll + active-section highlight). Its meter is a bar
-and *N of 10 sections started* — no percentage (owner, 2026-12-17). Labels use
+pattern as Step 1: progress meter + click-to-scroll + active-section highlight). Its panel shows
+how complete the answers are (see Step 1, *Completeness*). Labels use
 plain customer language; sections reveal follow-up fields conditionally (RFQ→number/date,
 budget→range, CAD→notes, forklift/lift-table→transfer height, network→IT contact,
 WMS→vendor), rendered as nested `SubQuestions` under their parent with a `FollowUpMarker`
@@ -525,8 +525,7 @@ section rather than hunting across the form: *Environment & site* + *Site detail
 into **03 General Site Info**, and *Integration* split into **08 Automation interlocks** and
 **09 Software & integration**. `sharedTrafficTypes` moved with it into General Site Info,
 matching where the questionnaire asks it. (Both halves later moved to Pricing — see above.)
-Anchor ids and the `section-06` flow-list special case
-in `sectionStatus` are unchanged.
+Anchor ids are unchanged.
 
 **Tri-state discipline:** any optional input counted by `pricingInputConfidence` must stay
 `undefined` until answered — never seeded with a concrete default. `wmsRequired` was seeded
@@ -569,15 +568,19 @@ Where both ask the same thing they must use the identical schema key; where they
 talRepName`, `desiredInstallDate || targetGoLiveDate`) and every consumer reads the
 canonical key first.
 
-**Fit check panel** (SectionNav, 2026-12-11 — replaces the qualification readiness meter):
-`N / {gate count}` fit checks answered, with a bar, and once anything is answered
-"X compatible · Y incompatible" and a **See the library** link to Step 2. It counts the fit
-check's own list — `fitSummary` (`src/lib/roadStatus.ts`) runs `activeRequirements` over
-`appRequirementsFromProject` and `qualifyVehicle` over the library — so it can never disagree
-with the verdicts the library shows (the old meter counted a hand-kept list of 8 fields that
-had drifted: it counted aisle width, which is no gate). Compatible = GREEN, incompatible = RED;
-review and in-progress vehicles are in neither count. On a phone the strip keeps the count and
-hides the verdict line. Informational; no field is required to advance (architecture rule).
+**Completeness** (owner, 2026-12-26; replaces *N / total fit checks answered* here and *N of 10 sections started* on
+the questionnaire). Both rails are one component, `src/components/SectionRail.tsx`: *Complete N%* with a bar, and for
+each section a ring and its own %, green with a tick at 100%. A section without key questions (Certifications, Labor,
+proposal details; General info, Commercial) shows neither.
+- **One list** (`src/lib/completeness.ts`): the intake's `requiredFields`, the complexity questions Pricing scores
+  (Yes/No and numbers; follow-ups never count) and one flow's distance and moves an hour. Each question counts once overall.
+- Pallet entry counts only with a standard pallet, stacking only with a load that can stack; until a load type is picked, both count.
+- *Not sure* counts as answered on the questionnaire. In the app it stays open, because the fit check or the price still
+  needs the answer. Overall averages count as a flow on the questionnaire; the import turns them into one.
+- The section badges (*Complete*, *Partial*, *Not started*, *Optional*) read the same counts.
+- Once anything is answered, Intake's panel adds "X compatible · Y incompatible" and **See the library**
+  (`fitSummary`, the library's own verdicts; review vehicles are in neither count). On a phone that line is hidden.
+- Informational: nothing is required to advance.
 
 **Canonical vocabularies** (`src/lib/constants/enums.ts` — single source of truth,
 asserted against the vehicle JSONs by `src/lib/__tests__/enumAlignment.test.ts`):

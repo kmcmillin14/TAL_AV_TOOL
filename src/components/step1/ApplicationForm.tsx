@@ -16,7 +16,8 @@ import type { UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, RECORD_FIELDS, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
 import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS, STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
-import { FORM_SECTIONS, TIER_LABELS, sectionStatus } from '@/src/lib/constants/sections'
+import { FORM_SECTIONS, TIER_LABELS } from '@/src/lib/constants/sections'
+import { sectionStatus } from '@/src/lib/completeness'
 import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import SubQuestions, { FollowUpMarker } from '@/src/components/SubQuestions'
@@ -453,7 +454,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
       </StepHead>
 
       <div className="form-with-nav">
-        <SectionNav values={formValues} projectId={projectId} />
+        <SectionNav values={formValues} vehicles={vehicles} projectId={projectId} />
 
       <div className="form-stack">
 

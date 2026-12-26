@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26: How complete, as a %
+
+- Intake and the questionnaire show *Complete N%* with a bar, and every section has a ring and its own %. It replaces *fit checks answered* and *sections started*.
+- Both count the same key questions: the ones that decide the fit, the fleet size or the price. Contacts, notes and follow-ups don't count, so 100% can be reached.
+- *Not sure* counts as answered on the questionnaire; in the app it stays open.
+- Intake's section badges follow the same counts: a load that isn't a pallet no longer waits for pallet entry, and Installation no longer waits for ramps and stacking, which are asked above.
+- A box reached near the bottom of a page scrolls clear of the bottom bar.
+
 ## 2026-12-26: Groups are a column
 
 - Sizing's groups are the flow table's first column: one cell beside a group's rows with its name, flows, moves an hour and vehicles. The grey bands are gone.

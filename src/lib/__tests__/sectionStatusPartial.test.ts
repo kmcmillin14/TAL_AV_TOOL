@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { FORM_SECTIONS, sectionStatus } from '../constants/sections'
+import { FORM_SECTIONS } from '../constants/sections'
+import { sectionStatus } from '../completeness'
 import type { ProjectFormData } from '../validations/schemas'
 
 const sec = (id: string) => FORM_SECTIONS.find(s => s.id === id)!
@@ -49,7 +50,8 @@ describe('section status — partial, never falsely complete', () => {
 
   it('the flow list keeps its own rule', () => {
     expect(sectionStatus(sec('section-08'), v({ flows: [] }))).toBe('untouched')
-    expect(sectionStatus(sec('section-08'), v({ flows: [{ id: 'f', distanceFt: 0, thruPerHr: 0 }] }))).toBe('partial')
+    expect(sectionStatus(sec('section-08'), v({ flows: [{ id: 'f', distanceFt: 0, thruPerHr: 0 }] }))).toBe('untouched')
+    expect(sectionStatus(sec('section-08'), v({ flows: [{ id: 'f', distanceFt: 100, thruPerHr: 0 }] }))).toBe('partial')
     expect(sectionStatus(sec('section-08'), v({ flows: [{ id: 'f', distanceFt: 100, thruPerHr: 10 }] }))).toBe('complete')
   })
 

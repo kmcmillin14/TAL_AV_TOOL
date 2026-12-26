@@ -1,11 +1,10 @@
 // The fit check's summaries, pure (no React, no storage):
 // - roadStatus: Sizing's fit note (spec: Fleet Engine, *Fit note*) — which flows use a vehicle that fails this site.
-// - fitSummary: Intake's fit panel (spec: Step 1, *Fit check panel*) — how much the fit check can read yet.
+// - fitSummary: Intake's fit panel (spec: Step 1, *Completeness*) — how many vehicles suit the answers so far.
 
 import type { StoredProject } from './storage'
 import type { Vehicle } from './vehicleLibrary'
 import { appRequirementsFromProject } from './appRequirements'
-import { GATES } from '../calc/gates'
 import { activeRequirements, qualifyVehicle } from '../calc/trafficLight'
 
 /** A Sizing flow whose vehicle fails this site's hard gates. */
@@ -34,21 +33,20 @@ export function roadStatus(project: StoredProject, vehicles: Vehicle[]): RoadSta
 }
 
 export interface FitSummary {
-  /** Fit checks Intake's answers switch on (activeRequirements) — of `total` in the gate registry. */
-  answered: number
-  total: number
+  /** Intake's answers switch on at least one fit check (activeRequirements). */
+  answered: boolean
   compatible: number
   incompatible: number
 }
 
 export function fitSummary(project: StoredProject, vehicles: Vehicle[]): FitSummary {
   const req = appRequirementsFromProject(project)
-  const answered = activeRequirements(req, vehicles).length
+  const answered = activeRequirements(req, vehicles).length > 0
   let compatible = 0, incompatible = 0
   if (answered) for (const v of vehicles) {
     const s = qualifyVehicle(v, req).status
     if (s === 'GREEN') compatible++
     else if (s === 'RED') incompatible++
   }
-  return { answered, total: GATES.length, compatible, incompatible }
+  return { answered, compatible, incompatible }
 }

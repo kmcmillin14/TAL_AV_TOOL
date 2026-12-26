@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mirrorFirstLoad } from '../mirrorFirstLoad'
-import {
-  FORM_SECTIONS, sectionStatus,
-} from '../constants/sections'
+import { FORM_SECTIONS } from '../constants/sections'
+import { sectionStatus } from '../completeness'
 import type { ProjectFormData } from '../validations/schemas'
 
 /** The section-01 badge reads the LEGACY singular load fields, which the form
@@ -23,9 +22,9 @@ const RAW = { loads: [loadRow] } as unknown as Partial<ProjectFormData>
 const sec01 = FORM_SECTIONS.find(s => s.id === 'section-01')!
 
 describe('section 01 sees the load table', () => {
-  it('REGRESSION: section 01 could not reach complete from raw values', () => {
+  it('REGRESSION: section 01 reaches complete from raw values', () => {
     const answered = { palletEntryType: 'stringer', palletStacking: 'no' }
-    expect(sectionStatus(sec01, { ...RAW, ...answered } as Partial<ProjectFormData>)).toBe('partial')
+    expect(sectionStatus(sec01, { ...RAW, ...answered } as Partial<ProjectFormData>)).toBe('complete')
     expect(sectionStatus(sec01, mirrorFirstLoad({ ...RAW, ...answered } as Partial<ProjectFormData>))).toBe('complete')
   })
 

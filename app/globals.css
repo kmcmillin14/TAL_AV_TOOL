@@ -482,7 +482,7 @@ select.opp-prefix-select {
 /* Sticky section nav + form layout */
 .form-with-nav {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
   padding: 0 0 24px;
@@ -504,20 +504,11 @@ select.opp-prefix-select {
   border-bottom: 1px solid var(--border);
   margin-bottom: 10px;
 }
-.section-nav-progress-pct {
-  font-family: var(--tal-font-numeric);
-  font-size: var(--fs-xl); font-weight: 700;
-  color: var(--accent);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+.section-nav-progress-head {
+  display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px;
+  font-size: var(--fs-sm); color: var(--text-secondary);
 }
-.section-nav-progress-stat {
-  font-family: var(--tal-font-numeric);
-  font-size: var(--fs-xs);
-  color: var(--text-tertiary);
-  margin: 4px 0 10px;
-}
-.section-nav-progress-of { font-size: var(--fs-md); font-weight: 500; color: var(--text-tertiary); }
+.section-nav-progress-head b { font-size: var(--fs-md); font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .section-nav-fit {
   margin-top: 10px;
   font-size: var(--fs-xs); line-height: 1.5;
@@ -569,16 +560,14 @@ select.opp-prefix-select {
   margin: 14px 0 4px; padding: 0 10px;
 }
 .section-nav-list li:first-child .section-nav-tier { margin-top: 0; }
-.section-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--text-disabled);
-}
-.section-dot.complete    { background: var(--good); box-shadow: 0 0 6px rgba(94, 234, 144, 0.4); }
-.section-dot.partial { background: var(--warn-mark); }
-.section-dot.untouched   { background: var(--text-disabled); }
-.section-dot.optional    { background: var(--border-strong); }
-.section-dot.required { background: var(--tal-red, #c00); box-shadow: 0 0 0 3px rgba(204,0,0,0.18); }
+/* A ring fills as the section's key questions are answered; without any, the slot stays blank. */
+.section-ring { width: 18px; height: 18px; flex: none; fill: none; stroke-width: 2.5; }
+.section-ring-track { stroke: var(--border); }
+.section-ring-fill { stroke: var(--accent); transition: stroke-dasharray 0.25s ease; }
+.section-ring.is-done .section-ring-fill { stroke: var(--good); }
+.section-ring-tick { stroke: var(--good); stroke-width: 1.6; }
+.section-nav-pct { font-size: var(--fs-xs); font-weight: 400; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.section-nav-pct.is-done { color: var(--good); }
 .section-nav-req { margin-left: auto; font-size: var(--fs-md); line-height: 1; font-weight: 700; color: var(--tal-red, #c00); cursor: help; }
 
 /* Section header badge */
@@ -630,10 +619,10 @@ select.opp-prefix-select {
     display: flex; align-items: center; gap: 10px;
     padding: 2px 2px 8px; margin-bottom: 8px;
   }
-  .section-nav-progress-pct { font-size: var(--fs-lg); }
-  .section-nav-progress-stat { margin: 0; flex: 1; }
-  .section-nav-progress-bar { flex: 0 0 84px; }
-  .section-nav-fit { display: none; }   /* the strip keeps the count; the library is one tab away */
+  .section-nav-progress-head { margin: 0; gap: 8px; }
+  .section-nav-progress-bar { flex: 1; }
+  .section-nav-fit { display: none; }   /* the strip keeps the %; the library is one tab away */
+  .section-ring:empty { display: none; }
   .section-nav-list { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 6px; padding-bottom: 2px; }
   .section-nav-item { flex: 0 0 auto; white-space: nowrap; padding: 7px 10px; }
   .section-nav-tier { display: none; }   /* dividers don't belong in a horizontal strip */
