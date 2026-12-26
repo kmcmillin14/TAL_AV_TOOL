@@ -4,6 +4,7 @@ import type { StoredProject } from './storage'
 import type { Vehicle } from './vehicleLibrary'
 import { DEFAULT_TARGET_UTILIZATION, type FleetSettings, type Flow, type FlowDerived, type FleetSummary } from '../calc/types'
 import { defaultChargeRegime, fleetFromFlows } from '../calc/fleet'
+import { sizedFlows, waitingFlows } from '../calc/flowMetrics'
 import { romPricing, romOpex, romPayback, type RomPricing, type RomSummary, type RomCostInputs } from '../calc/rom'
 import { defaultOperatingDaysPerYear, consecutiveOperatingDays } from '../calc/romAnalytics'
 import { resolveAllRomSellPriceLines, resolveFleetSellPriceTotal, type RomSellPriceLine } from './romSellPriceLine'
@@ -11,7 +12,9 @@ import type { FleetSellPriceTotal } from '../calc/fleetSellPrice'
 import { pricingGate, type PricingGate } from './romComplexityFromProject'
 
 export interface FleetModel {
+  /** The flows the fleet is sized for; one still missing an answer is only counted in `waiting`. */
   flows: Flow[]
+  waiting: number
   derivedByFlowId: Map<string, FlowDerived>
   settings: FleetSettings
   fleet: FleetSummary
@@ -50,7 +53,7 @@ export function projectFleetSettings(project: Pick<StoredProject, 'shiftsPerDay'
 
 export function computeFleetModel(project: StoredProject, vehicles: Vehicle[]): FleetModel {
   const vehicleById = new Map(vehicles.map(v => [v.id, v]))
-  const flows = project.flows ?? []
+  const flows = sizedFlows(project.flows ?? [])
 
   const settings = projectFleetSettings(project)
   const { derivedByFlowId, fleet } = fleetFromFlows(flows, vehicleById, settings)
@@ -88,5 +91,5 @@ export function computeFleetModel(project: StoredProject, vehicles: Vehicle[]): 
   const payback = romPayback(costs, pricing.totalMid)
   const rom: RomSummary = { pricing, opex, payback }
 
-  return { flows, derivedByFlowId, settings, fleet, rom, costs, gate: pricingGate(project), quote: { lines: sellLines, total: sellTotal } }
+  return { flows, waiting: waitingFlows(project.flows ?? []), derivedByFlowId, settings, fleet, rom, costs, gate: pricingGate(project), quote: { lines: sellLines, total: sellTotal } }
 }

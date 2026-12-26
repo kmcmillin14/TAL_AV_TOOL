@@ -19,7 +19,7 @@ import { operatingDaysPerWeek } from '@/src/calc/romAnalytics'
 import type { EnginePatch } from '@/src/components/engine/types'
 import FleetTotal from '@/src/components/engine/FleetTotal'
 import ScrollSection from '@/src/components/ScrollSection'
-import { flowMissing } from '@/src/calc/flowMetrics'
+import { waitingFlows } from '@/src/calc/flowMetrics'
 import FlowsTable from '@/src/components/step3/FlowsTable'
 import ShiftCoverage from '@/src/components/engine/ShiftCoverage'
 import { pricingGate } from '@/src/lib/romComplexityFromProject'
@@ -148,7 +148,7 @@ export default function FleetEnginePage() {
             <span className="hint">
               {fleet.groups.length === 0
                 ? 'Add a flow to size the fleet'
-                : `${fleet.totalFleetSold} ${fleet.totalFleetSold === 1 ? 'vehicle' : 'vehicles'} ${flows.some(f => flowMissing(f).length > 0) ? 'so far' : 'total'}`}
+                : `${fleet.totalFleetSold} ${fleet.totalFleetSold === 1 ? 'vehicle' : 'vehicles'} ${waitingFlows(flows) > 0 ? 'so far' : 'total'}`}
             </span>
             <Link href={`/projects/${id}/step5`} className="btn primary">
               Continue to ROM Pricing <Icon name="arrowR" size={13} />

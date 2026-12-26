@@ -8,6 +8,7 @@
 // application · vehicle fit · every vehicle checked · fleet · route diagram ·
 // complexity · investment and payback · investment summary. The appendix list is built here too (appendixSlides), so
 // the exporter and the preview number and order it the same way.
+import { sizedFlows } from '@/src/calc/flowMetrics'
 import { costPerMove } from '@/src/calc/rom'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -226,14 +227,9 @@ export function requirementsSlide(project: StoredProject, model?: FleetModel): S
   }
 }
 
-/** Distinct chassis the engineer assigned to flows, in first-assignment order. */
-export function assignedVehicleIds(project: StoredProject): string[] {
-  const ids: string[] = []
-  for (const fl of project.flows ?? []) {
-    if (fl.vehicleId && !ids.includes(fl.vehicleId)) ids.push(fl.vehicleId)
-  }
-  return ids
-}
+/** The chassis in the fleet, in first-assignment order (one whose flows all wait isn't in it yet). */
+export const assignedVehicleIds = (project: StoredProject): string[] =>
+  [...new Set(sizedFlows(project.flows ?? []).map(f => f.vehicleId!))]
 
 /** Per-vehicle qualification, in deck-overview order (8TB · 8HBC · M10 · ML2 · E7 · CB18). */
 export function qualifyAll(project: StoredProject, vehicles: Vehicle[]) {
@@ -261,7 +257,7 @@ const VERDICT: Record<TrafficLightStatus, { t: string; color: string }> = {
 export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): SlideContent {
   const vById = new Map(vehicles.map(v => [v.id, v]))
   const assigned = assignedVehicleIds(project).filter(id => vById.has(id))
-  const flowsTotal = (project.flows ?? []).length
+  const flows = sizedFlows(project.flows ?? [])
   const app = appRequirementsFromProject(project)
   const results = new Map(assigned.map(id => [id, qualifyVehicle(vById.get(id)!, app)]))
   const ruledOut = [...results.values()].filter(q => q.status === 'RED').length
@@ -271,7 +267,7 @@ export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): Slid
     // What the site needs, as the screening read it (the lift need may come from the routes).
     const lifts = q.hardGates.filter(g => g.gateId === 'lift_height' && !g.skipped).map(g => g.requiredNumeric ?? 0)
     const need = Math.max(0, ...lifts) || highestLift(project)
-    const served = (project.flows ?? []).filter(fl => fl.vehicleId === id).length
+    const served = flows.filter(fl => fl.vehicleId === id).length
     const bars: FitBar[] = []
     const bar = (b: Omit<FitBar, 'haveFrac' | 'needFrac'>) => {
       const scale = Math.max(b.have, b.need ?? 0) * 1.12 || 1
@@ -295,7 +291,7 @@ export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): Slid
     if (assigned.length > 1 && passed) pills = [{ t: `${plural(passed, 'check')} pass${passed === 1 ? 'es' : ''}`, tone: 'pass' }, ...pills.filter(p => p.tone !== 'pass')]
     return {
       id, name: v.name, category: v.display.category, img: v.display.heroImage,
-      served: `Runs ${served} of ${plural(flowsTotal, 'route')}`,
+      served: `Runs ${served} of ${plural(flows.length, 'route')}`,
       bars,
       specs: [
         ...(floor ? [['Lift', 'Floor-to-floor'] as [string, string]] : []),

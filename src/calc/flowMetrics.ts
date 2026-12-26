@@ -36,8 +36,8 @@ export function transferSeconds(
 
 /** Lift seconds for a vertical travel — 0 unless the method lifts and the vehicle
  *  declares a positive `liftSpeedFps`. Shared by the Fleet Engine and the simulation. */
-export function liftSeconds(heightFt: number, transfer: TransferMethod, liftSpeedFps?: number): number {
-  return transfer.lifts && liftSpeedFps && liftSpeedFps > 0 ? heightFt / liftSpeedFps : 0
+export function liftSeconds(heightFt: number | undefined, transfer: TransferMethod, liftSpeedFps?: number): number {
+  return transfer.lifts && liftSpeedFps && liftSpeedFps > 0 ? (heightFt || 0) / liftSpeedFps : 0
 }
 
 /** A flow's saved transfer method as a position in the vehicle's list today: a method since taken off the
@@ -182,8 +182,14 @@ export function flowMissing(f: Flow): ('vehicle' | 'distance' | 'moves')[] {
   ]
 }
 
-/** Moves an hour of the flows the fleet is sized for; a flow still missing an answer adds no vehicles, so no moves. */
-export const sizedMovesPerHr = (flows: Flow[]) => flows.reduce((s, f) => s + (flowMissing(f).length ? 0 : f.thruPerHr), 0)
+/** The flows a fleet is sized for: each has a vehicle, a distance and its moves. Pricing and the deck read only these. */
+export const sizedFlows = (flows: Flow[]) => flows.filter(f => !!f.vehicleId && f.distanceFt > 0 && f.thruPerHr > 0)
+
+/** How many started flows still wait for an answer; while any does, the fleet and its price are "so far". */
+export const waitingFlows = (flows: Flow[]) => flows.filter(f => flowMissing(f).length > 0).length
+
+/** Moves an hour of the flows the fleet is sized for. */
+export const sizedMovesPerHr = (flows: Flow[]) => sizedFlows(flows).reduce((s, f) => s + f.thruPerHr, 0)
 
 /** Vehicles to cover a demand: rounded up, but not for the floating-point dust on an exact number (7.000000000000001 is 7). */
 export const wholeVehicles = (demand: number) => Math.max(0, Math.ceil(demand - 1e-9))

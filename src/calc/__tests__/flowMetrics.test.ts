@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cycleSeconds, routeLayoutFactor } from '../flowMetrics'
+import { cycleSeconds, routeLayoutFactor, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
 import { ROUTE_LAYOUT_FACTORS } from '../types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
@@ -485,5 +485,18 @@ describe('effectiveGroups', () => {
 
   it('falls back to flow sections when nothing is declared; ignores empty', () => {
     expect(effectiveGroups([], flows)).toEqual(['Dock', 'ASRS'])
+  })
+})
+
+describe('sizedFlows', () => {
+  const f = (o: Partial<Flow>) => ({ id: 'x', ...o }) as Flow
+  it('keeps finished flows only, and an old row with missing keys adds no moves', () => {
+    const flows = [f({ vehicleId: 'cb18', distanceFt: 100, thruPerHr: 30 }), f({ vehicleId: 'cb18', distanceFt: 0, thruPerHr: 20 }), f({})]
+    expect(sizedFlows(flows)).toEqual([flows[0]])
+    expect(waitingFlows(flows)).toBe(1)
+    expect(sizedMovesPerHr(flows)).toBe(30)
+  })
+  it('reads a missing lift height as no lift', () => {
+    expect(liftSeconds(undefined, { method: 'Lift', loadTimeSec: 8, unloadTimeSec: 8, lifts: true }, 0.65)).toBe(0)
   })
 })

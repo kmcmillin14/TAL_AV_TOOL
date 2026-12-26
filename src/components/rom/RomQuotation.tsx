@@ -4,6 +4,7 @@ import { useDialog } from '@/src/lib/useDialog'
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { FleetSellPriceTotal, PriceRange } from '@/src/calc/fleetSellPrice'
+import { waitingFlows } from '@/src/calc/flowMetrics'
 import { additionalVehicleId } from '@/src/calc/romOptions'
 import type { RomSellPriceLine, FleetComplexityBaseline, FleetTiers, RomOptionMenu } from '@/src/lib/romSellPriceLine'
 import type { GateAxis, PricingInputConfidence, PricingGate } from '@/src/lib/romComplexityFromProject'
@@ -298,6 +299,7 @@ export default function RomQuotation({
   project, lines, fleetTotal, menu, selections, onSelect, baseline, gate, confidence, onPatch, configuring, onConfigure, tierControl, tiers,
 }: Props) {
   const [choosing, setChoosing] = useState(false)
+  const waiting = waitingFlows(project.flows ?? [])
   const [view, setView] = useState<'summary' | 'detailed'>('summary')
   const detailed = view === 'detailed'
   const ready: Record<GateAxis, boolean> = { software: gate.softwareReady, integration: gate.integrationReady }
@@ -351,7 +353,8 @@ export default function RomQuotation({
           {title && <p className="inv-project">{title}</p>}
           <dl className="inv-meta">
             <dt>Prepared</dt><dd>{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</dd>
-            <dt>Fleet</dt><dd>{fleetTotal.totalQty} vehicle{fleetTotal.totalQty === 1 ? '' : 's'}</dd>
+            <dt>Fleet</dt><dd>{fleetTotal.totalQty} vehicle{fleetTotal.totalQty === 1 ? '' : 's'}{waiting > 0 && ' so far'}</dd>
+            {waiting > 0 && <><dt>Not counted</dt><dd className="inv-meta-warn">{waiting} {waiting === 1 ? 'flow is' : 'flows are'} missing an answer in Sizing</dd></>}
             <dt>Estimate</dt><dd>Budgetary</dd>
             <dt>Inputs</dt><dd>{confidence.answered} of {confidence.total} confirmed</dd>
           </dl>

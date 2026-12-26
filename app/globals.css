@@ -3513,6 +3513,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .inv-head > div { min-width: 0; }
 .inv-project { overflow-wrap: anywhere; margin: 4px 0 0; font-size: var(--fs-md); color: var(--text-secondary); }
 .inv-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 12px 0 0; font-size: var(--fs-sm); }
+.inv-meta .inv-meta-warn { color: var(--warn); font-weight: 600; }
 .inv-meta dt { color: var(--text-tertiary); }
 .inv-meta dd { margin: 0 16px 0 0; color: var(--text-secondary); }
 /* The ledger: one table. Numbers sit right-aligned in fixed columns grouped on the right, so every

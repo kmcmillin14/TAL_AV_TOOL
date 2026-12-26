@@ -120,6 +120,9 @@ export default function PresentationReview({ project, onPatch, backHref }: {
 
   const fixFor = (key: string): Fix | null => {
     if ((key === 'appReq' || key === 'compat') && content.appReq.empty) return { why: 'No requirements answered yet', href: `${base}/step1`, where: 'Intake' }
+    if (model.waiting > 0 && (key.startsWith('app:') ? key === 'app:routes' : ['summary', 'matrix', 'fleetEngine', 'flowMap', 'investment', 'investDetail'].includes(key))) {
+      return { why: `${model.waiting === 1 ? '1 flow is' : `${model.waiting} flows are`} missing an answer and not counted`, href: `${base}/step3`, where: 'Sizing' }
+    }
     if (key === 'matrix' && !content.matrix.cards?.length) return { why: 'No vehicles assigned — the slide is left out', href: `${base}/step3`, where: 'Sizing' }
     if ((key === 'summary' || key === 'fleetEngine' || key === 'flowMap') && model.flows.length === 0) return { why: 'No material flows yet', href: `${base}/step3`, where: 'Sizing' }
     if (key === 'complexity') {

@@ -27,13 +27,7 @@ const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.
 
 /** Distinct vehicleIds assigned to flows in Step 3 — the chassis in the fleet.
  *  Drives which product-overview slides are offered/included. */
-export function fleetVehicleIds(project: StoredProject): string[] {
-  const ids = new Set<string>()
-  for (const f of project.flows ?? []) {
-    if (f.vehicleId && f.vehicleId in VEHICLE_SLIDE) ids.add(f.vehicleId)
-  }
-  return [...ids]
-}
+export const fleetVehicleIds = (project: StoredProject): string[] => assignedVehicleIds(project).filter(id => id in VEHICLE_SLIDE)
 
 /** Every fleet vehicle on; sections and the appendix at their defaults (`off`, `DEFAULT_OFF`). */
 export function defaultSelection(project: StoredProject): PptxSelection {

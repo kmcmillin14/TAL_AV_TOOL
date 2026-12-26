@@ -198,4 +198,15 @@ describe('one source for the deck and the 06 Presentation preview', () => {
     const pending = cells({ ...model, gate: { ...model.gate, softwareReady: false } } as FleetModel)
     expect(pending.find(r => r[0] === 'Software')![3]).toBe('Not priced')
   })
+
+  it('a vehicle whose only route still waits for its distance is not in the deck, its fleet or its loads', () => {
+    const [f1, f2] = PROJECT.flows!
+    const project = { ...PROJECT, flows: [f1, { ...f2, vehicleId: 'ml2', distanceFt: 0 }] } as StoredProject
+    const model = computeFleetModel(project, vehicles)
+    expect(model.waiting).toBe(1)
+    expect(model.flows.map(f => f.id)).toEqual([f1.id])
+    expect(model.fleet.groups.map(g => g.vehicleId)).toEqual(['cb18'])
+    const cards = vehiclesSlide(project, vehicles).cards!
+    expect(cards.map(c => [c.id, c.served])).toEqual([['cb18', 'Runs 1 of 1 route']])
+  })
 })
