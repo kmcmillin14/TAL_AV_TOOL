@@ -31,11 +31,12 @@ function isFilled(value: unknown): boolean {
   return Array.isArray(value) && value.length > 0
 }
 
-/** The pallet questions count until the load types rule them out. */
+/** Pallet entry counts until the load types rule it out; stacking only where it is asked. */
 function applies(field: string, v: Values): boolean {
-  if (field !== 'palletEntryType' && field !== 'palletStacking') return true
+  if (field === 'palletStacking') return asksStacking(v)
+  if (field !== 'palletEntryType') return true
   const types = loadTypesOf(v)
-  return field === 'palletStacking' ? asksStacking(v) : types.length === 0 || types.includes('Standard Pallet')
+  return types.length === 0 || types.includes('Standard Pallet')
 }
 
 /** A load answer is asked once per row: done when every row has it. Without rows, the older single-load field counts. */
@@ -72,7 +73,7 @@ export const questionnaireProgress = (fields: Iterable<string>, v: Values): Prog
 
 /** A section's ring: its key questions, or for a section without any, its `mainFields`. Those fill the ring only, not the
  *  overall %, which stays with what decides the fit, the fleet or the price. */
-export function ringProgress(key: Progress, mainFields: MainFields = [], v: Values): Progress {
+export function ringProgress(key: Progress, v: Values, mainFields: MainFields = []): Progress {
   if (key.total > 0) return key
   const has = (f: string) => isFilled(valueAt(v, f)) || !!v.unsureAnswers?.includes(f)
   return { done: mainFields.filter(m => (typeof m === 'string' ? has(m) : m.some(has))).length, total: mainFields.length }

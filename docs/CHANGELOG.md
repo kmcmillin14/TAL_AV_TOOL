@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: Review fixes, conditional questions
+
+- Intake: clearing a stored WMS or other AGV vendor to retype it no longer removes the box.
+- The questionnaire PDF leaves out break duration, REST API and operator cost when they weren't asked and hold no answer.
+
 ## 2026-12-26: A progress ring for every section
 
 - Every section in the side list has a ring, on both forms. Sections without key questions (contacts, certifications, labor, commercial, notes) fill from their main questions; these don't change *Complete N%*.

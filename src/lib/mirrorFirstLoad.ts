@@ -1,5 +1,6 @@
 import type { ProjectFormData } from '@/src/lib/validations/schemas'
 import { STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
+import { transferSets } from '@/src/lib/pickDrop'
 
 /** Each single-load field and the load-row field it stands for. */
 export const LOAD_FIELDS = {
@@ -25,22 +26,24 @@ export const loadTypesOf = (p: Partial<ProjectFormData>): string[] =>
   (p.loads?.length ? p.loads.map(l => l.unitType) : [p.typicalUnitType]).filter((t): t is string => !!t)
 
 const movedBy = (p: Partial<ProjectFormData>, types: string[]): boolean =>
-  [p.transferType, ...(p.extraTransfers ?? []).map(t => t.transferType)].some(t => !!t && types.includes(t))
+  transferSets(p).some(t => !!t.transferType && types.includes(t.transferType))
+
+/** A Yes or Not sure still counts in the fit or the price, so its question keeps showing. */
+const stillCounts = (answer?: string | null) => answer === 'yes' || answer === 'not_sure'
 
 const FORKS = ['forklift', 'pallet_truck']
 
-/** Stacking is asked for a load that can stack, moved by forklift (nothing else stacks: gates.ts), and while an answer
- *  still decides the fit or the price. */
+/** Stacking is asked for a load that can stack, moved by forklift (nothing else stacks: gates.ts). */
 export const asksStacking = (p: Partial<ProjectFormData>): boolean =>
-  (movedBy(p, ['forklift']) && loadTypesOf(p).some(t => STACKABLE_UNIT_TYPES.has(t))) || p.palletStacking === 'yes' || p.palletStacking === 'not_sure'
+  (movedBy(p, ['forklift']) && loadTypesOf(p).some(t => STACKABLE_UNIT_TYPES.has(t))) || stillCounts(p.palletStacking)
 
 /** Wrap over the fork pockets matters only to a vehicle with forks. A Yes still shows, as it counts in the fit and the price. */
 export const asksStretchWrap = (p: Partial<ProjectFormData>): boolean =>
   movedBy(p, FORKS) || p.stretchWrapOverPockets === true
 
-/** Boards across the bottom block forks only, going into a pallet; an answer that makes a review still shows. */
+/** Boards across the bottom block forks only, going into a pallet. */
 export const asksBottomBoards = (p: Partial<ProjectFormData>): boolean =>
-  (movedBy(p, FORKS) && loadTypesOf(p).includes('Standard Pallet')) || p.bottomBoardsBlock === 'yes' || p.bottomBoardsBlock === 'not_sure'
+  (movedBy(p, FORKS) && loadTypesOf(p).includes('Standard Pallet')) || stillCounts(p.bottomBoardsBlock)
 
 /** The heaviest load given (whole lb): the first load's mirror alone misses a heavier second one. */
 export const heaviestLoadLbs = (p: Partial<ProjectFormData>): number =>

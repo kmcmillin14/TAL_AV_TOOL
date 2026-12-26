@@ -204,7 +204,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
 
   // With loads[0] in the single-load fields, as it is saved: what the fit line and Part B read.
   const formValues = mirrorFirstLoad(watch())
-  const hasStackableLoad = asksStacking(formValues)
   const oemDealer = watch('oemDealer')
   const certifications = watch('certifications') || []
   const palletStacking = watch('palletStacking')
@@ -418,13 +417,12 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           {/* Shared with the questionnaire — one row per load (src/components/LoadTable.tsx). */}
           <div data-tour="loads"><LoadTable control={control} isMetric={unitSystem === 'metric'} /></div>
           <QRows>
-            {/* Pallet entry drives the Pallet Entry soft gate (src/calc/gates.ts); both pallet questions are
-                project-level, asked once under the table. */}
-            {hasPalletLoad && <>
+            {/* Drives the Pallet Entry soft gate (src/calc/gates.ts). */}
+            {hasPalletLoad && (
               <QRow label="Pallet entry" hint="Checked against each vehicle in Step 2">
                 <Pick {...pickProps} name="palletEntryType" options={PALLET_ENTRY_OPTIONS} />
               </QRow>
-            </>}
+            )}
           </QRows>
           {loadFields.length > 1 && (
             <div className="help" style={{ marginTop: 8 }}>
@@ -446,7 +444,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
             )}
             {/* A forklift moving a load that can stack. Pin-and-post / cup-and-cap interlock the stack and RED-flag every
                 vehicle; flat / other are a review. */}
-            {hasStackableLoad && (
+            {asksStacking(formValues) && (
               <QRow label={`Must the vehicle stack or unstack ${stackNoun}?`}>
                 <Pick {...pickProps} name="palletStacking" options={YES_NO_UNSURE_ANSWERS} onPicked={v => {
                   if (v === 'yes') return
@@ -746,13 +744,14 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         {/* ===== Section 12: Project notes ===== */}
         <FormSection {...secProps('section-12')}>
           <QRows>
-            {/* Site systems the proposal names but no price reads (moved from the Pricing card 2026-12-10). */}
-            {(formValues.wmsRequired || formValues.wmsVendor) && (
+            {/* Site systems the proposal names but no price reads (moved from the Pricing card 2026-12-10). A vendor
+                the project opened with keeps its box, so clearing it to retype doesn't remove it. */}
+            {(formValues.wmsRequired || formValues.wmsVendor || initialData?.wmsVendor) && (
               <QRow label="WMS vendor" htmlFor="i-wms">
                 <input id="i-wms" type="text" placeholder="e.g. Manhattan, SAP EWM" {...register('wmsVendor', { onBlur: onBlurSave })} />
               </QRow>
             )}
-            {(formValues.sharedTrafficTypes?.includes('Other AGVs') || formValues.otherAGVVendor) && (
+            {(formValues.sharedTrafficTypes?.includes('Other AGVs') || formValues.otherAGVVendor || initialData?.otherAGVVendor) && (
               <QRow label="Other AGV vendor on site" htmlFor="i-agv">
                 <input id="i-agv" type="text" placeholder="e.g. Linde, Jungheinrich" {...register('otherAGVVendor', { onBlur: onBlurSave })} />
               </QRow>

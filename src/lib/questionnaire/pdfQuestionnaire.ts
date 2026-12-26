@@ -307,7 +307,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Operating days', fmt(p.operatingDaysPattern))
   if ((p.operatingDaysCustom ?? []).length) row('Custom days', fmt(p.operatingDaysCustom))
   row('Breaks per shift', p.breaksPerShift ? `${p.breaksPerShift}` : '—')
-  row('Break duration', p.breakDurationMin ? `${p.breakDurationMin} min` : '—')
+  if (p.breaksPerShift) row('Break duration', p.breakDurationMin ? `${p.breakDurationMin} min` : '—')
 
   // ── §05  Site (certifications folded in, 2026-12-15) ────────────────────────
   sec('Site')
@@ -362,7 +362,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
       rest_api: 'REST API', file: 'File-based', middleware: 'Middleware', other: 'Other',
     }
     row('WMS interface type', p.wmsInterfaceType ? ifaceLabels[p.wmsInterfaceType] ?? p.wmsInterfaceType : '—', true)
-    row('REST API available', p.restApiAvailable ? YES_NO_UNSURE_LABELS[p.restApiAvailable] ?? p.restApiAvailable : '—', true)
+    if (p.wmsInterfaceType === 'rest_api' || p.restApiAvailable) row('REST API available', p.restApiAvailable ? YES_NO_UNSURE_LABELS[p.restApiAvailable] ?? p.restApiAvailable : '—', true)
     row('Test copy of the WMS', fmtStored(p, 'wmsTestCopy'), true)
   }
 
@@ -400,7 +400,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   sec("Why & how it's done today")
   row('Why automating', fmt(p.projectDrivers))
   row('Current process', fmt(p.currentProcess))
-  row('Fully burdened rate', p.fullyBurdenedRateUsdPerYear != null ? `$${p.fullyBurdenedRateUsdPerYear.toLocaleString()}/yr per operator` : '—')
+  if (p.operatorsPerShift || p.fullyBurdenedRateUsdPerYear != null) row('Fully burdened rate', p.fullyBurdenedRateUsdPerYear != null ? `$${p.fullyBurdenedRateUsdPerYear.toLocaleString()}/yr per operator` : '—')
   row('Operators per shift doing this work', p.operatorsPerShift ? `${p.operatorsPerShift}` : '—')
   // No longer asked (2026-12-15); printed for older answers.
   if (p.currentHeadcount != null) row('People / forklifts doing this today', `${p.currentHeadcount}`)

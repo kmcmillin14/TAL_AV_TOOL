@@ -2690,8 +2690,7 @@ when its source is answered, so an older draft's own value stands until then:
 | How many pick-up and drop-off points? | Counted from the material flows when given (still editable) |
 
 Still asked: *Very narrow aisles?* (VNA — no other answer states it; *High reach* went on 2026-12-22, as the lift
-height decides it;
-VNA reveals the guidance question). *Any other stop types along the routes?* shows the pick-off and
+height decides it). *Any other stop types along the routes?* shows the pick-off and
 drop-off locations ticked and locked (the same union Pricing uses). Budget status moved into *More
 budget detail* under the budget bands, with the exact figures.
 
@@ -2705,8 +2704,7 @@ budget detail* under the budget bands, with the exact figures.
 - **Plain words.** Labels say what is meant: *Operators per shift, in total* / *Of those, how
   many do this task?*, *Yearly cost per operator, all-in* (help: wages plus benefits and
   overhead), *Any driverless vehicles (AGVs / AMRs) on site today?*, *How long does a load wait
-  at each stop?*, *How should the vehicles charge?* (cut 2026-12-26), *How are trucks guided in the narrow
-  aisles?*, *Any ramps or slopes on the routes?* / *Steepest slope* / *Longest ramp*, *Connect to
+  at each stop?*, *Any ramps or slopes on the routes?* / *Steepest slope* / *Longest ramp*, *Connect to
   your warehouse system (WMS)?*, *Already work with a Toyota or Raymond dealer?*, *Payback
   wanted within*. Submission channel buttons: *End User · Toyota or Raymond dealer · TAL
   employee · Partner company* (PDF: End user (runs the site) · Toyota or Raymond dealer ·
