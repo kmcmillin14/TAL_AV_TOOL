@@ -59,6 +59,10 @@ export const SPECIALTY_APPLICATIONS = [
 /** Floor condition and dust / moisture, on both forms. 'Rough', 'Wash-down required' and 'Dusty environment'
  *  are fit checks (site_conditions in calc/gates.ts). "Outdoor exposure" isn't offered: Indoor / Outdoor asks it. */
 export const FLOOR_CONDITIONS = ['Smooth', 'Standard', 'Rough'] as const
+export const TEMPERATURES = [
+  { value: 'ambient', label: 'Ambient' }, { value: 'refrigerated', label: 'Refrigerated' }, { value: 'freezer', label: 'Freezer' },
+] as const
+export const OPERATING_DAYS = ['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom'] as const
 export const DUST_MOISTURE_OPTS = ['None', 'Dusty environment', 'Wash-down required', 'High humidity'] as const
 
 /** The specialty applications asked as chips on both forms; trailer work is its own answer (`trailerWork`). */

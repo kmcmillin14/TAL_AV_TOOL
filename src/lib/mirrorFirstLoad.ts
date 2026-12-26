@@ -1,22 +1,22 @@
 import type { ProjectFormData } from '@/src/lib/validations/schemas'
 import { STACKABLE_UNIT_TYPES } from '@/src/lib/constants/enums'
 
-/** Mirror loads[0] into the legacy singular load fields so every consumer that
- *  still reads them keeps working: the completeness counts, the PDF rows, and
- *  old-app parsers of new exports. The gate engine itself reads the loads array. */
+/** Each single-load field and the load-row field it stands for. */
+export const LOAD_FIELDS = {
+  typicalUnitType: 'unitType', loadLengthIn: 'lengthIn', loadWidthIn: 'widthIn', loadHeightIn: 'heightIn', maxLoadWeightLbs: 'weightLbs',
+  palletBottomBoard: 'palletSubtype', customPalletDescription: 'customDescription', otherUnitTypeDescription: 'otherDescription',
+} as const
+
+/** Mirror loads[0] into the legacy singular load fields so every consumer that still reads them keeps working: the PDF
+ *  rows and old-app parsers of new exports. The gate engine and completeness read the loads array. */
 export function mirrorFirstLoad(data: Partial<ProjectFormData>): Partial<ProjectFormData> {
   const l0 = data.loads?.[0]
   if (!l0) return data
   return {
     ...data,
+    ...Object.fromEntries(Object.entries(LOAD_FIELDS).map(([field, key]) => [field, l0[key]])),
     typicalUnitType: l0.unitType || undefined,
-    loadLengthIn: l0.lengthIn,
-    loadWidthIn: l0.widthIn,
-    loadHeightIn: l0.heightIn,
     maxLoadWeightLbs: l0.weightLbs ?? undefined,
-    palletBottomBoard: l0.palletSubtype,
-    customPalletDescription: l0.customDescription,
-    otherUnitTypeDescription: l0.otherDescription,
   }
 }
 

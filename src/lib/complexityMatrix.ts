@@ -157,11 +157,6 @@ export const notStarted = (axis: GateAxis, project: P, score: number): boolean =
       : q.kind === 'number' ? field(project, q.answer?.number) != null
         : q.kind === 'any' && picksOf(q.answer ?? {}, project, q.options ?? []).length > 0)
 
-/** Any question of the section still unanswered — a Yes/No or a typed number. What the status line
- *  offers a Configure button for. Follow-ups never count: unanswered, a question keeps its Yes points. */
-export const needsAnswers = (axis: GateAxis, project: P): boolean =>
-  hasUnanswered(axis, project) || QUESTIONS[axis].some(q => q.kind === 'number' && field(project, q.answer?.number) == null)
-
 /** The project fields one answer binding reads (a choose-any `union` reads its fixed fields too); a
  *  stored answer is `pricingAnswers.<key>`. The one place, beside the readers above, that knows every
  *  binding kind. */

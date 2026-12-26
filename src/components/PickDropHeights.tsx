@@ -7,7 +7,7 @@
 // A site that moves loads more than one way adds more sets (up to 4): set 1 is
 // the project's own fields, sets 2–4 are `extraTransfers[]` with the same names. A tow-cart move opens the
 // cart train's questions under the sets.
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useFieldArray, useWatch, type ArrayPath, type Control, type FieldValues, type Path } from 'react-hook-form'
 import { Controller } from '@/src/components/Controller'
 import Icon from '@/src/design-system/components/Icon'
@@ -52,7 +52,7 @@ export default function PickDropHeights<T extends FieldValues>(props: Props<T>) 
   return (<>
     <PickDropSet {...props} prefix="" loads={pick} />
     {fields.map((f, i) => (
-      <div key={f.id} className="pd-set">
+      <Fragment key={f.id}>
         <div className="pd-set-head">
           <span>Pick-up and drop-off {i + 2}</span>
           <button type="button" className="tbtn-icon load-remove" aria-label={`Remove pick-up and drop-off ${i + 2}`} onClick={() => remove(i)}>
@@ -60,7 +60,7 @@ export default function PickDropHeights<T extends FieldValues>(props: Props<T>) 
           </button>
         </div>
         <PickDropSet {...props} prefix={`extraTransfers.${i}.`} loads={pick} />
-      </div>
+      </Fragment>
     ))}
     {fields.length + 1 < MAX_SETS && (
       <div className="pd-add">

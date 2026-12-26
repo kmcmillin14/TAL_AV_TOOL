@@ -4,12 +4,7 @@ import { FORM_SECTIONS } from '../constants/sections'
 import { sectionStatus } from '../completeness'
 import type { ProjectFormData } from '../validations/schemas'
 
-/** The section-01 badge reads the LEGACY singular load fields, which the form
- *  stopped registering when loads became an array. mirrorFirstLoad was applied
- *  only on the way to storage, so section 01 could not reach 'complete' however
- *  much of the load table was filled (audit 2026-10-03). These pin the mirror
- *  onto the read path. (The readiness meter this also covered was replaced by
- *  the fit panel 2026-12-11 — see roadStatus.test.ts.) */
+/** The section-01 badge reads the load table, so filling a load can complete the section (audit 2026-10-03). */
 
 const loadRow = {
   id: 'l1', unitType: 'Standard Pallet',

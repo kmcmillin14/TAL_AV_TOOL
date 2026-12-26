@@ -8,11 +8,12 @@ import FormSection from '@/src/components/step1/FormSection'
 import { QRow, QRows } from '@/src/components/QuestionList'
 import Icon from '@/src/design-system/components/Icon'
 import PickDropHeights from '@/src/components/PickDropHeights'
+import Pick, { asOptions, INDOOR_OUTDOOR } from '@/src/components/Pick'
 import LoadTable from '@/src/components/LoadTable'
 import UnitInput from '@/src/components/UnitInput'
 import TypedInput from '@/src/components/TypedInput'
 import { hasRackingStop, pickDropLocations } from '@/src/lib/pickDrop'
-import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
+import { PALLET_ENTRY_OPTIONS } from '@/src/lib/palletEntry'
 import VehiclePicker from './VehiclePicker'
 import AddressFields from '@/src/components/AddressFields'
 import QuestionnaireNav, { type QSection } from './QuestionnaireNav'
@@ -22,7 +23,7 @@ import {
   SCHEDULE_LIMITS,
 } from '@/src/lib/validations/schemas'
 import {
-  CERTIFICATIONS, FLOOR_CONDITIONS, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
+  CERTIFICATIONS, FLOOR_CONDITIONS, OPERATING_DAYS, TEMPERATURES, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
   PROJECT_DRIVERS,
   SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
   REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS, PLC_PROTOCOLS,
@@ -57,8 +58,6 @@ const BUDGET_BANDS: readonly { label: string; min: number; max?: number }[] = [
 
 // Local display lists — mirror the constants in ApplicationForm (kept local to
 // avoid coupling the standalone questionnaire to Step 1 internals).
-const OPERATING_DAYS = ['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom']
-const PALLET_ENTRIES = Object.entries(PALLET_ENTRY_LABELS).map(([value, label]) => ({ value, label }))
 const PALLET_MATERIALS = [{ value: 'wooden', label: 'Wood' }, { value: 'plastic', label: 'Plastic' }, { value: 'metal', label: 'Metal' }, { value: 'cardboard', label: 'Cardboard' }]
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 const HOUR_CHOICES = [8, 10, 12] as const
@@ -68,7 +67,6 @@ const HOUR_CHOICES = [8, 10, 12] as const
 // (both are the PLC question's answer, derivedAnswers).
 const PLC_EQUIPMENT = INTERLOCKS.filter(i => i !== 'PLC Systems' && i !== 'None')
 const TRAILER_WORK = [{ value: 'Trailer loading', label: 'Loading trailers' }, { value: 'Trailer unloading', label: 'Unloading trailers' }]
-const TEMPERATURES = [{ value: 'ambient', label: 'Ambient' }, { value: 'refrigerated', label: 'Refrigerated' }, { value: 'freezer', label: 'Freezer' }]
 const DISTANCE_TYPES = [{ value: 'one_way', label: 'One-way' }, { value: 'round_trip', label: 'Round-trip' }]
 const PROJECT_STAGES = [{ value: 'exploring', label: 'Exploring' }, { value: 'budgeting', label: 'Budgeting' }, { value: 'approved', label: 'Approved' }, { value: 'committed', label: 'Committed' }]
 const BUDGET_STATUSES = [{ value: 'budgetary', label: 'Budgetary' }, { value: 'firm', label: 'Firm' }, { value: 'allocated', label: 'Allocated' }]
@@ -298,20 +296,6 @@ function Chips({ name, options, fixed = [], extra }: { name: 'projectDrivers' | 
       </div>
     )
   }} />
-  )
-}
-
-// A short pick-one list as segmented buttons. Clicking the chosen one clears it.
-function Seg({ name, options }: { name: Path<PartialProjectFormData>; options: readonly { value: string; label: string }[] }) {
-  const { control } = useFormContext<PartialProjectFormData>()
-  return (
-  <Controller control={control} name={name} render={({ field }) => (
-    <div className="seg-toggle">
-      {options.map(o => (
-        <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`} onClick={() => field.onChange(field.value === o.value ? undefined : o.value)}>{o.label}</button>
-      ))}
-    </div>
-  )} />
   )
 }
 
@@ -602,13 +586,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             <FieldGroup title="About you" hint="Who TAL should get back to">
               <QRows>
                 <QRow label={<>How are you submitting? <Flag /></>}>
-                  <Controller control={control} name="submissionType" render={({ field }) => (
-                    <div className="seg-toggle">
-                      {SUBMISSION_TYPES.map(o => (
-                        <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`} onClick={() => field.onChange(field.value === o.value ? undefined : o.value)}>{o.label}</button>
-                      ))}
-                    </div>
-                  )} />
+                  <Pick control={control} name="submissionType" options={SUBMISSION_TYPES} />
                 </QRow>
                 {submissionType === 'dealer' && <>
                   <QRow follow label="Dealership name" htmlFor="q-dealership"><input id="q-dealership" {...register('dealershipName')} /></QRow>
@@ -645,12 +623,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 <QRow label="TAL contact" htmlFor="q-tal"><input id="q-tal" {...register('talRepName')} placeholder="Name, if you have one" /></QRow>
                 {submissionType === 'internal' && <>
                   <QRow label="Lead or opportunity?">
-                    <Controller control={control} name="opportunityType" render={({ field }) => (
-                      <div className="seg-toggle">
-                        <button type="button" className={`seg-btn${field.value === 'lead' ? ' on' : ''}`} onClick={() => field.onChange(field.value === 'lead' ? undefined : 'lead')}>Lead</button>
-                        <button type="button" className={`seg-btn${field.value === 'opp' ? ' on' : ''}`} onClick={() => field.onChange(field.value === 'opp' ? undefined : 'opp')}>Opportunity</button>
-                      </div>
-                    )} />
+                    <Pick control={control} name="opportunityType" options={[{ value: 'lead', label: 'Lead' }, { value: 'opp', label: 'Opportunity' }]} />
                   </QRow>
                   <QRow label="Lead / opportunity number" htmlFor="q-opp"><input id="q-opp" className="mono" {...register('opportunityNumber')} placeholder="e.g. OPP-12345" /></QRow>
                 </>}
@@ -670,12 +643,12 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             {hasPallet && (
               <QRows>
                 <QRow label="Pallet entry" hint="Stringer: forks from the ends only. Block: from all four sides.">
-                  <Seg name="palletEntryType" options={PALLET_ENTRIES} />
+                  <Pick control={control} name="palletEntryType" options={PALLET_ENTRY_OPTIONS} />
                 </QRow>
                 <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
-                  <Seg name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
+                  <Pick control={control} name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
                 </QRow>
-                <QRow label="Pallet material"><Seg name="palletMaterial" options={PALLET_MATERIALS} /></QRow>
+                <QRow label="Pallet material"><Pick control={control} name="palletMaterial" options={PALLET_MATERIALS} /></QRow>
               </QRows>
             )}
           </Section>
@@ -686,21 +659,12 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   height on the same line once a location is chosen. */}
               <PickDropHeights control={control} isMetric={isMetric} />
               <QRow label={`Must the vehicle stack or unstack ${stackLabel}?`}>
-                <Controller control={control} name="palletStacking" render={({ field }) => (
-                  <div className="seg-toggle">
-                    {YES_NO_UNSURE_ANSWERS.map(o => (
-                      <button key={o.value} type="button" className={`seg-btn${field.value === o.value ? ' on' : ''}`}
-                        onClick={() => {
-                          const next = field.value === o.value ? undefined : o.value
-                          field.onChange(next)
-                          if (next !== 'yes') { setValue('palletStackingType', undefined); setValue('palletStackCount', undefined) }
-                        }}>{o.label}</button>
-                    ))}
-                  </div>
-                )} />
+                <Pick control={control} name="palletStacking" options={YES_NO_UNSURE_ANSWERS} onPicked={v => {
+                  if (v !== 'yes') { setValue('palletStackingType', undefined); setValue('palletStackCount', undefined) }
+                }} />
               </QRow>
               {values.palletStacking === 'yes' && <>
-                <QRow follow label="Stacking type"><Seg name="palletStackingType" options={PALLET_STACKING_TYPES} /></QRow>
+                <QRow follow label="Stacking type"><Pick control={control} name="palletStackingType" options={PALLET_STACKING_TYPES} /></QRow>
                 <QRow follow label="How many high?" htmlFor="q-stack-count">
                   <input id="q-stack-count" type="number" min="2" max="20" step="1" inputMode="numeric" className="mono" placeholder="2" {...register('palletStackCount', { setValueAs: emptyToNum })} />
                 </QRow>
@@ -724,7 +688,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 } />
               </QRow>
               {isVNA && (
-                <QRow follow label="How are trucks guided in the narrow aisles?"><Seg name="guidanceType" options={GUIDANCE_TYPES} /></QRow>
+                <QRow follow label="How are trucks guided in the narrow aisles?"><Pick control={control} name="guidanceType" options={GUIDANCE_TYPES} /></QRow>
               )}
               {trailerOn && (
                 <QRow follow label="Trailer work" hint="Choose any">
@@ -732,7 +696,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                     fixed={[drops.includes('Trailer') ? 'Trailer loading' : null, picks.includes('Trailer') ? 'Trailer unloading' : null]} />
                 </QRow>
               )}
-              <QRow label="How should the vehicles charge?"><Seg name="chargingStrategyPreference" options={CHARGING_STRATEGIES} /></QRow>
+              <QRow label="How should the vehicles charge?"><Pick control={control} name="chargingStrategyPreference" options={CHARGING_STRATEGIES} /></QRow>
             </QRows>
           </Section>
 
@@ -758,7 +722,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   </div>
                 </QRow>
                 <QRow label="Average distance per move"><UnitInput ariaLabel="Average distance" name="avgDistanceFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '75' : '250'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
-                {values.avgDistanceFt != null && <QRow follow label="Is that one-way or round-trip?"><Seg name="distanceType" options={DISTANCE_TYPES} /></QRow>}
+                {values.avgDistanceFt != null && <QRow follow label="Is that one-way or round-trip?"><Pick control={control} name="distanceType" options={DISTANCE_TYPES} /></QRow>}
                 {/* Listing each move counts the points itself (derivedAnswers); with averages, ask it. */}
                 <QRow label="Pick-up and drop-off points" htmlFor="q-pd-points" hint="How many places the vehicles pick up from or drop off at">
                   <input id="q-pd-points" type="number" min="0" inputMode="numeric" className="mono" placeholder="12" {...register('pickDropLocationCount', { setValueAs: emptyToNum })} />
@@ -788,7 +752,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                       </div>
                       <div className="fld">
                         <label>Distance type</label>
-                        <Seg name={`flows.${i}.distanceType`} options={DISTANCE_TYPES} />
+                        <Pick control={control} name={`flows.${i}.distanceType`} options={DISTANCE_TYPES} />
                       </div>
                       <div className="step1-flow-actions">
                         <button type="button" className="tbtn-icon" aria-label="Copy material flow" title="Copy material flow" onClick={() => copyFlow(i)}>
@@ -809,7 +773,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRows>
                 <QRow label="Shifts per day"><Choice name="shiftsPerDay" options={SHIFT_CHOICES} /></QRow>
                 <QRow label="Hours per shift"><HoursPick /></QRow>
-                <QRow label="Operating days"><Seg name="operatingDaysPattern" options={OPERATING_DAYS.map(d => ({ value: d, label: d }))} /></QRow>
+                <QRow label="Operating days"><Pick control={control} name="operatingDaysPattern" options={asOptions(OPERATING_DAYS)} /></QRow>
                 {values.operatingDaysPattern === 'Custom' && (
                   <QRow follow label="Which days?" hint="Choose any"><Chips name="operatingDaysCustom" options={WEEKDAYS} /></QRow>
                 )}
@@ -830,16 +794,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   <UnitInput ariaLabel="Rack aisle width" name="rackingAisleWidthFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '3.7' : '12'} isMetric={isMetric} iDec={1} mDec={2} />
                 </QRow>
               )}
-              <QRow label="Floor condition"><Seg name="floorCondition" options={FLOOR_CONDITIONS.map(c => ({ value: c, label: c }))} /></QRow>
+              <QRow label="Floor condition"><Pick control={control} name="floorCondition" options={asOptions(FLOOR_CONDITIONS)} /></QRow>
               <QRow label="Indoor or outdoor?">
-                <Controller control={control} name="outdoorRequired" render={({ field }) => (
-                  <div className="seg-toggle">
-                    <button type="button" className={`seg-btn${field.value === false ? ' on' : ''}`} onClick={() => field.onChange(field.value === false ? undefined : false)}>Indoor</button>
-                    <button type="button" className={`seg-btn${field.value === true ? ' on' : ''}`} onClick={() => field.onChange(field.value === true ? undefined : true)}>Outdoor</button>
-                  </div>
-                )} />
+                <Pick control={control} name="outdoorRequired" options={INDOOR_OUTDOOR} />
               </QRow>
-              <QRow label="Temperature"><Seg name="temperatureEnvironment" options={TEMPERATURES} /></QRow>
+              <QRow label="Temperature"><Pick control={control} name="temperatureEnvironment" options={TEMPERATURES} /></QRow>
               <QRow label="Coldest temperature"><UnitInput ariaLabel="Coldest temperature" name="tempMinF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '2' : '35'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
               <QRow label="Warmest temperature"><UnitInput ariaLabel="Warmest temperature" name="tempMaxF" control={control} imperialUnit="°F" metricUnit="°C" toDisplay={fToC} toStorage={cToF} placeholder={isMetric ? '38' : '100'} step="1" isMetric={isMetric} iDec={0} mDec={1} /></QRow>
               <QRow label="Dust, wash-down or humidity?" hint="Choose any"><Chips name="dustMoisture" options={DUST_MOISTURE_OPTS} /></QRow>
@@ -925,7 +884,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
           {/* ── Project details (commercial / context) ── */}
           <Section id="q-sec-commercial" title="Commercial">
             <QRows>
-              <QRow label="Project stage"><Seg name="projectStage" options={PROJECT_STAGES} /></QRow>
+              <QRow label="Project stage"><Pick control={control} name="projectStage" options={PROJECT_STAGES} /></QRow>
               <QRow label="Budget range">
                 <div className="seg-toggle">
                   {BUDGET_BANDS.map(b => {
@@ -942,7 +901,7 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 <details className="q-exact" open={budgetDetailOpen || undefined}>
                   <summary>More budget detail</summary>
                   <div className="q-exact-body">
-                    <Seg name="budgetStatus" options={BUDGET_STATUSES} />
+                    <Pick control={control} name="budgetStatus" options={BUDGET_STATUSES} />
                     <div className="fld-budget-range">
                       <div className="fld-money">
                         <span className="fld-money-sym">$</span>

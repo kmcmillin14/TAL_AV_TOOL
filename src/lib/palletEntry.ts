@@ -31,3 +31,5 @@ export const PALLET_ENTRY_LABELS: Record<PalletEntryType, string> = {
   block: 'Block (4-way)',
   not_sure: 'Not sure',
 }
+
+export const PALLET_ENTRY_OPTIONS = Object.entries(PALLET_ENTRY_LABELS).map(([value, label]) => ({ value, label }))

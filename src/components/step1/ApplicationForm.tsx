@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { reportError } from '@/src/lib/notify'
-import { get, set, useForm, useFieldArray, type Control, type FieldPath, type Resolver, type SubmitHandler } from 'react-hook-form'
+import { get, set, useForm, useFieldArray, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { Controller } from '@/src/components/Controller'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
@@ -15,14 +15,16 @@ import { blankZeros, projectSchema, SCHEDULE_LIMITS, type ProjectFormData } from
 import type { UnitSystem } from '@/src/lib/utils/units'
 import { createProject, updateProject, getProject, RECORD_FIELDS, subscribeProjects, subscribeSaveDrops } from '@/src/lib/storage'
 import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
-import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS } from '@/src/lib/constants/enums'
+import { ASKED_SPECIALTIES, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, OPERATING_DAYS, PALLET_STACKING_TYPES, TEMPERATURES, YES_NO_UNSURE_ANSWERS } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS } from '@/src/lib/constants/sections'
 import { sectionStatus } from '@/src/lib/completeness'
 import { asksStacking, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
-import { PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
+import { PALLET_ENTRY_OPTIONS } from '@/src/lib/palletEntry'
+import { newLoadId } from '@/src/lib/questionnaire/derivedAnswers'
 import SectionNav from './SectionNav'
 import { emptyFlow, newFlowId } from '@/src/lib/ids'
 import QuestionList, { QRow, QRows } from '@/src/components/QuestionList'
+import Pick, { asOptions, INDOOR_OUTDOOR, NO_YES } from '@/src/components/Pick'
 import Seg from '@/src/components/Seg'
 import { hasRackingStop, pickDropLocations } from '@/src/lib/pickDrop'
 import PickDropHeights from '@/src/components/PickDropHeights'
@@ -43,8 +45,6 @@ interface Props {
   projectId?: string
   unitSystem: UnitSystem
 }
-
-const newLoadId = () => 'l_' + Math.random().toString(36).slice(2, 10)
 
 type LoadRow = NonNullable<ProjectFormData['loads']>[number]
 
@@ -137,28 +137,6 @@ function TierBand({ label, hint }: { label: string; hint?: string }) {
 // leaves the raw imperial number in a metric-labelled field, which then re-parses
 // (÷ factor) into a corrupted value on the next edit. The Step-1 page listens.
 const reloadForm = () => window.dispatchEvent(new Event('tal:form-reload'))
-
-const PALLET_ENTRIES = Object.entries(PALLET_ENTRY_LABELS)
-const YES_NO_UNSURE = YES_NO_UNSURE_ANSWERS.map(o => [o.value, o.label] as const)
-const STACKING_TYPES = PALLET_STACKING_TYPES.map(t => [t.value, t.label] as const)
-
-/** A row of buttons bound to a field. Pressing the chosen one clears it, unless `keep`. */
-function Pick({ name, control, opts, keep, onPicked, onSave }: {
-  name: FieldPath<ProjectFormData>; control: Control<ProjectFormData, unknown, ProjectFormData>
-  opts: readonly (readonly [string | boolean, string])[]; keep?: boolean
-  onPicked?: (value: string | boolean | undefined) => void; onSave: () => void
-}) {
-  return (
-    <Controller name={name} control={control} render={({ field }) => (
-      <Seg opts={opts} value={field.value as string | boolean | undefined} onPick={k => {
-        const next = !keep && field.value === k ? undefined : k
-        field.onChange(next)
-        onPicked?.(next)
-        onSave()
-      }} />
-    )} />
-  )
-}
 
 const FieldError = ({ error }: { error?: { message?: string } }) =>
   error ? <div className="help" style={{ color: 'var(--bad)' }}>{error.message}</div> : null
@@ -445,25 +423,25 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 project-level, asked once under the table. */}
             {hasPalletLoad && <>
               <QRow label="Pallet entry" hint="Checked against each vehicle in Step 2">
-                <Pick {...pickProps} name="palletEntryType" opts={PALLET_ENTRIES} />
+                <Pick {...pickProps} name="palletEntryType" options={PALLET_ENTRY_OPTIONS} />
               </QRow>
               <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
-                <Pick {...pickProps} name="bottomBoardsBlock" opts={YES_NO_UNSURE} />
+                <Pick {...pickProps} name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
               </QRow>
             </>}
             {/* Pin-and-post / cup-and-cap interlock the stack and RED-flag every vehicle; flat / other are a review. */}
             {hasStackableLoad && (
               <QRow label={`Must the vehicle stack or unstack ${stackNoun}?`}>
-                <Pick {...pickProps} name="palletStacking" opts={YES_NO_UNSURE} onPicked={v => {
+                <Pick {...pickProps} name="palletStacking" options={YES_NO_UNSURE_ANSWERS} onPicked={v => {
                   if (v === 'yes') return
                   setValue('palletStackingType', undefined, { shouldDirty: true })
                   setValue('palletStackCount', undefined, { shouldDirty: true })
                 }} />
               </QRow>
             )}
-            {hasStackableLoad && palletStacking === 'yes' && <>
+            {palletStacking === 'yes' && <>
               <QRow follow label="Stacking type" hint="No vehicle can handle pin and post or cup and cap. Only the CB18 stacks at all.">
-                <Pick {...pickProps} name="palletStackingType" opts={STACKING_TYPES} />
+                <Pick {...pickProps} name="palletStackingType" options={PALLET_STACKING_TYPES} />
               </QRow>
               <QRow follow label="How many high?" hint="Pallets per stack" htmlFor="i-stack-count">
                 <input id="i-stack-count" type="number" min="2" max="20" step="1" inputMode="numeric" className="mono" placeholder="2"
@@ -489,10 +467,10 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         <FormSection {...secProps('section-03')}>
           <QRows>
             <QRow label="Indoor or outdoor?" hint="Outdoor rules out vehicles not rated for it">
-              <Pick {...pickProps} name="outdoorRequired" keep opts={[[false, 'Indoor'], [true, 'Outdoor']]} />
+              <Pick {...pickProps} name="outdoorRequired" keep options={INDOOR_OUTDOOR} />
             </QRow>
             <QRow label="Temperature" hint="Refrigerated is a review · Freezer rules a vehicle out unless rated">
-              <Pick {...pickProps} name="temperatureEnvironment" keep opts={[['ambient', 'Ambient'], ['refrigerated', 'Refrigerated'], ['freezer', 'Freezer']]} />
+              <Pick {...pickProps} name="temperatureEnvironment" keep options={TEMPERATURES} />
             </QRow>
             {/* Checked against each vehicle's rated range (either end outside it rules the vehicle out). */}
             <QRow label="Coldest temperature">
@@ -526,10 +504,10 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               </QRow>
             </>}
             <QRow label="Wi-Fi along the routes?" hint="Every vehicle needs it · blank is a review">
-              <Pick {...pickProps} name="networkReady" opts={[[false, 'No'], [true, 'Yes']]} />
+              <Pick {...pickProps} name="networkReady" options={NO_YES} />
             </QRow>
             <QRow label="Floor condition" hint="Rough is a review">
-              <Pick {...pickProps} name="floorCondition" opts={FLOOR_CONDITIONS.map(c => [c, c] as const)} />
+              <Pick {...pickProps} name="floorCondition" options={asOptions(FLOOR_CONDITIONS)} />
             </QRow>
             {/* Two aisles, two checks: driving through, and turning to pick or place. */}
             <QRow label="Drive aisle width" hint="Narrowest aisle the vehicle only travels through">
@@ -599,7 +577,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               <FieldError error={errors.hoursPerShift} />
             </QRow>
             <QRow label="Operating days">
-              <Pick {...pickProps} name="operatingDaysPattern" keep opts={['Mon–Fri', 'Mon–Sat', 'Mon–Sun', 'Custom'].map(d => [d, d] as const)} />
+              <Pick {...pickProps} name="operatingDaysPattern" keep options={asOptions(OPERATING_DAYS)} />
             </QRow>
             {operatingDaysPattern === 'Custom' && (
               <QRow follow label="Which days?">
@@ -729,7 +707,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               <input id="i-proposal" type="date" className="mono" {...register('proposalDate', { onBlur: onBlurSave })} />
             </QRow>
             <QRow label="OEM dealer">
-              <Pick {...pickProps} name="oemDealer" opts={[['Raymond', 'Raymond'], ['Toyota', 'Toyota'], ['Direct', 'Direct']]} />
+              <Pick {...pickProps} name="oemDealer" options={asOptions(['Raymond', 'Toyota', 'Direct'])} />
             </QRow>
             {oemDealer && oemDealer !== 'Direct' && <>
               <QRow follow label="Dealership name" htmlFor="i-dealership">

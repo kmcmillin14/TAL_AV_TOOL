@@ -860,10 +860,7 @@ dialog::backdrop { background: rgba(0,0,0,0.6); }
 .fld-group-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .fld-group-title { font-size: var(--fs-md); font-weight: 700; color: var(--text-primary); }
 .fld-group-hint { font-size: var(--fs-sm); color: var(--text-tertiary); }
-.fld-group > .addr:first-child { margin-top: 14px; }
 
-/* Address: an optional look-up, then the parts it fills. */
-.addr { margin-top: 18px; }
 /* The load list (LoadTable, both forms) — one row per load, each with its own type. */
 .load-list { margin: 18px 0 6px; }
 .load-head, .load-row {
@@ -922,7 +919,7 @@ dialog::backdrop { background: rgba(0,0,0,0.6); }
 .load-list + .q-rows { margin-top: 12px; }
 .q-row-answer textarea { width: 100%; max-width: 560px; min-height: 72px; }
 .q-row-answer .fld-money, .q-row-answer .input-check { width: 100%; max-width: 320px; }
-.q-row-answer .addr { width: 100%; margin-top: 0; }
+.q-row-answer .addr { width: 100%; }
 .q-flows { margin-top: 14px; }
 .q-vehicles { margin: 4px 0 8px; }
 .q-vehicles > .q-rows { margin-top: 10px; }
