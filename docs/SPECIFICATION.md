@@ -2918,7 +2918,8 @@ result is pinned in `src/lib/__tests__/fitMatrix.test.ts`. Beyond the rules abov
 - **Temperature**: a coldest or warmest temperature outside the vehicle's rating → fail.
 - **Load size not answered** → review. **Pallet entry *Not sure*** → review on the 8HBC40A.
 - **Totes** are not carried loose by the CB18 or 8HBC40A.
-- **Certifications**: not listed → fail; ISO 3691-4 or ANSI B56.5 not listed → review; VDA 5050 → always a review.
+- **Certifications**: not listed → fail; ISO 3691-4, ANSI B56.1 or ANSI B56.5 not listed → review. No vehicle is VDA 5050,
+  and only the CB18 lists ANSI B56.1 (owner, 2026-12-26).
 - **Load type Other** → review. **Ramps *Not sure*** → review. **ML2** fails a load larger than 48 × 40 × 50 in
   (`calc.maxReviewLoadIn`). **8HBC40A** reviews both pallet entry types.
 - Traffic stays informational.

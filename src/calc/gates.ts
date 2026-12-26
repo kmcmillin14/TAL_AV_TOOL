@@ -216,7 +216,7 @@ const forkliftOnly = (vehicle: Vehicle, need: string): Need => vehicle.calc.lift
 const hasForks = (v: Vehicle) => v.calc.liftClass !== 'lift_table' && !v.towsCarts
 
 const FORKLIFT_ONLY_STOPS: ReadonlySet<string> = new Set(['Trailer', 'Drive-in rack', 'Pushback rack'])
-const REVIEW_CERTS: ReadonlySet<string> = new Set(['ISO 3691-4', 'ANSI B56.5'])
+const REVIEW_CERTS: ReadonlySet<string> = new Set(['ISO 3691-4', 'ANSI B56.1', 'ANSI B56.5'])
 
 /** One decimal for display: a metric entry converts to a long fraction. */
 const round1 = (n: number) => Math.round(n * 10) / 10
@@ -829,8 +829,8 @@ const REGISTRY: readonly GateSpec[] = [
     } },
 
   // ── COMPLIANCE ──
-  // A certification the vehicle doesn't list rules it out (owner, 2026-12-22), except the two safety
-  // standards, which are a review: TAL checks with the vendor. VDA 5050 is an interface, always confirmed.
+  // A certification the vehicle doesn't list rules it out (owner, 2026-12-22), except the safety
+  // standards, which are a review: TAL checks with the vendor.
   { id: 'certifications', name: 'Certifications', severity: 'soft',
     run(vehicle, app) {
       const listed = vehicle.specs.certifications
@@ -838,10 +838,9 @@ const REGISTRY: readonly GateSpec[] = [
       if (required.length === 0) return skippedGate('certifications', 'Certifications', 'soft', listed.join(', ') || 'None listed')
       const has = new Set(listed.map(c => c.toLowerCase()))
       return needsGate('certifications', 'Certifications', listed.join(', ') || 'None listed', required.map(c =>
-        c === 'VDA 5050' ? { hard: false, need: c, why: 'Confirm the VDA 5050 version' }
-          : !has.has(c.toLowerCase()) && (REVIEW_CERTS.has(c)
-            ? { hard: false, need: c, why: `Confirm ${c}` }
-            : { hard: true, need: c, why: `Not certified: ${c}` })), required.join(', '), 'All required certifications listed')
+        !has.has(c.toLowerCase()) && (REVIEW_CERTS.has(c)
+          ? { hard: false, need: c, why: `Confirm ${c}` }
+          : { hard: true, need: c, why: `Not certified: ${c}` })), required.join(', '), 'All required certifications listed')
     } },
 ]
 

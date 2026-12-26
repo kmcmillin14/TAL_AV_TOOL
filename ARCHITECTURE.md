@@ -78,7 +78,7 @@ Each rule is followed by **why** so edge cases can be reasoned about, not just m
   over it is RED — owner, 2026-12-22); **a lift table's transfer height** until its deck height is on
   file (`calc.deckHeightFt`); **load type Other**; **a Custom transfer**; **ramps "Not sure"**; **rough floor**;
   **dust**; **wrap over the pockets or boards across the pallet bottom** on a fork vehicle; **a rack aisle within
-  1 ft of what the vehicle needs**; **load size or Wi-Fi left blank**; **trailer, drive-in or pushback work** on a forklift; **VDA 5050**
+  1 ft of what the vehicle needs**; **load size or Wi-Fi left blank**; **trailer, drive-in or pushback work** on a forklift; **a missing ISO 3691-4, ANSI B56.1 or B56.5**
   (owner, 2026-12-22). *Why:* these are
   "verify / review" concerns, not absolute disqualifiers.
   **Load size (2026-12-11)** is soft too: a load larger than the vehicle's max load

@@ -742,7 +742,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 {CERTIFICATIONS.map(cert => chip(cert, certifications.includes(cert), () => setValue('certifications', toggled(certifications, cert), { shouldDirty: true })))}
               </div>
               <div className="help">
-                A vehicle without a selected certification is ruled out · a missing ISO 3691-4 is a review, and so is VDA 5050
+                A vehicle without a selected certification is ruled out · a missing ISO 3691-4 or ANSI B56.1 / B56.5 is a review
               </div>
             </div>
           </div>

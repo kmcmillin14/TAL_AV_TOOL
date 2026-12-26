@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26: Certifications; card outline
+
+- No vehicle lists VDA 5050 any more, so a site that requires it rules every vehicle out (it was a review).
+- ANSI B56.1 is a certification to choose. The CB18 lists it; it is a review on the others.
+- Vehicle cards: the red outline is whole at the top right corner.
+
 ## 2026-12-25: The E7's four pickups
 
 - 3D viewer → *Accessories* (E7): *Lift table* offers *Stand* or *Drag chain*, and picking one plays that pickup. The two roller conveyors follow.

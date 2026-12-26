@@ -125,13 +125,14 @@ const MATRIX: Record<string, Array<[answer: string, change: Change, results: str
   ],
   'Certifications': [
     ['ISO 3691-4', set({ certifications: ['ISO 3691-4'] }), 'FRFRRR'],
+    ['ANSI B56.1', set({ certifications: ['ANSI B56.1'] }), 'FRRRRR'],
     ['ANSI B56.5', set({ certifications: ['ANSI B56.5'] }), 'FFFFFF'],
     ['RIA R15.08', set({ certifications: ['RIA R15.08'] }), 'NNNNNN'],
     ['Cleanroom', set({ certifications: ['Cleanroom'] }), 'NNNNNN'],
     ['Food Grade', set({ certifications: ['Food Grade'] }), 'NNNNNN'],
     ['ATEX', set({ certifications: ['ATEX'] }), 'NNNNNN'],
     ['IECEx', set({ certifications: ['IECEx'] }), 'NNNNNN'],
-    ['VDA 5050', set({ certifications: ['VDA 5050'] }), 'RRRRRR'],
+    ['VDA 5050', set({ certifications: ['VDA 5050'] }), 'NNNNNN'],
   ],
   'Site answers': [
     ['Drive aisle 5.2 ft', set({ driveAisleWidthFt: 5.2 }), 'FFFFFF'],

@@ -36,6 +36,7 @@ export const PALLET_SUBTYPES = ['GMA (48×40)', 'Euro (47.2×31.5)', 'CHEP (45.9
 
 export const CERTIFICATIONS = [
   'ISO 3691-4',
+  'ANSI B56.1',
   'ANSI B56.5',
   'RIA R15.08',
   'Cleanroom',

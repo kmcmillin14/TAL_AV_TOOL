@@ -119,8 +119,7 @@
     "maxRampGrade": 3,
     "vehicleWeightLbs": 1244,
     "certifications": [
-      "ANSI B56.5",
-      "VDA 5050"
+      "ANSI B56.5"
     ]
   }
 }
