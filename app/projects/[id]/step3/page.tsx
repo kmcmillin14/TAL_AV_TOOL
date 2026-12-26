@@ -18,11 +18,10 @@ import { fleetFromFlows } from '@/src/calc/fleet'
 import { defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
 import type { EnginePatch } from '@/src/components/engine/types'
 import FleetTotal from '@/src/components/engine/FleetTotal'
-import ScrollSpyNav from '@/src/components/ScrollSpyNav'
 import ScrollSection from '@/src/components/ScrollSection'
-import FlowsTab from '@/src/components/engine/FlowsTab'
-import ChargingPipeline from '@/src/components/engine/ChargingPipeline'
-import BufferPipeline from '@/src/components/engine/BufferPipeline'
+import { flowMissing } from '@/src/calc/flowMetrics'
+import FlowsTable from '@/src/components/step3/FlowsTable'
+import ShiftCoverage from '@/src/components/engine/ShiftCoverage'
 import { pricingGate } from '@/src/lib/romComplexityFromProject'
 import { projectFleetSettings } from '@/src/lib/fleetModel'
 import { RomOperations } from '@/src/components/rom/RomView'
@@ -47,7 +46,6 @@ export default function FleetEnginePage() {
 
   const flows: Flow[] = useMemo(() => project?.flows ?? [], [project])
   const flowGroups: string[] = useMemo(() => project?.flowGroups ?? [], [project])
-  const flowGroupColors: Record<string, string> = useMemo(() => project?.flowGroupColors ?? {}, [project])
 
   const settings: FleetSettings = useMemo(() => projectFleetSettings(project ?? {}), [project])
   const { derivedByFlowId, fleet } = useMemo(() => fleetFromFlows(flows, vehicleById, settings), [flows, vehicleById, settings])
@@ -64,12 +62,9 @@ export default function FleetEnginePage() {
     if (updated) setProject(updated)
   }
 
-  if (loading || error || !project) return <ProjectLoadState loading={loading} error={error} what="fleet engine" />
+  if (loading || error || !project) return <ProjectLoadState loading={loading} error={error} what="fleet sizing" />
 
   const headerData = headerFromProject(project)
-
-  const groupByVehicle = new Map(fleet.groups.map(g => [g.vehicleId, g]))
-
 
   return (
     <div className="app-shell">
@@ -81,7 +76,7 @@ export default function FleetEnginePage() {
       />
 
       <div className="workspace">
-        <StepHead step={3} title="Fleet Engine" />
+        <StepHead step={3} title="Fleet sizing" desc="What moves, how far and how often." />
 
         {/* One note, however many flows: the first named, the rest one click away. */}
         {road && road.misfits.length > 0 && (
@@ -102,86 +97,33 @@ export default function FleetEnginePage() {
           </div>
         )}
 
-        <div className="form-with-nav engine-layout">
-          <ScrollSpyNav
-            ariaLabel="Fleet Engine sections"
-            listLabel="Fleet Build-Up"
-            sections={[
-              { id: 'engine-raw', num: '01', label: 'Raw Fleet' },
-              { id: 'engine-charging', num: '02', label: 'Charging' },
-              { id: 'engine-buffer', num: '03', label: 'Utilization' },
-              ...(SHOW_OPERATIONS ? [{ id: 'engine-ops', num: '04', label: 'Operations' }] : []),
-            ]}
-            topSlot={
-              <div className="section-nav-progress">
-                <div className="section-nav-progress-pct">{fleet.groups.length > 0 ? fleet.totalFleetSold : '—'}</div>
-                <div className="section-nav-progress-stat">
-                  {fleet.groups.length > 0 ? `vehicle${fleet.totalFleetSold === 1 ? '' : 's'} total` : 'assign vehicles to size'}
-                </div>
-              </div>
-            }
+        <div className="form-stack">
+          <FleetTotal fleet={fleet} flows={flows} vehicleById={vehicleById} />
+          <FlowsTable
+            flows={flows}
+            flowGroups={flowGroups}
+            vehicles={vehicles}
+            derivedByFlowId={derivedByFlowId}
+            unitSystem={unitSystem}
+            onPatch={persistPatch}
           />
-
-          <div className="form-stack">
-        <FleetTotal fleet={fleet} flows={flows} vehicleById={vehicleById} />
-
-            <ScrollSection
-              id="engine-raw"
-              num="01"
-              title="Raw Fleet"
-              sub="Engineering — material flows → cycle time → raw demand, no multipliers"
-            >
-              <FlowsTab
-                flows={flows}
-                flowGroups={flowGroups}
-                flowGroupColors={flowGroupColors}
-                vehicles={vehicles}
-                derivedByFlowId={derivedByFlowId}
-                unitSystem={unitSystem}
-                onPatch={persistPatch}
-              />
+          <ScrollSection id="engine-coverage" num="02" title="Shift coverage" sub="Vehicles added so the work still gets done while others charge">
+            <ShiftCoverage
+              fleet={fleet}
+              vehicleById={vehicleById}
+              dailyOpHr={settings.dailyOpHr}
+              shiftsPerDay={project.shiftsPerDay}
+              hoursPerShift={project.hoursPerShift}
+              daysPerWeek={Math.round(defaultOperatingDaysPerYear(project.operatingDaysPattern, project.operatingDaysCustom) / 52)}
+              daysChosen={!!project.operatingDaysPattern}
+              onPatch={persistPatch}
+            />
+          </ScrollSection>
+          {SHOW_OPERATIONS && (
+            <ScrollSection id="engine-ops" num="03" title="Operations" sub="How this fleet works through the day: the operation map, utilization, battery and redundancy.">
+              <RomOperations project={project} vehicleById={vehicleById} />
             </ScrollSection>
-
-            <ScrollSection
-              id="engine-charging"
-              num="02"
-              title="Charging"
-              sub="Physics — battery runtime adds vehicles when charging steals operating time"
-            >
-              <ChargingPipeline
-                flows={flows}
-                vehicleById={vehicleById}
-                groupByVehicle={groupByVehicle}
-                dailyOpHr={settings.dailyOpHr}
-                shiftsPerDay={project.shiftsPerDay}
-                hoursPerShift={project.hoursPerShift}
-                daysPerWeek={Math.round(defaultOperatingDaysPerYear(project.operatingDaysPattern, project.operatingDaysCustom) / 52)}
-                daysChosen={!!project.operatingDaysPattern}
-                onPatch={persistPatch}
-              />
-            </ScrollSection>
-
-            <ScrollSection
-              id="engine-buffer"
-              num="03"
-              title="Target Utilization"
-              sub="Policy — size to a target utilization (90% standard) for demand & maintenance headroom"
-            >
-              <BufferPipeline
-                flows={flows}
-                vehicleById={vehicleById}
-                groupByVehicle={groupByVehicle}
-                targetUtilization={settings.targetUtilization}
-                onPatch={persistPatch}
-              />
-            </ScrollSection>
-
-            {SHOW_OPERATIONS && project && (
-              <ScrollSection id="engine-ops" num="04" title="Operations" sub="How this fleet works through the day: the operation map, utilization, battery and redundancy.">
-                <RomOperations project={project} vehicleById={vehicleById} />
-              </ScrollSection>
-            )}
-          </div>
+          )}
         </div>
 
         <div className="step-nav">
@@ -205,8 +147,8 @@ export default function FleetEnginePage() {
             )}
             <span className="hint">
               {fleet.groups.length === 0
-                ? 'Assign a vehicle to a material flow to size the fleet'
-                : `${fleet.totalFleetSold} ${fleet.totalFleetSold === 1 ? 'vehicle' : 'vehicles'} total`}
+                ? 'Add a flow to size the fleet'
+                : `${fleet.totalFleetSold} ${fleet.totalFleetSold === 1 ? 'vehicle' : 'vehicles'} ${flows.some(f => flowMissing(f).length > 0) ? 'so far' : 'total'}`}
             </span>
             <Link href={`/projects/${id}/step5`} className="btn primary">
               Continue to ROM Pricing <Icon name="arrowR" size={13} />

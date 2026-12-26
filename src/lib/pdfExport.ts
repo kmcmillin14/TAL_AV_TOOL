@@ -265,7 +265,7 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
   renderSection('RECOMMENDED FLEET', 'Sized from your material flows, charging, and buffer policy.', ({ sec, row, table }) => {
     const f = model.fleet
     if (f.groups.length === 0) {
-      row('Fleet', 'Not yet sized — assign vehicles to flows in the Fleet Engine.')
+      row('Fleet', 'Not yet sized — assign vehicles to flows in Sizing.')
       return
     }
     row('Total fleet', `${f.totalFleetSold} vehicle${f.totalFleetSold === 1 ? '' : 's'}`)

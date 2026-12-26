@@ -169,7 +169,7 @@ describe('rawVehicles', () => {
 
 // ---- flowDerived orchestrator ----
 
-import { flowDerived } from '../flowMetrics'
+import { flowDerived, flowMissing } from '../flowMetrics'
 import type { Flow } from '../types'
 
 describe('flowDerived (orchestrator)', () => {
@@ -203,7 +203,7 @@ describe('flowDerived (orchestrator)', () => {
   it('threads transferSecOverride through to the breakdown', () => {
     const flow: Flow = {
       id: 'f1', origin: 'A', destination: 'B',
-      distanceFt: 0, thruPerHr: 30, routeLayout: 'medium', liftHeightFt: 0,
+      distanceFt: 1e-6, thruPerHr: 30, routeLayout: 'medium', liftHeightFt: 0,
       vehicleId: 'cb18', transferMethodIdx: 0, transferSecOverride: 30,
     }
     const d = flowDerived(flow, cb18Veh)
@@ -214,7 +214,7 @@ describe('flowDerived (orchestrator)', () => {
   it('threads liftHeightFt through to cycleSeconds (Lift Platform)', () => {
     const flow: Flow = {
       id: 'f1', origin: 'A', destination: 'B',
-      distanceFt: 0, thruPerHr: 60, routeLayout: 'medium', liftHeightFt: 13,
+      distanceFt: 1e-6, thruPerHr: 60, routeLayout: 'medium', liftHeightFt: 13,
       vehicleId: 'cb18', transferMethodIdx: 1,
     }
     const d = flowDerived(flow, cb18Veh)
@@ -222,6 +222,27 @@ describe('flowDerived (orchestrator)', () => {
     expect(d.cycleSeconds).toBeCloseTo(36, 1)
     // raw = 60 × 36 / 3600 = 0.6
     expect(d.rawVehicles).toBeCloseTo(0.6, 3)
+  })
+})
+
+describe('a flow with an answer missing', () => {
+  const flow: Flow = { id: 'f', origin: 'A', destination: 'B', distanceFt: 0, thruPerHr: 30, routeLayout: 'medium', liftHeightFt: 0, vehicleId: 'cb18' }
+
+  it('waits for its distance instead of counting as a 0 ft trip', () => {
+    expect(flowDerived(flow, cb18 as Vehicle)).toEqual({ cycleSeconds: null, rawVehicles: null, breakdown: null })
+    expect(flowMissing(flow)).toEqual(['distance'])
+  })
+
+  it('names every answer it needs, and nothing for an untouched or finished row', () => {
+    expect(flowMissing({ ...flow, vehicleId: undefined, thruPerHr: 0 })).toEqual(['vehicle', 'distance', 'moves'])
+    expect(flowMissing({ ...flow, distanceFt: 100 })).toEqual([])
+    expect(flowMissing({ ...flow, origin: '', destination: '', thruPerHr: 0, vehicleId: undefined })).toEqual([])
+  })
+
+  it('stays out of the vehicle’s average cycle', () => {
+    const done = { ...flow, id: 'g', distanceFt: 200 }
+    const derived = new Map([flow, done].map(f => [f.id, flowDerived(f, cb18 as Vehicle)]))
+    expect(groupSummary('cb18', [flow, done], derived).avgCycleSec).toBeCloseTo(derived.get('g')!.cycleSeconds!, 5)
   })
 })
 

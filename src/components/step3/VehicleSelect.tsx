@@ -13,11 +13,11 @@ interface Props {
 export default function VehicleSelect({ vehicles, value, onChange }: Props) {
   return (
     <select
-      className="flow-veh-select"
+      className="flow-veh-select" aria-label="Vehicle"
       value={value ?? ''}
       onChange={e => onChange(e.target.value || undefined)}
     >
-      <option value="">— pick vehicle —</option>
+      <option value="">Choose vehicle</option>
       {vehicles.map(v => (
         <option key={v.id} value={v.id}>{v.name}</option>
       ))}

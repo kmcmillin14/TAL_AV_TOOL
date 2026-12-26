@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: Sizing, simpler
+
+- **The answer comes first.** One bar at the top: a block per vehicle, for moving loads, covering charging and room to spare.
+- **Charging and Utilization are one section, *Shift coverage*:** the schedule, how busy vehicles should be, and one row per vehicle type. The battery figures and the sums are behind *Show the math*.
+- The flows table keeps its columns and their order, without the band above them. Groups are plain grey bands like ROM Pricing's; group colours and the side menu are gone.
+- **A flow without a distance now waits.** It counted as a 0 ft trip, which made the fleet too small. The missing answer shows in amber and the total says *so far*. Fleets with a blank distance change.
+
 ## 2026-12-26: Certifications; card outline
 
 - No vehicle lists VDA 5050 any more, so a site that requires it rules every vehicle out (it was a review).

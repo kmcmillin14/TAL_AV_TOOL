@@ -145,13 +145,11 @@ describe('partial update preserves unspecified fields', () => {
     expect(getProject(p.id)?.certifications).toEqual(['ISO 3691-4'])
   })
 
-  it('persists per-group color overrides and keeps them across a flowGroups patch', () => {
+  it('still loads a project saved with the retired group colours', () => {
     const p = createProject({ projectName: 'Colors' })
-    updateProject(p.id, { flowGroups: ['Dock'], flowGroupColors: { Dock: '#5eea90' } })
-    expect(getProject(p.id)?.flowGroupColors).toEqual({ Dock: '#5eea90' })
-
-    // Adding another group must not drop the existing color override.
-    updateProject(p.id, { flowGroups: ['Dock', 'ASRS'] })
-    expect(getProject(p.id)?.flowGroupColors).toEqual({ Dock: '#5eea90' })
+    const saved = { ...p, flowGroups: ['Dock'], flowGroupColors: { Dock: '#5eea90' } }
+    window.localStorage.setItem('tal:projects', JSON.stringify([saved]))
+    resetProjectsCache()
+    expect(getProject(p.id)?.flowGroups).toEqual(['Dock'])
   })
 })

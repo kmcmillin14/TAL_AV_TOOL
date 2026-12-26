@@ -22,7 +22,7 @@ interface Props {
  *  leaving it to look like a rounding error. */
 export default function RomPricingTable({ pricing, vehicleById }: Props) {
   if (pricing.lines.length === 0) {
-    return <div className="rom-empty">Size the fleet in the Fleet Engine to see ROM pricing.</div>
+    return <div className="rom-empty">Size the fleet in Sizing to see ROM pricing.</div>
   }
   return (
     <div className="rom-price-summary">

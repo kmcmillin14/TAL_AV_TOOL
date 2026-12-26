@@ -148,13 +148,14 @@ export function flowDerived(
   flow: Flow,
   vehicle: Vehicle | undefined,
 ): FlowDerived {
-  if (!vehicle) return { cycleSeconds: null, rawVehicles: null, breakdown: null }
+  // A distance of 0 is one not given yet (owner, 2026-12-26): the flow waits instead of counting as a 0 ft trip.
+  if (!vehicle || !(flow.distanceFt > 0)) return { cycleSeconds: null, rawVehicles: null, breakdown: null }
   // Defensive `?? 0` on each numeric flow field: stored projects from prior
   // schema versions may have missing keys at runtime even though TS sees them
   // as required. Zod's .default(0) covers parses, but localStorage reads on
   // pre-existing data don't currently re-parse.
   const breakdown = cycleBreakdown(
-    flow.distanceFt ?? 0,
+    flow.distanceFt,
     vehicle,
     flow.routeLayout ?? 'medium',
     flow.liftHeightFt ?? 0,
@@ -167,6 +168,16 @@ export function flowDerived(
     rawVehicles: rawVehicles(flow.thruPerHr, cycle),
     breakdown,
   }
+}
+
+/** What a started flow still needs before it can be sized; nothing for a finished flow or an untouched one. */
+export function flowMissing(f: Flow): ('vehicle' | 'distance' | 'moves')[] {
+  if (!f.vehicleId && !f.origin && !f.destination && !f.distanceFt && !f.thruPerHr) return []
+  return [
+    ...(f.vehicleId ? [] : ['vehicle' as const]),
+    ...(f.distanceFt > 0 ? [] : ['distance' as const]),
+    ...(f.thruPerHr > 0 ? [] : ['moves' as const]),
+  ]
 }
 
 /** Vehicles to cover a demand: rounded up, but not for the floating-point dust on an exact number (7.000000000000001 is 7). */
@@ -194,9 +205,9 @@ export function groupSummary(
 
   for (const f of inGroup) {
     const d = derivedByFlowId.get(f.id)
-    if (!d) continue
+    if (d?.cycleSeconds == null) continue   // not sized yet: it would drag the average cycle down
     baseThru += f.thruPerHr
-    if (d.cycleSeconds != null) demandSecPerHr += f.thruPerHr * d.cycleSeconds
+    demandSecPerHr += f.thruPerHr * d.cycleSeconds
     if (d.rawVehicles != null) groupRaw += d.rawVehicles
   }
 

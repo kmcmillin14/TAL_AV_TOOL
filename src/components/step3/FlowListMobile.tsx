@@ -5,15 +5,13 @@ import type { Flow, FlowDerived } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
-import { effectiveGroups as computeEffectiveGroups, wholeVehicles } from '@/src/calc/flowMetrics'
-import { groupColorMap } from '@/src/lib/groupColor'
+import { effectiveGroups as computeEffectiveGroups, flowMissing, wholeVehicles } from '@/src/calc/flowMetrics'
 import FlowSheet from './FlowSheet'
 import { VehicleDot } from './VehicleSelect'
 
 interface Props {
   flows: Flow[]
   flowGroups: string[]
-  flowGroupColors: Record<string, string>
   vehicles: Vehicle[]
   derivedByFlowId: Map<string, FlowDerived>
   unitSystem: UnitSystem
@@ -25,10 +23,9 @@ interface Props {
 const EMPTY: FlowDerived = { cycleSeconds: null, rawVehicles: null, breakdown: null }
 
 /** Phone-native flows: a scannable summary list; tapping a row opens FlowSheet. */
-export default function FlowListMobile({ flows, flowGroups, flowGroupColors, vehicles, derivedByFlowId, unitSystem, onUpdate, onDelete, onAdd }: Props) {
+export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByFlowId, unitSystem, onUpdate, onDelete, onAdd }: Props) {
   const [editId, setEditId] = useState<string | null>(null)
   const effGroups = computeEffectiveGroups(flowGroups, flows)
-  const groupColors = groupColorMap(effGroups, flowGroupColors)
   const ungrouped = flows.filter(f => !f.sectionName || !effGroups.includes(f.sectionName))
   const vehById = (id?: string) => (id ? vehicles.find(v => v.id === id) : undefined)
   const vName = (id?: string) => (id ? vehById(id)?.name ?? id : 'No vehicle')
@@ -42,6 +39,7 @@ export default function FlowListMobile({ flows, flowGroups, flowGroupColors, veh
 
   const row = (f: Flow) => {
     const d = derivedByFlowId.get(f.id) ?? EMPTY
+    const missing = flowMissing(f)
     return (
       <button key={f.id} type="button" className="m-row" data-tour="distance" onClick={() => setEditId(f.id)}>
         <span className="m-row-idx mono">{String(indexOf(f.id) + 1).padStart(2, '0')}</span>
@@ -52,7 +50,9 @@ export default function FlowListMobile({ flows, flowGroups, flowGroupColors, veh
             {vName(f.vehicleId)} · {f.thruPerHr}/hr
           </span>
         </span>
-        <span className="m-row-dem"><b>{d.rawVehicles == null ? '—' : d.rawVehicles.toFixed(2)}</b><span>veh</span></span>
+        {missing.length > 0
+          ? <span className="m-row-needs">Add {missing[0]}</span>
+          : <span className="m-row-dem"><b>{d.rawVehicles == null ? '—' : d.rawVehicles.toFixed(2)}</b><span>veh</span></span>}
         <span className="m-row-chev" aria-hidden>›</span>
       </button>
     )
@@ -66,11 +66,10 @@ export default function FlowListMobile({ flows, flowGroups, flowGroupColors, veh
         return (
           <div key={`g-${g}`} className="m-listgroup">
             <div className="m-listgroup-head">
-              <span className="m-dot" style={{ background: groupColors[g] }} />
               <span className="m-listgroup-name">{g}</span>
               <span className="m-listgroup-meta mono">{gf.length} · {gd.toFixed(2)} veh</span>
-              <button type="button" className="btn ghost m-listgroup-add" onClick={() => setEditId(onAdd(g).id)}>
-                <Icon name="plus" size={12} /> Flow
+              <button type="button" className="inv-link m-listgroup-add" onClick={() => setEditId(onAdd(g).id)}>
+                <Icon name="plus" size={12} /> Add flow
               </button>
             </div>
             {gf.map(row)}

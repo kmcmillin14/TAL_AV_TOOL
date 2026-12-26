@@ -6,7 +6,6 @@ import type { ChargeMethod, ChargeRegime, Flow } from '@/src/calc/types'
 export interface EnginePatch {
   flows?: Flow[]
   flowGroups?: string[]
-  flowGroupColors?: Record<string, string>
   chargeRegime?: ChargeRegime
   targetUtilization?: number
   chargeMethods?: Record<string, ChargeMethod>

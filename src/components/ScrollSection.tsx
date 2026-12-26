@@ -6,13 +6,13 @@ interface Props {
   title: string
   /** Optional one-line framing shown beside the title. */
   sub?: string
+  /** What can be done to the whole section, at the right of its header. */
+  actions?: React.ReactNode
   children: React.ReactNode
 }
 
-/** Full-width always-open section with a numbered header — visually the Step 1
- *  form section (same .form-section styles). Shared by the Fleet Engine and
- *  ROM dashboard scrolling layouts. */
-export default function ScrollSection({ id, num, title, sub, children }: Props) {
+/** An always-open section with a numbered header, the look of Intake's form sections. */
+export default function ScrollSection({ id, num, title, sub, actions, children }: Props) {
   return (
     <section className="form-section engine-section" id={id} aria-label={title}>
       <div className="form-section-header">
@@ -20,6 +20,7 @@ export default function ScrollSection({ id, num, title, sub, children }: Props) 
           <span className="sec-num">{num}.</span> {title}
           {sub && <span className="engine-section-sub">{sub}</span>}
         </h3>
+        {actions && <div className="engine-section-actions">{actions}</div>}
       </div>
       <div className="form-section-body">{children}</div>
     </section>

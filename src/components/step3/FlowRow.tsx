@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type DragEvent } from 'react'
-import { methodIndex } from '@/src/calc/flowMetrics'
+import { flowMissing, methodIndex } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
@@ -36,7 +36,7 @@ interface Props {
 
 function fmtCycle(sec: number | null): string {
   if (sec == null) return '—'
-  return `${Math.round(sec)}s`
+  return `${Math.round(sec)} s`
 }
 
 export default function FlowRow({
@@ -84,14 +84,8 @@ export default function FlowRow({
   const cycleTriggerRef = useRef<HTMLButtonElement>(null)
   const cycleDisabled = derived.cycleSeconds == null || derived.breakdown == null
 
-  const rawDisplay =
-    derived.rawVehicles == null ? '—' : derived.rawVehicles.toFixed(2)
-  const rawTone =
-    derived.rawVehicles == null
-      ? ''
-      : derived.rawVehicles >= 1
-      ? 'flow-cell-warn'
-      : ''
+  const missing = flowMissing(flow)
+  const needs = (k: (typeof missing)[number]) => (missing.includes(k) ? ' needs' : '')
 
   const methodIdx = methodIndex(selectedVehicle, flow.transferMethodIdx)
 
@@ -121,11 +115,11 @@ export default function FlowRow({
         >
           <Icon name="grip" size={14} />
         </button>
-        <span className="flow-row-index mono">{String(index + 1).padStart(2, '0')}</span>
+        <span className="flow-row-index mono">{index + 1}</span>
       </td>
 
       <td className="flow-veh-cell">
-        <div className="flow-veh-inner">
+        <div className={`flow-veh-inner${needs('vehicle')}`}>
           <VehicleDot vehicle={selectedVehicle} />
           <VehicleSelect
             vehicles={vehicles}
@@ -171,7 +165,7 @@ export default function FlowRow({
           className="flow-cell"
           value={flow.origin}
           onChange={e => onChange({ ...flow, origin: e.target.value })}
-          placeholder="e.g. Dock A"
+          placeholder="e.g. Dock A" aria-label="Origin"
         />
       </td>
       <td className="flow-cell-wrap">
@@ -179,32 +173,37 @@ export default function FlowRow({
           className="flow-cell"
           value={flow.destination}
           onChange={e => onChange({ ...flow, destination: e.target.value })}
-          placeholder="e.g. Storage 1"
+          placeholder="e.g. Storage 1" aria-label="Destination"
         />
       </td>
 
       <td className="flow-cell-wrap">
         {/* A flow drawn on the Simulate layout measures its distance there (read-only here). */}
+        <span className={`flow-num${needs('distance')}`}>
         <NumberBox
-          className={`flow-cell mono${fromLayout ? ' from-layout' : ''}`}
+          className={`flow-cell${fromLayout ? ' from-layout' : ''}`} aria-label={`Distance, one way (${metric ? 'm' : 'ft'})`}
+          placeholder={needs('distance') ? 'Add distance' : ''}
           value={toShown(flow.distanceFt)}
           min={0} max={toShown(MAX_ROUTE_FT)} blank={0}
           readOnly={fromLayout}
           title={fromLayout ? 'From layout — measured along the drawn routes on Simulate' : undefined}
           onValue={n => onChange({ ...flow, distanceFt: metric ? units.distance.toImperial(n) : n })}
         />
+        {flow.distanceFt > 0 && <span className="flow-unit">{metric ? 'm' : 'ft'}</span>}
+        </span>
         {fromLayout && <span className="flow-from-layout">from layout</span>}
       </td>
       <td className="flow-cell-wrap">
         <NumberBox
-          className="flow-cell mono"
+          className={`flow-cell${needs('moves')}`} aria-label="Moves per hour"
+          placeholder={needs('moves') ? 'Add' : ''}
           value={flow.thruPerHr}
           min={0} max={MAX_MOVES_PER_HR} blank={0} decimals={2}
           onValue={n => onChange({ ...flow, thruPerHr: n })}
         />
       </td>
 
-      <td className="flow-calc-cell flow-td-output">
+      <td className="flow-calc-cell">
         <div className="flow-calc-wrap">
           <button
             ref={cycleTriggerRef}
@@ -227,9 +226,8 @@ export default function FlowRow({
           )}
         </div>
       </td>
-      <td className={`flow-calc flow-td-output mono ${rawTone}`}>
-        <span className="flow-count-val">{rawDisplay}</span>
-        {derived.rawVehicles != null && <span className="flow-count-unit">vehicles</span>}
+      <td className={`flow-calc${missing.length > 0 ? ' is-waiting' : ''}`}>
+        {missing.length > 0 ? 'Waiting' : derived.rawVehicles == null ? '—' : derived.rawVehicles.toFixed(2)}
       </td>
 
       <td className="flow-row-act">

@@ -43,7 +43,7 @@ const OVERVIEW_STEPS: [number, string, string][] = [
   [0, 'Start', 'choose how to begin — check compatibility, import an intake form, or size a fleet. Every route ends in the same ROM deck.'],
   [1, 'Intake', 'optional — the compatibility check: what you move, how, the site, the schedule, and throughput. Skip it and come back any time.'],
   [2, 'Vehicles', 'browse and compare TAL’s vehicles. Once Intake has answers, each one shows whether it fits (traffic lights). You don’t pick a vehicle here.'],
-  [3, 'Fleet Engine', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
+  [3, 'Sizing', 'lay out each material flow and assign a vehicle; the tool sizes the fleet live.'],
   [5, 'ROM Pricing', 'the investment summary: hardware, software, professional services and options.'],
   [6, 'Presentation', 'review each slide the customer will see, set the return-on-investment inputs, then export the PowerPoint, the project file or both.'],
 ]
@@ -114,7 +114,7 @@ export const HELP: HelpSection[] = [
     howTo: [
       'Work down the sections using the left nav; the meter tracks how many key qualification answers you’ve given.',
       'Answer what you’re moving (weight, unit type, size), how it transfers, the site/environment, your schedule, and the throughput & distances.',
-      'Add each material flow as a row (Origin · Destination · Distance · Moves/hr). They carry straight into the Fleet Engine.',
+      'Add each material flow as a row (Origin · Destination · Distance · Moves/hr). They carry straight into Sizing.',
       'Use the Imperial / Metric toggle for entry convenience — values store in imperial either way.',
     ],
     example: {
@@ -137,7 +137,7 @@ export const HELP: HelpSection[] = [
     eyebrow: 'Step 02',
     title: 'Vehicles',
     summary:
-      'TAL’s vehicles to browse and compare. Before Intake is answered it is a plain catalogue; once it is, each card shows whether it meets those requirements. It’s informational — no vehicle is chosen here. Selection happens later, implicitly, when you assign vehicles to material flows in the Fleet Engine.',
+      'TAL’s vehicles to browse and compare. Before Intake is answered it is a plain catalogue; once it is, each card shows whether it meets those requirements. It’s informational — no vehicle is chosen here. Selection happens later, implicitly, when you assign vehicles to material flows in Sizing.',
     howTo: [
       'Read each card’s light: GREEN passes every hard requirement and soft preference; YELLOW passes the hard ones but misses a soft preference; RED fails a hard requirement (weight, lift, temperature) — no override. Click a card’s requirement checks to see why, and to change the answer.',
       'Use the filters and search to narrow by status, category, or manufacturer.',
@@ -160,24 +160,24 @@ export const HELP: HelpSection[] = [
   {
     id: 'step3',
     eyebrow: 'Step 03',
-    title: 'Fleet Engine',
+    title: 'Fleet sizing',
     summary:
-      'The whole sizing calculation on one page. You lay out each material flow and assign a vehicle; the tool computes cycle time, the raw vehicle count, the extra vehicles charging needs, and a buffer — and shows the running total live as a waterfall: base → + charging → × buffer → total.',
+      'The whole sizing calculation on one page. Each material flow is a row with a vehicle, a distance and how often; the tool works out the vehicles needed, then adds what charging and a busy-time target need. The bar at the top shows the total as you type.',
     howTo: [
-      'For each material flow, pick the Vehicle, its Transfer type, the route speed, the round-trip Distance, and the Throughput (moves/hr).',
+      'For each material flow, pick the Vehicle and its Transfer, then fill in the Distance (one way) and the Throughput (moves per hour). A flow with an amber cell waits for that answer.',
       'Open the Σ (sigma) on a row to see the exact cycle-time and vehicle-count math.',
-      'Review the Charging section — runtime, recharge, and how many extra vehicles charging adds.',
-      'Set the Buffer % — the one safety multiplier — and read the total fleet at the bottom.',
+      'In Shift coverage, set the schedule and how busy vehicles should be.',
+      'Click Show the math on a vehicle to see what charging and the target add.',
     ],
     example: {
-      title: 'Example — the waterfall',
+      title: 'Example — how a fleet adds up',
       lines: [
-        '4.2 raw vehicles needed for the material flows → round up to 5 (base).',
-        '+1 to cover charging downtime → 6.',
-        '× 10% buffer → 7 vehicles sold.',
+        '7.03 vehicles needed for the material flows → 8 moving loads.',
+        '+3 covering charging: a vehicle has 69% of a 24 h day → 11.',
+        '+1 room to spare, keeping vehicles 90% busy → 12.',
       ],
     },
-    figure: { mock: 'engine', shot: '/images/help/step3.png', caption: 'Step 03 — material flows table and the live waterfall: base fleet → + charging → × buffer → total.' },
+    figure: { mock: 'engine', shot: '/images/help/step3.png', caption: 'Step 03 — the material flows table and the total: moving loads + covering charging + room to spare.' },
     tips: [
       'Vehicles are pooled per type across the whole project — grouping rows is just for organisation.',
       'Assigning a vehicle here is what “selects” it; Step 02 never picks for you.',

@@ -78,8 +78,8 @@ On `main`:
   **ROM Pricing 04, Presentation 05** (routes keep their ids — Pricing is still `step5`; `src/lib/features.ts`).
   Every eyebrow reads *Step NN / 05*; the help, its step figure and the walkthrough follow.
 - An old `/step4` link opens **Pricing**. Sizing's *Continue* goes to ROM Pricing; ROM Pricing's *Back* to Sizing.
-- **Sizing section 04, *Operations*, is hidden** (owner, 2026-12-23; `SHOW_OPERATIONS` in `src/lib/features.ts`) — the
-  operation map, utilization, battery and redundancy. Sizing shows 01 Raw Fleet, 02 Charging and 03 Utilization.
+- **Sizing's *Operations* section is hidden** (owner, 2026-12-23; `SHOW_OPERATIONS` in `src/lib/features.ts`) — the
+  operation map, utilization, battery and redundancy. Sizing shows 01 Material flows and 02 Shift coverage; Operations would be 03.
 - The fleet is always the Fleet Engine's: no *simulated* term in the build-up, the tiles, the PDF
   or the deck, and the deck never says *verified by a simulation*.
 - **Projects from the Simulation branch still load, save and export unchanged** — their layout, settings,
@@ -653,40 +653,34 @@ several) with a link to the library. With no site answers and vehicles assigned 
 chosen without a site fit check · Check compatibility*. Sizing never swaps a vehicle itself; answering
 Intake later re-judges both pages at once, because every figure is derived from the current inputs.
 
-The sizing calculation lives in **one scrolling page** (`app/projects/[id]/step3`) with **all three
-sub-stages always visible** — **01 Raw Fleet · 02 Charging · 03 Buffer** — sharing a single live
-recompute. The engineer sees the entire waterfall at once; nothing is hidden behind a wizard.
-Navigation: `0 Start · 1 Intake · 2 Compatibility · 3 Sizing · 4 Pricing · 5 Dashboard` (ROM consumes
-the engine's total; KPIs belong to it). Combines the former Flows/Charging/Buffer steps — see the
-`ARCHITECTURE.md` exception. *(2026-06-12: replaced the staged wizard — stage rail, Back/Next, View
-Transitions morphing — with this questionnaire-style layout.)*
+The sizing calculation lives in **one scrolling page** (`app/projects/[id]/step3`, *Fleet sizing*), top to
+bottom at full width (owner, 2026-12-26): the **total**, **01 Material flows** and **02 Shift coverage**, sharing
+a single live recompute. There is no side menu.
 
-**Scroll-spy side nav** (questionnaire pattern, reusing the `.section-nav` styles): a sticky left
-rail lists the three sections (`01 Raw Fleet · 02 Charging · 03 Buffer`), highlights the section in
-view via IntersectionObserver, scrolls on click, and shows the live **TOTAL fleet** figure at the
-top. Sections render as full-width blocks with numbered headers, visually matching the Step 1
-form sections. Both pieces are the shared `src/components/ScrollSpyNav.tsx` /
-`src/components/ScrollSection.tsx`, also used by the Pricing and Export steps (was the Step 5 Dashboard).
-
-**Hero — Total fleet card** (`FleetTotal`, owner 2026-12-16): the headline is always the **total
-fleet sold**, with the demand it is sized for on one quiet line (*Sized for N moves/hour on M material
-flows*) and *Show the math* folded beneath (raw demand, rounded up, utilization of available time — `fleetTotals`
-in `src/calc/fleet.ts`, the same figure as Pricing's utilization gauge — and the overhead multiple).
-Right side: one row per vehicle type — thumbnail, name, a **strip of one block per vehicle**, and the
-type's `fleetSold` (omitted when there is only one type — it would repeat the headline). Solid blocks = `baseFleet`, striped = `chargingDelta`, dashed = `utilizationDelta`; a legend under
-the rows gives the three totals as *Base fleet · Charging · Buffer & Utilization (N%)* (owner wording). Each row adds up to its
-`fleetSold` and the rows to the headline. Over 40 vehicles in a type, the rows become proportional bars
-with the same three fills. *(Replaced the `base + charging × headroom = total` chips, whose `×` was
-wrong, and the raw → base mix, which did not add up to the headline.)*
+**Total fleet** (`FleetTotal`, sticky on wide screens): the fleet sold (*N vehicles*) over one quiet line, and one
+bar per vehicle type with a block per vehicle: black **moving loads** (`baseFleet`), red stripes **covering
+charging** (`chargingDelta`), grey **room to spare** (`utilizationDelta`). They add up to the count. A single type
+shows its bar only; with several, each row has the vehicle and its count, and bars are to scale. Over 40 vehicles
+in a type, the blocks become a proportional bar. While flows wait for an answer it reads *N vehicles so far* and
+says in amber what is missing (`flowMissing`).
 
 **Waterfall (per vehicle group `g`, one per `vehicleId`):** (⌈ ⌉ ignores rounding dust: 7.000000000000001 is 7, `wholeVehicles`)
 `fleetSold = max(⌈groupRaw⌉, ⌈groupRaw ÷ (A × U)⌉)` — ONE constraint, rounded up exactly ONCE (v4, 2026-10-09). Reported as three stages that **add exactly**: `baseFleet + chargingDelta + utilizationDelta = fleetSold`, where `chargingDelta = max(baseFleet, ⌈raw ÷ A⌉) − baseFleet` and `utilizationDelta` is the remainder. Charging is costed FIRST so it stays a pure platform property that does not move when the utilization dial moves. The binding constraint (Charging / Target utilization) is surfaced next to the total. Project **TOTAL** = `Σ fleetSold`.
 
-### Section 01 — Raw Fleet
+### Section 01 — Material flows
 The material-flow table that produces the **base fleet** (`groupRaw`, `baseFleet = ⌈groupRaw⌉`) —
 pure engineering, no multipliers. Fully specified in **Step 3 — Material Flows** below.
 
-### Section 02 — Charging (hours-based model, v3)
+### Section 02 — Shift coverage
+*Vehicles added so the work still gets done while others charge.* Charging and target utilization are both in the
+math; on screen they are one section (`ShiftCoverage`):
+- **Schedule** — shifts, hours each, days a week. Blank until filled in; a note then says what the fleet is sized at.
+- **How busy should vehicles be?** — *80% · 90% standard · 95% · Custom* (Custom: 50–100%).
+- **One row per vehicle type** — Moving loads, Time available (*69% of 24 h*), Covering charging, Room to spare,
+  Vehicles. *Show the math* opens the battery's two times (runs on a charge, full recharge), the two sums, each with
+  its worked panel, and how busy this fleet is. A platform with estimated battery data is marked beside its name.
+
+### Charging model (hours-based)
 Pure calc in `src/calc/fleet.ts`. Battery facts are the two cutsheet hours per vehicle —
 `calc.runTimeHr` (hours of operation per full charge) and `calc.chargeTimeMin` — taken at
 face value: no DOD or charge-efficiency derates (a measured runtime and charge time already
@@ -723,7 +717,7 @@ beside availability rather than hidden. Then `fleetWithCharging = max(baseFleet,
 A day off recharges to 100% (a reset, not banking), so the binding case is surviving the
 consecutive operating days. See `docs/superpowers/specs/2026-07-18-charging-hours-model-v3-design.md`.
 
-### Section 03 — Target Utilization (headroom + total)
+### Target utilization model
 The engineer sets a **target utilization** — the fraction of available time the fleet should run at.
 Default **90%** (owner decision 2026-10-09; was 80%). The throughput the engineer enters is **peak**,
 not average, so the fleet already carries a spike allowance — a further 20% headroom let it sustain
@@ -740,13 +734,8 @@ end, and **"headroom" names only the +N vehicles, never the dial**. Legacy `buff
 converted on read by `migrateLegacyFields` in `storage.ts`, so a saved project keeps its
 fleet. Utilization is of **AVAILABLE working time, not clock time**: a vehicle on a charger
 cannot answer a demand spike, so charging downtime is not usable slack. The calc applies
-it once: `fleetSold = max(⌈groupRaw⌉, ⌈groupRaw ÷ (A × U)⌉)`. The section names the
-**binding constraint** (Charging / Target utilization) next to the total. The section shows a
-**utilization preset dropdown** — `Conservative (80%) · Standard (90%) · Aggressive (95%) · Custom…`
-(Custom reveals a % input, clamped 50–100% so the buffer stays ≤ 1.0; a stored value matching no
-preset displays as Custom) — and the per-flow waterfall (`base → +charging → ×headroom → fleet`);
-the binding TOTAL is the hero number. The math/formula and export views keep the mechanical
-`×(1 + buffer)` multiplier label. *(Default changed from a 10% buffer / 91% utilization to 80%
+it once: `fleetSold = max(⌈groupRaw⌉, ⌈groupRaw ÷ (A × U)⌉)`. 
+*(Default changed from a 10% buffer / 91% utilization to 80%
 utilization on 2026-07-16 — the old default was aggressive by AMR standards.)*
 
 ---
@@ -771,7 +760,7 @@ Each stage models a distinct cause: Step 3 is engineering, Step 4 is physics, St
 
 - `origin` — free text (e.g. "Dock A")
 - `destination` — free text (e.g. "Storage 1")
-- `distanceFt` — **one-way** distance in feet, ≥ 0. The cycle multiplies by 2: vehicle travels loaded out and empty back.
+- `distanceFt` — **one-way** distance in feet. 0 means not given: the flow **waits** — no cycle, no demand, not in the fleet (owner, 2026-12-26). The cycle multiplies by 2: vehicle travels loaded out and empty back.
 - `thruPerHr` — cycles per hour, ≥ 0. One cycle = one full round-trip pick-and-place.
 - `routeLayout` — `'low' | 'medium' | 'high'`. The vehicle's **route-average** speed as a fraction of its rated cruise. This is an *average over the whole route*, not an instantaneous cap: a vehicle accelerates, decelerates, and rounds corners, so it never sustains rated cruise end-to-end. **70% (High/Open) is the realistic ceiling** — open lanes, low traffic, few turns. Medium/Mixed (50%): typical warehouse mix of straightaways and turns. Low/Congested (30%): heavy traffic, lots of turns, tight corners, blind intersections, frequent slowdowns. Defaults to `'medium'`. Surfaced in the UI as **Route Average Speed** — a tiered dropdown listing each tier's % and condition (highest first).
 - `liftHeightFt` — total vertical travel of the load per cycle, feet, ≥ 0. 0 when transfer method does not lift. Engineer enters the per-cycle total (e.g., 4 ft for a single Floor→Height delivery; 8 ft for Height-Height = 4 up + 4 down).
@@ -854,9 +843,9 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
 
 - Table is fully inline-editable. Every keystroke writes to storage (using the same `watch()` save pattern from Step 1).
 - The table is centered on the page (`margin-inline: auto`).
-- Columns are organized into three visual bands: **Vehicle** (`# · Vehicle · Transfer`), **Route Input** (`Layout · Origin · Destination · Distance (one-way) · Throughput (Moves per Hour)`), and **Output** (`Cycle · Demand`). The Output band is visually distinct. One control species per input cell — every select (Vehicle / Transfer / Layout) is a single-line trigger of consistent height.
-- The leading **`#`** column and the trailing **action** column are **borderless gutters that sit outside the bordered data grid** — no cell borders, no shading. The grid (Vehicle … Demand) keeps its dividers; the two flanks read as clean gutters.
-- Top-right action cluster: **`+Group`** only (creates a new group). Flows are added via the single full-width **`+ Add flow`** ghost row beneath the table (and per-group via the group-header add). Each flow row has a trailing **fleet-math** (Σ), **duplicate**, and **delete** control (aligned, borderless icon buttons) that stay **hidden until the row is hovered or focused** (CSS visibility only — the controls remain keyboard-reachable).
+- Columns, in this order (owner): `# · Vehicle · Transfer · Avg. Speed · Origin · Destination · Distance, one way · Throughput /hr · Cycle · Demand · actions`. One header row, light row lines, no column borders; figures align right under their headers.
+- **Missing answers stand out.** Once a row has any content, its missing vehicle, distance or moves show in amber (*Add distance*) and its Demand reads *Waiting*. An untouched row stays quiet.
+- *Paste or import* and *Add group* are links in the section's header; **Add flow** sits under the table and beside each group's name. Each row has **fleet-math** (Σ), **duplicate** and **delete**.
 - **Fleet-math derivation panels (all three tiers).** A "show the math" button opens a
   `DerivationPanel` (anchored popover) rendering a pure `Derivation` from `src/lib/derivation.ts`
   — each step as *label · symbolic form (what it means) · substituted form → result*. The model is
@@ -867,7 +856,7 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
   **Availability** (`min(1, [z·R + (H−z·R)·d] / H)`: hours on the overnight charge, then the duty ratio `d`, over the
   staffed hours `H`) and **Extra vehicles** = `⌈demand ÷ availability⌉ −
   base`. **Buffer** (`bufferDerivation`): `(base + charging) × (1 + buffer)`, rounded up = fleet.
-  Triggers live in each tier's table (Flows / Charging / Buffer) via the shared `DerivTrigger`;
+  Triggers live on each flow row and in Shift coverage's *Show the math* via the shared `DerivTrigger`;
   values come from the engine outputs so they stay live. Disabled when the figure is undefined.
 - **Drag to reorder.** A grip handle in the `#` gutter drags a flow to a new position (insertion line shows where it lands). Dropping onto another group's rows — or onto a group header — moves the flow into that group, so drag doubles as the regroup gesture.
 - **First flow (2026-12-22)** — with no flows or groups, the table and its toolbar give way to one starter:
@@ -891,8 +880,7 @@ Groups are named, organizational zones (e.g. "ASRS", "Dock") — they structure 
 - Group names live at the project level in `flowGroups: string[]` (ordered; Zod `.default([])`). The effective group list is `flowGroups ∪ distinct flow.sectionName` so legacy projects that only carry `sectionName` still display.
 - Each flow references its group via the existing `flow.sectionName` (no flow-schema change).
 - **`+Group`** appends a new group with a placeholder name and focuses its header for **inline renaming** (a real text input committed on blur/Enter — no browser prompt).
-- A group renders as a full-width **header row** (color swatch · inline-editable name · flow count · **total vehicle demand** · its own **`+ Add flow`** button) above its flows. `+ Add flow` drops a new flow straight into that group. The total vehicle demand is `Σ rawVehicles` over the group's flows (the per-flow Vehicle-Count math, summed) — fractional, informational; the binding integer fleet still pools per `vehicleId` across the project (see `FleetRibbon`).
-- **Group color is user-selectable.** The header swatch is a button that opens a small palette popover (the same 6 curated, color-blind-safe brand colors as the hash default; TAL red is reserved). The chosen color drives the header swatch, left bar, and row tint (`--group-color`). Overrides live at the project level in `flowGroupColors: Record<groupName, hex>` (Zod `.default({})`); a group with no override falls back to the deterministic `sectionColor(name)` hash. The override follows the group across an inline rename and is dropped when the group is deleted.
+- A group renders as a **grey band**, the look of ROM Pricing's: inline-editable name · flow count · a red **Add flow** · its **total demand** under the Demand column (`Σ rawVehicles`, before rounding; the fleet still pools per `vehicleId`) · × to delete. Groups have no colours (retired 2026-12-26; a saved `flowGroupColors` is ignored on load).
 - Flows with no `sectionName` render as plain rows (no header) after the group sections.
 - Deleting a group (× on its header) un-assigns its member flows (`sectionName → undefined`); it does not delete the flows.
 
@@ -2487,7 +2475,7 @@ with three structural JS changes where CSS can't carry the layout.
   full-screen editor (`FlowSheet`) with Cycle/Demand pinned live at the top and fields
   grouped Route / Vehicle & transfer; every select (vehicle, transfer, avg. speed) opens a
   bottom-sheet picker (`BottomSheet`/`SheetSelect` in `src/components/mobile/`). Delete is
-  in the sheet header. Reorder, duplicate, and group rename/color/delete stay desktop-only.
+  in the sheet header. Reorder, duplicate, and group rename/delete stay desktop-only.
   Autosave is live, so the sheet just closes on Done.
 - **Dashboard ≤ 700px.** The drivers rail becomes a collapsible `<details>` (summary
   toggles on phone; forced open on desktop). KPI/gauge grids stack (existing 900/560

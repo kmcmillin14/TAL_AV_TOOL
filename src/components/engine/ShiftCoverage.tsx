@@ -1,0 +1,176 @@
+'use client'
+
+import { Fragment, useState } from 'react'
+import NumberBox from '@/src/components/NumberBox'
+import type { FleetGroup, FleetSummary } from '@/src/calc/types'
+import { staticUtilization } from '@/src/calc/fleet'
+import type { Vehicle } from '@/src/lib/vehicleLibrary'
+import { VehicleDot } from '@/src/components/step3/VehicleSelect'
+import DerivTrigger from '@/src/components/step3/DerivTrigger'
+import { bufferDerivation, chargingDerivation } from '@/src/lib/derivation'
+import { ASSUMED_HOURS, ASSUMED_SHIFTS } from '@/src/lib/fleetModel'
+import { STAGES } from './FleetTotal'
+import type { EnginePatch } from './types'
+
+/** Days/week ↔ standard operating pattern (the days box maps to a pattern). */
+const PATTERN_BY_DAYS: Record<number, string> = { 5: 'Mon–Fri', 6: 'Mon–Sat', 7: 'Mon–Sun' }
+
+/** How busy a vehicle should be while it is available. 90% is the standard (owner, 2026-10-09): the moves entered are
+ *  already the peak, so 80% bought the same insurance twice. A stored value matching none shows as Custom. */
+const UTIL_PRESETS = [[0.8, '80%'], [0.9, '90% standard'], [0.95, '95%']] as const
+
+interface Props {
+  fleet: FleetSummary
+  vehicleById: Map<string, Vehicle>
+  dailyOpHr: number
+  /** Undefined until filled in; the fleet is then sized at the assumed figure, which the note under the row states. */
+  shiftsPerDay: number | undefined
+  hoursPerShift: number | undefined
+  daysPerWeek: number
+  daysChosen: boolean
+  onPatch: (patch: EnginePatch) => void
+}
+
+const hours = (h: number | null) => (h == null ? '—' : `${h.toFixed(1)} h`)
+const pct = (a: number) => `${Math.round(a * 100)}%`
+
+/**
+ * Sizing's second section: the schedule and how busy vehicles should be, then, per vehicle type, what charging and
+ * that target add to the vehicles the loads need. The battery figures and the sums are behind *Show the math*.
+ */
+export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPerDay, hoursPerShift, daysPerWeek, daysChosen, onPatch }: Props) {
+  const target = fleet.targetUtilization
+  const groups = fleet.groups.filter(g => g.fleetSold > 0)
+  const isPreset = UTIL_PRESETS.some(([u]) => Math.abs(u - target) < 0.001)
+  // Once *Custom* is picked the box stays, even while it holds a preset's figure.
+  const [customOpen, setCustomOpen] = useState(false)
+  const custom = customOpen || !isPreset
+  const [openId, setOpenId] = useState<string | null>(null)
+  const filledIn = shiftsPerDay !== undefined && hoursPerShift !== undefined && daysChosen
+  const shifts = shiftsPerDay ?? ASSUMED_SHIFTS
+
+  return (
+    <>
+      <div className="sc-form">
+        <fieldset className="sc-field">
+          <legend>Schedule</legend>
+          <div className="sc-boxes">
+            <span className="input-with-unit">
+              <NumberBox min={1} max={3} decimals={0} value={shiftsPerDay} onValue={n => onPatch({ shiftsPerDay: Math.round(n) })} aria-label="Shifts per day" />
+              <span className="unit">{shiftsPerDay === 1 ? 'shift' : 'shifts'}</span>
+            </span>
+            <span className="input-with-unit">
+              <NumberBox min={4} max={12} step={0.5} decimals={2} value={hoursPerShift} onValue={n => onPatch({ hoursPerShift: n })} aria-label="Hours per shift" />
+              <span className="unit">h each</span>
+            </span>
+            <span className="input-with-unit">
+              <select value={daysChosen ? String(daysPerWeek) : ''} aria-label="Operating days per week"
+                onChange={e => { const p = PATTERN_BY_DAYS[Number(e.target.value)]; if (p) onPatch({ operatingDaysPattern: p }) }}>
+                {!daysChosen && <option value="">—</option>}
+                {!PATTERN_BY_DAYS[daysPerWeek] && <option value={String(daysPerWeek)}>{daysPerWeek}</option>}
+                {Object.keys(PATTERN_BY_DAYS).map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+              <span className="unit">days/week</span>
+            </span>
+          </div>
+        </fieldset>
+        <fieldset className="sc-field">
+          <legend>How busy should vehicles be?</legend>
+          <div className="sc-boxes">
+            <div className="seg-toggle">
+              {UTIL_PRESETS.map(([u, label]) => {
+                const on = !custom && Math.abs(u - target) < 0.001
+                return (
+                  <button key={u} type="button" className={`seg-btn${on ? ' on' : ''}`} aria-pressed={on}
+                    onClick={() => { setCustomOpen(false); onPatch({ targetUtilization: u }) }}>{label}</button>
+                )
+              })}
+              <button type="button" className={`seg-btn${custom ? ' on' : ''}`} aria-pressed={custom} onClick={() => setCustomOpen(true)}>Custom</button>
+            </div>
+            {custom && (
+              <span className="input-with-unit">
+                <NumberBox min={50} max={100} step={1} decimals={0} value={Math.round(target * 100)}
+                  onValue={n => onPatch({ targetUtilization: Math.round(n) / 100 })} aria-label="Custom target utilization percentage" />
+                <span className="unit">%</span>
+              </span>
+            )}
+          </div>
+        </fieldset>
+      </div>
+      {!filledIn && (
+        <p className="sc-note">
+          Until the schedule is filled in, the fleet is sized at {shifts} {shifts === 1 ? 'shift' : 'shifts'} × {hoursPerShift ?? ASSUMED_HOURS} h × {daysPerWeek} days a week.
+        </p>
+      )}
+
+      {groups.length > 0 && (
+        <table className="sc-table">
+          <thead>
+            <tr>
+              <th>Vehicle</th>
+              <th className="num">{STAGES[0][1]}</th>
+              <th className="num" title="Share of the working day a vehicle isn’t charging.">Time available</th>
+              <th className="num">{STAGES[1][1]}</th>
+              <th className="num">{STAGES[2][1]}</th>
+              <th className="num">Vehicles</th>
+              <th aria-label="Math" />
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map(g => {
+              const veh = vehicleById.get(g.vehicleId)
+              const open = openId === g.vehicleId
+              const a = g.charging.availability
+              return (
+                <Fragment key={g.vehicleId}>
+                  <tr className={open ? 'is-open' : undefined}>
+                    <td>
+                      <span className="sc-veh">
+                        <VehicleDot vehicle={veh} size="sm" />{veh?.name ?? g.vehicleId}
+                        {g.charging.provisional && <span className="ct-provisional" title="The battery sheet had no power draw or charge rate, so both are worked back from the estimated runtime and charge time.">Estimated battery data</span>}
+                      </span>
+                    </td>
+                    <td className="num" data-label={STAGES[0][1]}>{g.baseFleet}</td>
+                    <td className="num" data-label="Time available" title={g.charging.reason}>{a == null ? '—' : `${pct(a)} of ${+dailyOpHr.toFixed(2)} h`}</td>
+                    <td className="num" data-label={STAGES[1][1]}>+{g.chargingDelta}</td>
+                    <td className="num" data-label={STAGES[2][1]}>+{g.utilizationDelta}</td>
+                    <td className="num sc-sold" data-label="Vehicles">{g.fleetSold}</td>
+                    <td className="num">
+                      <button type="button" className="inv-link" aria-expanded={open} onClick={() => setOpenId(open ? null : g.vehicleId)}>
+                        {open ? 'Hide the math' : 'Show the math'}
+                      </button>
+                    </td>
+                  </tr>
+                  {open && <tr className="sc-math-row"><td colSpan={7}><MathStrip g={g} veh={veh} target={target} dailyOpHr={dailyOpHr} /></td></tr>}
+                </Fragment>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+    </>
+  )
+}
+
+/** The battery's two times and the two sums, each sum with its full worked panel. */
+function MathStrip({ g, veh, target, dailyOpHr }: { g: FleetGroup; veh: Vehicle | undefined; target: number; dailyOpHr: number }) {
+  const c = g.charging
+  const a = c.availability ?? 1
+  return (
+    <dl className="sc-math">
+      <div><dt>Runs on a charge</dt><dd>{hours(c.runHr)}</dd></div>
+      <div><dt>Full recharge</dt><dd>{hours(c.chargeHr)}</dd></div>
+      <div>
+        <dt>{STAGES[1][1]}</dt>
+        <dd>{g.groupRaw.toFixed(2)} ÷ {pct(a)} = {(g.groupRaw / a).toFixed(2)}, so {g.fleetWithCharging}
+          {veh && <DerivTrigger derivation={() => chargingDerivation(g, veh, { dailyOpHr })} route={veh.name} disabled={!c.sustainable} label="Every step for charging" />}</dd>
+      </div>
+      <div>
+        <dt>{STAGES[2][1]}</dt>
+        <dd>{(g.groupRaw / a).toFixed(2)} ÷ {pct(target)} = {g.demand.toFixed(2)}, so {g.fleetSold}
+          <DerivTrigger derivation={() => bufferDerivation(g, target)} route={veh?.name} label="Every step for the fleet" /></dd>
+      </div>
+      <div><dt>Busy with this fleet</dt><dd>{pct(staticUtilization(g))} of available time</dd></div>
+    </dl>
+  )
+}

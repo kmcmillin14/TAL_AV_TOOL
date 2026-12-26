@@ -8,10 +8,10 @@ import Icon from '@/src/design-system/components/Icon'
 import FlowRow from './FlowRow'
 import FlowListMobile from './FlowListMobile'
 import GroupHeader from './GroupHeader'
-import { groupColorMap } from '@/src/lib/groupColor'
 import { effectiveGroups as computeEffectiveGroups } from '@/src/calc/flowMetrics'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import FlowImportPanel from './FlowImportPanel'
+import ScrollSection from '@/src/components/ScrollSection'
 import { emptyFlow, newFlowId } from '@/src/lib/ids'
 import { MAX_FLOWS } from '@/src/lib/validations/schemas'
 
@@ -19,33 +19,15 @@ import { MAX_FLOWS } from '@/src/lib/validations/schemas'
 export interface FlowsPatch {
   flows?: Flow[]
   flowGroups?: string[]
-  flowGroupColors?: Record<string, string>
 }
 
 interface Props {
   flows: Flow[]
   flowGroups: string[]
-  flowGroupColors: Record<string, string>
   vehicles: Vehicle[]
   derivedByFlowId: Map<string, FlowDerived>
   unitSystem: UnitSystem
   onPatch: (patch: FlowsPatch) => void
-}
-
-/** Total body/header column count (kept in sync with the colgroup + headers). */
-const COLS = 11
-
-/** Header label that drops any "(parenthetical)" onto its own line at a smaller
- *  size, so columns stay narrow (e.g. "Distance" / "(one-way)"). */
-function HeaderLabel({ text }: { text: string }) {
-  const i = text.indexOf('(')
-  if (i === -1) return <>{text}</>
-  return (
-    <>
-      <span className="flow-th-main">{text.slice(0, i).trim()}</span>
-      <span className="flow-th-paren">{text.slice(i).trim()}</span>
-    </>
-  )
 }
 
 function dedupe(names: string[]): string[] {
@@ -63,16 +45,14 @@ function dedupe(names: string[]): string[] {
 export default function FlowsTable({
   flows,
   flowGroups,
-  flowGroupColors,
   vehicles,
   derivedByFlowId,
   unitSystem,
   onPatch,
 }: Props) {
-  const metric = unitSystem === 'metric'
   const narrow = useIsNarrow()
   const [focusGroup, setFocusGroup] = useState<string | null>(null)
-  // Trigger lives in the header actions beside "+ Group"; the panel renders below it.
+  // Trigger lives in the section header beside *Add group*; the panel renders below it.
   const [importOpen, setImportOpen] = useState(false)
 
   // ---- Fit-to-width: scale the fixed-width table down so the whole thing
@@ -251,41 +231,25 @@ export default function FlowsTable({
   const renameGroup = (old: string, next: string) => {
     if (!next || next === old) return
     setFocusGroup(null)
-    // Carry any color override across the rename (color is keyed by group name).
-    const colors = { ...flowGroupColors }
-    if (colors[old] !== undefined && next !== old) {
-      colors[next] = colors[old]
-      delete colors[old]
-    }
     onPatch({
       flowGroups: dedupe(flowGroups.map(g => (g === old ? next : g))),
       flows: flows.map(f => (f.sectionName === old ? { ...f, sectionName: next } : f)),
-      flowGroupColors: colors,
     })
   }
   const deleteGroup = (name: string) => {
-    const colors = { ...flowGroupColors }
-    delete colors[name]
     onPatch({
       flowGroups: flowGroups.filter(g => g !== name),
       flows: flows.map(f => (f.sectionName === name ? { ...f, sectionName: undefined } : f)),
-      flowGroupColors: colors,
     })
-  }
-  const setGroupColor = (name: string, color: string) => {
-    onPatch({ flowGroupColors: { ...flowGroupColors, [name]: color } })
   }
 
   // Effective, ordered group list: declared groups first, then any name used
   // by a flow but not declared (legacy projects carrying only sectionName).
   // Shared with the zone summary (src/calc/flowMetrics) so they never drift.
   const effGroups = computeEffectiveGroups(flowGroups, flows)
-  const groupColors = groupColorMap(effGroups, flowGroupColors)
   const hasGroups = effGroups.length > 0
 
   const ungrouped = flows.filter(f => !f.sectionName || !effGroups.includes(f.sectionName))
-
-  const distLabel = metric ? 'Distance (one-way, m)' : 'Distance (one-way)'
 
   // Sequential row number across every rendered flow (groups first, then loose).
   let rowNum = 0
@@ -318,32 +282,12 @@ export default function FlowsTable({
   )
 
   return (
-    <div className="flows-table-wrap">
-      {(flows.length > 0 || hasGroups) && (
-        <div className="flows-table-head">
-          <span className="flows-count">
-            <strong>{flows.length}</strong> {flows.length === 1 ? 'flow' : 'flows'}
-            {hasGroups && (
-              <>
-                <span className="flows-count-sep">·</span>
-                {effGroups.length} {effGroups.length === 1 ? 'group' : 'groups'}
-              </>
-            )}
-          </span>
-          <div className="flows-actions">
-            <button
-              type="button" className="btn ghost"
-              onClick={() => setImportOpen(o => !o)} aria-expanded={importOpen}
-            >
-              <Icon name="download" size={13} /> Import flows
-            </button>
-            <button type="button" className="btn ghost" onClick={addGroup}>
-              <Icon name="plus" size={13} /> Group
-            </button>
-          </div>
-        </div>
-      )}
-
+    <ScrollSection id="engine-flows" num="01" title="Material flows" sub="One row for each move" actions={(flows.length > 0 || hasGroups) && (<>
+      <button type="button" className="inv-link" onClick={() => setImportOpen(o => !o)} aria-expanded={importOpen}>
+        <Icon name="download" size={12} /> Paste or import
+      </button>
+      <button type="button" className="inv-link" onClick={addGroup}><Icon name="plus" size={12} /> Add group</button>
+    </>)}>
       <FlowImportPanel onAdd={addImported} room={MAX_FLOWS - flows.length} open={importOpen} onClose={() => setImportOpen(false)} />
 
       {flows.length === 0 && !hasGroups ? (
@@ -364,7 +308,6 @@ export default function FlowsTable({
         <FlowListMobile
           flows={flows}
           flowGroups={flowGroups}
-          flowGroupColors={flowGroupColors}
           vehicles={vehicles}
           derivedByFlowId={derivedByFlowId}
           unitSystem={unitSystem}
@@ -375,69 +318,37 @@ export default function FlowsTable({
       ) : (
         <div className="flows-scroll" ref={fitRef}>
           <table
-            className="flows-table flows-table-banded"
+            className="flows-table"
             ref={tableRef}
             style={{ zoom: tableScale }}
           >
-            {/* Column widths, in order: #, Vehicle (wide for full AGV name),
-                Transfer Type, Route Avg Speed, Origin, Destination, Distance,
-                Throughput, Cycle Time, Vehicle Count, actions. No inline
-                comments — whitespace text nodes are illegal inside <colgroup>. */}
+            {/* #, Vehicle, Transfer, Avg. Speed, Origin, Destination (the two that grow), Distance, Throughput, Cycle, Demand, actions. */}
             <colgroup>
               <col style={{ width: '52px' }} />
-              <col style={{ width: '280px' }} />
-              <col style={{ width: '170px' }} />
-              <col style={{ width: '120px' }} />
+              <col style={{ width: '216px' }} />
+              <col style={{ width: '176px' }} />
+              <col style={{ width: '104px' }} />
+              <col />
+              <col />
+              <col style={{ width: '132px' }} />
+              <col style={{ width: '104px' }} />
+              <col style={{ width: '76px' }} />
+              <col style={{ width: '84px' }} />
               <col style={{ width: '108px' }} />
-              <col style={{ width: '108px' }} />
-              <col style={{ width: '96px' }} />
-              <col style={{ width: '96px' }} />
-              <col style={{ width: '96px' }} />
-              <col style={{ width: '100px' }} />
-              <col style={{ width: '88px' }} />
             </colgroup>
             <thead>
-              <tr className="flow-band-row">
-                <th className="flow-band-blank"></th>
-                <th className="flow-band" colSpan={2}>Vehicle</th>
-                <th className="flow-band" colSpan={5}>Route Input</th>
-                <th className="flow-band flow-band-output" colSpan={2}>Output</th>
-                <th className="flow-band-blank"></th>
-              </tr>
               <tr>
-                <th className="flow-th-num flow-th-meta">#</th>
+                <th aria-label="Row" />
                 <th>Vehicle</th>
                 <th>Transfer</th>
-                <th title="Route layout sets the route-average speed as a fraction of rated cruise. 70% is the realistic ceiling — no route sustains full cruise once accel/decel/turns are averaged in.">
-                  Avg. Speed
-                </th>
+                <th title="The route’s average speed as a share of the vehicle’s rated speed. Turns and traffic keep it at 70% or less.">Avg. Speed</th>
                 <th>Origin</th>
                 <th>Destination</th>
-                <th
-                  className="flow-th-num" data-tour="distance"
-                  title="One-way distance (origin → destination). The cycle doubles it automatically — loaded out, empty back."
-                >
-                  <HeaderLabel text={distLabel} />
-                </th>
-                <th
-                  className="flow-th-num"
-                  title="Throughput — moves (cycles) per hour. One move = one full pick-and-place round trip."
-                >
-                  <HeaderLabel text="Throughput (Moves per Hour)" />
-                </th>
-                <th
-                  className="flow-th-num flow-th-output"
-                  title="Cycle — seconds to complete one full route (load + travel out + unload + travel back + lift). Click a value for the breakdown."
-                >
-                  Cycle
-                </th>
-                <th
-                  className="flow-th-num flow-th-output"
-                  title="Demand — fractional vehicles: throughput × cycle / 3600. Per-vehicle base fleet = ⌈Σ demand⌉ (see summary)."
-                >
-                  Demand
-                </th>
-                <th className="flow-th-act"></th>
+                <th className="num" data-tour="distance" title="From origin to destination. The trip back empty is added for you.">Distance, one way</th>
+                <th className="num" title="Loads moved in an hour. One move is a full round trip.">Throughput /hr</th>
+                <th className="num" title="Seconds for one full trip: travel out and back, load, unload and lift. Click a value for the breakdown.">Cycle</th>
+                <th className="num" title="Vehicles this flow needs before rounding up: moves × cycle ÷ 3600.">Demand</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -452,14 +363,11 @@ export default function FlowsTable({
                   <Fragment key={`g-${g}`}>
                     <GroupHeader
                       name={g}
-                      color={groupColors[g]}
                       count={groupFlows.length}
                       vehicleDemand={groupDemand}
-                      colSpan={COLS}
                       autoFocus={focusGroup === g}
                       isDragOver={overGroup === g}
                       onRename={next => renameGroup(g, next)}
-                      onColorChange={c => setGroupColor(g, c)}
                       onAddFlow={() => add(g)}
                       onDelete={() => deleteGroup(g)}
                       onDragOverGroup={dragId ? () => overGroupHeader(g) : undefined}
@@ -486,6 +394,6 @@ export default function FlowsTable({
           <button type="button" className="undo-toast-btn" onClick={undoDelete}>Undo</button>
         </div>
       )}
-    </div>
+    </ScrollSection>
   )
 }

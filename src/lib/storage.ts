@@ -73,7 +73,6 @@ const defaultFields = (): Omit<StoredProject, 'id' | 'createdAt' | 'updatedAt'> 
   interlocks: [],
   flows: [],
   flowGroups: [],
-  flowGroupColors: {},
   chargeRegime: undefined,  // unset → derived from shift coverage (useFleetData)
   targetUtilization: DEFAULT_TARGET_UTILIZATION,
   chargeMethods: {},
