@@ -53,14 +53,20 @@ export default function FloatingPanel({ anchorRef, open, onClose, align = 'left'
       if (rect && panelRef.current) Object.assign(panelRef.current.style, placement(rect, align, panelRef.current))
     }
     place()
+    // Leaving the box first lets it correct what was typed (a number over its limit), as anywhere else.
+    const close = () => {
+      const box = document.activeElement
+      if (box instanceof HTMLElement && panelRef.current?.contains(box)) box.blur()
+      onClose()
+    }
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node
       if (panelRef.current?.contains(t)) return
       if (anchorRef.current?.contains(t)) return
-      onClose()
+      close()
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') close()
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)

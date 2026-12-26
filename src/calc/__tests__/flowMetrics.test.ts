@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { averageSpeed, cycleBreakdown, routeSpeedFps, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
+import { needsLiftHeight, averageSpeed, cycleBreakdown, routeSpeedFps, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
 import type { Traffic } from '../types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
@@ -337,5 +337,16 @@ describe('sizedFlows', () => {
   })
   it('reads a missing lift height as no lift', () => {
     expect(liftSeconds(undefined, { method: 'Lift', loadTimeSec: 8, unloadTimeSec: 8, lifts: true }, 0.65)).toBe(0)
+  })
+})
+
+describe('needsLiftHeight', () => {
+  it('asks a lifting attachment for its height until one is given, floor level is chosen or a layout measured it', () => {
+    const forks = { method: 'Lift', loadTimeSec: 10, unloadTimeSec: 10, lifts: true }
+    expect(needsLiftHeight({ liftHeightFt: 0 }, forks)).toBe(true)
+    expect(needsLiftHeight({ liftHeightFt: 0 }, { ...forks, lifts: false })).toBe(false)
+    expect(needsLiftHeight({ liftHeightFt: 4 }, forks)).toBe(false)
+    expect(needsLiftHeight({ liftHeightFt: 0, floorLevel: true }, forks)).toBe(false)
+    expect(needsLiftHeight({ liftHeightFt: 0, distanceSource: 'layout' }, forks)).toBe(false)
   })
 })

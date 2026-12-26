@@ -5,6 +5,8 @@
 - Sizing asks for **Target utilization** (it was *How busy should vehicles be?*), with a line saying what it means.
 - Vehicle cards, spec sheets and the deck use Sizing's attachment names: *Pin* and *Towed cart* instead of *Custom*, *Forks* instead of *Lift*.
 - The deck's methodology and the assumptions list describe the new pick up, drop off and average speed; they still gave the old formula.
+- Transfer and Avg. Speed pop-ups: the keyboard moves into them, and a number over the limit goes to the limit when one closes (150 ft was kept as 15 ft).
+- A floor-level move from a layout no longer asks for a height, a copied questionnaire route keeps its speed, and screen readers hear each field's value.
 
 ## 2026-12-26: Transfer times and average speed
 

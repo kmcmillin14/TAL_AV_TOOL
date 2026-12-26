@@ -61,9 +61,9 @@ export function stopTimes(flow: Pick<Flow, 'loadSec' | 'unloadSec' | 'pickWaitSe
   return { loadSec, unloadSec, pickWaitSec, dropWaitSec, pickSec: fixed + loadSec + pickWaitSec, dropSec: fixed + unloadSec + dropWaitSec }
 }
 
-/** A lifting attachment whose height is not given; *Floor level* is an answer. */
-export const needsLiftHeight = (flow: Pick<Flow, 'liftHeightFt' | 'floorLevel'>, transfer: TransferMethod) =>
-  !!transfer.lifts && !flow.liftHeightFt && !flow.floorLevel
+/** A lifting attachment whose height is not given; *Floor level* is an answer, and so is a 0 measured on a layout. */
+export const needsLiftHeight = (flow: Pick<Flow, 'liftHeightFt' | 'floorLevel' | 'distanceSource'>, transfer: TransferMethod) =>
+  !!transfer.lifts && !flow.liftHeightFt && !flow.floorLevel && flow.distanceSource !== 'layout'
 
 /** The name shown for a transfer method: the attachment, where the vehicle's file names one. Only the fit check reads `method`. */
 export const attachmentName = (m: TransferMethod) => m.attachment ?? m.method

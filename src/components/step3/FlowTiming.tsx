@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { attachmentName, averageSpeed, liftSeconds, methodIndex, needsLiftHeight, stopTimes } from '@/src/calc/flowMetrics'
 import { DRIVE_UP_SEC, PULL_AWAY_SEC, TURN_LABELS, type Flow, type Traffic, type Turns } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -8,6 +8,7 @@ import { FLOW_LIMITS, MAX_LIFT_FT, MAX_TRANSFER_SEC } from '@/src/lib/validation
 import NumberBox from '@/src/components/NumberBox'
 import Seg from '@/src/components/Seg'
 import { fmtSpeed, lengthFromDisplay, lengthToDisplay, units, type UnitSystem } from '@/src/lib/utils/units'
+import { useDialog } from '@/src/lib/useDialog'
 import FloatingPanel from './FloatingPanel'
 
 interface TimingProps {
@@ -139,18 +140,24 @@ export function SpeedFields({ flow, vehicle, unitSystem, siteTraffic, onChange }
   )
 }
 
+/** The pop-up's contents: the keyboard moves in, stays in, and goes back to the cell on closing (FloatingPanel closes it). */
+function TimingPopup({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useDialog(() => {})
+  return <div ref={ref} className="tm-pop"><div className="tm-head">{label}</div>{children}</div>
+}
+
 /** One table cell in words that opens its pop-up. */
 export function TimingCell({ label, summary, children }: { label: string; summary?: ReactNode; children?: ReactNode }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const id = useId()
   return (
     <>
-      <button ref={triggerRef} type="button" className="tm-cell" disabled={!children} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <span>{summary ?? '—'}</span>
+      <button ref={triggerRef} type="button" className="tm-cell" disabled={!children} id={id} aria-label={label} aria-labelledby={`${id} ${id}v`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <span id={`${id}v`}>{summary ?? '—'}</span>
       </button>
       <FloatingPanel anchorRef={triggerRef} open={open && !!children} onClose={() => setOpen(false)} className="tm-panel" label={label}>
-        <div className="tm-head">{label}</div>
-        {children}
+        <TimingPopup label={label}>{children}</TimingPopup>
       </FloatingPanel>
     </>
   )

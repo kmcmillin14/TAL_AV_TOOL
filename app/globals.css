@@ -2309,6 +2309,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .tm-cell:disabled { color: var(--text-disabled); cursor: default; }
 .tm-add { color: var(--warn); font-weight: 600; }
 .tm-panel { width: 372px; padding: 16px; }
+.tm-pop:focus { outline: none; }
 .tm-head { margin-bottom: 14px; font-size: var(--fs-md); font-weight: 700; color: var(--text-primary); }
 .tm { display: flex; flex-direction: column; gap: 16px; font-size: var(--fs-sm); color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .tm > .inv-link { align-self: flex-start; }

@@ -400,7 +400,8 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const { fields: flowFields, append: appendFlow, remove: removeFlow } = useFieldArray({ control, name: 'flows' })
   const addFlow = () => appendFlow(blankZeros(emptyFlow()))
   const copyFlow = (i: number) => {
-    appendFlow({ ...emptyFlow(), ...getValues(`flows.${i}`), id: newFlowId() })
+    // A route saved before turns were asked keeps its own pace.
+    appendFlow({ ...emptyFlow(), turns: undefined, ...getValues(`flows.${i}`), id: newFlowId() })
   }
 
   // The draft lives under its own key (never the app's tal:projects). It is read back on opening and whenever another
