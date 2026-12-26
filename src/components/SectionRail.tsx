@@ -68,22 +68,18 @@ export default function SectionRail({ items, overall, children }: { items: RailI
         {children}
       </div>
       <ul className="section-nav-list">
-        {items.map((s, i) => {
-          const p = percentOf(s.progress)
-          return (
-            <li key={s.id}>
-              {(i === 0 || items[i - 1].tier !== s.tier) && <div className="section-nav-tier">{s.tier}</div>}
-              <button type="button" className={`section-nav-item${activeId === s.id ? ' active' : ''}`} onClick={() => goTo(s.id)}
-                aria-label={s.flagged ? `${s.short}: a flagged answer is blank` : undefined}>
-                <Ring progress={s.progress} />
-                <span className="section-nav-num">{s.num}</span>
-                <span className="section-nav-label">{s.short}</span>
-                {s.progress.total > 0 && <span className={`section-nav-pct${p === 100 ? ' is-done' : ''}`}>{p}%</span>}
-                {s.flagged && <span className="section-nav-req" title="A flagged answer is blank">*</span>}
-              </button>
-            </li>
-          )
-        })}
+        {items.map((s, i) => (
+          <li key={s.id}>
+            {(i === 0 || items[i - 1].tier !== s.tier) && <div className="section-nav-tier">{s.tier}</div>}
+            <button type="button" className={`section-nav-item${activeId === s.id ? ' active' : ''}`} onClick={() => goTo(s.id)}
+              aria-label={[s.short, s.progress.total > 0 && `${percentOf(s.progress)}% complete`, s.flagged && 'a flagged answer is blank'].filter(Boolean).join(', ')}>
+              <Ring progress={s.progress} />
+              <span className="section-nav-num">{s.num}</span>
+              <span className="section-nav-label">{s.short}</span>
+              {s.flagged && <span className="section-nav-req" title="A flagged answer is blank">*</span>}
+            </button>
+          </li>
+        ))}
       </ul>
     </nav>
   )

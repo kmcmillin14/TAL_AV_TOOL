@@ -482,7 +482,7 @@ select.opp-prefix-select {
 /* Sticky section nav + form layout */
 .form-with-nav {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
   padding: 0 0 24px;
@@ -566,8 +566,6 @@ select.opp-prefix-select {
 .section-ring-fill { stroke: var(--accent); transition: stroke-dasharray 0.25s ease; }
 .section-ring.is-done .section-ring-fill { stroke: var(--good); }
 .section-ring-tick { stroke: var(--good); stroke-width: 1.6; }
-.section-nav-pct { font-size: var(--fs-xs); font-weight: 400; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.section-nav-pct.is-done { color: var(--good); }
 .section-nav-req { margin-left: auto; font-size: var(--fs-md); line-height: 1; font-weight: 700; color: var(--tal-red, #c00); cursor: help; }
 
 /* Section header badge */
