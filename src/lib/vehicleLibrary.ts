@@ -8,6 +8,8 @@ export interface TransferMethod {
   method: string
   /** What Sizing calls it (*Forks*, *Lift table*), where that differs. */
   attachment?: string
+  /** Read by the fit check only: the vehicle works with it but has no such attachment (the CB18's forks at a conveyor). */
+  fitOnly?: boolean
   /** Seconds to take / set the load alone; driving up and pulling away are added at every stop (`DRIVE_UP_SEC`). */
   loadTimeSec: number
   unloadTimeSec: number

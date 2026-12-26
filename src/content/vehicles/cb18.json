@@ -41,6 +41,7 @@
     },
     {
       "method": "Conveyor",
+      "fitOnly": true,
       "loadTimeSec": 10,
       "unloadTimeSec": 10,
       "lifts": true

@@ -8,7 +8,7 @@
 // application · vehicle fit · every vehicle checked · fleet · route diagram ·
 // complexity · investment and payback · investment summary. The appendix list is built here too (appendixSlides), so
 // the exporter and the preview number and order it the same way.
-import { sizedFlows } from '@/src/calc/flowMetrics'
+import { attachments, sizedFlows } from '@/src/calc/flowMetrics'
 import { costPerMove } from '@/src/calc/rom'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -294,7 +294,7 @@ export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): Slid
       bars,
       specs: [
         ...(floor ? [['Lift', 'Floor-to-floor'] as [string, string]] : []),
-        ['Transfer', v.transferMethods.map(m => m.method).join(', ')],
+        ['Transfer', attachments(v).map(m => m.method).join(', ')],
         ['Battery', `${v.calc.voltageV} V, ${v.calc.ratedAh} Ah`],
       ],
       pills,

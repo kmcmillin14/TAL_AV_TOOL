@@ -3,7 +3,7 @@
  * (`VehicleCard`) and the comparison modal (`ComparisonModal`) so both render
  * identical strings. No React, no I/O — formatting only.
  */
-import { attachmentName } from '@/src/calc/flowMetrics'
+import { attachmentName, attachments } from '@/src/calc/flowMetrics'
 import type { Vehicle, NavigationType } from '@/src/lib/vehicleLibrary'
 import { units, type UnitSystem } from '@/src/lib/utils/units'
 import { LIFT_CLASS_LABEL } from '@/src/calc/gates'
@@ -79,7 +79,7 @@ export function batteryLifeDisplay(v: Vehicle): string {
 
 /** Transfer methods joined — `Conveyor / Lift / Pin`. */
 export function transferDisplay(v: Vehicle): string {
-  return v.transferMethods.map(m => m.method).join(' / ')
+  return attachments(v).map(m => m.method).join(' / ')
 }
 
 /** Payload types joined — `Standard Pallet, Rack, IBC`. */
@@ -132,7 +132,8 @@ const orDash = (s: string | null | undefined) => (s == null || s === '' ? DASH :
  */
 export function vehicleSpecSections(v: Vehicle, unit: UnitSystem): SpecSection[] {
   const metric = unit === 'metric'
-  const { calc, specs, display, transferMethods, payloadTypes } = v
+  const { calc, specs, display, payloadTypes } = v
+  const transferMethods = attachments(v)
 
   const len = (ft: number | null | undefined) => lengthDisplay(ft, unit)
   const loadDim = (inch: number | null | undefined) =>

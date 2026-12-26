@@ -781,7 +781,7 @@ Vehicles with a lift-capable transfer method gain two fields:
 - `calc.liftSpeedFps` — vertical lift speed in feet per second (e.g., 0.5 fps for a standard mast).
 - `transferMethods[i].lifts: true` — flag identifying which transfer methods derive their cycle time from height. Vehicles without any lifting transfer method omit both.
 
-In the current library, the lifting transfer methods are the `Lift` appliances on **CB18, ML2, E7, and 8HBC40A**, each flagged `lifts: true`. CB18 (0.65), E7 (0.0328 — 10 mm/s rise, Oppent data sheet Rev.BS), and 8HBC40A (0.6) declare a `liftSpeedFps`; ML2's lift appliance uses an estimated `liftSpeedFps` (0.5) pending a real value. `transferMethods[i].attachment` is the name Sizing shows (*Forks*, *Lift table*, *Pin*, *Towed cart*, *Conveyor cart*); `method` stays the name the fit check matches on. Non-lifting methods — Pin, Conveyor, Custom, Powered Conveyor Cart — omit the flag and add 0 lift time.
+In the current library, the lifting transfer methods are the `Lift` appliances on **CB18, ML2, E7, and 8HBC40A**, each flagged `lifts: true`. CB18 (0.65), E7 (0.0328 — 10 mm/s rise, Oppent data sheet Rev.BS), and 8HBC40A (0.6) declare a `liftSpeedFps`; ML2's lift appliance uses an estimated `liftSpeedFps` (0.5) pending a real value. `transferMethods[i].attachment` is the name Sizing shows (*Forks*, *Lift table*, *Pin*, *Towed cart*, *Conveyor cart*); `method` stays the name the fit check matches on. A method with `fitOnly: true` is read by the fit check alone (the CB18's `Conveyor`: it serves conveyors with its forks) and is listed nowhere else. Non-lifting methods — Pin, Conveyor, Custom, Powered Conveyor Cart — omit the flag and add 0 lift time.
 
 ### Constants
 

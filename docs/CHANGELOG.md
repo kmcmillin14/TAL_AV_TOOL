@@ -7,6 +7,7 @@
 - A transfer time typed in an older project keeps its total (20 s at least).
 - **Average speed is worked out** from the vehicle, distance, turns and traffic, and the cell shows the speed. Saved projects keep the pace they had until the turns are chosen. *Site traffic* sits above the table, filled in from the questionnaire. The turn counts, traffic shares and 5 s are starting figures until TAL confirms them.
 - Attachment names in Sizing: *Forks*, *Lift table*, *Pin*, *Towed cart*, *Conveyor cart*. The fit check is unchanged.
+- The CB18 has no conveyor attachment: Sizing, its card and spec sheet and the deck list its forks only. A flow saved with it uses the forks.
 - Sizing's pop-ups open exactly at their cell on wide screens.
 - The deck's routes table shows the average speed in place of *Layout*.
 

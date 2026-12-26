@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { averageSpeed, cycleBreakdown, routeSpeedFps, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
+import { attachments, averageSpeed, cycleBreakdown, routeSpeedFps, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
 import type { Traffic } from '../types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
@@ -337,5 +337,13 @@ describe('sizedFlows', () => {
   })
   it('reads a missing lift height as no lift', () => {
     expect(liftSeconds(undefined, { method: 'Lift', loadTimeSec: 8, unloadTimeSec: 8, lifts: true }, 0.65)).toBe(0)
+  })
+})
+
+describe('attachments', () => {
+  it('leave out what only the fit check reads, and a flow saved with it takes the one left', () => {
+    const transferMethods = [cb18.transferMethods[0], { method: 'Conveyor', fitOnly: true, loadTimeSec: 99, unloadTimeSec: 99 }]
+    expect(attachments({ transferMethods }).map(m => m.method)).toEqual(['Fork'])
+    expect(trip({ transferMethodIdx: 1 }, { transferMethods })!.attachment).toBe('Fork')
   })
 })

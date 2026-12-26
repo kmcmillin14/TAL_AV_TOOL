@@ -12,10 +12,14 @@ export function liftSeconds(heightFt: number | undefined, transfer: TransferMeth
   return transfer.lifts && liftSpeedFps && liftSpeedFps > 0 ? (heightFt || 0) / liftSpeedFps : 0
 }
 
-/** A flow's saved transfer method as a position in the vehicle's list today: a method since taken off the
- *  vehicle (ML2 and E7 towing) falls back to the last one left. */
+/** What the vehicle can be fitted with, for Sizing and the spec sheets; the fit check reads `transferMethods` whole. */
+export const attachments = (vehicle: Pick<Vehicle, 'transferMethods'> | null | undefined): TransferMethod[] =>
+  (vehicle?.transferMethods ?? []).filter(m => !m.fitOnly)
+
+/** A flow's saved transfer method as a position in the vehicle's attachments today: a method since taken off the
+ *  vehicle (ML2 and E7 towing, the CB18's conveyor) falls back to the last one left. */
 export const methodIndex = (vehicle: Pick<Vehicle, 'transferMethods'> | null | undefined, saved: number | undefined) =>
-  Math.max(0, Math.min(saved ?? 0, (vehicle?.transferMethods?.length ?? 1) - 1))
+  Math.max(0, Math.min(saved ?? 0, attachments(vehicle).length - 1))
 
 /** Seconds over a straight of `leg` ft between two speeds, never faster than `top`. */
 function legSec(leg: number, from: number, to: number, top: number, accel: number, decel: number): number {
@@ -78,7 +82,7 @@ export function cycleBreakdown(
 ): CycleBreakdown | null {
   const { distanceFt } = flow, liftHeightFt = flow.liftHeightFt || 0
   if (distanceFt < 0 || liftHeightFt < 0) return null
-  const transfer = vehicle.transferMethods?.[methodIndex(vehicle, flow.transferMethodIdx)]
+  const transfer = attachments(vehicle)[methodIndex(vehicle, flow.transferMethodIdx)]
   const speed = averageSpeed(flow, vehicle.calc, siteTraffic)
   if (!transfer || !speed) return null
 

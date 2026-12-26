@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
-import { attachmentName, averageSpeed, liftSeconds, methodIndex, stopTimes } from '@/src/calc/flowMetrics'
+import { attachmentName, attachments, averageSpeed, liftSeconds, methodIndex, stopTimes } from '@/src/calc/flowMetrics'
 import { DRIVE_UP_SEC, PULL_AWAY_SEC, TURN_LABELS, type Flow, type Traffic, type Turns } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { FLOW_LIMITS, MAX_LIFT_FT, MAX_TRANSFER_SEC } from '@/src/lib/validations/schemas'
@@ -32,7 +32,7 @@ export const speedText = (fps: number, system: UnitSystem) => `${fromFt(fps, sys
 
 function transferOf({ flow, vehicle }: Pick<TimingProps, 'flow' | 'vehicle'>) {
   const idx = methodIndex(vehicle, flow.transferMethodIdx)
-  const method = vehicle.transferMethods[idx]
+  const method = attachments(vehicle)[idx]
   const stops = stopTimes(flow, method), liftSec = liftSeconds(flow.liftHeightFt, method, vehicle.calc.liftSpeedFps)
   return { idx, method, stops, liftSec, totalSec: stops.pickSec + stops.dropSec + liftSec, needsHeight: !!method.lifts && !flow.liftHeightFt && !flow.floorLevel }
 }
@@ -67,6 +67,7 @@ function Choice<T extends string>({ label, note, options, value, onPick }: { lab
  *  they are only shown; the load's own time follows the vehicle and its attachment until typed over. */
 export function TransferFields({ flow, vehicle, unitSystem, onChange }: TimingProps) {
   const { idx, method, stops, liftSec, totalSec, needsHeight } = transferOf({ flow, vehicle })
+  const choices = attachments(vehicle)
   const fromLayout = flow.distanceSource === 'layout'
   const seconds = (key: 'loadSec' | 'unloadSec' | 'pickWaitSec' | 'dropWaitSec', label: string, blank?: number) => (
     <span className="tm-box">
@@ -77,8 +78,8 @@ export function TransferFields({ flow, vehicle, unitSystem, onChange }: TimingPr
   const typed = flow.loadSec !== undefined || flow.unloadSec !== undefined
   return (
     <div className="tm">
-      {vehicle.transferMethods.length > 1 && (
-        <Choice label="Attachment" value={String(idx)} options={vehicle.transferMethods.map((m, i) => [String(i), attachmentName(m)])}
+      {choices.length > 1 && (
+        <Choice label="Attachment" value={String(idx)} options={choices.map((m, i) => [String(i), attachmentName(m)])}
           onPick={i => { if (Number(i) !== idx) onChange(onAttachment(flow, Number(i))) }} />
       )}
       <table className="tm-stops">
