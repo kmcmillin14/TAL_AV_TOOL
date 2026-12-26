@@ -6,7 +6,7 @@ import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
-import { units, type UnitSystem } from '@/src/lib/utils/units'
+import { lengthFromDisplay, lengthToDisplay, units, type UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
 import VehicleSelect, { VehicleDot } from './VehicleSelect'
 import { onVehicle, SpeedFields, SpeedSummary, TimingCell, TransferFields, TransferSummary } from './FlowTiming'
@@ -74,7 +74,7 @@ export default function FlowRow({
   // One-way distance everywhere (2026-07-22): the engineer enters the A→B leg;
   // the calc doubles it for the loaded-out/empty-back cycle. Display = stored
   // one-way directly (no ×2), so Step 1, Step 3, and paste import all agree.
-  const toShown = (ft: number) => (metric ? units.distance.toMetric(ft) : ft)
+  const toShown = (ft: number) => lengthToDisplay(ft, unitSystem)
   const fromLayout = flow.distanceSource === 'layout'
 
   const selectedVehicle = flow.vehicleId
@@ -165,7 +165,7 @@ export default function FlowRow({
           min={0} max={toShown(MAX_ROUTE_FT)} blank={0}
           readOnly={fromLayout}
           title={fromLayout ? 'From layout — measured along the drawn routes on Simulate' : undefined}
-          onValue={n => onChange({ ...flow, distanceFt: metric ? units.distance.toImperial(n) : n })}
+          onValue={n => onChange({ ...flow, distanceFt: lengthFromDisplay(n, unitSystem) })}
         />
         {flow.distanceFt > 0 && <span className="flow-unit">{units.distance.label(unitSystem)}</span>}
         </span>

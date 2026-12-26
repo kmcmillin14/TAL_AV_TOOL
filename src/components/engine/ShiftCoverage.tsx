@@ -15,7 +15,7 @@ import type { EnginePatch } from './types'
 /** Days/week ↔ standard operating pattern (the days box maps to a pattern). */
 const PATTERN_BY_DAYS: Record<number, string> = { 5: 'Mon–Fri', 6: 'Mon–Sat', 7: 'Mon–Sun' }
 
-/** How busy a vehicle should be while it is available. 90% is the standard (owner, 2026-10-09): the moves entered are
+/** Target utilization: the share of its available time a vehicle works. 90% is the standard (owner, 2026-10-09): the moves entered are
  *  already the peak, so 80% bought the same insurance twice. A stored value matching none shows as Custom. */
 const UTIL_PRESETS = [[0.8, '80%'], [0.9, '90% standard'], [0.95, '95%']] as const
 
@@ -74,7 +74,8 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
           </div>
         </fieldset>
         <fieldset className="sc-field">
-          <legend>How busy should vehicles be?</legend>
+          <legend>Target utilization</legend>
+          <p className="sc-sub">The share of their available time vehicles spend working. The rest is room to spare.</p>
           <div className="sc-boxes">
             <div className="seg-toggle">
               {UTIL_PRESETS.map(([u, label]) => {

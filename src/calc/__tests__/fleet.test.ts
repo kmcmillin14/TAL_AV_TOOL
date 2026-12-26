@@ -71,7 +71,7 @@ describe('fleetSummary (v4 — one constraint, additive waterfall)', () => {
                    avgPowerDrawKw, chargerPowerKw, chargerType: 'opportunity' } } as unknown as Vehicle)
 
   const settings = (over: Partial<FleetSettings> = {}): FleetSettings => ({
-    regime: 'continuous', targetUtilization: 0.8, dailyOpHr: 24, chargeMethods: {}, ...over,
+    regime: 'continuous', targetUtilization: 0.8, dailyOpHr: 24, siteTraffic: 'shared', chargeMethods: {}, ...over,
   })
 
   it('base + charging + headroom === sold, for every group and in total', () => {

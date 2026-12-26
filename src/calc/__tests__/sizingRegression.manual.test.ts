@@ -54,7 +54,7 @@ const SCHEDULES = [
 function settingsFor(s: typeof SCHEDULES[number]): FleetSettings {
   return {
     regime: 'continuous', targetUtilization: DEFAULT_TARGET_UTILIZATION,
-    dailyOpHr: Math.min(24, s.shifts * s.hours), chargeMethods: {},
+    dailyOpHr: Math.min(24, s.shifts * s.hours), chargeMethods: {}, siteTraffic: 'shared',
   }
 }
 
@@ -94,7 +94,7 @@ function runApp(
     liftHeightFt: 0, vehicleId: veh.id,
   }))
   const derived = new Map<string, FlowDerived>()
-  for (const f of flows) derived.set(f.id, flowDerived(f, veh))
+  for (const f of flows) derived.set(f.id, flowDerived(f, veh, 'shared'))
   const group = groupSummary(veh.id, flows, derived)
   const fs = fleetSummary([group], new Map([[veh.id, veh]]), settingsFor(sch))
   return { raw: group.groupRaw, fleet: fs.groups[0]?.fleetSold ?? 0, binding: fs.groups[0]?.binding ?? 'n/a' }

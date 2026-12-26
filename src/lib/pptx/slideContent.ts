@@ -8,7 +8,7 @@
 // application · vehicle fit · every vehicle checked · fleet · route diagram ·
 // complexity · investment and payback · investment summary. The appendix list is built here too (appendixSlides), so
 // the exporter and the preview number and order it the same way.
-import { attachments, sizedFlows } from '@/src/calc/flowMetrics'
+import { sizedFlows } from '@/src/calc/flowMetrics'
 import { costPerMove } from '@/src/calc/rom'
 import type { StoredProject } from '@/src/lib/storage'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -19,7 +19,7 @@ import { GATES } from '@/src/calc/gates'
 import { fitChecks, type FitCheck } from '@/src/lib/fitChecks'
 import { heaviestLoadLbs } from '@/src/lib/mirrorFirstLoad'
 import { appRequirementsFromProject, rampOf } from '@/src/lib/appRequirements'
-import { money } from '@/src/lib/vehicleDisplay'
+import { money, transferDisplay } from '@/src/lib/vehicleDisplay'
 import { stackingSummary } from '@/src/lib/constants/enums'
 import { METHODOLOGY } from '@/src/content/methodology'
 import SCOPE from '@/src/content/deck-scope.json'
@@ -294,7 +294,7 @@ export function vehiclesSlide(project: StoredProject, vehicles: Vehicle[]): Slid
       bars,
       specs: [
         ...(floor ? [['Lift', 'Floor-to-floor'] as [string, string]] : []),
-        ['Transfer', attachments(v).map(m => m.method).join(', ')],
+        ['Transfer', transferDisplay(v, ', ')],
         ['Battery', `${v.calc.voltageV} V, ${v.calc.ratedAh} Ah`],
       ],
       pills,

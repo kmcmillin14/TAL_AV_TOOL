@@ -2,6 +2,7 @@
 
 import type { StoredProject } from '@/src/lib/storage'
 import { ASSUMED_SHIFTS } from '@/src/lib/fleetModel'
+import { DRIVE_UP_SEC, PULL_AWAY_SEC, TRAFFIC_FACTORS } from '@/src/calc/types'
 import { defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
 
 interface Props {
@@ -37,7 +38,8 @@ export default function AssumptionsPanel({ project: p, only, onPatch }: Props) {
       title: 'Operations',
       rows: [
         { label: 'Usable depth of discharge', value: '80%', why: 'Battery sized to 80% DoD for cycle life.', isDefault: true },
-        { label: 'Route speed factors', value: 'Low 30% · Med 50% · High 70%', why: 'Route-average speed as a fraction of rated cruise.', isDefault: true },
+        { label: 'Traffic', value: (['clear', 'shared', 'busy'] as const).map(t => `${t[0].toUpperCase()}${t.slice(1)} ${Math.round(TRAFFIC_FACTORS[t] * 100)}%`).join(' · '), why: 'Share of the traffic-free average speed left in traffic. The average itself comes from the distance, the turns and the vehicle.', isDefault: true },
+        { label: 'Every stop', value: `${DRIVE_UP_SEC} s drive up + ${PULL_AWAY_SEC} s pull away`, why: 'Added to the time to take or set the load, for every vehicle.', isDefault: true },
         { label: 'Availability', value: 'min(1, [z·R + (H−z·R)·d] / H)', why: 'Per platform, from physical spec: usable kWh = V × Ah × usable%; R = usable ÷ average draw; d = charge input ÷ (charge input + draw) — the duty ratio, which capacity CANCELS out of; z = how much of a full charge the off-shift refills. A vehicle works off its overnight charge, then settles into its duty ratio. At 24 h there is no off-shift and availability equals the duty ratio exactly.', isDefault: true },
         { label: 'Charging', value: 'Staggered across the fleet', why: 'Vehicles are sent to charge before they run flat, so the fleet never queues for chargers at once. Availability is therefore the average over the staffed window. Left to run in lockstep the figure would be the bare duty ratio — 11–16% more vehicles.', isDefault: true },
         { label: 'Chargers', value: 'One per vehicle', why: 'Dock contention is not modelled at this stage: every vehicle is assumed to have a charger when it needs one. This is what makes staggered charging achievable.', isDefault: true },

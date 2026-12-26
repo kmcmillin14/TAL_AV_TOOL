@@ -326,7 +326,7 @@ const REGISTRY: readonly GateSpec[] = [
   // ── TRANSFER ──
   { id: 'transfer_method', name: 'Transfer Method', severity: 'hard', scope: 'move',
     run(vehicle, app) {
-      const methods = vehicle.transferMethods.map(tm => tm.method)
+      const methods = [...vehicle.transferMethods.map(tm => tm.method), ...(vehicle.alsoServes ?? [])]
 
       // Step 1 transfer type drives this gate when set.
       if (app.transferType) {

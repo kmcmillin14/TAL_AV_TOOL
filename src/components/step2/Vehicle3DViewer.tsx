@@ -1,6 +1,7 @@
 'use client'
 
 import { fetchVehiclesCached } from '@/src/lib/vehicleCache'
+import Seg from '@/src/components/Seg'
 import { rootZoom } from '@/src/lib/rootZoom'
 import { topPopup } from '@/src/lib/useDialog'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -56,17 +57,6 @@ type CatId = 'dims' | 'spec' | 'parts' | 'aisle' | 'load' | 'topper' | 'carts' |
 type Category = { id: CatId; icon: IconName; label: string; sub?: string; value?: string; isOn?: boolean } & (
   { body: () => React.ReactNode; toggle?: never } | { toggle: true; body?: never })
 const fullName = (k: Category) => (k.sub ? `${k.label} (${k.sub})` : k.label)
-
-/** A row of pressable options (one chosen). */
-function Seg<K extends string | boolean>({ opts, value, onPick }: { opts: readonly (readonly [K, string])[]; value: K; onPick: (k: K) => void }) {
-  return (
-    <div className="seg-toggle">
-      {opts.map(([k, l]) => (
-        <button key={String(k)} type="button" className={`seg-btn${value === k ? ' on' : ''}`} aria-pressed={value === k} onClick={() => onPick(k)}>{l}</button>
-      ))}
-    </div>
-  )
-}
 
 /** An option in the sidebar: its name, and a size or state beside it. With a `model` (.glb), its thumbnail first:
  *  the .webp of the same name (scripts/topper-previews.mjs). */

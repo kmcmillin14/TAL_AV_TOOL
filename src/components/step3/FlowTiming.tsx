@@ -1,15 +1,16 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
-import { attachmentName, attachments, averageSpeed, liftSeconds, methodIndex, stopTimes } from '@/src/calc/flowMetrics'
+import { attachmentName, averageSpeed, liftSeconds, methodIndex, needsLiftHeight, stopTimes } from '@/src/calc/flowMetrics'
 import { DRIVE_UP_SEC, PULL_AWAY_SEC, TURN_LABELS, type Flow, type Traffic, type Turns } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { FLOW_LIMITS, MAX_LIFT_FT, MAX_TRANSFER_SEC } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
-import { units, type UnitSystem } from '@/src/lib/utils/units'
+import Seg from '@/src/components/Seg'
+import { fmtSpeed, lengthFromDisplay, lengthToDisplay, units, type UnitSystem } from '@/src/lib/utils/units'
 import FloatingPanel from './FloatingPanel'
 
-export interface TimingProps {
+interface TimingProps {
   flow: Flow
   vehicle: Vehicle
   unitSystem: UnitSystem
@@ -25,40 +26,31 @@ export const onVehicle = (flow: Flow, vehicleId?: string): Flow =>
   ({ ...flow, vehicleId, transferMethodIdx: vehicleId ? 0 : undefined, loadSec: undefined, unloadSec: undefined, avgSpeedFps: undefined })
 const onAttachment = (flow: Flow, idx: number): Flow => ({ ...flow, transferMethodIdx: idx, loadSec: undefined, unloadSec: undefined })
 
-const fromFt = (ft: number, system: UnitSystem) => (system === 'metric' ? units.distance.toMetric(ft) : ft)
-const toFt = (n: number, system: UnitSystem) => (system === 'metric' ? units.distance.toImperial(n) : n)
-const shown = (ft: number, system: UnitSystem) => +fromFt(ft, system).toFixed(1)
-export const speedText = (fps: number, system: UnitSystem) => `${fromFt(fps, system).toFixed(1)} ${units.distance.label(system)}/s`
-
 function transferOf({ flow, vehicle }: Pick<TimingProps, 'flow' | 'vehicle'>) {
   const idx = methodIndex(vehicle, flow.transferMethodIdx)
-  const method = attachments(vehicle)[idx]
+  const method = vehicle.transferMethods[idx]
   const stops = stopTimes(flow, method), liftSec = liftSeconds(flow.liftHeightFt, method, vehicle.calc.liftSpeedFps)
-  return { idx, method, stops, liftSec, totalSec: stops.pickSec + stops.dropSec + liftSec, needsHeight: !!method.lifts && !flow.liftHeightFt && !flow.floorLevel }
+  return { idx, method, stops, liftSec, totalSec: stops.pickSec + stops.dropSec + liftSec, needsHeight: needsLiftHeight(flow, method) }
 }
 
 /** The Transfer cell in words: what it lifts to, else the attachment, and the seconds each trip. */
 export function TransferSummary({ flow, vehicle, unitSystem }: Pick<TimingProps, 'flow' | 'vehicle' | 'unitSystem'>) {
   const { method, liftSec, totalSec, needsHeight } = transferOf({ flow, vehicle })
   if (needsHeight) return <>{attachmentName(method)}, <span className="tm-add">add height</span></>
-  return <>{liftSec > 0 ? `Lift to ${shown(flow.liftHeightFt, unitSystem)} ${units.distance.label(unitSystem)}` : attachmentName(method)}, {Math.round(totalSec)} s</>
+  return <>{liftSec > 0 ? `Lift to ${+lengthToDisplay(flow.liftHeightFt, unitSystem).toFixed(1)} ${units.distance.label(unitSystem)}` : attachmentName(method)}, {Math.round(totalSec)} s</>
 }
 
 /** The Avg. Speed cell: the speed itself, once there is a distance to work from. */
 export function SpeedSummary({ flow, vehicle, unitSystem, siteTraffic }: Omit<TimingProps, 'onChange'>) {
   const speed = averageSpeed(flow, vehicle.calc, siteTraffic)
-  return <>{speed ? speedText(speed.loaded, unitSystem) : '—'}</>
+  return <>{fmtSpeed(speed?.loaded, unitSystem, 1)}</>
 }
 
 function Choice<T extends string>({ label, note, options, value, onPick }: { label: string; note?: ReactNode; options: Array<[T, string]>; value?: T; onPick: (v: T) => void }) {
   return (
     <fieldset className="tm-choice">
       <legend>{label}{note}</legend>
-      <div className="seg-toggle">
-        {options.map(([v, text]) => (
-          <button key={v} type="button" className={`seg-btn${v === value ? ' on' : ''}`} aria-pressed={v === value} onClick={() => onPick(v)}>{text}</button>
-        ))}
-      </div>
+      <Seg opts={options} value={value} onPick={onPick} />
     </fieldset>
   )
 }
@@ -67,7 +59,6 @@ function Choice<T extends string>({ label, note, options, value, onPick }: { lab
  *  they are only shown; the load's own time follows the vehicle and its attachment until typed over. */
 export function TransferFields({ flow, vehicle, unitSystem, onChange }: TimingProps) {
   const { idx, method, stops, liftSec, totalSec, needsHeight } = transferOf({ flow, vehicle })
-  const choices = attachments(vehicle)
   const fromLayout = flow.distanceSource === 'layout'
   const seconds = (key: 'loadSec' | 'unloadSec' | 'pickWaitSec' | 'dropWaitSec', label: string, blank?: number) => (
     <span className="tm-box">
@@ -78,8 +69,8 @@ export function TransferFields({ flow, vehicle, unitSystem, onChange }: TimingPr
   const typed = flow.loadSec !== undefined || flow.unloadSec !== undefined
   return (
     <div className="tm">
-      {choices.length > 1 && (
-        <Choice label="Attachment" value={String(idx)} options={choices.map((m, i) => [String(i), attachmentName(m)])}
+      {vehicle.transferMethods.length > 1 && (
+        <Choice label="Attachment" value={String(idx)} options={vehicle.transferMethods.map((m, i) => [String(i), attachmentName(m)])}
           onPick={i => { if (Number(i) !== idx) onChange(onAttachment(flow, Number(i))) }} />
       )}
       <table className="tm-stops">
@@ -94,9 +85,9 @@ export function TransferFields({ flow, vehicle, unitSystem, onChange }: TimingPr
               <th>
                 <span className={`tm-box${needsHeight ? ' needs' : ''}`}>
                   Lift to
-                  <NumberBox value={fromFt(flow.liftHeightFt, unitSystem)} min={0} max={fromFt(MAX_LIFT_FT, unitSystem)} blank={0} placeholder="" decimals={unitSystem === 'metric' ? 2 : 1}
+                  <NumberBox value={lengthToDisplay(flow.liftHeightFt, unitSystem)} min={0} max={lengthToDisplay(MAX_LIFT_FT, unitSystem)} blank={0} placeholder="" decimals={unitSystem === 'metric' ? 2 : 1}
                     readOnly={fromLayout} title={fromLayout ? 'From the layout on Simulate' : undefined} aria-label="Lift height"
-                    onValue={n => onChange({ ...flow, liftHeightFt: toFt(n, unitSystem), floorLevel: undefined })} />
+                    onValue={n => onChange({ ...flow, liftHeightFt: lengthFromDisplay(n, unitSystem), floorLevel: undefined })} />
                   {units.distance.label(unitSystem)}
                 </span>
               </th>
@@ -135,14 +126,14 @@ export function SpeedFields({ flow, vehicle, unitSystem, siteTraffic, onChange }
       <div className="tm-speed">
         <span>Average speed</span>
         <span className="tm-box">
-          <NumberBox value={speed ? fromFt(speed.loaded, unitSystem) : undefined} min={0} max={fromFt(max, unitSystem)} blank={0} placeholder="" aria-label={`Average speed (${unit})`}
-            onValue={n => onChange({ ...flow, avgSpeedFps: n > 0 ? toFt(n, unitSystem) : undefined })} /> {unit}
+          <NumberBox value={speed ? lengthToDisplay(speed.loaded, unitSystem) : undefined} min={0} max={lengthToDisplay(max, unitSystem)} blank={0} placeholder="" aria-label={`Average speed (${unit})`}
+            onValue={n => onChange({ ...flow, avgSpeedFps: n > 0 ? lengthFromDisplay(n, unitSystem) : undefined })} /> {unit}
         </span>
       </div>
       {byHand && <button type="button" className="inv-link" onClick={() => onChange({ ...flow, avgSpeedFps: undefined })}>{flow.turns ? 'Work it out from the route' : 'Use the earlier setting'}</button>}
       <p className="tm-note">
         {byHand ? 'Set by hand. ' : !flow.turns ? `Set earlier at ${speed?.basis}. Choose the turns to work it out from the route. ` : !speed ? 'Add the distance to see the speed. ' : ''}
-        {vehicle.name}{flow.distanceFt > 0 ? ` over ${Math.round(fromFt(flow.distanceFt, unitSystem))} ${units.distance.label(unitSystem)}` : ''}, top speed {speedText(vehicle.calc.speedLoadedFps ?? 0, unitSystem)}.
+        {vehicle.name}{flow.distanceFt > 0 ? ` over ${Math.round(lengthToDisplay(flow.distanceFt, unitSystem))} ${units.distance.label(unitSystem)}` : ''}, top speed {fmtSpeed(vehicle.calc.speedLoadedFps, unitSystem, 1)}.
       </p>
     </div>
   )

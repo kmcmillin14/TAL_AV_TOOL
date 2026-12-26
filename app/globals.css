@@ -2993,6 +2993,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .sc-form { display: flex; flex-wrap: wrap; gap: 16px 40px; }
 .sc-field { min-width: 0; margin: 0; padding: 0; border: 0; }
 .sc-field legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
+.sc-sub { margin: 0 0 6px; font-size: var(--fs-xs); color: var(--text-tertiary); }
 .sc-boxes { display: flex; flex-wrap: wrap; gap: 8px; }
 .sc-boxes .input-with-unit input, .sc-boxes .input-with-unit select {
   width: 64px; flex: 0 0 auto; min-height: 38px; box-sizing: border-box; padding: 0 10px; font: 500 var(--fs-sm) var(--tal-font-family);

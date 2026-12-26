@@ -675,7 +675,7 @@ pure engineering, no multipliers. Fully specified in **Step 3 — Material Flows
 *Vehicles added so the work still gets done while others charge.* Charging and target utilization are both in the
 math; on screen they are one section (`ShiftCoverage`):
 - **Schedule** — shifts, hours each, days a week. Blank until filled in; a note then says what the fleet is sized at.
-- **How busy should vehicles be?** — *80% · 90% standard · 95% · Custom* (Custom: 50–100%).
+- **Target utilization** — *The share of their available time vehicles spend working. The rest is room to spare.* *80% · 90% standard · 95% · Custom* (Custom: 50–100%).
 - **One row per vehicle type** — Moving loads, Time available (*69% of 24 h*), Covering charging, Room to spare,
   Vehicles. *Show the math* opens the battery's two times (runs on a charge, full recharge), the two sums, each with
   its worked panel, and how busy this fleet is. A platform with estimated battery data is marked beside its name.
@@ -781,7 +781,7 @@ Vehicles with a lift-capable transfer method gain two fields:
 - `calc.liftSpeedFps` — vertical lift speed in feet per second (e.g., 0.5 fps for a standard mast).
 - `transferMethods[i].lifts: true` — flag identifying which transfer methods derive their cycle time from height. Vehicles without any lifting transfer method omit both.
 
-In the current library, the lifting transfer methods are the `Lift` appliances on **CB18, ML2, E7, and 8HBC40A**, each flagged `lifts: true`. CB18 (0.65), E7 (0.0328 — 10 mm/s rise, Oppent data sheet Rev.BS), and 8HBC40A (0.6) declare a `liftSpeedFps`; ML2's lift appliance uses an estimated `liftSpeedFps` (0.5) pending a real value. `transferMethods[i].attachment` is the name Sizing shows (*Forks*, *Lift table*, *Pin*, *Towed cart*, *Conveyor cart*); `method` stays the name the fit check matches on. A method with `fitOnly: true` is read by the fit check alone (the CB18's `Conveyor`: it serves conveyors with its forks) and is listed nowhere else. Non-lifting methods — Pin, Conveyor, Custom, Powered Conveyor Cart — omit the flag and add 0 lift time.
+In the current library, the lifting transfer methods are the `Lift` appliances on **CB18, ML2, E7, and 8HBC40A**, each flagged `lifts: true`. CB18 (0.65), E7 (0.0328 — 10 mm/s rise, Oppent data sheet Rev.BS), and 8HBC40A (0.6) declare a `liftSpeedFps`; ML2's lift appliance uses an estimated `liftSpeedFps` (0.5) pending a real value. `transferMethods[i].attachment` is the name Sizing shows (*Forks*, *Lift table*, *Pin*, *Towed cart*, *Conveyor cart*); `method` stays the name the fit check matches on. `alsoServes` on the vehicle names transfers only the fit check passes (the CB18's `Conveyor`: it works at one with its forks). Non-lifting methods — Pin, Conveyor, Custom, Powered Conveyor Cart — omit the flag and add 0 lift time.
 
 ### Constants
 
@@ -859,7 +859,7 @@ Step 3 imposes **no** per-flow hard gates. Step 2 already qualifies the vehicle 
   `DerivationPanel` (anchored popover) rendering a pure `Derivation` from `src/lib/derivation.ts`
   — each step as *label · symbolic form (what it means) · substituted form → result*. The model is
   built once and rendered both here and in the PPTX. **Raw** (`cycleDerivation`): travel out/back =
-  `distance ÷ (speed × pace)`, load/unload from the transfer method, lift = `height ÷ lift speed`,
+  `distance ÷ average speed`, pick up / drop off = drive up + load + pull away (+ waiting), lift = `height ÷ lift speed`,
   **Cycle time** = the sum, **Vehicle count** = `throughput × cycle ÷ 3600`. **Charging**
   (`chargingDerivation`): usable Ah = `rated × DOD`, runtime = `usable ÷ draw`, recharge, then
   **Availability** (`min(1, [z·R + (H−z·R)·d] / H)`: hours on the overnight charge, then the duty ratio `d`, over the
@@ -2641,7 +2641,7 @@ Traffic-light dots are 14 px with an 8 px glow ring and 700-weight label.
    - *Battery Life* — cutsheet runtime per charge, shown verbatim as `X.X h`
      (from `VehicleCalc.runTimeHr`). Displays `—` when the value is absent.
    - *Payloads* — `payloadTypes.join(', ')`.
-   - *Transfer* — all `transferMethods[].method` joined.
+   - *Transfer* — every attachment's name joined (`attachment`, else `method`).
    Safety scanner details are on the back only (the full spec sheet, Software & Navigation):
    *Safety-rated scanners* (`display.safetyScannerCount`) and *Scanner coverage*
    (`display.safetyFieldDeg`, degrees); `—` when unset. Owner, 2026-12-14; `display.safetyNote` records

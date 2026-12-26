@@ -38,15 +38,9 @@
       "loadTimeSec": 10,
       "unloadTimeSec": 10,
       "lifts": true
-    },
-    {
-      "method": "Conveyor",
-      "fitOnly": true,
-      "loadTimeSec": 10,
-      "unloadTimeSec": 10,
-      "lifts": true
     }
   ],
+  "alsoServes": ["Conveyor"],
   "payloadTypes": [
     "Standard Pallet",
     "Rack"

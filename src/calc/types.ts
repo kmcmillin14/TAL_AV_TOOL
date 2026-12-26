@@ -199,7 +199,7 @@ export interface Flow {
   distanceFt: number           // ≥ 0; one-way (cycle multiplies by 2 for round-trip)
   thruPerHr: number            // cycles/hr, ≥ 0
   /** The pace chosen before speed was worked out from the route; used only while `turns` is unset (older projects). */
-  routeLayout: RouteLayout
+  routeLayout?: RouteLayout
   /** With the distance and vehicle, sets the average speed. New flows start at `some`. */
   turns?: Turns
   /** This route's traffic where it differs from the site's. */
@@ -332,8 +332,8 @@ export interface FleetSettings {
    *  of availability. v4 renamed this from the inverse `bufferPct` so one
    *  vocabulary runs end to end. */
   targetUtilization: number
-  /** The site's traffic, for every flow without its own; shared when not given. */
-  siteTraffic?: Traffic
+  /** The site's traffic, for every flow without its own; resolved in fleetModel.ts. */
+  siteTraffic: Traffic
   dailyOpHr: number               // H = min(24, shifts × hours)
   chargeMethods: Record<string, ChargeMethod>
 }

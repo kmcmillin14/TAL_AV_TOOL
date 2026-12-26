@@ -8,8 +8,6 @@ export interface TransferMethod {
   method: string
   /** What Sizing calls it (*Forks*, *Lift table*), where that differs. */
   attachment?: string
-  /** Read by the fit check only: the vehicle works with it but has no such attachment (the CB18's forks at a conveyor). */
-  fitOnly?: boolean
   /** Seconds to take / set the load alone; driving up and pulling away are added at every stop (`DRIVE_UP_SEC`). */
   loadTimeSec: number
   unloadTimeSec: number
@@ -289,6 +287,8 @@ export interface Vehicle {
   name: string
   display: VehicleDisplay
   transferMethods: TransferMethod[]
+  /** Transfers the fit check passes though the vehicle has no such attachment: the CB18's forks work at a conveyor. */
+  alsoServes?: string[]
   /** Payload categories this vehicle can carry — matched against ApplicationRequirements.typicalUnitType. */
   payloadTypes: string[]
   /** Pallet bottom-board / stringer compatibility. 'stringer' = 2-way entry (forks from

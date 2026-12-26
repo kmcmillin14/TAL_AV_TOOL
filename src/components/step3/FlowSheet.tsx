@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -8,10 +7,10 @@ import { MAX_MOVES_PER_HR, MAX_ROUTE_FT } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
 import { onVehicle, SpeedFields, SpeedSummary, TransferFields, TransferSummary } from './FlowTiming'
 import { useDialog } from '@/src/lib/useDialog'
-import { units, type UnitSystem } from '@/src/lib/utils/units'
+import { lengthFromDisplay, lengthToDisplay, units, type UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
 import SheetSelect, { type SheetOption } from '@/src/components/mobile/SheetSelect'
-import BottomSheet from '@/src/components/mobile/BottomSheet'
+import SheetField from '@/src/components/mobile/SheetField'
 import DerivTrigger from './DerivTrigger'
 import { vehicleColor } from './vehicleColor'
 import { cycleDerivation } from '@/src/lib/derivation'
@@ -47,11 +46,10 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
   const metric = unitSystem === 'metric'
   const v = flow.vehicleId ? vehicles.find(x => x.id === flow.vehicleId) : undefined
   const timing = v && { flow, vehicle: v, unitSystem, siteTraffic, onChange }
-  const [sheet, setSheet] = useState<'transfer' | 'speed' | null>(null)
   const dialog = useDialog(onClose)
 
   // One-way distance (2026-07-22) — display stored value directly; calc doubles it.
-  const toShown = (ft: number) => (metric ? units.distance.toMetric(ft) : ft)
+  const toShown = (ft: number) => lengthToDisplay(ft, unitSystem)
   const fromLayout = flow.distanceSource === 'layout'   // measured on the Simulate layout, read-only here
 
   const vehOptions: SheetOption[] = vehicles.map(vv => ({ id: vv.id, label: vv.name, dot: vehicleColor(vv.id), sub: vv.display.category }))
@@ -98,7 +96,7 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
         </div>
         <div className="m-two">
           <div className="m-field"><label className="m-field-label">{metric ? 'Distance (m, one-way)' : 'Distance (ft, one-way)'}{fromLayout ? ' · from layout' : ''}</label>
-            <NumberBox className="m-input mono" value={toShown(flow.distanceFt)} min={0} max={toShown(MAX_ROUTE_FT)} blank={0} readOnly={fromLayout} onValue={n => onChange({ ...flow, distanceFt: metric ? units.distance.toImperial(n) : n })} /></div>
+            <NumberBox className="m-input mono" value={toShown(flow.distanceFt)} min={0} max={toShown(MAX_ROUTE_FT)} blank={0} readOnly={fromLayout} onValue={n => onChange({ ...flow, distanceFt: lengthFromDisplay(n, unitSystem) })} /></div>
           <div className="m-field"><label className="m-field-label">Moves / hr</label>
             <NumberBox className="m-input mono" value={flow.thruPerHr} min={0} max={MAX_MOVES_PER_HR} blank={0} decimals={2} onValue={n => onChange({ ...flow, thruPerHr: n })} /></div>
         </div>
@@ -109,15 +107,12 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
           onChange={id => onChange(onVehicle(flow, id))}
           renderValue={o => o ? (<><span className="m-dot" style={{ background: o.dot }} />{o.label}</>) : undefined}
         />
-        {([['transfer', 'Transfer', timing && <TransferSummary {...timing} />], ['speed', 'Avg. Speed', timing && <SpeedSummary {...timing} />]] as const).map(([key, label, summary]) => (
-          <div key={key} className="m-field">
-            <span className="m-field-label">{label}</span>
-            <button type="button" className="m-input m-pick" onClick={() => setSheet(key)} disabled={!timing} aria-label={label}>
-              <span className="m-pick-val">{summary ?? '—'}</span>
-              <span className="m-pick-chev" aria-hidden>⌄</span>
-            </button>
-          </div>
-        ))}
+        <SheetField label="Transfer" value={timing ? <TransferSummary {...timing} /> : '—'} disabled={!timing}>
+          {() => timing && <div className="m-sheet-fields"><TransferFields {...timing} /></div>}
+        </SheetField>
+        <SheetField label="Avg. Speed" title="Average speed" value={timing ? <SpeedSummary {...timing} /> : '—'} disabled={!timing}>
+          {() => timing && <div className="m-sheet-fields"><SpeedFields {...timing} /></div>}
+        </SheetField>
 
         <div className="m-group">Grouping</div>
         <SheetSelect label="Group" sheetTitle="Assign to a group" placeholder="No group"
@@ -137,10 +132,6 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
       <div className="m-fs-foot">
         <button type="button" className="btn primary m-fs-done" onClick={onClose}>Done</button>
       </div>
-
-      <BottomSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet === 'speed' ? 'Average speed' : 'Transfer'}>
-        {timing && <div className="m-sheet-fields">{sheet === 'speed' ? <SpeedFields {...timing} /> : <TransferFields {...timing} />}</div>}
-      </BottomSheet>
     </div>,
     document.body,
   )

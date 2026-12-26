@@ -162,11 +162,11 @@ export const HELP: HelpSection[] = [
     eyebrow: 'Step 03',
     title: 'Fleet sizing',
     summary:
-      'The whole sizing calculation on one page. Each material flow is a row with a vehicle, a distance and how often; the tool works out the vehicles needed, then adds what charging and a busy-time target need. The bar at the top shows the total as you type.',
+      'The whole sizing calculation on one page. Each material flow is a row with a vehicle, a distance and how often; the tool works out the vehicles needed, then adds what charging and the target utilization need. The bar at the top shows the total as you type.',
     howTo: [
       'For each material flow, pick the Vehicle and its Transfer, then fill in the Distance (one way) and the Throughput (moves per hour). A flow with an amber cell waits for that answer.',
       'Open the Σ (sigma) on a row to see the exact cycle-time and vehicle-count math.',
-      'In Shift coverage, set the schedule and how busy vehicles should be.',
+      'In Shift coverage, set the schedule and the target utilization: the share of their available time vehicles spend working.',
       'Click Show the math on a vehicle to see what charging and the target add.',
     ],
     example: {
@@ -174,7 +174,7 @@ export const HELP: HelpSection[] = [
       lines: [
         '7.03 vehicles needed for the material flows → 8 moving loads.',
         '+3 covering charging: a vehicle has 69% of a 24 h day → 11.',
-        '+1 room to spare, keeping vehicles 90% busy → 12.',
+        '+1 room to spare, at 90% target utilization → 12.',
       ],
     },
     figure: { mock: 'engine', shot: '/images/help/step3.png', caption: 'Step 03 — the material flows table and the total: moving loads + covering charging + room to spare.' },

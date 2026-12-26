@@ -25,7 +25,7 @@ export const flowSchema = z.object({
   destination: z.string().default(''),
   distanceFt: z.number().min(0).max(FLOW_LIMITS.distanceFt).default(0),
   thruPerHr: z.number().min(0).max(FLOW_LIMITS.thruPerHr).default(0),
-  routeLayout: z.enum(['low', 'medium', 'high']).default('medium'),
+  routeLayout: z.enum(['low', 'medium', 'high']).optional(),
   liftHeightFt: z.number().min(0).max(FLOW_LIMITS.liftHeightFt).default(0),
   vehicleId: z.string().optional(),
   transferMethodIdx: z.number().int().min(0).optional(),

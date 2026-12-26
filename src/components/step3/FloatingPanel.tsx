@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { rootZoom } from '@/src/lib/rootZoom'
 
 interface Props {
   anchorRef: RefObject<HTMLElement | null>
@@ -19,8 +20,7 @@ interface Props {
 function placement(anchor: DOMRect, align: 'left' | 'right', panel: HTMLElement): CSSProperties {
   const MARGIN = 8
   const GAP = 6
-  // The page is scaled on wide screens (--root-zoom): screen pixels ÷ scale are the panel's own.
-  const scale = panel.getBoundingClientRect().width / panel.offsetWidth || 1
+  const scale = rootZoom()
   const [top, bottom, left, right, winW, winH] = [anchor.top, anchor.bottom, anchor.left, anchor.right, window.innerWidth, window.innerHeight].map(n => n / scale)
   const spaceBelow = winH - bottom - MARGIN
   const spaceAbove = top - MARGIN

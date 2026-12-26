@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26: Target utilization; attachment names everywhere
+
+- Sizing asks for **Target utilization** (it was *How busy should vehicles be?*), with a line saying what it means.
+- Vehicle cards, spec sheets and the deck use Sizing's attachment names: *Pin* and *Towed cart* instead of *Custom*, *Forks* instead of *Lift*.
+- The deck's methodology and the assumptions list describe the new pick up, drop off and average speed; they still gave the old formula.
+
 ## 2026-12-26: Transfer times and average speed
 
 - **Transfer is one cell, one pop-up.** Attachment, then pick up and drop off side by side: drive up 5 s, take or set the load, pull away 5 s, additional waiting time. One lift per trip, or *Floor level*.

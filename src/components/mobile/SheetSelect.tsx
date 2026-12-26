@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import BottomSheet from './BottomSheet'
+import type { ReactNode } from 'react'
+import SheetField from './SheetField'
 
 export interface SheetOption {
   id: string
@@ -24,29 +24,21 @@ interface Props {
 /**
  * A labeled field whose value opens a BottomSheet list of options — the
  * phone-native replacement for a desktop dropdown. Generic; used for the
- * vehicle and avg-speed pickers in the flow sheet.
+ * vehicle and group pickers in the flow sheet.
  */
 export default function SheetSelect({ label, value, options, placeholder = 'Select', sheetTitle, onChange, renderValue }: Props) {
-  const [open, setOpen] = useState(false)
   const selected = options.find(o => o.id === value)
   return (
-    <div className="m-field">
-      <label className="m-field-label">{label}</label>
-      <button type="button" className="m-input m-pick" onClick={() => setOpen(true)}>
-        <span className="m-pick-val">
-          {renderValue ? renderValue(selected)
-            : selected ? (<>{selected.dot && <span className="m-dot" style={{ background: selected.dot }} />}{selected.label}</>)
-            : <span className="m-pick-ph">{placeholder}</span>}
-        </span>
-        <span className="m-pick-chev" aria-hidden>⌄</span>
-      </button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={sheetTitle ?? label}>
-        {options.map(o => (
+    <SheetField label={label} title={sheetTitle}
+      value={renderValue ? renderValue(selected)
+        : selected ? (<>{selected.dot && <span className="m-dot" style={{ background: selected.dot }} />}{selected.label}</>)
+        : <span className="m-pick-ph">{placeholder}</span>}>
+      {close => options.map(o => (
           <button
             key={o.id}
             type="button"
             className={`m-sheet-opt${o.id === value ? ' is-sel' : ''}`}
-            onClick={() => { onChange(o.id); setOpen(false) }}
+            onClick={() => { onChange(o.id); close() }}
           >
             {o.dot && <span className="m-dot" style={{ background: o.dot }} />}
             <span className="m-sheet-opt-main">
@@ -56,7 +48,6 @@ export default function SheetSelect({ label, value, options, placeholder = 'Sele
             {o.id === value && <span className="m-sheet-opt-check" aria-hidden>✓</span>}
           </button>
         ))}
-      </BottomSheet>
-    </div>
+    </SheetField>
   )
 }

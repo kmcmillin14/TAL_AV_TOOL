@@ -4,6 +4,8 @@
 // MethodologyPanel. The symbols here match the tokens used in each `formula`,
 // so a reader can map the equation to the glossary. Imperial (ft · s · $).
 
+import { DRIVE_UP_SEC, PULL_AWAY_SEC } from '@/src/calc/types'
+
 export interface MethodVariable {
   sym: string            // token used in the formula (e.g. "v_load")
   name: string
@@ -25,18 +27,17 @@ export const METHODOLOGY: readonly MethodTopic[] = [
     id: 'cycle',
     num: '01',
     title: 'Cycle time',
-    formula: 'cycle = d ÷ (v_load × p)  +  d ÷ (v_empty × p)  +  t_load  +  t_unload  +  t_lift',
+    formula: 'cycle = d ÷ v_out  +  d ÷ v_back  +  t_pick  +  t_drop  +  t_lift',
     variables: [
       { sym: 'cycle', name: 'Cycle time', def: 'Seconds for one full move — pick up, travel out, set down, travel back.', unit: 's' },
       { sym: 'd', name: 'Distance', def: 'One-way leg length between origin and destination.', unit: 'ft' },
-      { sym: 'v_load', name: 'Loaded speed', def: "Vehicle's rated travel speed while carrying a load.", unit: 'ft/s' },
-      { sym: 'v_empty', name: 'Empty speed', def: 'Rated travel speed returning empty.', unit: 'ft/s' },
-      { sym: 'p', name: 'Route pace', def: 'Fraction of rated speed actually sustained — Low 0.30 · Medium 0.50 · High 0.70.', unit: '×' },
-      { sym: 't_load', name: 'Load time', def: 'Seconds to pick up the load — from the chosen transfer method.', unit: 's' },
-      { sym: 't_unload', name: 'Unload time', def: 'Seconds to set the load down — from the transfer method.', unit: 's' },
+      { sym: 'v_out', name: 'Average speed, loaded', def: 'Worked out from the top speed, the distance, the turns and stops, and the traffic; or set by hand.', unit: 'ft/s' },
+      { sym: 'v_back', name: 'Average speed, empty', def: 'The same route on the empty trip back.', unit: 'ft/s' },
+      { sym: 't_pick', name: 'Pick up', def: `Drive up (${DRIVE_UP_SEC} s) + take the load + pull away (${PULL_AWAY_SEC} s) + any additional waiting.`, unit: 's' },
+      { sym: 't_drop', name: 'Drop off', def: `Drive up (${DRIVE_UP_SEC} s) + set the load + pull away (${PULL_AWAY_SEC} s) + any additional waiting.`, unit: 's' },
       { sym: 't_lift', name: 'Lift time', def: 'Vertical transfer time = lift height ÷ lift speed (0 when the move is floor-to-floor).', unit: 's' },
     ],
-    why: 'One move is a round trip: out loaded, back empty, plus the time to pick up and set down (and raise/lower for a vertical transfer). Travel uses a route-average pace, never rated top speed — acceleration, braking, and cornering mean a vehicle never holds cruise end-to-end, so 70% is the realistic ceiling.',
+    why: 'One move is a round trip: out loaded, back empty, plus the time to pick up and set down (and raise/lower for a vertical transfer). Travel uses the average speed, never the top speed: a vehicle speeds up, brakes, slows for turns and gives way to traffic.',
   },
   {
     id: 'demand',

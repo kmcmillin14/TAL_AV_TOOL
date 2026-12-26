@@ -12,14 +12,10 @@ export function liftSeconds(heightFt: number | undefined, transfer: TransferMeth
   return transfer.lifts && liftSpeedFps && liftSpeedFps > 0 ? (heightFt || 0) / liftSpeedFps : 0
 }
 
-/** What the vehicle can be fitted with, for Sizing and the spec sheets; the fit check reads `transferMethods` whole. */
-export const attachments = (vehicle: Pick<Vehicle, 'transferMethods'> | null | undefined): TransferMethod[] =>
-  (vehicle?.transferMethods ?? []).filter(m => !m.fitOnly)
-
-/** A flow's saved transfer method as a position in the vehicle's attachments today: a method since taken off the
+/** A flow's saved transfer method as a position in the vehicle's list today: a method since taken off the
  *  vehicle (ML2 and E7 towing, the CB18's conveyor) falls back to the last one left. */
 export const methodIndex = (vehicle: Pick<Vehicle, 'transferMethods'> | null | undefined, saved: number | undefined) =>
-  Math.max(0, Math.min(saved ?? 0, attachments(vehicle).length - 1))
+  Math.max(0, Math.min(saved ?? 0, (vehicle?.transferMethods?.length ?? 1) - 1))
 
 /** Seconds over a straight of `leg` ft between two speeds, never faster than `top`. */
 function legSec(leg: number, from: number, to: number, top: number, accel: number, decel: number): number {
@@ -43,7 +39,7 @@ type SpeedFlow = Pick<Flow, 'distanceFt' | 'routeLayout' | 'turns' | 'traffic' |
 
 /** A flow's average speeds and where they come from: typed by hand, worked out from the route, or an older project's
  *  pace. Null while the route has no distance to work from, or the vehicle no speed. */
-export function averageSpeed(flow: SpeedFlow, calc: Vehicle['calc'], siteTraffic: Traffic = 'shared'): { loaded: number; empty: number; basis: string } | null {
+export function averageSpeed(flow: SpeedFlow, calc: Vehicle['calc'], siteTraffic: Traffic): { loaded: number; empty: number; basis: string } | null {
   const top = { loaded: calc.speedLoadedFps, empty: calc.speedUnloadedFps }
   if (!top.loaded || !top.empty || top.loaded < 0 || top.empty < 0) return null
   const each = (f: (t: number) => number, basis: string) => ({ loaded: f(top.loaded!), empty: f(top.empty!), basis })
@@ -65,7 +61,11 @@ export function stopTimes(flow: Pick<Flow, 'loadSec' | 'unloadSec' | 'pickWaitSe
   return { loadSec, unloadSec, pickWaitSec, dropWaitSec, pickSec: fixed + loadSec + pickWaitSec, dropSec: fixed + unloadSec + dropWaitSec }
 }
 
-/** What Sizing calls a transfer method: the attachment, where the vehicle's file names one. */
+/** A lifting attachment whose height is not given; *Floor level* is an answer. */
+export const needsLiftHeight = (flow: Pick<Flow, 'liftHeightFt' | 'floorLevel'>, transfer: TransferMethod) =>
+  !!transfer.lifts && !flow.liftHeightFt && !flow.floorLevel
+
+/** The name shown for a transfer method: the attachment, where the vehicle's file names one. Only the fit check reads `method`. */
 export const attachmentName = (m: TransferMethod) => m.attachment ?? m.method
 
 /**
@@ -78,11 +78,11 @@ export const attachmentName = (m: TransferMethod) => m.attachment ?? m.method
 export function cycleBreakdown(
   flow: SpeedFlow & Pick<Flow, 'liftHeightFt' | 'transferMethodIdx' | 'loadSec' | 'unloadSec' | 'pickWaitSec' | 'dropWaitSec'>,
   vehicle: CycleVehicle,
-  siteTraffic?: Traffic,
+  siteTraffic: Traffic,
 ): CycleBreakdown | null {
   const { distanceFt } = flow, liftHeightFt = flow.liftHeightFt || 0
   if (distanceFt < 0 || liftHeightFt < 0) return null
-  const transfer = attachments(vehicle)[methodIndex(vehicle, flow.transferMethodIdx)]
+  const transfer = vehicle.transferMethods?.[methodIndex(vehicle, flow.transferMethodIdx)]
   const speed = averageSpeed(flow, vehicle.calc, siteTraffic)
   if (!transfer || !speed) return null
 
@@ -121,7 +121,7 @@ export const NOT_SIZED: FlowDerived = { cycleSeconds: null, rawVehicles: null, b
 export function flowDerived(
   flow: Flow,
   vehicle: Vehicle | undefined,
-  siteTraffic?: Traffic,
+  siteTraffic: Traffic,
 ): FlowDerived {
   // A distance of 0 is one not given yet (owner, 2026-12-26): the flow waits instead of counting as a 0 ft trip.
   if (!vehicle || !(flow.distanceFt > 0)) return NOT_SIZED

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { attachments, averageSpeed, cycleBreakdown, routeSpeedFps, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
+import { averageSpeed, cycleBreakdown, routeSpeedFps, sizedFlows, waitingFlows, sizedMovesPerHr, liftSeconds } from '../flowMetrics'
 import type { Traffic } from '../types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 
@@ -17,7 +17,7 @@ const cb18: Pick<Vehicle, 'calc' | 'transferMethods'> = {
 
 type Route = Parameters<typeof cycleBreakdown>[0]
 /** 100 ft on an older project's 50% pace, unless the test says otherwise. */
-const trip = (over: Partial<Route> = {}, vehicle: Partial<typeof cb18> = {}, site?: Traffic) =>
+const trip = (over: Partial<Route> = {}, vehicle: Partial<typeof cb18> = {}, site: Traffic = 'shared') =>
   cycleBreakdown({ distanceFt: 100, routeLayout: 'medium', liftHeightFt: 0, ...over }, { ...cb18, ...vehicle } as Vehicle, site)
 const calc = (over: object) => ({ calc: { ...cb18.calc, ...over } as Vehicle['calc'] })
 
@@ -27,7 +27,7 @@ describe('averageSpeed', () => {
 
   it('works a new flow out from its distance, turns and traffic', () => {
     // 4 turns, five 80 ft straights, 2.3 ft/s², turns at half speed: 8.14 ft/s, then shared traffic ×0.6.
-    const v = averageSpeed(route, cb18.calc)!
+    const v = averageSpeed(route, cb18.calc, 'shared')!
     expect(v.loaded).toBeCloseTo(4.89, 1)
     expect(v.basis).toBe('3–6 turns, shared traffic')
   })
@@ -36,7 +36,7 @@ describe('averageSpeed', () => {
     expect(routeSpeedFps(5, top, undefined, 8, 'clear')).toBeGreaterThan(0)
   })
   it('is slower with more turns, more traffic or a shorter route', () => {
-    const at = (o: object, site?: Traffic) => averageSpeed({ ...route, ...o }, cb18.calc, site)!.loaded
+    const at = (o: object, site: Traffic = 'shared') => averageSpeed({ ...route, ...o }, cb18.calc, site)!.loaded
     expect(at({ turns: 'few' })).toBeGreaterThan(at({}))
     expect(at({ turns: 'many' })).toBeLessThan(at({}))
     expect(at({ distanceFt: 60 })).toBeLessThan(at({}))
@@ -48,11 +48,11 @@ describe('averageSpeed', () => {
       expect(averageSpeed({ distanceFt: 400, routeLayout }, cb18.calc, 'busy')!.loaded).toBeCloseTo(top * share, 5)
   })
   it('takes a speed typed by hand, up to the top speed', () => {
-    expect(averageSpeed({ ...route, avgSpeedFps: 6 }, cb18.calc)).toEqual({ loaded: 6, empty: 6, basis: 'set by hand' })
-    expect(averageSpeed({ ...route, avgSpeedFps: 25 }, cb18.calc)!.loaded).toBe(top)
+    expect(averageSpeed({ ...route, avgSpeedFps: 6 }, cb18.calc, 'shared')).toEqual({ loaded: 6, empty: 6, basis: 'set by hand' })
+    expect(averageSpeed({ ...route, avgSpeedFps: 25 }, cb18.calc, 'shared')!.loaded).toBe(top)
   })
   it('waits for the distance', () => {
-    expect(averageSpeed({ ...route, distanceFt: 0 }, cb18.calc)).toBeNull()
+    expect(averageSpeed({ ...route, distanceFt: 0 }, cb18.calc, 'shared')).toBeNull()
   })
 })
 
@@ -128,7 +128,7 @@ describe('flowDerived (orchestrator)', () => {
       id: 'f1', origin: 'A', destination: 'B',
       distanceFt: 100, thruPerHr: 10, routeLayout: 'medium', liftHeightFt: 0,
     }
-    expect(flowDerived(flow, undefined)).toEqual({
+    expect(flowDerived(flow, undefined, 'shared')).toEqual({
       cycleSeconds: null,
       rawVehicles: null,
       breakdown: null,
@@ -141,7 +141,7 @@ describe('flowDerived (orchestrator)', () => {
       distanceFt: 100, thruPerHr: 30, routeLayout: 'medium', liftHeightFt: 0,
       vehicleId: 'cb18', transferMethodIdx: 0,
     }
-    const d = flowDerived(flow, cb18Veh)
+    const d = flowDerived(flow, cb18Veh, 'shared')
     // medium ×0.5: 20.33 + 17.39 + two 15 s stops = 67.72 s
     expect(d.cycleSeconds).toBeCloseTo(67.72, 1)
     // raw = 30 × 67.72 / 3600 ≈ 0.564
@@ -160,7 +160,7 @@ describe('flowDerived (orchestrator)', () => {
       distanceFt: 1e-6, thruPerHr: 60, routeLayout: 'medium', liftHeightFt: 13,
       vehicleId: 'cb18', transferMethodIdx: 1,
     }
-    const d = flowDerived(flow, cb18Veh)
+    const d = flowDerived(flow, cb18Veh, 'shared')
     // travel 0; two 18 s stops; lift 13 / 0.65 = 20 → cycle 56 s
     expect(d.cycleSeconds).toBeCloseTo(56, 1)
     // raw = 60 × 56 / 3600 = 0.933
@@ -172,7 +172,7 @@ describe('a flow with an answer missing', () => {
   const flow: Flow = { id: 'f', origin: 'A', destination: 'B', distanceFt: 0, thruPerHr: 30, routeLayout: 'medium', liftHeightFt: 0, vehicleId: 'cb18' }
 
   it('waits for its distance instead of counting as a 0 ft trip', () => {
-    expect(flowDerived(flow, cb18 as Vehicle)).toEqual({ cycleSeconds: null, rawVehicles: null, breakdown: null })
+    expect(flowDerived(flow, cb18 as Vehicle, 'shared')).toEqual({ cycleSeconds: null, rawVehicles: null, breakdown: null })
     expect(flowMissing(flow)).toEqual(['distance'])
   })
 
@@ -184,7 +184,7 @@ describe('a flow with an answer missing', () => {
 
   it('stays out of the vehicle’s average cycle', () => {
     const done = { ...flow, id: 'g', distanceFt: 200 }
-    const derived = new Map([flow, done].map(f => [f.id, flowDerived(f, cb18 as Vehicle)]))
+    const derived = new Map([flow, done].map(f => [f.id, flowDerived(f, cb18 as Vehicle, 'shared')]))
     expect(groupSummary('cb18', [flow, done], derived).avgCycleSec).toBeCloseTo(derived.get('g')!.cycleSeconds!, 5)
   })
 })
@@ -337,13 +337,5 @@ describe('sizedFlows', () => {
   })
   it('reads a missing lift height as no lift', () => {
     expect(liftSeconds(undefined, { method: 'Lift', loadTimeSec: 8, unloadTimeSec: 8, lifts: true }, 0.65)).toBe(0)
-  })
-})
-
-describe('attachments', () => {
-  it('leave out what only the fit check reads, and a flow saved with it takes the one left', () => {
-    const transferMethods = [cb18.transferMethods[0], { method: 'Conveyor', fitOnly: true, loadTimeSec: 99, unloadTimeSec: 99 }]
-    expect(attachments({ transferMethods }).map(m => m.method)).toEqual(['Fork'])
-    expect(trip({ transferMethodIdx: 1 }, { transferMethods })!.attachment).toBe('Fork')
   })
 })
