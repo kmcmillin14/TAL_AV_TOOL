@@ -25,7 +25,7 @@ const shiftText = (n: number) => `${n} ${n === 1 ? 'shift' : 'shifts'}`
 
 /** Target utilization: the share of its available time a vehicle works. 90% is the standard (owner, 2026-10-09): the moves entered are
  *  already the peak, so 80% bought the same insurance twice. A stored value matching none shows as Custom. */
-const UTIL_PRESETS = [['0.8', '80%'], ['0.9', '90%'], ['0.95', '95%']] as const
+const UTIL_PRESETS = [[0.8, '80%'], [0.9, '90%'], [0.95, '95%']] as const
 
 interface Props {
   fleet: FleetSummary
@@ -59,7 +59,7 @@ function Pick({ label, blank, text, options, value, onPick }: { label: string; b
  */
 export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPerDay, hoursPerShift, daysPerWeek, daysChosen, onPatch }: Props) {
   const target = fleet.targetUtilization
-  const preset = UTIL_PRESETS.find(([u]) => Math.abs(Number(u) - target) < 0.001)?.[0]
+  const preset = UTIL_PRESETS.find(([u]) => Math.abs(u - target) < 0.001)?.[0]
   // *Custom* turns into its box, which stays even while it holds a preset's figure.
   const [customOpen, setCustomOpen] = useState(false)
   const custom = customOpen || preset === undefined
@@ -75,14 +75,14 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
       </span>
     </span>
     <span className="section-setting">Target utilization
-      <PillToggle label="Target utilization" options={UTIL_PRESETS} value={custom ? undefined : preset}
-        onChange={u => { setCustomOpen(false); onPatch({ targetUtilization: Number(u) }) }}>
-        {custom ? (
+      <PillToggle<number | 'custom'> label="Target utilization" options={custom ? UTIL_PRESETS : [...UTIL_PRESETS, ['custom', 'Custom']]} value={custom ? undefined : preset}
+        onChange={u => { setCustomOpen(u === 'custom'); if (u !== 'custom') onPatch({ targetUtilization: u }) }}>
+        {custom && (
           <span className="unit-pill-btn active sc-custom">
             <NumberBox min={TARGET_UTILIZATION_LIMITS.min * 100} max={TARGET_UTILIZATION_LIMITS.max * 100} step={1} decimals={0} value={Math.round(target * 100)} autoFocus={customOpen}
               onValue={n => onPatch({ targetUtilization: Math.round(n) / 100 })} aria-label="Custom target utilization percentage" />%
           </span>
-        ) : <button type="button" role="radio" aria-checked={false} className="unit-pill-btn" onClick={() => setCustomOpen(true)}>Custom</button>}
+        )}
       </PillToggle>
     </span>
   </>)

@@ -25,6 +25,7 @@ export default function FlowImportPanel({ onAdd, room, open, onClose }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const parsed = useMemo(() => (text.trim() ? parseFlowImport(text) : null), [text])
 
+  const hasGroups = parsed?.rows.some(r => r.group)
   const tooMany = (parsed?.rows.length ?? 0) > room
 
   const close = () => { setText(''); onClose() }
@@ -74,7 +75,7 @@ export default function FlowImportPanel({ onAdd, room, open, onClose }: Props) {
               <tbody>
                 {parsed.rows.slice(0, 8).map((r, i) => (
                   <tr key={i}>
-                    {parsed.rows.some(x => x.group) && <td>{r.group}</td>}
+                    {hasGroups && <td>{r.group}</td>}
                     <td>{r.origin || '—'}</td><td>→ {r.destination || '—'}</td>
                     <td className="num">{r.distanceFt} ft</td>
                     <td className="num">{r.thruPerHr}/hr</td>

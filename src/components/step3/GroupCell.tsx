@@ -2,13 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Flow, FlowDerived } from '@/src/calc/types'
-import { sizedMovesPerHr } from '@/src/calc/flowMetrics'
+import { rawDemand, sizedMovesPerHr } from '@/src/calc/flowMetrics'
 import Icon from '@/src/design-system/components/Icon'
 import FloatingPanel from './FloatingPanel'
 
 /** What a group adds up to. Its vehicles are before rounding up: groups share vehicles, so rounding each would overcount the fleet. */
 export function groupTotals(flows: Flow[], derivedByFlowId: Map<string, FlowDerived>) {
-  const vehicles = flows.reduce((s, f) => s + (derivedByFlowId.get(f.id)?.rawVehicles ?? 0), 0)
+  const vehicles = rawDemand(flows, derivedByFlowId)
   const count = `${flows.length} ${flows.length === 1 ? 'flow' : 'flows'}`
   // Until a flow is filled in there is nothing to add up.
   if (vehicles === 0) return { work: count, vehicles: null }
@@ -136,7 +136,7 @@ function GroupPicker({ groups, rowsBelow, onAssign }: Parameters<typeof NoGroupC
       {groups.length > 0 && (
         <div className="fg-list" role="group" aria-labelledby={id}>
           <div className="fg-list-head" id={id}>Your groups</div>
-          {groups.map(g => <button key={g} type="button" onClick={() => onAssign(g, below)}>{g}</button>)}
+          {groups.map(g => <button key={g} type="button" className="header-menu-item" onClick={() => onAssign(g, below)}>{g}</button>)}
         </div>
       )}
       {rowsBelow > 0 && (

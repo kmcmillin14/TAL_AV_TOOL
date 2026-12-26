@@ -5,7 +5,7 @@ import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
-import { effectiveGroups as computeEffectiveGroups, flowMissing, NOT_SIZED, wholeVehicles } from '@/src/calc/flowMetrics'
+import { effectiveGroups as computeEffectiveGroups, flowMissing, NOT_SIZED, rawDemand, wholeVehicles } from '@/src/calc/flowMetrics'
 import FlowSheet from './FlowSheet'
 import { GroupName, groupTotals } from './GroupCell'
 import { VehicleDot } from './VehicleSelect'
@@ -34,7 +34,7 @@ export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByF
   const ungrouped = flows.filter(f => !f.sectionName || !effGroups.includes(f.sectionName))
   const vehById = (id?: string) => (id ? vehicles.find(v => v.id === id) : undefined)
   const vName = (id?: string) => (id ? vehById(id)?.name ?? id : 'No vehicle')
-  const totalDemand = flows.reduce((s, f) => s + (derivedByFlowId.get(f.id)?.rawVehicles ?? 0), 0)
+  const totalDemand = rawDemand(flows, derivedByFlowId)
 
   // Sequential index across every rendered flow (groups first, then ungrouped).
   const order: string[] = [...effGroups.flatMap(g => flows.filter(f => f.sectionName === g).map(f => f.id)), ...ungrouped.map(f => f.id)]

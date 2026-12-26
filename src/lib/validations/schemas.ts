@@ -8,6 +8,7 @@ export const SCHEMA_VERSION = 1
 
 /** Limits on routes: far past any real site, and low enough that the sizing stays a number. */
 export const MAX_FLOWS = 500, MAX_ROUTE_FT = 100_000, MAX_MOVES_PER_HR = 10_000, MAX_LIFT_FT = 100, MAX_TRANSFER_SEC = 3600, MAX_SPEED_FPS = 30
+export const MAX_GROUPS = 100
 /** The limit on each route figure, by field. */
 export const FLOW_LIMITS = { distanceFt: MAX_ROUTE_FT, thruPerHr: MAX_MOVES_PER_HR, liftHeightFt: MAX_LIFT_FT, transferSecOverride: MAX_TRANSFER_SEC,
   loadSec: MAX_TRANSFER_SEC, unloadSec: MAX_TRANSFER_SEC, pickWaitSec: MAX_TRANSFER_SEC, dropWaitSec: MAX_TRANSFER_SEC, avgSpeedFps: MAX_SPEED_FPS }
@@ -236,7 +237,7 @@ export const projectSchema = z.object({
   /** Ordered list of Step 3 group (zone) names, e.g. "ASRS", "Dock". Visual
    *  organization only — fleet sizing pools per vehicleId, not per group.
    *  Flows reference a group via flowSchema.sectionName. */
-  flowGroups: z.array(z.string()).max(100).default([]),
+  flowGroups: z.array(z.string()).max(MAX_GROUPS).default([]),
 
   // ---- Fleet Engine: charging + buffer settings ----
   /** Daily recharge window assumption. 'overnight' = an off-shift window exists;

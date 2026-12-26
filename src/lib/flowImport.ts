@@ -143,7 +143,7 @@ export function parseFlowImport(text: string): FlowImportResult {
     if (thru === null) { skipped.push({ line: lineNo, reason: 'throughput is not a number' }); continue }
     const lift = toNum(cell('lift'))
     if (lift === null) { skipped.push({ line: lineNo, reason: 'lift height is not a number' }); continue }
-    const row = { origin, destination, distanceFt: scaled(dist, distanceBy), thruPerHr: scaled(thru, thruBy), liftHeightFt: scaled(lift, liftBy), ...(cell('group') && { group: cell('group') }) }
+    const row = { origin, destination, distanceFt: scaled(dist, distanceBy), thruPerHr: scaled(thru, thruBy), liftHeightFt: scaled(lift, liftBy), group: cell('group') || undefined }
     const over = (Object.keys(OVER) as (keyof typeof OVER)[]).find(k => row[k] > FLOW_LIMITS[k])
     if (over) { skipped.push({ line: lineNo, reason: `${OVER[over][0]} over ${FLOW_LIMITS[over].toLocaleString('en-US')}${OVER[over][1]}` }); continue }
     rows.push(row)

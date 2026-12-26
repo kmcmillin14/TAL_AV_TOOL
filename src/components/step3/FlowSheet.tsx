@@ -30,7 +30,7 @@ interface Props {
 
 const NEW_GROUP = '__new_group__'
 /** Next free "Group N" name given the current groups. */
-function nextGroupName(groups: string[]): string {
+export function nextGroupName(groups: string[]): string {
   let n = groups.length + 1
   let name = `Group ${n}`
   while (groups.includes(name)) name = `Group ${++n}`

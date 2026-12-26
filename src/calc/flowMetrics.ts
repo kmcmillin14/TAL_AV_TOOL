@@ -153,6 +153,10 @@ export const waitingFlows = (flows: Flow[]) => flows.filter(f => flowMissing(f).
 /** Moves an hour of the flows the fleet is sized for. */
 export const sizedMovesPerHr = (flows: Flow[]) => sizedFlows(flows).reduce((s, f) => s + f.thruPerHr, 0)
 
+/** Vehicles these flows need, before rounding up. */
+export const rawDemand = (flows: Flow[], derivedByFlowId: Map<string, FlowDerived>) =>
+  flows.reduce((s, f) => s + (derivedByFlowId.get(f.id)?.rawVehicles ?? 0), 0)
+
 /** Vehicles to cover a demand: rounded up, but not for the floating-point dust on an exact number (7.000000000000001 is 7). */
 export const wholeVehicles = (demand: number) => Math.max(0, Math.ceil(demand - 1e-9))
 

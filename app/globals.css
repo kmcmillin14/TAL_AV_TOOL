@@ -2252,7 +2252,7 @@ html[data-sky="dawn"]::view-transition-new(root) {
 .flows-table tbody .fg-cell { padding: 7px 8px 7px 4px; vertical-align: top; background: var(--bg-surface); border-right: 1px solid var(--border); }
 .flows-table tbody .fg-cell.is-none { vertical-align: middle; }
 /* A group ends on a stronger line: under its cell and under its last row. */
-.flows-table tbody .fg-cell:not(.is-none), .flows-table tbody .flow-row:not(:has(.is-none)):is(:has(+ .starts-group), :last-child) > td { border-bottom-color: var(--text-tertiary); }
+.flows-table .flow-group .fg-cell, .flows-table .flow-group > :last-child > td { border-bottom-color: var(--text-tertiary); }
 .fg-name {
   display: block; width: 100%; padding: 2px 5px; text-overflow: ellipsis;
   background: transparent; border: 1px solid transparent; border-radius: var(--r-control);
@@ -2279,8 +2279,7 @@ html[data-sky="dawn"]::view-transition-new(root) {
 .fg-new input:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 2px var(--accent-soft); }
 .fg-list { display: flex; flex-direction: column; margin-top: 10px; }
 .fg-list-head { padding: 0 10px 4px; font-size: var(--fs-xs); color: var(--text-tertiary); }
-.fg-list button { padding: 8px 10px; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: var(--r-mark); cursor: pointer; overflow-wrap: anywhere; }
-.fg-list button:hover, .fg-list button:focus-visible { outline: none; background: var(--bg-hover); }
+.fg-list .header-menu-item { overflow-wrap: anywhere; }
 .fg-below { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 10px 2px; border-top: 1px solid var(--border); font-size: var(--fs-xs); cursor: pointer; }
 .fg-below input { accent-color: var(--accent); }
 

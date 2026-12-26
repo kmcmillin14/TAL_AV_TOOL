@@ -65,7 +65,6 @@ export default function FlowRow({
 
   const rowClass = [
     'flow-row',
-    groupCell ? 'starts-group' : '',
     isDragging ? 'dragging' : '',
     isDragOver ? (dragOverAfter ? 'drag-over-after' : 'drag-over-before') : '',
   ].filter(Boolean).join(' ')
