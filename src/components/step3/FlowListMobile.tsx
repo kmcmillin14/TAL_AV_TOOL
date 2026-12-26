@@ -5,7 +5,7 @@ import type { Flow, FlowDerived } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
 import Icon from '@/src/design-system/components/Icon'
-import { effectiveGroups as computeEffectiveGroups, flowMissing, wholeVehicles } from '@/src/calc/flowMetrics'
+import { effectiveGroups as computeEffectiveGroups, flowMissing, NOT_SIZED, wholeVehicles } from '@/src/calc/flowMetrics'
 import FlowSheet from './FlowSheet'
 import { VehicleDot } from './VehicleSelect'
 
@@ -20,7 +20,6 @@ interface Props {
   onAdd: (sectionName?: string) => Flow      // returns the created flow so we can open its sheet
 }
 
-const EMPTY: FlowDerived = { cycleSeconds: null, rawVehicles: null, breakdown: null }
 
 /** Phone-native flows: a scannable summary list; tapping a row opens FlowSheet. */
 export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByFlowId, unitSystem, onUpdate, onDelete, onAdd }: Props) {
@@ -38,7 +37,7 @@ export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByF
   const editing = editId ? flows.find(f => f.id === editId) : undefined
 
   const row = (f: Flow) => {
-    const d = derivedByFlowId.get(f.id) ?? EMPTY
+    const d = derivedByFlowId.get(f.id) ?? NOT_SIZED
     const missing = flowMissing(f)
     return (
       <button key={f.id} type="button" className="m-row" data-tour="distance" onClick={() => setEditId(f.id)}>
@@ -46,7 +45,7 @@ export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByF
         <span className="m-row-main">
           <span className="m-row-route">{f.origin || '—'} → {f.destination || '—'}</span>
           <span className="m-row-sub">
-            <VehicleDot vehicle={vehById(f.vehicleId)} size="sm" />
+            <VehicleDot vehicle={vehById(f.vehicleId)} />
             {vName(f.vehicleId)} · {f.thruPerHr}/hr
           </span>
         </span>
@@ -78,7 +77,7 @@ export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByF
       })}
       {ungrouped.map(row)}
 
-      <button type="button" className="flows-add-bottom" data-tour="add-flow" onClick={() => setEditId(onAdd().id)}>
+      <button type="button" className="inv-link flows-add-bottom" data-tour="add-flow" onClick={() => setEditId(onAdd().id)}>
         <Icon name="plus" size={12} /> Add flow
       </button>
 
@@ -93,7 +92,7 @@ export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByF
           index={indexOf(editing.id)}
           vehicles={vehicles}
           groups={effGroups}
-          derived={derivedByFlowId.get(editing.id) ?? EMPTY}
+          derived={derivedByFlowId.get(editing.id) ?? NOT_SIZED}
           unitSystem={unitSystem}
           onChange={next => onUpdate(editing.id, next)}
           onDelete={() => onDelete(editing.id)}

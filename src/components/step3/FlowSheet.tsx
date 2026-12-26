@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { methodIndex } from '@/src/calc/flowMetrics'
+import { liftSeconds, methodIndex } from '@/src/calc/flowMetrics'
 import type { Flow, FlowDerived, RouteLayout } from '@/src/calc/types'
 import { ROUTE_LAYOUT_FACTORS } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
@@ -70,7 +70,7 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
   const overridden = flow.transferSecOverride != null && flow.transferSecOverride > 0
   const defaultSec = isCustom ? 0 : ((active?.loadTimeSec ?? 0) + (active?.unloadTimeSec ?? 0))
   const transferSec = overridden ? flow.transferSecOverride! : defaultSec
-  const liftTimeSec = derived.breakdown?.liftTimeSec ?? 0
+  const liftTimeSec = active ? liftSeconds(flow.liftHeightFt, active, v?.calc.liftSpeedFps) : 0
   const transferSummary = active ? `${active.method} · ${Math.round(transferSec + (isLifting ? liftTimeSec : 0))}s${overridden ? '*' : ''}` : '—'
 
   const cycleTxt = derived.cycleSeconds == null ? '—' : `${Math.round(derived.cycleSeconds)}s`

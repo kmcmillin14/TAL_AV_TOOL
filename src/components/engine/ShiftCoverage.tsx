@@ -40,7 +40,6 @@ const pct = (a: number) => `${Math.round(a * 100)}%`
  */
 export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPerDay, hoursPerShift, daysPerWeek, daysChosen, onPatch }: Props) {
   const target = fleet.targetUtilization
-  const groups = fleet.groups.filter(g => g.fleetSold > 0)
   const isPreset = UTIL_PRESETS.some(([u]) => Math.abs(u - target) < 0.001)
   // Once *Custom* is picked the box stays, even while it holds a preset's figure.
   const [customOpen, setCustomOpen] = useState(false)
@@ -103,21 +102,21 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
         </p>
       )}
 
-      {groups.length > 0 && (
+      {fleet.groups.length > 0 && (
         <table className="sc-table">
           <thead>
             <tr>
               <th>Vehicle</th>
-              <th className="num">{STAGES[0][1]}</th>
+              <th className="num">{STAGES.base.label}</th>
               <th className="num" title="Share of the working day a vehicle isn’t charging.">Time available</th>
-              <th className="num">{STAGES[1][1]}</th>
-              <th className="num">{STAGES[2][1]}</th>
+              <th className="num">{STAGES.charging.label}</th>
+              <th className="num">{STAGES.spare.label}</th>
               <th className="num">Vehicles</th>
               <th aria-label="Math" />
             </tr>
           </thead>
           <tbody>
-            {groups.map(g => {
+            {fleet.groups.map(g => {
               const veh = vehicleById.get(g.vehicleId)
               const open = openId === g.vehicleId
               const a = g.charging.availability
@@ -126,14 +125,14 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
                   <tr className={open ? 'is-open' : undefined}>
                     <td>
                       <span className="sc-veh">
-                        <VehicleDot vehicle={veh} size="sm" />{veh?.name ?? g.vehicleId}
+                        <VehicleDot vehicle={veh} />{veh?.name ?? g.vehicleId}
                         {g.charging.provisional && <span className="ct-provisional" title="The battery sheet had no power draw or charge rate, so both are worked back from the estimated runtime and charge time.">Estimated battery data</span>}
                       </span>
                     </td>
-                    <td className="num" data-label={STAGES[0][1]}>{g.baseFleet}</td>
+                    <td className="num" data-label={STAGES.base.label}>{g.baseFleet}</td>
                     <td className="num" data-label="Time available" title={g.charging.reason}>{a == null ? '—' : `${pct(a)} of ${+dailyOpHr.toFixed(2)} h`}</td>
-                    <td className="num" data-label={STAGES[1][1]}>+{g.chargingDelta}</td>
-                    <td className="num" data-label={STAGES[2][1]}>+{g.utilizationDelta}</td>
+                    <td className="num" data-label={STAGES.charging.label}>+{g.chargingDelta}</td>
+                    <td className="num" data-label={STAGES.spare.label}>+{g.utilizationDelta}</td>
                     <td className="num sc-sold" data-label="Vehicles">{g.fleetSold}</td>
                     <td className="num">
                       <button type="button" className="inv-link" aria-expanded={open} onClick={() => setOpenId(open ? null : g.vehicleId)}>
@@ -161,12 +160,12 @@ function MathStrip({ g, veh, target, dailyOpHr }: { g: FleetGroup; veh: Vehicle 
       <div><dt>Runs on a charge</dt><dd>{hours(c.runHr)}</dd></div>
       <div><dt>Full recharge</dt><dd>{hours(c.chargeHr)}</dd></div>
       <div>
-        <dt>{STAGES[1][1]}</dt>
+        <dt>{STAGES.charging.label}</dt>
         <dd>{g.groupRaw.toFixed(2)} ÷ {pct(a)} = {(g.groupRaw / a).toFixed(2)}, so {g.fleetWithCharging}
           {veh && <DerivTrigger derivation={() => chargingDerivation(g, veh, { dailyOpHr })} route={veh.name} disabled={!c.sustainable} label="Every step for charging" />}</dd>
       </div>
       <div>
-        <dt>{STAGES[2][1]}</dt>
+        <dt>{STAGES.spare.label}</dt>
         <dd>{(g.groupRaw / a).toFixed(2)} ÷ {pct(target)} = {g.demand.toFixed(2)}, so {g.fleetSold}
           <DerivTrigger derivation={() => bufferDerivation(g, target)} route={veh?.name} label="Every step for the fleet" /></dd>
       </div>

@@ -59,7 +59,7 @@ export default function RomPricingTable({ pricing, vehicleById }: Props) {
                 <tr key={l.vehicleId}>
                   <td>
                     <span className="rom-veh">
-                      <VehicleDot vehicle={veh} size="sm" />
+                      <VehicleDot vehicle={veh} />
                       {veh?.name ?? l.vehicleId}
                     </span>
                   </td>

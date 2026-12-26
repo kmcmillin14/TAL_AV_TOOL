@@ -139,6 +139,8 @@ export function rawVehicles(
   return (thruPerHr * cycleSec) / 3600
 }
 
+export const NOT_SIZED: FlowDerived = { cycleSeconds: null, rawVehicles: null, breakdown: null }
+
 /**
  * Compose `cycleBreakdown` and `rawVehicles` for one flow. Pure wrapper.
  * The breakdown is precomputed once per flow so the UI can render the
@@ -149,7 +151,7 @@ export function flowDerived(
   vehicle: Vehicle | undefined,
 ): FlowDerived {
   // A distance of 0 is one not given yet (owner, 2026-12-26): the flow waits instead of counting as a 0 ft trip.
-  if (!vehicle || !(flow.distanceFt > 0)) return { cycleSeconds: null, rawVehicles: null, breakdown: null }
+  if (!vehicle || !(flow.distanceFt > 0)) return NOT_SIZED
   // Defensive `?? 0` on each numeric flow field: stored projects from prior
   // schema versions may have missing keys at runtime even though TS sees them
   // as required. Zod's .default(0) covers parses, but localStorage reads on
@@ -179,6 +181,9 @@ export function flowMissing(f: Flow): ('vehicle' | 'distance' | 'moves')[] {
     ...(f.thruPerHr > 0 ? [] : ['moves' as const]),
   ]
 }
+
+/** Moves an hour of the flows the fleet is sized for; a flow still missing an answer adds no vehicles, so no moves. */
+export const sizedMovesPerHr = (flows: Flow[]) => flows.reduce((s, f) => s + (flowMissing(f).length ? 0 : f.thruPerHr), 0)
 
 /** Vehicles to cover a demand: rounded up, but not for the floating-point dust on an exact number (7.000000000000001 is 7). */
 export const wholeVehicles = (demand: number) => Math.max(0, Math.ceil(demand - 1e-9))

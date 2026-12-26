@@ -86,7 +86,7 @@ function Mock({ id }: { id: MockId }) {
     case 'engine':
       return (
         <div className="hm-waterfall">
-          {([['Base', '5', 'base'], ['+ Charging', '6', 'add'], ['× Buffer', '7', 'buf'], ['Total', '7', 'tot']] as const).map(([l, v, k]) => (
+          {([['Moving loads', '8', 'base'], ['Covering charging', '+3', 'add'], ['Room to spare', '+1', 'buf'], ['Total', '12', 'tot']] as const).map(([l, v, k]) => (
             <div className={`hm-wf-col ${k}`} key={l}>
               <span className="hm-wf-val">{v}</span>
               <span className="hm-wf-lbl">{l}</span>

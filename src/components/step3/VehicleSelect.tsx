@@ -27,17 +27,15 @@ export default function VehicleSelect({ vehicles, value, onChange }: Props) {
 
 interface ThumbProps {
   vehicle?: Vehicle
-  /** 'sm' = 32×18 (table row); 'lg' = 40×22 (summary strip). */
-  size?: 'sm' | 'lg'
 }
 
 /**
  * Thumbnail-aware vehicle marker. When a vehicle is provided, renders the
- * vehicle's hero image at the configured size. On image error (missing or
+ * vehicle's hero image. On image error (missing or
  * broken file), falls back to the deterministic colored dot. Without a
  * vehicle, renders an empty dashed dot placeholder.
  */
-export function VehicleDot({ vehicle, size = 'sm' }: ThumbProps) {
+export function VehicleDot({ vehicle }: ThumbProps) {
   const [imgError, setImgError] = useState(false)
 
   if (!vehicle) {
@@ -59,7 +57,7 @@ export function VehicleDot({ vehicle, size = 'sm' }: ThumbProps) {
     <img
       src={vehicle.display.heroImage}
       alt={vehicle.name}
-      className={`veh-thumb veh-thumb-${size}`}
+      className="veh-thumb"
       loading="lazy"
       onError={() => setImgError(true)}
     />

@@ -8,7 +8,7 @@ import Icon from '@/src/design-system/components/Icon'
 import FlowRow from './FlowRow'
 import FlowListMobile from './FlowListMobile'
 import GroupHeader from './GroupHeader'
-import { effectiveGroups as computeEffectiveGroups } from '@/src/calc/flowMetrics'
+import { effectiveGroups as computeEffectiveGroups, NOT_SIZED } from '@/src/calc/flowMetrics'
 import { useIsNarrow } from '@/src/lib/useIsNarrow'
 import FlowImportPanel from './FlowImportPanel'
 import ScrollSection from '@/src/components/ScrollSection'
@@ -29,6 +29,10 @@ interface Props {
   unitSystem: UnitSystem
   onPatch: (patch: FlowsPatch) => void
 }
+
+/** The table's least width; also the columns before Demand, where a group's total sits (colgroup below). */
+const TABLE_MIN_PX = 1240
+const COLS_BEFORE_DEMAND = 9
 
 function dedupe(names: string[]): string[] {
   const seen = new Set<string>()
@@ -55,44 +59,19 @@ export default function FlowsTable({
   // Trigger lives in the section header beside *Add group*; the panel renders below it.
   const [importOpen, setImportOpen] = useState(false)
 
-  // ---- Fit-to-width: scale the fixed-width table down so the whole thing
-  // (incl. full AGV names) fits, instead of horizontal scroll. `zoom` keeps it
-  // crisp and reflows correctly; never scales above 1.
-  //
-  // The natural (unzoomed) width is captured ONCE — the columns are fixed via
-  // the colgroup, so it never changes. The previous code re-derived it every
-  // resize as `offsetWidth / appliedScale`, a feedback loop: `offsetWidth`
-  // reflecting `zoom` is browser-inconsistent, so the scale spiralled toward 0
-  // and crushed the rows into unreadable lines (worse the narrower you started).
+  // ---- Fit-to-width: where the wrapper is narrower than the table's least width, `zoom` scales the whole table
+  // down (full vehicle names stay readable) instead of scrolling sideways. Never above 1.
   const fitRef = useRef<HTMLDivElement>(null)
-  const tableRef = useRef<HTMLTableElement>(null)
-  const naturalWidth = useRef(0)
   const [tableScale, setTableScale] = useState(1)
+  const started = flows.length > 0 || flowGroups.length > 0
   useEffect(() => {
     const wrap = fitRef.current
-    const table = tableRef.current
-    if (!wrap || !table) return
-    let raf = 0
-    const fit = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => {
-        // Capture natural width on the first laid-out measure. Zoom is still 1
-        // here: it starts at 1 and we never call setTableScale until this is
-        // captured (we return early while width is 0), so the measure is clean.
-        if (!naturalWidth.current) naturalWidth.current = table.offsetWidth
-        const natural = naturalWidth.current
-        if (!natural) return
-        setTableScale(Math.min(1, wrap.clientWidth / natural))
-      })
-    }
-    fit()
-    const ro = new ResizeObserver(fit)
+    if (!wrap) return
+    const ro = new ResizeObserver(() => setTableScale(Math.min(1, wrap.clientWidth / TABLE_MIN_PX)))
     ro.observe(wrap)
-    return () => { ro.disconnect(); cancelAnimationFrame(raf) }
-  // `narrow` dep: on a narrow mount the table refs are null (mobile list renders
-  // instead) — the effect must re-run when the viewport widens or the observer
-  // never attaches and fit-to-width silently stays off after a rotation.
-  }, [narrow])
+    return () => ro.disconnect()
+  // The wrapper is only there on a wide screen with flows, so look again when either changes.
+  }, [narrow, started])
 
   // ---- Drag-to-reorder state ----
   const [dragId, setDragId] = useState<string | null>(null)
@@ -259,13 +238,7 @@ export default function FlowsTable({
       index={rowNum++}
       flow={f}
       vehicles={vehicles}
-      derived={
-        derivedByFlowId.get(f.id) ?? {
-          cycleSeconds: null,
-          rawVehicles: null,
-          breakdown: null,
-        }
-      }
+      derived={derivedByFlowId.get(f.id) ?? NOT_SIZED}
       unitSystem={unitSystem}
       isDragging={dragId === f.id}
       isDragOver={overFlowId === f.id}
@@ -319,8 +292,7 @@ export default function FlowsTable({
         <div className="flows-scroll" ref={fitRef}>
           <table
             className="flows-table"
-            ref={tableRef}
-            style={{ zoom: tableScale }}
+            style={{ zoom: tableScale, minWidth: TABLE_MIN_PX }}
           >
             {/* #, Vehicle, Transfer, Avg. Speed, Origin, Destination (the two that grow), Distance, Throughput, Cycle, Demand, actions. */}
             <colgroup>
@@ -363,6 +335,7 @@ export default function FlowsTable({
                   <Fragment key={`g-${g}`}>
                     <GroupHeader
                       name={g}
+                      colsBeforeTotal={COLS_BEFORE_DEMAND}
                       count={groupFlows.length}
                       vehicleDemand={groupDemand}
                       autoFocus={focusGroup === g}
@@ -381,7 +354,7 @@ export default function FlowsTable({
             </tbody>
           </table>
 
-          <button type="button" className="flows-add-bottom" data-tour="add-flow" onClick={() => add()}>
+          <button type="button" className="inv-link flows-add-bottom" data-tour="add-flow" onClick={() => add()}>
             <Icon name="plus" size={12} /> Add flow
           </button>
         </div>

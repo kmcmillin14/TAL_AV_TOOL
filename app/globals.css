@@ -44,6 +44,8 @@
   --tal-font-numeric: var(--tal-font-family);   /* figures use the same face; the name marks where they are */
   /* The whole type scale and every corner. Use these, never a loose px value. */
   --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 30px; --fs-3xl: 40px;
+  /* Laid over a colour: a striped figure (a priced range, vehicles covering charging). */
+  --stripes: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--bg-surface) 55%, transparent) 3px 6px);
   --r-mark: 3px; --r-control: 6px; --r-card: 12px;
 }
 
@@ -665,7 +667,6 @@ select.opp-prefix-select {
 .form-tier-hint { font-size: var(--fs-xs); color: var(--text-tertiary); }
 
 /* Fleet Engine sections (scrolling layout — Step 3) */
-.engine-section .form-section-header { cursor: default; }
 .engine-section-sub {
   margin-left: 12px;
   font-family: var(--tal-font-family); font-size: var(--fs-xs); font-weight: 400;
@@ -2243,21 +2244,21 @@ html[data-sky="dawn"]::view-transition-new(root) {
 /* ===== Step 3 — a group's band (the look of ROM Pricing's .inv-group) ===== */
 .flow-group-header td { background: var(--bg-base); }
 .fg-head { display: flex; align-items: center; gap: 10px; }
-.fg-name {
-  width: auto !important; min-width: 60px !important; max-width: 260px !important; field-sizing: content; padding: 3px 6px; margin-left: 2px;
+.flows-table .fg-name {
+  width: auto; min-width: 60px; max-width: 260px; field-sizing: content; padding: 3px 6px; margin-left: 2px;
   background: transparent; border: 1px solid transparent; border-radius: var(--r-control);
   font: 700 var(--fs-sm) var(--tal-font-family); color: var(--text-primary);
   transition: border-color 0.1s ease, box-shadow 0.1s ease;
 }
-.fg-name:hover { border-color: var(--border); }
-.fg-name:focus { outline: none; border-color: var(--border-strong); box-shadow: 0 0 0 2px var(--accent-soft); background: var(--bg-surface); }
+.flows-table .fg-name:hover { border-color: var(--border); }
+.flows-table .fg-name:focus { outline: none; border-color: var(--border-strong); box-shadow: 0 0 0 2px var(--accent-soft); background: var(--bg-surface); }
 .fg-count { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--text-tertiary); white-space: nowrap; }
 .flows-table .fg-demand { text-align: right; padding-right: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ===== Step 3 R6 — row meta cell (drag handle + #) ===== */
-.flow-meta-cell {
-  text-align: center !important;
-  padding: 4px 4px !important;
+.flows-table .flow-meta-cell {
+  text-align: center;
+  padding: 4px;
   white-space: nowrap;
 }
 .flow-meta-cell .flow-row-index { color: var(--text-tertiary); }
@@ -2403,29 +2404,17 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
   background: transparent;
   border: none;
   padding: 0;
+  width: 32px; height: 18px;
 }
-.veh-thumb-sm { width: 32px; height: 18px; }
-.veh-thumb-lg { width: 40px; height: 22px; }
 
-.flows-empty {
-  text-align: center;
-  padding: 60px 32px;
-  color: var(--text-tertiary);
-}
-.flows-empty h3 {
-  font-size: var(--fs-lg); font-weight: 600;
-  color: var(--text-secondary);
-  margin: 0 0 8px 0;
-}
+.flows-empty { text-align: center; padding: 60px 32px; color: var(--text-tertiary); border: 1px dashed var(--border-strong); border-radius: var(--r-card); }
+.flows-empty h3 { margin: 0 0 8px; font-size: var(--fs-xl); font-weight: 700; color: var(--text-primary); }
 .flows-empty p {
   font-size: var(--fs-sm);
   margin: 0 auto;
   max-width: 420px;
   line-height: 1.5;
 }
-
-.flows-empty { border: 1px dashed var(--border-strong); border-radius: var(--r-card); }
-.flows-empty h3 { font-size: var(--fs-xl); font-weight: 700; color: var(--text-primary); }
 .flows-start { margin-top: 20px; min-height: 48px; padding: 12px 30px; font-size: var(--fs-lg); }
 .flows-start-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin-top: 16px; font-size: var(--fs-sm); }
 
@@ -2450,7 +2439,6 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .flows-table {
   /* Fills the page; below min-width the fit-to-width zoom scales the whole table down instead of cutting names. */
   width: 100%;
-  min-width: 1240px;
   margin-inline: 0;
   border-collapse: collapse;
   font-family: var(--tal-font-family);
@@ -2554,11 +2542,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 /* The action cell stays a real table cell (vertical-align keeps the icons on
    the row's centerline); the flex layout lives on an inner wrapper. Never flex
    a <td> — it drops table-cell behavior and the icons drift off their row. */
-.flow-row-act {
-  text-align: right;
-  vertical-align: middle;
-  padding: 4px 8px;
-}
+.flows-table .flow-row-act { text-align: right; }
 .flow-act-inner {
   display: inline-flex;
   align-items: center;
@@ -2711,30 +2695,18 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .flow-method-time.overridden { color: var(--accent); font-weight: 700; }
 .lift-panel-head-2 { margin-top: 10px; }
 
-.flows-add-bottom {
-  display: flex; align-items: center; gap: 6px; padding: 12px 8px 4px;
-  background: none; border: 0; cursor: pointer;
-  font: 700 var(--fs-xs) var(--tal-font-family); color: var(--accent);
-}
-.flows-add-bottom:hover { color: var(--text-primary); }
-.flows-add-bottom:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.inv-link.flows-add-bottom { padding: 12px 8px 4px; }
 
 /* ---- Step 3 — Vehicle + Method cells ----
    IMPORTANT: never set `display: flex` on a <td>. Browsers handle it
    inconsistently and it breaks `table-layout: fixed` colgroup widths.
    Wrap the cell's children in `.flow-veh-inner` and put the flex
    container there. */
-.flow-veh-cell {
-  padding: 4px 6px;
-}
 .flow-veh-inner {
   display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
-}
-.flow-method-cell {
-  padding: 4px 6px;
 }
 .flow-method-select {
   width: 100%;
@@ -2821,15 +2793,8 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
   color: var(--text-tertiary);
 }
 /* ---- Step 3 — Route average speed cell wrapper ---- */
-.flow-route-cell {
-  padding: 4px 6px;
-  text-align: center;
-}
 
 /* ---- Step 3 — cycle breakdown popover ---- */
-.flow-calc-cell {
-  padding: 4px 6px;
-}
 .flow-calc-wrap {
   position: relative;
   display: block;
@@ -3129,10 +3094,6 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 /* Two-way street: one faint travel path per direction, either side of the dashed centre line. */
 
 /* Second half of the editor: objects, footprints, handles, box select, B56.5 overlay. */
-/* Step 4: the KPI bar sits in the content column (aligned with the ROM sections)
-   and sticks at the same top as the side nav. */
-.rom-kpis-sticky { margin-bottom: 16px; }
-
 /* Sizing's answer (FleetTotal): the count, then one bar per vehicle type with a block per vehicle.
    Black moves the loads, red stripes cover charging, grey is room to spare. */
 .ft {
@@ -3155,7 +3116,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .ft-track { display: block; min-width: 0; }
 .ft-bar { display: flex; gap: 2px; height: 18px; border-radius: var(--r-mark); overflow: hidden; }
 .ft-u { flex: 1 1 0; min-width: 1px; background: var(--text-primary); }
-.ft-u.c { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--bg-surface) 55%, transparent) 3px 6px) var(--tal-red); }
+.ft-u.c { background: var(--stripes) var(--tal-red); }
 .ft-u.h { background: color-mix(in srgb, var(--text-primary) 28%, var(--bg-surface)); }
 .ft-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: var(--fs-xs); color: var(--text-secondary); }
 .ft-legend .ft-u { display: inline-block; width: 10px; height: 10px; border-radius: var(--r-mark); margin-right: 6px; vertical-align: -1px; }
@@ -3618,7 +3579,7 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .inv-bar-sw { background: var(--tal-red); }
 .inv-bar-ps { background: color-mix(in srgb, var(--tal-red) 70%, #000); }
 .inv-bar-op { background: color-mix(in srgb, var(--text-primary) 20%, var(--bg-surface)); }
-.inv-bar .is-ranged { background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--bg-surface) 55%, transparent) 3px 6px); }
+.inv-bar .is-ranged { background-image: var(--stripes); }
 .inv-bar-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-size: var(--fs-xs); color: var(--text-secondary); }
 .inv-bar-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .inv-bar-legend i { width: 10px; height: 10px; border-radius: var(--r-mark); }

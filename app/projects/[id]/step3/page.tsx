@@ -15,7 +15,7 @@ import { useProjectSync } from '@/src/lib/useProjectSync'
 import { useUnitSystem } from '@/src/lib/uiPrefs'
 import { type FleetSettings, type Flow } from '@/src/calc/types'
 import { fleetFromFlows } from '@/src/calc/fleet'
-import { defaultOperatingDaysPerYear } from '@/src/calc/romAnalytics'
+import { operatingDaysPerWeek } from '@/src/calc/romAnalytics'
 import type { EnginePatch } from '@/src/components/engine/types'
 import FleetTotal from '@/src/components/engine/FleetTotal'
 import ScrollSection from '@/src/components/ScrollSection'
@@ -114,7 +114,7 @@ export default function FleetEnginePage() {
               dailyOpHr={settings.dailyOpHr}
               shiftsPerDay={project.shiftsPerDay}
               hoursPerShift={project.hoursPerShift}
-              daysPerWeek={Math.round(defaultOperatingDaysPerYear(project.operatingDaysPattern, project.operatingDaysCustom) / 52)}
+              daysPerWeek={operatingDaysPerWeek(project.operatingDaysPattern, project.operatingDaysCustom)}
               daysChosen={!!project.operatingDaysPattern}
               onPatch={persistPatch}
             />

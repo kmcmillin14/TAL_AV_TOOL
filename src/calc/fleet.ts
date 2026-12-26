@@ -256,6 +256,7 @@ export function fleetTotals(fleet: Pick<FleetSummary, 'groups'>): { raw: number;
 export function fleetFromFlows(flows: Flow[], vehiclesById: Map<string, Vehicle>, settings: FleetSettings): { derivedByFlowId: Map<string, FlowDerived>; groups: GroupSummary[]; fleet: FleetSummary } {
   const derivedByFlowId = new Map(flows.map(f => [f.id, flowDerived(f, f.vehicleId ? vehiclesById.get(f.vehicleId) : undefined)]))
   const ids = [...new Set(flows.flatMap(f => (f.vehicleId ? [f.vehicleId] : [])))]
-  const groups = ids.map(vid => groupSummary(vid, flows, derivedByFlowId))
+  // A vehicle whose flows all wait for an answer isn't in the fleet yet.
+  const groups = ids.map(vid => groupSummary(vid, flows, derivedByFlowId)).filter(g => g.baseFleet > 0)
   return { derivedByFlowId, groups, fleet: fleetSummary(groups, vehiclesById, settings) }
 }

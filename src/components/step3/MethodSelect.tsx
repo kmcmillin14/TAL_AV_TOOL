@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import type { Vehicle, TransferMethod } from '@/src/lib/vehicleLibrary'
 import { MAX_LIFT_FT, MAX_TRANSFER_SEC } from '@/src/lib/validations/schemas'
+import { liftSeconds } from '@/src/calc/flowMetrics'
 import NumberBox from '@/src/components/NumberBox'
 import TypedInput from '@/src/components/TypedInput'
 import { units } from '@/src/lib/utils/units'
@@ -12,7 +13,6 @@ interface Props {
   vehicle?: Vehicle
   methodIdx: number
   liftHeightFt: number
-  liftTimeSec: number
   transferSecOverride?: number
   unitSystem: 'imperial' | 'metric'
   onMethodChange: (idx: number) => void
@@ -53,7 +53,6 @@ export default function MethodSelect({
   vehicle,
   methodIdx,
   liftHeightFt,
-  liftTimeSec,
   transferSecOverride,
   unitSystem,
   onMethodChange,
@@ -70,6 +69,7 @@ export default function MethodSelect({
 
   const active = methods[methodIdx] ?? methods[0]
   const isLifting = active?.lifts === true
+  const liftTimeSec = liftSeconds(liftHeightFt, active, vehicle.calc.liftSpeedFps)
   const metric = unitSystem === 'metric'
   const overridden = transferSecOverride != null && transferSecOverride > 0
   const isCustom = active?.method === 'Custom'

@@ -118,7 +118,7 @@ export default function FlowRow({
         <span className="flow-row-index mono">{index + 1}</span>
       </td>
 
-      <td className="flow-veh-cell">
+      <td>
         <div className={`flow-veh-inner${needs('vehicle')}`}>
           <VehicleDot vehicle={selectedVehicle} />
           <VehicleSelect
@@ -136,12 +136,11 @@ export default function FlowRow({
         </div>
       </td>
 
-      <td className="flow-method-cell">
+      <td>
         <MethodSelect
           vehicle={selectedVehicle}
           methodIdx={methodIdx}
           liftHeightFt={flow.liftHeightFt}
-          liftTimeSec={derived.breakdown?.liftTimeSec ?? 0}
           transferSecOverride={flow.transferSecOverride}
           unitSystem={unitSystem}
           onMethodChange={idx => onChange({ ...flow, transferMethodIdx: idx, transferSecOverride: undefined })}
@@ -151,7 +150,7 @@ export default function FlowRow({
         />
       </td>
 
-      <td className="flow-route-cell">
+      <td>
         <SpeedsUsedSelect
           value={flow.routeLayout}
           vehicle={selectedVehicle}
@@ -160,7 +159,7 @@ export default function FlowRow({
         />
       </td>
 
-      <td className="flow-cell-wrap">
+      <td>
         <input
           className="flow-cell"
           value={flow.origin}
@@ -168,7 +167,7 @@ export default function FlowRow({
           placeholder="e.g. Dock A" aria-label="Origin"
         />
       </td>
-      <td className="flow-cell-wrap">
+      <td>
         <input
           className="flow-cell"
           value={flow.destination}
@@ -177,11 +176,11 @@ export default function FlowRow({
         />
       </td>
 
-      <td className="flow-cell-wrap">
+      <td>
         {/* A flow drawn on the Simulate layout measures its distance there (read-only here). */}
         <span className={`flow-num${needs('distance')}`}>
         <NumberBox
-          className={`flow-cell${fromLayout ? ' from-layout' : ''}`} aria-label={`Distance, one way (${metric ? 'm' : 'ft'})`}
+          className={`flow-cell${fromLayout ? ' from-layout' : ''}`} aria-label={`Distance, one way (${units.distance.label(unitSystem)})`}
           placeholder={needs('distance') ? 'Add distance' : ''}
           value={toShown(flow.distanceFt)}
           min={0} max={toShown(MAX_ROUTE_FT)} blank={0}
@@ -189,11 +188,11 @@ export default function FlowRow({
           title={fromLayout ? 'From layout — measured along the drawn routes on Simulate' : undefined}
           onValue={n => onChange({ ...flow, distanceFt: metric ? units.distance.toImperial(n) : n })}
         />
-        {flow.distanceFt > 0 && <span className="flow-unit">{metric ? 'm' : 'ft'}</span>}
+        {flow.distanceFt > 0 && <span className="flow-unit">{units.distance.label(unitSystem)}</span>}
         </span>
         {fromLayout && <span className="flow-from-layout">from layout</span>}
       </td>
-      <td className="flow-cell-wrap">
+      <td>
         <NumberBox
           className={`flow-cell${needs('moves')}`} aria-label="Moves per hour"
           placeholder={needs('moves') ? 'Add' : ''}
@@ -203,7 +202,7 @@ export default function FlowRow({
         />
       </td>
 
-      <td className="flow-calc-cell">
+      <td>
         <div className="flow-calc-wrap">
           <button
             ref={cycleTriggerRef}
@@ -215,7 +214,7 @@ export default function FlowRow({
             aria-expanded={cycleOpen}
             title={cycleDisabled ? undefined : 'Click for cycle breakdown'}
           >
-            <span className="flow-calc-value">{fmtCycle(derived.cycleSeconds)}</span>
+            {fmtCycle(derived.cycleSeconds)}
           </button>
           {cycleOpen && derived.breakdown && (
             <CyclePopover

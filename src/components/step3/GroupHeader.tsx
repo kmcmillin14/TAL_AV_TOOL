@@ -5,6 +5,8 @@ import Icon from '@/src/design-system/components/Icon'
 
 interface Props {
   name: string
+  /** Columns the band's name spans; its total sits in the next one. */
+  colsBeforeTotal: number
   count: number
   /** Total vehicle demand for this group = Σ per-flow rawVehicles (fractional). */
   vehicleDemand: number
@@ -24,7 +26,7 @@ interface Props {
  * *Add flow*, its total under the Demand column and a delete that keeps the flows.
  */
 export default function GroupHeader({
-  name, count, vehicleDemand, autoFocus, isDragOver,
+  name, colsBeforeTotal, count, vehicleDemand, autoFocus, isDragOver,
   onRename, onAddFlow, onDelete, onDragOverGroup, onDropGroup,
 }: Props) {
   const [draft, setDraft] = useState(name)
@@ -54,7 +56,7 @@ export default function GroupHeader({
       onDragOver={onDragOverGroup ? e => { e.preventDefault(); onDragOverGroup() } : undefined}
       onDrop={onDropGroup ? e => { e.preventDefault(); onDropGroup() } : undefined}
     >
-      <td colSpan={9}>
+      <td colSpan={colsBeforeTotal}>
         <div className="fg-head">
           <input
             ref={inputRef}
