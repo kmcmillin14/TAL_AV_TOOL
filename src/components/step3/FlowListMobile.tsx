@@ -22,13 +22,17 @@ interface Props {
   onAdd: (sectionName?: string) => Flow      // returns the created flow so we can open its sheet
   /** The group just added, whose name is being typed. */
   focusGroup: string | null
+  onNameFocused: () => void
   onAddGroup: () => void
   onRenameGroup: (old: string, next: string) => void
+  onDeleteGroup: (name: string) => void
+  onDuplicate: (id: string) => void
+  onMove: (id: string, dir: -1 | 1) => void
 }
 
 
 /** Phone-native flows: a scannable summary list; tapping a row opens FlowSheet. */
-export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByFlowId, unitSystem, siteTraffic, onUpdate, onDelete, onAdd, focusGroup, onAddGroup, onRenameGroup }: Props) {
+export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByFlowId, unitSystem, siteTraffic, onUpdate, onDelete, onAdd, focusGroup, onNameFocused, onAddGroup, onRenameGroup, onDeleteGroup, onDuplicate, onMove }: Props) {
   const [editId, setEditId] = useState<string | null>(null)
   const effGroups = computeEffectiveGroups(flowGroups, flows)
   const ungrouped = flows.filter(f => !f.sectionName || !effGroups.includes(f.sectionName))
@@ -65,19 +69,20 @@ export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByF
 
   return (
     <div className="m-flowlist">
-      {effGroups.map(g => {
+      {effGroups.map((g, gi) => {
         const gf = flows.filter(f => f.sectionName === g)
         const { work, vehicles: need } = groupTotals(gf, derivedByFlowId)
         return (
-          <div key={`g-${g}`} className="m-listgroup">
+          <div key={gi} className="m-listgroup">
             <div className="m-listgroup-head">
               <div className="m-listgroup-main">
-                <GroupName name={g} autoFocus={focusGroup === g} onRename={next => onRenameGroup(g, next)} />
+                <GroupName name={g} autoFocus={focusGroup === g} onFocused={onNameFocused} onRename={next => onRenameGroup(g, next)} />
                 <span className="m-listgroup-meta">{work}{need && <>, <b>{need}</b> vehicles</>}</span>
               </div>
               <button type="button" className="inv-link m-listgroup-add" onClick={() => setEditId(onAdd(g).id)}>
                 <Icon name="plus" size={12} /> Add flow
               </button>
+              <button type="button" className="flow-act-btn flow-delete" onClick={() => onDeleteGroup(g)} aria-label={`Delete group ${g}`} title="Delete group (keeps its material flows, ungrouped)"><Icon name="x" size={14} /></button>
             </div>
             {gf.map(row)}
           </div>
@@ -99,12 +104,15 @@ export default function FlowListMobile({ flows, flowGroups, vehicles, derivedByF
         <FlowSheet
           flow={editing}
           index={indexOf(editing.id)}
+          count={flows.length}
           vehicles={vehicles}
           groups={effGroups}
           derived={derivedByFlowId.get(editing.id) ?? NOT_SIZED}
           unitSystem={unitSystem} siteTraffic={siteTraffic}
           onChange={next => onUpdate(editing.id, next)}
           onDelete={() => onDelete(editing.id)}
+          onDuplicate={() => onDuplicate(editing.id)}
+          onMove={dir => onMove(editing.id, dir)}
           onClose={() => setEditId(null)}
         />
       )}

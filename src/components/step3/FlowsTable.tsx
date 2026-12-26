@@ -171,6 +171,7 @@ export default function FlowsTable({
   }
   const addImported = (rows: import('@/src/lib/flowImport').ParsedFlowRow[]) =>
     onPatch({
+      flowGroups: listed([...effGroups, ...rows.flatMap(r => r.group ?? [])]),
       flows: [
         ...flows,
         ...rows.map(r => ({
@@ -200,18 +201,20 @@ export default function FlowsTable({
   }
 
   // ---- Group ops (no prompts — naming is inline in the group's cell) ----
-  /** A new group comes with its first row, ready to fill in. */
+  /** A new group comes with its first row, ready to fill in, while the project has room for one. */
   const addGroup = () => {
     const name = nextGroupName(effGroups)
     setFocusGroup(name)
-    onPatch({ flowGroups: listed([...effGroups, name]), flows: [...flows, { ...emptyFlow(), sectionName: name }] })
+    onPatch({
+      flowGroups: listed([...effGroups, name]),
+      ...(flows.length < MAX_FLOWS && { flows: [...flows, { ...emptyFlow(), sectionName: name }] }),
+    })
   }
   /** Put flows in a group, which may be a new one. */
   const assignGroup = (moved: Flow[], name: string) =>
     onPatch({ flowGroups: listed([...effGroups, name]), flows: flows.map(f => (moved.includes(f) ? { ...f, sectionName: name } : f)) })
   const renameGroup = (old: string, next: string) => {
     if (!next || next === old) return
-    setFocusGroup(null)
     onPatch({
       flowGroups: listed(effGroups.map(g => (g === old ? next : g))),
       flows: flows.map(f => (f.sectionName === old ? { ...f, sectionName: next } : f)),
@@ -293,7 +296,11 @@ export default function FlowsTable({
           onAdd={add}
           focusGroup={focusGroup}
           onAddGroup={addGroup}
+          onNameFocused={() => setFocusGroup(null)}
           onRenameGroup={renameGroup}
+          onDeleteGroup={deleteGroup}
+          onDuplicate={duplicate}
+          onMove={move}
         />
       ) : (
         <div className="flows-scroll" ref={fitRef}>
@@ -332,8 +339,11 @@ export default function FlowsTable({
                 <th aria-label="Actions" />
               </tr>
             </thead>
-            {effGroups.map(g => {
+            {effGroups.map((g, gi) => {
               const groupFlows = flows.filter(f => f.sectionName === g)
+              // While a flow is dragged, the group's cell takes it into the group, and so does the whole row of an empty one.
+              const over = dragId ? () => overGroupCell(g) : undefined
+              const drop = dragId ? () => dropOnGroup(g) : undefined
               const cell = (
                 <GroupCell
                   name={g}
@@ -341,18 +351,20 @@ export default function FlowsTable({
                   derivedByFlowId={derivedByFlowId}
                   autoFocus={focusGroup === g}
                   isDragOver={overGroup === g}
+                  onNameFocused={() => setFocusGroup(null)}
                   onRename={next => renameGroup(g, next)}
                   onAddFlow={() => add(g)}
                   onDelete={() => deleteGroup(g)}
-                  onDragOverGroup={dragId ? () => overGroupCell(g) : undefined}
-                  onDropGroup={dragId ? () => dropOnGroup(g) : undefined}
+                  onDragOverGroup={over}
+                  onDropGroup={drop}
                 />
               )
               return (
-                <tbody key={g} className="flow-group">
+                // Keyed by place, not name: storing a new name must not rebuild the rows, or the click that left the name box is lost.
+                <tbody key={gi} className="flow-group">
                   {groupFlows.map((f, i) => renderFlowRow(f, i === 0 ? cell : undefined))}
                   {groupFlows.length === 0 && (
-                    <tr className="flow-row">
+                    <tr className="flow-row" onDragOver={over && (e => { e.preventDefault(); over() })} onDrop={drop && (e => { e.preventDefault(); drop() })}>
                       {cell}
                       <td colSpan={COLS_AFTER_GROUP}><button type="button" className="inv-link" onClick={() => add(g)}><Icon name="plus" size={12} /> Add flow</button></td>
                     </tr>

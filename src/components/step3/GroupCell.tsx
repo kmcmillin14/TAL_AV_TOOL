@@ -16,7 +16,13 @@ export function groupTotals(flows: Flow[], derivedByFlowId: Map<string, FlowDeri
 }
 
 /** A group's name, edited in place: stored on blur or Enter, put back on Escape or when emptied. */
-export function GroupName({ name, autoFocus, onRename }: { name: string; autoFocus?: boolean; onRename: (next: string) => void }) {
+export function GroupName({ name, autoFocus, onFocused, onRename }: {
+  name: string
+  autoFocus?: boolean
+  /** The box has the cursor: it need not take it again when its row is rebuilt. */
+  onFocused: () => void
+  onRename: (next: string) => void
+}) {
   const [draft, setDraft] = useState(name)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -44,6 +50,7 @@ export function GroupName({ name, autoFocus, onRename }: { name: string; autoFoc
       className="fg-name"
       value={draft}
       title={name}
+      onFocus={onFocused}
       onChange={e => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={e => {
@@ -64,6 +71,7 @@ interface CellProps {
   derivedByFlowId: Map<string, FlowDerived>
   autoFocus?: boolean
   isDragOver?: boolean
+  onNameFocused: () => void
   onRename: (next: string) => void
   onAddFlow: () => void
   onDelete: () => void
@@ -73,7 +81,7 @@ interface CellProps {
 }
 
 /** A group's cell, beside all its rows: its name, what its flows add up to, add a flow, and a delete that keeps the flows. */
-export function GroupCell({ name, flows, derivedByFlowId, autoFocus, isDragOver, onRename, onAddFlow, onDelete, onDragOverGroup, onDropGroup }: CellProps) {
+export function GroupCell({ name, flows, derivedByFlowId, autoFocus, isDragOver, onNameFocused, onRename, onAddFlow, onDelete, onDragOverGroup, onDropGroup }: CellProps) {
   const { work, vehicles } = groupTotals(flows, derivedByFlowId)
   return (
     <td
@@ -83,7 +91,7 @@ export function GroupCell({ name, flows, derivedByFlowId, autoFocus, isDragOver,
       onDragOver={onDragOverGroup ? e => { e.preventDefault(); e.stopPropagation(); onDragOverGroup() } : undefined}
       onDrop={onDropGroup ? e => { e.preventDefault(); e.stopPropagation(); onDropGroup() } : undefined}
     >
-      <GroupName name={name} autoFocus={autoFocus} onRename={onRename} />
+      <GroupName name={name} autoFocus={autoFocus} onFocused={onNameFocused} onRename={onRename} />
       <div className="fg-work">{work}</div>
       <div className="fg-foot">
         <span title="Vehicles this group’s flows need, before rounding up">{vehicles && <><b>{vehicles}</b> vehicles</>}</span>

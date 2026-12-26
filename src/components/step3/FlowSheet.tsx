@@ -18,6 +18,8 @@ import { cycleDerivation } from '@/src/lib/derivation'
 interface Props {
   flow: Flow
   index: number
+  /** How many flows the project has. */
+  count: number
   vehicles: Vehicle[]
   groups: string[]
   derived: FlowDerived
@@ -25,6 +27,8 @@ interface Props {
   siteTraffic: Traffic
   onChange: (next: Flow) => void
   onDelete: () => void
+  onDuplicate: () => void
+  onMove: (dir: -1 | 1) => void
   onClose: () => void
 }
 
@@ -42,7 +46,7 @@ export function nextGroupName(groups: string[]): string {
  * fields grouped Route / Vehicle; transfer and average speed open the table's own
  * fields in a BottomSheet. Reads/writes the same Flow via onChange (autosave live).
  */
-export default function FlowSheet({ flow, index, vehicles, groups, derived, unitSystem, siteTraffic, onChange, onDelete, onClose }: Props) {
+export default function FlowSheet({ flow, index, count, vehicles, groups, derived, unitSystem, siteTraffic, onChange, onDelete, onDuplicate, onMove, onClose }: Props) {
   const metric = unitSystem === 'metric'
   const v = flow.vehicleId ? vehicles.find(x => x.id === flow.vehicleId) : undefined
   const timing = v && { flow, vehicle: v, unitSystem, siteTraffic, onChange }
@@ -127,6 +131,11 @@ export default function FlowSheet({ flow, index, vehicles, groups, derived, unit
             sectionName: id === '' ? undefined : id === NEW_GROUP ? nextGroupName(groups) : id,
           })}
         />
+        <div className="m-fs-acts">
+          <button type="button" className="m-fs-cmp" disabled={index === 0} onClick={() => onMove(-1)}>Move up</button>
+          <button type="button" className="m-fs-cmp" disabled={index === count - 1} onClick={() => onMove(1)}>Move down</button>
+          <button type="button" className="m-fs-cmp" onClick={() => { onDuplicate(); onClose() }}>Duplicate</button>
+        </div>
       </div>
 
       <div className="m-fs-foot">

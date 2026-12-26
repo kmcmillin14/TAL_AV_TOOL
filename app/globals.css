@@ -4139,6 +4139,8 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .m-group { font-size: var(--fs-xs); color: var(--text-tertiary); margin-top: 8px; }
 .m-two { display: flex; gap: 10px; }
 .m-two .m-field { flex: 1; min-width: 0; }
+.m-fs-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.m-fs-acts .m-fs-cmp { min-height: 44px; }
 .m-fs-foot { padding: 10px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); flex-shrink: 0; }
 .m-fs-done { width: 100%; padding: 14px; }
 .m-sheet-fields { padding: 12px 18px 4px; display: flex; flex-direction: column; gap: 12px; }
