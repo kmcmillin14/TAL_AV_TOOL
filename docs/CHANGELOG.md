@@ -9,6 +9,7 @@
 - An imported group counts like any other: *Add group* no longer reuses its name, and it keeps its place, also once emptied. The same goes for a group made on a phone.
 - Phones and small tablets can duplicate a flow, move it up or down, and delete a group.
 - The first click after naming a group works, an empty group takes a dropped flow anywhere on its row, and *Add group* stops adding rows at 500 flows.
+- A group you just added is clearly active: its cell is highlighted, its name is ready to type over, and it scrolls into view.
 
 ## 2026-12-26: Sizing's bottom bar
 
