@@ -6,6 +6,7 @@
 - Questionnaire: *Stretch wrap over pockets?* is asked only for *Forklift* or *Pallet truck*.
 - *Boards across the bottom?* is asked only when forks move a pallet, under the transfer type.
 - Asked only once they matter: break length (with a break), yearly cost per operator (with operators), *REST API available?* (when the WMS connects by REST API) and, on Intake, WMS vendor (WMS: Yes) and other AGV vendor (other AGVs on the routes).
+- Questionnaire: narrow aisle guidance, charging preference, dock doors and CAD notes are no longer asked (owner). Answers in older files still open and print.
 - A *Yes* or *Not sure* already given keeps showing, as it counts in the fit and the price.
 - Without a forklift, a blank stacking answer no longer holds back the price.
 

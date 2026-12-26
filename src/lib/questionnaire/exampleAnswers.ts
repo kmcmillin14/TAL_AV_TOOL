@@ -50,7 +50,6 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   stretchWrapOverPockets: false,
   specialtyApplications: [],
   trailerWork: false,
-  chargingStrategyPreference: 'opportunity',
 
   requiredThroughputPerHour: 40,
   peakThroughputPerHour: 55,
@@ -70,7 +69,6 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   breakDurationMin: 15,
 
   facilitySizeSqFt: 180000,
-  dockDoors: 14,
   driveAisleWidthFt: 10,
   rackingAisleWidthFt: 13,
   floorCondition: 'Smooth',
@@ -84,7 +82,6 @@ export const EXAMPLE_ANSWERS: PartialProjectFormData = {
   networkReady: true,
   siteWalkthroughAvailable: true,
   cadAvailable: true,
-  cadNotes: 'DWG with racking, columns and dock doors',
   certifications: ['ISO 3691-4', 'ANSI B56.5'],
 
   plcRequired: true,

@@ -2671,7 +2671,8 @@ so both forms use the same sizes; Custom asks a description); an Other row asks 
 from its ticked types (`seedLoads`). Pallet entry / material show when a row needs them. **Fork questions (2026-12-26):** stacking is asked, on both forms, only for a
 *Forklift* transfer (any set) of a load that can stack; *Stretch wrap over pockets?* only for *Forklift* or *Pallet truck*; *Boards across the bottom?*
 the same, with a pallet. Also conditional: break length (a break), yearly cost per operator (operators), *REST API available?* (REST API
-connection), Intake's WMS vendor (WMS: Yes) and other AGV vendor (other AGVs share the routes). An answer that
+connection), Intake's WMS vendor (WMS: Yes) and other AGV vendor (other AGVs share the routes). **No longer asked (owner, 2026-12-26):** narrow aisle guidance,
+charging preference, dock doors, CAD notes; older answers still open and print. An answer that
 still counts in the fit or the price keeps showing (`asksStacking`, `asksStretchWrap`, `asksBottomBoards`).
 
 **Asked once** (`src/lib/questionnaire/derivedAnswers.ts`, pure, unit-tested). Each rule writes only
@@ -2703,7 +2704,7 @@ budget detail* under the budget bands, with the exact figures.
 - **Plain words.** Labels say what is meant: *Operators per shift, in total* / *Of those, how
   many do this task?*, *Yearly cost per operator, all-in* (help: wages plus benefits and
   overhead), *Any driverless vehicles (AGVs / AMRs) on site today?*, *How long does a load wait
-  at each stop?*, *How should the vehicles charge?*, *How are trucks guided in the narrow
+  at each stop?*, *How should the vehicles charge?* (cut 2026-12-26), *How are trucks guided in the narrow
   aisles?*, *Any ramps or slopes on the routes?* / *Steepest slope* / *Longest ramp*, *Connect to
   your warehouse system (WMS)?*, *Already work with a Toyota or Raymond dealer?*, *Payback
   wanted within*. Submission channel buttons: *End User · Toyota or Raymond dealer · TAL
@@ -2735,7 +2736,7 @@ AMRs before?* shows under *Any driverless vehicles on site today?* after a No (a
 **Under stacking.** *Does product height vary?* (`productHeightVaries`, Yes / No / Not sure).
 
 **Specialty applications** (How it's moved): Very narrow aisles (VNA) · Trailer loading or
-unloading. VNA opens *How are trucks guided in the narrow aisles?*; the trailer option (`trailerWork`) opens
+unloading. VNA opened a guidance question until 2026-12-26; the trailer option (`trailerWork`) opens
 *Trailer work* — Loading trailers · Unloading trailers, stored as the Trailer loading / unloading specialty
 applications. A Trailer pick-off or drop-off ticks the trailer option and its direction, both locked; a
 direction ticked by hand is not cleared by the pick/drop answers; unticking the trailer option stores No and

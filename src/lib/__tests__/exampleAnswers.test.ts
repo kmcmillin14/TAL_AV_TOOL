@@ -31,7 +31,6 @@ describe('the questionnaire example', () => {
       'cartsPerTrain', 'trainWeightLbs', 'cartLengthIn', 'cartWidthIn', 'cartClearHeightIn', 'cartClearWidthIn', // no cart move
       'palletStackingType', 'palletStackCount', // stacking: No
       'tempMinF', 'tempMaxF', // ambient
-      'guidanceType', // no very narrow aisles
       'operatingDaysCustom', // Mon–Fri
       'hazardZoneClassification', // no ATEX / IECEx
     ])

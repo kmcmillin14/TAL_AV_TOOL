@@ -91,13 +91,6 @@ export const SUBMISSION_TYPES = [
   { value: 'partner', label: 'Partner company' },
 ] as const
 
-/** §04 charging strategy preference (customer view — informational). */
-export const CHARGING_STRATEGIES = [
-  { value: 'plug_in', label: 'Plug in' },
-  { value: 'opportunity', label: 'Opportunity charging' },
-  { value: 'hydrogen', label: 'Hydrogen refueling' },
-] as const
-
 /** §09 equipment the fleet must interlock with (multi-select). Shared by the
  *  Step 1 intake form and the customer questionnaire — it lived as a private
  *  copy in each, which is how two lists drift apart.
@@ -122,12 +115,6 @@ export const PLC_PROTOCOLS = ['OPC UA', 'Modbus', 'EtherNet/IP', 'API', 'Not sur
 /** §05 shared traffic in the operating area (multi-select). */
 export const SHARED_TRAFFIC_TYPES = [
   'Pedestrians', 'Manual forklifts', 'Other AGVs', 'None',
-] as const
-
-/** §05 VNA guidance type. */
-export const GUIDANCE_TYPES = [
-  { value: 'wire', label: 'Wire' },
-  { value: 'rail', label: 'Rail' },
 ] as const
 
 /** §09 REST API availability tri-state. */

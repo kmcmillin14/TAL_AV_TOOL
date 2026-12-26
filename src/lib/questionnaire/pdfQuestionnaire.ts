@@ -269,8 +269,9 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   }
   // No longer asked (2026-12-15); printed for older answers.
   if (p.dwellTimeSec != null || p.dwellTimeMin != null) row('Dwell time at station', p.dwellTimeSec != null ? `${p.dwellTimeSec} sec` : `${p.dwellTimeMin} min`)
+  // Charging, dock doors, narrow aisle guidance and CAD notes: no longer asked (2026-12-26); printed for older answers.
   const chargingLabels: Record<string, string> = { plug_in: 'Plug in', opportunity: 'Opportunity charging', hydrogen: 'Hydrogen refueling', floor_contact: 'Floor contact / pantograph', inductive: 'Inductive (wireless)', battery_swap: 'Battery swap', not_sure: 'Not sure' }
-  row('Charging preference', p.chargingStrategyPreference ? chargingLabels[p.chargingStrategyPreference] ?? p.chargingStrategyPreference : '—')
+  if (p.chargingStrategyPreference) row('Charging preference', chargingLabels[p.chargingStrategyPreference] ?? p.chargingStrategyPreference)
   row('Specialty applications', fmt(p.specialtyApplications))
   // Counted from the flows (or set on Pricing); printed when known.
   if (p.pickDropLocationCount != null) row('Pick-up and drop-off points', fmt(p.pickDropLocationCount))
@@ -311,7 +312,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   // ── §05  Site (certifications folded in, 2026-12-15) ────────────────────────
   sec('Site')
   row('Facility size', fmtSqft(p.facilitySizeSqFt))
-  row('Dock doors', fmt(p.dockDoors))
+  if (p.dockDoors) row('Dock doors', fmt(p.dockDoors))
   row('Indoor / outdoor', p.outdoorRequired == null ? '—' : p.outdoorRequired ? 'Outdoor' : 'Indoor')
   const tempEnvLabels: Record<string, string> = { ambient: 'Ambient', refrigerated: 'Refrigerated', freezer: 'Freezer' }
   row('Temperature environment', p.temperatureEnvironment ? tempEnvLabels[p.temperatureEnvironment] ?? p.temperatureEnvironment : '—')
@@ -326,7 +327,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('Shared traffic', fmt(p.sharedTrafficTypes))
   for (const t of TRAFFIC_FOLLOWUPS) if ((p.sharedTrafficTypes ?? []).includes(t.type)) row(t.label, fmtStored(p, t.key), true)
   const guidanceLabels: Record<string, string> = { wire: 'Wire-guided', rail: 'Rail-guided' }
-  row('VNA guidance type', p.guidanceType ? guidanceLabels[p.guidanceType] ?? p.guidanceType : '—')
+  if (p.guidanceType) row('VNA guidance type', guidanceLabels[p.guidanceType] ?? p.guidanceType)
   row('Ramps / grades', yn('rampRequired', p.rampRequired))
   const ramp = rampOf(p)
   if (ramp) {
@@ -337,7 +338,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   row('IT contact', fmt(p.itContact))
   row('Site walkthrough available', yn('siteWalkthroughAvailable', p.siteWalkthroughAvailable))
   row('CAD / drawings available', yn('cadAvailable', p.cadAvailable))
-  if (p.cadAvailable) row('CAD notes', fmt(p.cadNotes), true)
+  if (p.cadNotes) row('CAD notes', fmt(p.cadNotes), true)
   row('Certifications', fmt(p.certifications))
   row('Hazard zone classification', fmt(p.hazardZoneClassification))
 

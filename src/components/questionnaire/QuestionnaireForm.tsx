@@ -25,7 +25,7 @@ import {
 import {
   asksTempRange, CERTIFICATIONS, FLOOR_CONDITIONS, OPERATING_DAYS, TEMPERATURES, DUST_MOISTURE_OPTS, ASKED_SPECIALTIES,
   PROJECT_DRIVERS,
-  SUBMISSION_TYPES, CHARGING_STRATEGIES, SHARED_TRAFFIC_TYPES, GUIDANCE_TYPES,
+  SUBMISSION_TYPES, SHARED_TRAFFIC_TYPES,
   REST_API_OPTIONS, WMS_INTERFACE_TYPES, TAGGING_SCAN_METHODS, INTERLOCKS, PLC_PROTOCOLS,
   PALLET_STACKING_TYPES, YES_NO_UNSURE_ANSWERS, VEHICLE_TYPES,
 } from '@/src/lib/constants/enums'
@@ -106,11 +106,11 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-loads', num: '02', short: 'What you move', tier: TIER_APP,
     fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "03", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'extraTransfers', 'cartsPerTrain', 'trainWeightLbs', 'cartLengthIn', 'cartWidthIn', 'cartClearHeightIn', 'cartClearWidthIn', 'bottomBoardsBlock', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'extraTransfers', 'cartsPerTrain', 'trainWeightLbs', 'cartLengthIn', 'cartWidthIn', 'cartClearHeightIn', 'cartClearWidthIn', 'bottomBoardsBlock', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'specialtyApplications', 'trailerWork'] },
   { id: 'q-sec-throughput', num: '04', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'pickDropLocationCount', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '05', short: 'Site', tier: TIER_APP,
-    fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'dockDoors', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'cadNotes', 'certifications', 'hazardZoneClassification'] },
+    fields: ['driveAisleWidthFt', 'rackingAisleWidthFt', 'floorCondition', 'outdoorRequired', 'dustMoisture', 'sharedTrafficTypes', 'rampRequired', 'maxRampGrade', 'rampDistanceFt', 'temperatureEnvironment', 'tempMinF', 'tempMaxF', 'facilitySizeSqFt', 'networkReady', 'siteWalkthroughAvailable', 'cadAvailable', 'certifications', 'hazardZoneClassification'] },
   { id: 'q-sec-software', num: '06', short: 'Equipment & software', tier: TIER_APP,
     fields: ['plcRequired', 'plcProtocols', 'interlocks', 'barcodeScanningRequired', 'wmsRequired', 'wmsVendor', 'wmsInterfaceType', 'taggingScanMethod', 'restApiAvailable', 'storageTrackingRequired', 'pricingAnswers.wmsTestCopy', 'pricingAnswers.storageLocations'] },
   // Installation (2026-12-15): the complexity questions about the install itself — every one scores
@@ -436,7 +436,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
 
   // Branch flags (progressive disclosure).
   const isRfq = values.isRfq
-  const cadAvailable = values.cadAvailable
   const wmsRequired = values.wmsRequired
   const certs = values.certifications ?? []
   const showHazardZone = certs.includes('ATEX') || certs.includes('IECEx')
@@ -447,7 +446,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
   const { picks, drops } = pickDropLocations(values)
   const usesRacking = hasRackingStop(values)
   const submissionType = values.submissionType
-  const isVNA = (values.specialtyApplications ?? []).includes('VNA')
   const trailerStop = picks.includes('Trailer') || drops.includes('Trailer')
   const trailerOn = values.trailerWork === true || trailerStop
   const budgetDetailOpen = values.budgetStatus != null || (values.budgetMin != null && !BUDGET_BANDS.some(b => b.min === values.budgetMin && b.max === values.budgetMax))
@@ -693,16 +691,12 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   </label>
                 } />
               </QRow>
-              {isVNA && (
-                <QRow follow label="How are trucks guided in the narrow aisles?"><Pick control={control} name="guidanceType" options={GUIDANCE_TYPES} /></QRow>
-              )}
               {trailerOn && (
                 <QRow follow label="Trailer work" hint="Choose any">
                   <Chips name="specialtyApplications" options={TRAILER_WORK}
                     fixed={[drops.includes('Trailer') ? 'Trailer loading' : null, picks.includes('Trailer') ? 'Trailer unloading' : null]} />
                 </QRow>
               )}
-              <QRow label="How should the vehicles charge?"><Pick control={control} name="chargingStrategyPreference" options={CHARGING_STRATEGIES} /></QRow>
             </QRows>
           </Section>
 
@@ -794,7 +788,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
           <Section id="q-sec-site" title="Site">
             <QRows>
               <QRow label="Facility size"><UnitInput ariaLabel="Facility size" name="facilitySizeSqFt" control={control} imperialUnit="sq ft" metricUnit="m²" toDisplay={sqftToM2} toStorage={m2ToSqft} placeholder={isMetric ? '4,650' : '50,000'} step="1" isMetric={isMetric} iDec={0} mDec={0} commas /></QRow>
-              <QRow label="Dock doors" htmlFor="q-docks"><input id="q-docks" type="number" inputMode="numeric" className="mono" {...register('dockDoors', { setValueAs: emptyToNum })} /></QRow>
               <QRow label="Drive aisle width" hint="Narrowest aisle the vehicle only travels through"><UnitInput ariaLabel="Drive aisle width" name="driveAisleWidthFt" control={control} imperialUnit="ft" metricUnit="m" toDisplay={ftToM} toStorage={mToFt} placeholder={isMetric ? '2.4' : '8'} isMetric={isMetric} iDec={1} mDec={2} /></QRow>
               {/* Asked only while a pick or drop location is racking — derived, not asked. */}
               {usesRacking && (
@@ -831,7 +824,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRow label="Wi-Fi along the vehicle routes?"><YesNo name="networkReady" /></QRow>
               <QRow label="Can TAL walk the site?"><YesNo name="siteWalkthroughAvailable" /></QRow>
               <QRow label="CAD drawings available?"><YesNo name="cadAvailable" /></QRow>
-              {cadAvailable && <QRow follow label="CAD notes" htmlFor="q-cad"><input id="q-cad" {...register('cadNotes')} placeholder="Format, what's included…" /></QRow>}
               <QRow label="Required certifications" hint="Choose any"><Chips name="certifications" options={CERTIFICATIONS} /></QRow>
               {showHazardZone && (
                 <QRow follow label={<>Hazard zone classification <Flag /></>} hint="Needed for ATEX / IECEx sites" htmlFor="q-hazard">
