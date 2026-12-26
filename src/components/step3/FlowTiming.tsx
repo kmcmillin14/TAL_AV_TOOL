@@ -7,7 +7,7 @@ import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import { FLOW_LIMITS, MAX_LIFT_FT, MAX_TRANSFER_SEC } from '@/src/lib/validations/schemas'
 import NumberBox from '@/src/components/NumberBox'
 import Seg from '@/src/components/Seg'
-import { fmtSpeed, lengthFromDisplay, lengthToDisplay, units, type UnitSystem } from '@/src/lib/utils/units'
+import { fmtLength, fmtSpeed, lengthFromDisplay, lengthToDisplay, units, type UnitSystem } from '@/src/lib/utils/units'
 import { useDialog } from '@/src/lib/useDialog'
 import FloatingPanel from './FloatingPanel'
 
@@ -117,7 +117,10 @@ export function TransferFields({ flow, vehicle, unitSystem, onChange }: TimingPr
 export function SpeedFields({ flow, vehicle, unitSystem, siteTraffic, onChange }: TimingProps) {
   const { speed, estimated } = shownSpeed({ flow, vehicle, siteTraffic })
   const byHand = !!flow.avgSpeedFps
-  const length = (ft: number) => `${Math.round(lengthToDisplay(ft, unitSystem))} ${units.distance.label(unitSystem)}`
+  const source = byHand ? 'Set by hand'
+    : !flow.turns ? `Set earlier at ${speed?.basis}`
+    : estimated ? `Estimate over a typical ${fmtLength(TYPICAL_ROUTE_FT, unitSystem)} route until you add the distance`
+    : `Over ${fmtLength(flow.distanceFt, unitSystem)}`
   const unit = `${units.distance.label(unitSystem)}/s`
   const max = Math.min(FLOW_LIMITS.avgSpeedFps, vehicle.calc.speedLoadedFps ?? FLOW_LIMITS.avgSpeedFps)
   return (
@@ -130,10 +133,7 @@ export function SpeedFields({ flow, vehicle, unitSystem, siteTraffic, onChange }
           </span>
           {byHand && <button type="button" className="inv-link" onClick={() => onChange({ ...flow, avgSpeedFps: undefined })}>{flow.turns ? 'Work it out from the route' : 'Use the earlier setting'}</button>}
         </div>
-        <p className="tm-note">
-          {byHand ? 'Set by hand' : !flow.turns ? `Set earlier at ${speed?.basis}` : estimated ? `Estimate over a typical ${length(TYPICAL_ROUTE_FT)} route until you add the distance` : `Over ${length(flow.distanceFt)}`}
-          . Top speed {fmtSpeed(vehicle.calc.speedLoadedFps, unitSystem, 1)}.
-        </p>
+        <p className="tm-note">{source}. Top speed {fmtSpeed(vehicle.calc.speedLoadedFps, unitSystem, 1)}.</p>
       </div>
       <Choice label="How many turns and stops?" options={TURN_OPTIONS} value={byHand ? undefined : flow.turns}
         onPick={turns => onChange({ ...flow, turns, avgSpeedFps: undefined })} />

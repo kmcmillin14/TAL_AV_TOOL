@@ -9,14 +9,16 @@ import { VehicleDot } from '@/src/components/step3/VehicleSelect'
 import DerivTrigger from '@/src/components/step3/DerivTrigger'
 import { bufferDerivation, chargingDerivation } from '@/src/lib/derivation'
 import { ASSUMED_HOURS, ASSUMED_SHIFTS } from '@/src/lib/fleetModel'
+import { SCHEDULE_LIMITS } from '@/src/lib/validations/schemas'
 import { STAGES } from './FleetTotal'
 import type { EnginePatch } from './types'
 
 /** Days/week ↔ standard operating pattern (the days dropdown maps to a pattern). */
 const PATTERN_BY_DAYS: Record<number, string> = { 5: 'Mon–Fri', 6: 'Mon–Sat', 7: 'Mon–Sun' }
 const DAYS = Object.keys(PATTERN_BY_DAYS).map(Number)
-const SHIFTS = [1, 2, 3]
-const SHIFT_HOURS = [4, 5, 6, 7, 8, 9, 10, 11, 12]
+const wholeNumbers = ({ min, max }: { min: number; max: number }) => Array.from({ length: max - min + 1 }, (_, i) => min + i)
+const SHIFTS = wholeNumbers(SCHEDULE_LIMITS.shiftsPerDay)
+const SHIFT_HOURS = wholeNumbers(SCHEDULE_LIMITS.hoursPerShift)
 
 /** Target utilization: the share of its available time a vehicle works. 90% is the standard (owner, 2026-10-09): the moves entered are
  *  already the peak, so 80% bought the same insurance twice. A stored value matching none shows as Custom. */
@@ -26,7 +28,7 @@ interface Props {
   fleet: FleetSummary
   vehicleById: Map<string, Vehicle>
   dailyOpHr: number
-  /** Undefined until filled in; the fleet is then sized at the assumed figure, which the note under the row states. */
+  /** Undefined until filled in; the fleet is then sized at the assumed figure, which the note under the boxes states. */
   shiftsPerDay: number | undefined
   hoursPerShift: number | undefined
   daysPerWeek: number
@@ -42,7 +44,7 @@ function Pick({ label, unit, options, value, onPick }: { label: string; unit: st
   const all = value === undefined || options.includes(value) ? options : [...options, value].sort((a, b) => a - b)
   return (
     <span className="input-with-unit">
-      <select value={value ?? ''} aria-label={label} onChange={e => { if (options.includes(Number(e.target.value))) onPick(Number(e.target.value)) }}>
+      <select value={value ?? ''} aria-label={label} onChange={e => onPick(Number(e.target.value))}>
         {value === undefined && <option value="">—</option>}
         {all.map(n => <option key={n} value={n}>{n}</option>)}
       </select>
@@ -75,10 +77,10 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
             <Pick label="Hours per shift" unit="h each" options={SHIFT_HOURS} value={hoursPerShift} onPick={n => onPatch({ hoursPerShift: n })} />
             <Pick label="Operating days per week" unit="days/week" options={DAYS} value={daysChosen ? daysPerWeek : undefined} onPick={n => onPatch({ operatingDaysPattern: PATTERN_BY_DAYS[n] })} />
           </div>
+          {!filledIn && <p className="sc-note">Sized at {shifts} {shifts === 1 ? 'shift' : 'shifts'} × {hoursPerShift ?? ASSUMED_HOURS} h × {daysPerWeek} days a week until filled in.</p>}
         </fieldset>
         <fieldset className="sc-field">
           <legend>Target utilization</legend>
-          <p className="sc-sub">The share of their available time vehicles spend working. The rest is room to spare.</p>
           <div className="sc-boxes">
             <div className="seg-toggle">
               {UTIL_PRESETS.map(([u, label]) => {
@@ -98,13 +100,9 @@ export default function ShiftCoverage({ fleet, vehicleById, dailyOpHr, shiftsPer
               </span>
             )}
           </div>
+          <p className="sc-note">The share of their available time vehicles spend working. The rest is room to spare.</p>
         </fieldset>
       </div>
-      {!filledIn && (
-        <p className="sc-note">
-          Until the schedule is filled in, the fleet is sized at {shifts} {shifts === 1 ? 'shift' : 'shifts'} × {hoursPerShift ?? ASSUMED_HOURS} h × {daysPerWeek} days a week.
-        </p>
-      )}
 
       {fleet.groups.length > 0 && (
         <table className="sc-table">

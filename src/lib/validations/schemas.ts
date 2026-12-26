@@ -107,6 +107,8 @@ export const addressSchema = z.object({
 })
 
 // Shown beside the field, so they say what to enter.
+/** The schedule's limits, as Shift coverage's dropdowns offer them. */
+export const SCHEDULE_LIMITS = { shiftsPerDay: { min: 1, max: 3 }, hoursPerShift: { min: 4, max: 12 } }
 const SHIFTS_MSG = 'Enter 1, 2 or 3', HOURS_MSG = 'Enter 4 to 12 hours', WHOLE_MSG = 'Enter a whole number, 0 or more'
 const wholeFrom = (min: number, msg: string) => z.number(msg).int(msg).min(min, msg)
 
@@ -195,8 +197,8 @@ export const projectSchema = z.object({
   floorCondition: z.string().optional(),
 
   // Section 4
-  shiftsPerDay: wholeFrom(1, SHIFTS_MSG).max(3, SHIFTS_MSG).optional(),
-  hoursPerShift: z.number(HOURS_MSG).min(4, HOURS_MSG).max(12, HOURS_MSG).optional(),
+  shiftsPerDay: wholeFrom(SCHEDULE_LIMITS.shiftsPerDay.min, SHIFTS_MSG).max(SCHEDULE_LIMITS.shiftsPerDay.max, SHIFTS_MSG).optional(),
+  hoursPerShift: z.number(HOURS_MSG).min(SCHEDULE_LIMITS.hoursPerShift.min, HOURS_MSG).max(SCHEDULE_LIMITS.hoursPerShift.max, HOURS_MSG).optional(),
   operatingDaysPattern: z.string().optional(),
   operatingDaysCustom: z.array(z.string()).optional().nullable(),
   breaksPerShift: wholeFrom(0, WHOLE_MSG).optional(),

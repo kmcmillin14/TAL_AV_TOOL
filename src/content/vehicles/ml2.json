@@ -65,7 +65,7 @@
       "unloadTimeSec": 3
     },
     {
-      "method": "Lift",
+      "method": "Lift", "attachment": "Lift table",
       "loadTimeSec": 8,
       "unloadTimeSec": 8,
       "lifts": true

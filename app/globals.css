@@ -2998,16 +2998,15 @@ button.flow-drag-handle:focus-visible { outline: 2px solid var(--accent); outlin
 .sc-form { display: flex; flex-wrap: wrap; gap: 16px 40px; }
 .sc-field { min-width: 0; margin: 0; padding: 0; border: 0; }
 .sc-field legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
-.sc-sub { margin: 0 0 6px; font-size: var(--fs-xs); color: var(--text-tertiary); }
 .sc-boxes { display: flex; flex-wrap: wrap; gap: 8px; }
 .sc-boxes .input-with-unit input, .sc-boxes .input-with-unit select {
-  width: 64px; flex: 0 0 auto; min-height: 38px; box-sizing: border-box; padding: 0 10px; font: 500 var(--fs-sm) var(--tal-font-family);
+  width: 64px; flex: 0 0 auto; min-height: 38px; box-sizing: border-box; padding-block: 0; padding-left: 10px; font: 500 var(--fs-sm) var(--tal-font-family);
   color: var(--text-primary); background-color: var(--bg-input); border: 1px solid var(--border); border-radius: var(--r-control) 0 0 var(--r-control);
 }
-.sc-boxes .input-with-unit select { width: 68px; padding-right: 26px; cursor: pointer; }
+.sc-boxes .input-with-unit select { width: 68px; cursor: pointer; }
 .sc-boxes .input-with-unit :is(input, select):focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 2px var(--accent-soft); }
 .sc-boxes .seg-btn { flex: 0 0 auto; }
-.sc-note { margin: 10px 0 0; font-size: var(--fs-xs); color: var(--text-tertiary); }
+.sc-note { width: 0; min-width: 100%; margin: 8px 0 0; font-size: var(--fs-xs); color: var(--text-tertiary); }
 .sc-table { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .sc-table th { padding: 0 12px 8px; text-align: left; font-size: var(--fs-xs); font-weight: 500; color: var(--text-tertiary); border-bottom: 1px solid var(--border); }
 .sc-table td { padding: 11px 12px; color: var(--text-primary); border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
