@@ -49,7 +49,7 @@ export default function EntryCards({ onImport, onEvaluate, onSize, dropActive = 
             {forklift}
           </span>
           <h3>Select Vehicle Type</h3>
-          <p>You already know the right vehicle type</p>
+          <p>Know the vehicle? Skip the compatibility check and go to sizing</p>
           <div className="entry-card-actions">
             <button type="button" className="entry-cta" data-tour="library" onClick={onSize}
               aria-label="Open library: pick the vehicle and go to fleet sizing">

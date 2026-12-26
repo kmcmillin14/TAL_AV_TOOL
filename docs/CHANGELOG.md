@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: Walkthrough video refreshed, sizing shortcut named
+
+- Start: the *Select Vehicle Type* card says it skips the compatibility check and goes to sizing.
+- **?** → *Watch the video* shows the current screens: one question per line with *Complete N%*, flow groups, the transfer and speed pop-ups, and *Shift coverage*. The upload leads straight to the compatibility check.
+
 ## 2026-12-26: Review fixes, conditional questions
 
 - Intake: clearing a stored WMS or other AGV vendor to retype it no longer removes the box.
