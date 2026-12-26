@@ -27,6 +27,8 @@ export const loadTypesOf = (p: Partial<ProjectFormData>): string[] =>
 const movedBy = (p: Partial<ProjectFormData>, types: string[]): boolean =>
   [p.transferType, ...(p.extraTransfers ?? []).map(t => t.transferType)].some(t => !!t && types.includes(t))
 
+const FORKS = ['forklift', 'pallet_truck']
+
 /** Stacking is asked for a load that can stack, moved by forklift (nothing else stacks: gates.ts), and while an answer
  *  still decides the fit or the price. */
 export const asksStacking = (p: Partial<ProjectFormData>): boolean =>
@@ -34,7 +36,11 @@ export const asksStacking = (p: Partial<ProjectFormData>): boolean =>
 
 /** Wrap over the fork pockets matters only to a vehicle with forks. A Yes still shows, as it counts in the fit and the price. */
 export const asksStretchWrap = (p: Partial<ProjectFormData>): boolean =>
-  movedBy(p, ['forklift', 'pallet_truck']) || p.stretchWrapOverPockets === true
+  movedBy(p, FORKS) || p.stretchWrapOverPockets === true
+
+/** Boards across the bottom block forks only, going into a pallet; an answer that makes a review still shows. */
+export const asksBottomBoards = (p: Partial<ProjectFormData>): boolean =>
+  (movedBy(p, FORKS) && loadTypesOf(p).includes('Standard Pallet')) || p.bottomBoardsBlock === 'yes' || p.bottomBoardsBlock === 'not_sure'
 
 /** The heaviest load given (whole lb): the first load's mirror alone misses a heavier second one. */
 export const heaviestLoadLbs = (p: Partial<ProjectFormData>): number =>

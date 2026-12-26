@@ -18,7 +18,7 @@ import { isTyping, seenOf, takeChanged } from '@/src/lib/formPatch'
 import { ASKED_SPECIALTIES, asksTempRange, CERTIFICATIONS, DUST_MOISTURE_OPTS, FLOOR_CONDITIONS, OPERATING_DAYS, PALLET_STACKING_TYPES, TEMPERATURES, YES_NO_UNSURE_ANSWERS } from '@/src/lib/constants/enums'
 import { FORM_SECTIONS, TIER_LABELS } from '@/src/lib/constants/sections'
 import { sectionStatus } from '@/src/lib/completeness'
-import { asksStacking, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
+import { asksBottomBoards, asksStacking, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { PALLET_ENTRY_OPTIONS } from '@/src/lib/palletEntry'
 import { newLoadId } from '@/src/lib/questionnaire/derivedAnswers'
 import SectionNav from './SectionNav'
@@ -424,9 +424,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               <QRow label="Pallet entry" hint="Checked against each vehicle in Step 2">
                 <Pick {...pickProps} name="palletEntryType" options={PALLET_ENTRY_OPTIONS} />
               </QRow>
-              <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
-                <Pick {...pickProps} name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
-              </QRow>
             </>}
           </QRows>
           {loadFields.length > 1 && (
@@ -442,6 +439,11 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               pick-off / drop-off (heights drive the lift gate in Step 2). */}
           <QRows>
             <PickDropHeights control={control} isMetric={unitSystem === 'metric'} />
+            {asksBottomBoards(formValues) && (
+              <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
+                <Pick {...pickProps} name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
+              </QRow>
+            )}
             {/* A forklift moving a load that can stack. Pin-and-post / cup-and-cap interlock the stack and RED-flag every
                 vehicle; flat / other are a review. */}
             {hasStackableLoad && (
@@ -597,14 +599,16 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 {...register('breaksPerShift', { valueAsNumber: true, onBlur: onBlurSave })} />
               <FieldError error={errors.breaksPerShift} />
             </QRow>
-            <QRow label="Length of a break">
-              <div className="input-with-unit">
-                <input type="number" min="0" max="60" className="mono" placeholder="30" aria-label="Length of a break"
-                  {...register('breakDurationMin', { valueAsNumber: true, onBlur: onBlurSave })} />
-                <div className="unit">min</div>
-              </div>
-              <FieldError error={errors.breakDurationMin} />
-            </QRow>
+            {watch('breaksPerShift')! > 0 && (
+              <QRow follow label="Length of a break">
+                <div className="input-with-unit">
+                  <input type="number" min="0" max="60" className="mono" placeholder="30" aria-label="Length of a break"
+                    {...register('breakDurationMin', { valueAsNumber: true, onBlur: onBlurSave })} />
+                  <div className="unit">min</div>
+                </div>
+                <FieldError error={errors.breakDurationMin} />
+              </QRow>
+            )}
           </QRows>
         </FormSection>
 
@@ -687,17 +691,19 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         {/* ===== Section 09: Labor ===== */}
         <FormSection {...secProps('section-09')}>
           <QRows>
-            <QRow label="Operators per shift doing this work" hint="Used for the payback" htmlFor="i-operators">
+            <QRow label="Operators per shift doing this work" hint="Used for the payback · leave blank if nobody does it today" htmlFor="i-operators">
               <input id="i-operators" type="number" min="0" className="mono" placeholder="3"
                 {...register('operatorsPerShift', { valueAsNumber: true, onBlur: onBlurSave })} />
             </QRow>
-            <QRow label="Yearly cost per operator, all-in" hint="Wages plus benefits and overhead. $65,000 is used if blank.">
-              <div className="fld-money">
-                <span className="fld-money-sym" aria-hidden>$</span>
-                <input type="number" min="0" step="1000" className="mono" placeholder="65,000" aria-label="Yearly cost per operator"
-                  {...register('fullyBurdenedRateUsdPerYear', { valueAsNumber: true, onBlur: onBlurSave })} />
-              </div>
-            </QRow>
+            {watch('operatorsPerShift')! > 0 && (
+              <QRow follow label="Yearly cost per operator, all-in" hint="Wages plus benefits and overhead. $65,000 is used if blank.">
+                <div className="fld-money">
+                  <span className="fld-money-sym" aria-hidden>$</span>
+                  <input type="number" min="0" step="1000" className="mono" placeholder="65,000" aria-label="Yearly cost per operator"
+                    {...register('fullyBurdenedRateUsdPerYear', { valueAsNumber: true, onBlur: onBlurSave })} />
+                </div>
+              </QRow>
+            )}
           </QRows>
         </FormSection>
 
@@ -741,12 +747,16 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
         <FormSection {...secProps('section-12')}>
           <QRows>
             {/* Site systems the proposal names but no price reads (moved from the Pricing card 2026-12-10). */}
-            <QRow label="WMS vendor" htmlFor="i-wms">
-              <input id="i-wms" type="text" placeholder="e.g. Manhattan, SAP EWM" {...register('wmsVendor', { onBlur: onBlurSave })} />
-            </QRow>
-            <QRow label="Other AGV vendor on site" htmlFor="i-agv">
-              <input id="i-agv" type="text" placeholder="e.g. Linde, Jungheinrich" {...register('otherAGVVendor', { onBlur: onBlurSave })} />
-            </QRow>
+            {(formValues.wmsRequired || formValues.wmsVendor) && (
+              <QRow label="WMS vendor" htmlFor="i-wms">
+                <input id="i-wms" type="text" placeholder="e.g. Manhattan, SAP EWM" {...register('wmsVendor', { onBlur: onBlurSave })} />
+              </QRow>
+            )}
+            {(formValues.sharedTrafficTypes?.includes('Other AGVs') || formValues.otherAGVVendor) && (
+              <QRow label="Other AGV vendor on site" htmlFor="i-agv">
+                <input id="i-agv" type="text" placeholder="e.g. Linde, Jungheinrich" {...register('otherAGVVendor', { onBlur: onBlurSave })} />
+              </QRow>
+            )}
             <QRow label="Notes" hint="Seen on every step. Not part of the fit check." htmlFor="i-notes">
               <textarea id="i-notes" rows={4} placeholder="Anything that would help understand the application" {...register('projectNotes', { onBlur: onBlurSave })} />
             </QRow>

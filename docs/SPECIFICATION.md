@@ -2669,8 +2669,10 @@ full-width line under the label, hidden on non-pallet rows); choosing a standard
 so both forms use the same sizes; Custom asks a description); an Other row asks *Describe it*.
 `unitLoadTypes` is derived from the rows' types. A draft saved before rows had types is seeded
 from its ticked types (`seedLoads`). Pallet entry / material show when a row needs them. **Fork questions (2026-12-26):** stacking is asked, on both forms, only for a
-*Forklift* transfer (any set) of a load that can stack; *Stretch wrap over pockets?* only for *Forklift* or *Pallet truck*. An answer that
-still counts in the fit or the price keeps showing (`asksStacking`, `asksStretchWrap`).
+*Forklift* transfer (any set) of a load that can stack; *Stretch wrap over pockets?* only for *Forklift* or *Pallet truck*; *Boards across the bottom?*
+the same, with a pallet. Also conditional: break length (a break), yearly cost per operator (operators), *REST API available?* (REST API
+connection), Intake's WMS vendor (WMS: Yes) and other AGV vendor (other AGVs share the routes). An answer that
+still counts in the fit or the price keeps showing (`asksStacking`, `asksStretchWrap`, `asksBottomBoards`).
 
 **Asked once** (`src/lib/questionnaire/derivedAnswers.ts`, pure, unit-tested). Each rule writes only
 when its source is answered, so an older draft's own value stands until then:

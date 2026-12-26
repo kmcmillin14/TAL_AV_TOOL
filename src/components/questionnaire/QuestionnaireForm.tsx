@@ -35,7 +35,7 @@ import { questionnaireJsonBlob } from '@/src/lib/questionnaire/questionnaireExpo
 import { isTyping, seenOf, takeChanged, type Seen } from '@/src/lib/formPatch'
 import { captureError } from '@/src/lib/notify'
 import { salvageAnswers } from '@/src/lib/storage'
-import { asksStacking, asksStretchWrap, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
+import { asksBottomBoards, asksStacking, asksStretchWrap, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { derivedAnswers, seedLoads } from '@/src/lib/questionnaire/derivedAnswers'
 import { storedOptions, TRAFFIC_FOLLOWUPS, type StoredOption } from '@/src/lib/questionnaire/complexityOptions'
 import { useQUnit, ftToM, mToFt, sqftToM2, m2ToSqft, fToC, cToF } from '@/src/lib/questionnaire/useQUnit'
@@ -104,9 +104,9 @@ const SECTIONS: readonly QSection[] = [
   { id: 'q-sec-general', num: '01', short: 'General info', tier: TIER_START,
     fields: ['submissionType', 'projectName', 'customerName', 'facilityLocation', 'customerContactName', 'customerContactRole', 'customerContactEmail', 'customerContactPhone', 'talRepName', 'dealershipName', 'dealerRep', 'partnerCompanyName', 'partnerRepContact', 'opportunityType', 'opportunityNumber', 'isRfq', 'rfqNumber', 'rfqDueDate'] },
   { id: 'q-sec-loads', num: '02', short: 'What you move', tier: TIER_APP,
-    fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'bottomBoardsBlock', 'palletMaterial'] },
+    fields: ['loads', 'typicalUnitType', 'otherUnitTypeDescription', 'maxLoadWeightLbs', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletMaterial'] },
   { id: "q-sec-handling", num: "03", short: "How it's moved", tier: TIER_APP,
-    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'extraTransfers', 'cartsPerTrain', 'trainWeightLbs', 'cartLengthIn', 'cartWidthIn', 'cartClearHeightIn', 'cartClearWidthIn', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
+    fields: ['transferType', 'pickContext', 'pickHeightFt', 'dropContext', 'dropHeightFt', 'extraTransfers', 'cartsPerTrain', 'trainWeightLbs', 'cartLengthIn', 'cartWidthIn', 'cartClearHeightIn', 'cartClearWidthIn', 'bottomBoardsBlock', 'palletStacking', 'palletStackingType', 'palletStackCount', 'productHeightVaries', 'pricingAnswers.pickDropStyles', 'stretchWrapOverPockets', 'pricingAnswers.loadChecks', 'chargingStrategyPreference', 'specialtyApplications', 'trailerWork', 'guidanceType'] },
   { id: 'q-sec-throughput', num: '04', short: 'Volume & schedule', tier: TIER_APP,
     fields: ['requiredThroughputPerHour', 'peakThroughputPerHour', 'avgDistanceFt', 'distanceType', 'pickDropLocationCount', 'flows', 'shiftsPerDay', 'hoursPerShift', 'operatingDaysPattern', 'operatingDaysCustom', 'breaksPerShift', 'breakDurationMin'] },
   { id: 'q-sec-site', num: '05', short: 'Site', tier: TIER_APP,
@@ -645,9 +645,6 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                 <QRow label="Pallet entry" hint="Stringer: forks from the ends only. Block: from all four sides.">
                   <Pick control={control} name="palletEntryType" options={PALLET_ENTRY_OPTIONS} />
                 </QRow>
-                <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
-                  <Pick control={control} name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
-                </QRow>
                 <QRow label="Pallet material"><Pick control={control} name="palletMaterial" options={PALLET_MATERIALS} /></QRow>
               </QRows>
             )}
@@ -658,6 +655,11 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               {/* Shared with the intake — transfer type, then pick-off and drop-off, each with its
                   height on the same line once a location is chosen. */}
               <PickDropHeights control={control} isMetric={isMetric} />
+              {asksBottomBoards(values) && (
+                <QRow label="Boards across the bottom?" hint="Running across where the forks go in">
+                  <Pick control={control} name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
+                </QRow>
+              )}
               {asksStacking(values) && (
                 <QRow label={`Must the vehicle stack or unstack ${stackLabel}?`}>
                   <Pick control={control} name="palletStacking" options={YES_NO_UNSURE_ANSWERS} onPicked={v => {
@@ -782,7 +784,9 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                   <QRow follow label="Which days?" hint="Choose any"><Chips name="operatingDaysCustom" options={WEEKDAYS} /></QRow>
                 )}
                 <QRow label="Breaks per shift" htmlFor="q-breaks"><input id="q-breaks" type="number" min="0" inputMode="numeric" className="mono" {...register('breaksPerShift', { setValueAs: emptyToNum })} /></QRow>
-                <QRow label="Minutes per break" htmlFor="q-break-min"><input id="q-break-min" type="number" min="0" inputMode="numeric" className="mono" {...register('breakDurationMin', { setValueAs: emptyToNum })} /></QRow>
+                {values.breaksPerShift! > 0 && (
+                  <QRow follow label="Minutes per break" htmlFor="q-break-min"><input id="q-break-min" type="number" min="0" inputMode="numeric" className="mono" {...register('breakDurationMin', { setValueAs: emptyToNum })} /></QRow>
+                )}
               </QRows>
             </FieldGroup>
           </Section>
@@ -853,12 +857,14 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
                     {WMS_INTERFACE_TYPES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 </QRow>
-                <QRow follow label="REST API available?">
-                  <select {...register('restApiAvailable', { setValueAs: emptyToUndef })} defaultValue="">
-                    <option value="">Select…</option>
-                    {REST_API_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                </QRow>
+                {values.wmsInterfaceType === 'rest_api' && (
+                  <QRow follow label="REST API available?">
+                    <select {...register('restApiAvailable', { setValueAs: emptyToUndef })} defaultValue="">
+                      <option value="">Select…</option>
+                      {REST_API_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </QRow>
+                )}
                 <QRow follow label="Test copy of the WMS available?"><StoredPick k="wmsTestCopy" control={control} /></QRow>
               </>}
               <QRow label="Track what is stored in each location?"><YesNo name="storageTrackingRequired" /></QRow>
@@ -962,14 +968,16 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
             <QRows>
               <QRow label="Why are you automating?" hint="Choose any"><Chips name="projectDrivers" options={PROJECT_DRIVERS} /></QRow>
               <QRow label="How is this done today?" htmlFor="q-today"><textarea id="q-today" {...register('currentProcess')} placeholder="Manual forklifts, hand carts, …" /></QRow>
-              <QRow label="Yearly cost per operator, all-in" hint="Wages plus benefits and overhead">
-                <div className="fld-money">
-                  <span className="fld-money-sym">$</span>
-                  <ThousandsInput name="fullyBurdenedRateUsdPerYear" control={control} placeholder="65,000" className="mono" />
-                </div>
-              </QRow>
               {/* The operators the fleet would free up — the ROI reads this (operatorsPerShift × shifts). */}
-              <QRow label="Operators per shift doing this work" htmlFor="q-ops"><input id="q-ops" type="number" min="0" inputMode="numeric" className="mono" {...register('operatorsPerShift', { setValueAs: emptyToNum })} /></QRow>
+              <QRow label="Operators per shift doing this work" hint="Leave blank if nobody does it today" htmlFor="q-ops"><input id="q-ops" type="number" min="0" inputMode="numeric" className="mono" {...register('operatorsPerShift', { setValueAs: emptyToNum })} /></QRow>
+              {values.operatorsPerShift! > 0 && (
+                <QRow follow label="Yearly cost per operator, all-in" hint="Wages plus benefits and overhead">
+                  <div className="fld-money">
+                    <span className="fld-money-sym">$</span>
+                    <ThousandsInput name="fullyBurdenedRateUsdPerYear" control={control} placeholder="65,000" className="mono" />
+                  </div>
+                </QRow>
+              )}
               <QRow label="Any driverless vehicles (AGVs / AMRs) on site today?"><YesNo name="hasExistingAutomation" /></QRow>
               {hasExistingAutomation && (
                 <QRow follow label="Which brand, and how many?" htmlFor="q-existing"><input id="q-existing" {...register('existingAutomation')} placeholder="e.g. 3 tuggers, Brand X" /></QRow>
