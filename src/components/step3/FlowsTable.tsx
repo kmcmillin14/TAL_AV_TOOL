@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback, type DragEvent, type ReactNode } from 'react'
+import { useState, useRef, useEffect, type DragEvent, type ReactNode } from 'react'
 import type { Flow, FlowDerived, Traffic } from '@/src/calc/types'
 import type { Vehicle } from '@/src/lib/vehicleLibrary'
 import type { UnitSystem } from '@/src/lib/utils/units'
@@ -55,8 +55,8 @@ export default function FlowsTable({
   const ungrouped = flows.filter(f => !f.sectionName)
   /** Every change to flows or groups: a group is on the project's list as soon as a flow is in it, so it stays once emptied
    *  (a name past the list's limit still shows from its flows). */
-  const save = useCallback((next: Flow[], groups = computeEffectiveGroups(flowGroups, flows)) =>
-    onPatch({ flows: next, flowGroups: computeEffectiveGroups(groups, next).slice(0, MAX_GROUPS) }), [flowGroups, flows, onPatch])
+  const save = (next: Flow[], groups = effGroups) =>
+    onPatch({ flows: next, flowGroups: computeEffectiveGroups(groups, next).slice(0, MAX_GROUPS) })
   const [focusGroup, setFocusGroup] = useState<string | null>(null)
   // Trigger lives in the section header; the panel renders below it.
   const [importOpen, setImportOpen] = useState(false)
@@ -134,22 +134,22 @@ export default function FlowsTable({
   // ---- Flow CRUD ----
   const update = (id: string, next: Flow) =>
     save(flows.map(f => (f.id === id ? next : f)))
-  const remove = useCallback((id: string) => {
+  const remove = (id: string) => {
     const index = flows.findIndex(f => f.id === id)
     if (index === -1) return
     setDeleted({ flow: flows[index], index })
     if (deleteTimer.current) clearTimeout(deleteTimer.current)
     deleteTimer.current = setTimeout(() => setDeleted(null), 5000)
     save(flows.filter(f => f.id !== id))
-  }, [flows, save])
-  const undoDelete = useCallback(() => {
+  }
+  const undoDelete = () => {
     if (!deleted) return
     if (deleteTimer.current) clearTimeout(deleteTimer.current)
     const next = [...flows]
     next.splice(Math.min(deleted.index, next.length), 0, deleted.flow)
     save(next)
     setDeleted(null)
-  }, [deleted, flows, save])
+  }
 
   // Keyboard reorder operates on the RENDERED order (groups in effGroups order,
   // then ungrouped) — the raw array can interleave groups, where an array-index
@@ -199,7 +199,8 @@ export default function FlowsTable({
   const addGroup = () => {
     const name = nextGroupName(effGroups)
     setFocusGroup(name)
-    save(flows.length < MAX_FLOWS ? [...flows, { ...emptyFlow(), sectionName: name }] : flows, [...effGroups, name])
+    if (flows.length < MAX_FLOWS) add(name)
+    else save(flows, [...effGroups, name])
   }
   /** Put flows in a group, which may be a new one. */
   const assignGroup = (moved: Flow[], name: string) =>

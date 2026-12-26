@@ -138,7 +138,7 @@ export default function FleetEnginePage() {
               // the list, so this just has to say "there is something to fix".
               <span
                 className="hint step-nav-warn"
-                title={`To see a price, answer: ${gate?.missingAll.join(', ')}`}
+                title={`To see a price, answer: ${gate.missingAll.join(', ')}`}
               >
                 <Icon name="warn" size={13} />
                 {gate.missingAll.length} answer{gate.missingAll.length === 1 ? '' : 's'} missing to price

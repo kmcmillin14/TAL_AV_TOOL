@@ -31,9 +31,8 @@ export function GroupName({ name, autoFocus, onFocused, onRename }: {
   if (draftOf !== name) { setDraftOf(name); setDraft(name) }
   useEffect(() => {
     if (autoFocus && inputRef.current) {
-      inputRef.current.focus({ preventScroll: true })
+      inputRef.current.focus()
       inputRef.current.select()
-      inputRef.current.scrollIntoView({ block: 'center' })   // clear of the bottom bar
     }
   }, [autoFocus])
 
