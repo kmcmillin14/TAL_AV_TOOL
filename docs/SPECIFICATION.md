@@ -572,7 +572,7 @@ proposal details; General info, Commercial) shows none.
 - Pallet entry counts only with a standard pallet, stacking only with a load that can stack; until a load type is picked, both count.
 - *Not sure* counts as answered on the questionnaire. In the app it stays open, because the fit check or the price still
   needs the answer. Overall averages count as a flow on the questionnaire; the import, or opening an older project, turns them into one
-  (`averagesToFlow`, storage.ts) and uses them up, so a flow the user deletes doesn't come back.
+  (`averagesToFlow`, storage.ts), at the peak rate when one is given, and uses them up, so a flow the user deletes doesn't come back.
 - The section badges (*Complete*, *Partial*, *Not started*, *Optional*) read the same counts.
 - Once anything is answered, Intake's panel adds "X compatible · Y incompatible" and **See the library**
   (`fitSummary`, the library's own verdicts; review vehicles are in neither count). On a phone that line is hidden.

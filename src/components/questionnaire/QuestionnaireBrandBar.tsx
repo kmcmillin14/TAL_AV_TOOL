@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useHydrated } from '@/src/lib/useHydrated'
 import Icon from '@/src/design-system/components/Icon'
 import ThemeToggle from '@/src/design-system/components/ThemeToggle'
 import PillToggle from '@/src/components/PillToggle'
 import HoldToClearButton from '@/src/components/HoldToClearButton'
+import { useHeaderHeight } from '@/src/lib/useHeaderHeight'
 import { useTheme } from '@/src/lib/uiPrefs'
 import { useQUnit } from '@/src/lib/questionnaire/useQUnit'
 import { TalLogo } from '@/src/components/TalLogo'
@@ -14,6 +15,8 @@ import { TalLogo } from '@/src/components/TalLogo'
  *  toggle, Export menu, Example, press-and-hold Clear), without the project fields and step road.
  *  Export / clear reach the form (a sibling component) via window events. */
 export default function QuestionnaireBrandBar() {
+  const barRef = useRef<HTMLElement>(null)
+  useHeaderHeight(barRef)
   const [theme, setTheme] = useTheme()
   const { unit, setUnit } = useQUnit()
   const [exportOpen, setExportOpen] = useState(false)
@@ -35,7 +38,7 @@ export default function QuestionnaireBrandBar() {
   const fire = (name: string) => { setExportOpen(false); window.dispatchEvent(new Event(name)) }
 
   return (
-    <header className="hero-bar">
+    <header className="hero-bar" ref={barRef}>
       <div className="hero-top">
         <div className="hero-brand">
           <TalLogo className="logo" />

@@ -45,7 +45,8 @@ export default function UnitInput<T extends FieldValues>({
         : null
 
       const onText = (raw: string) => {
-        const stripped = raw.replace(/,/g, '')
+        // A comma box is a text box: "2,000 lbs" is 2,000.
+        const stripped = raw.replace(commas ? /[^0-9.-]/g : /,/g, '')
         const n = stripped === '' ? NaN : Number(stripped)
         field.onChange(!Number.isFinite(n) ? empty : Math.min(max, Math.max(min, isMetric ? toStorage(n) : n)))
       }

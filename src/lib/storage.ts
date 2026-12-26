@@ -181,12 +181,17 @@ function stopSeconds({ transferSecOverride: typed, ...flow }: Record<string, unk
   return { loadSec: each, unloadSec: each, ...flow }
 }
 
-/** Overall averages (the questionnaire, or an older project) become one flow, the only thing Sizing reads. They are then
+/** Overall averages (the questionnaire, or an older project) become one flow, the only thing Sizing reads, at the peak
+ *  rate when one is given. Rows left blank don't count as flows. The averages are then
  *  used up, so a flow the user deletes does not come back. Its id is fixed: the project may be read again before it is saved. */
 function averagesToFlow(p: Record<string, unknown>): void {
-  const thruPerHr = Number(p.requiredThroughputPerHour) || 0, distanceFt = Number(p.avgDistanceFt) || 0
+  const thruPerHr = Number(p.peakThroughputPerHour) || Number(p.requiredThroughputPerHour) || 0, distanceFt = Number(p.avgDistanceFt) || 0
   if (thruPerHr <= 0 && distanceFt <= 0) return
-  if (!Array.isArray(p.flows) || !p.flows.length) p.flows = [{ ...emptyFlow(), id: 'f_averages', distanceFt, thruPerHr, distanceType: p.distanceType }]
+  const flows = (Array.isArray(p.flows) ? p.flows : []) as { distanceFt?: number; thruPerHr?: number; origin?: string; destination?: string }[]
+  if (!flows.some(f => f.distanceFt || f.thruPerHr)) {
+    p.flows = [...flows.filter(f => f.origin || f.destination), { ...emptyFlow(), id: 'f_averages', distanceFt, thruPerHr, distanceType: p.distanceType }]
+  }
+  p.peakThroughputPerHour = 0
   p.requiredThroughputPerHour = 0
   p.avgDistanceFt = 0
 }

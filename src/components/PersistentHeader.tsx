@@ -25,6 +25,7 @@ import StepRibbon from './StepRibbon'
 import SaveRevisionButton from './SaveRevisionButton'
 import HoldToClearButton from './HoldToClearButton'
 import type { HeaderData } from '@/src/lib/projectHeader'
+import { useHeaderHeight } from '@/src/lib/useHeaderHeight'
 import { TalLogo } from '@/src/components/TalLogo'
 
 type StepId = 0 | 1 | 2 | 3 | 4 | 5 | 6
@@ -70,6 +71,8 @@ export default function PersistentHeader({
   const [versionLogOpen, setVersionLogOpen] = useState(false)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const barRef = useRef<HTMLElement>(null)
+  useHeaderHeight(barRef)
 
   useEffect(() => {
     if (editing && inputRef.current) {
@@ -287,7 +290,7 @@ export default function PersistentHeader({
 
   return (
     <>
-    <header className="hero-bar">
+    <header className="hero-bar" ref={barRef}>
       <div className="hero-top">
         <div className="hero-brand">
           <TalLogo className="logo" />

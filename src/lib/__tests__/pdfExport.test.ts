@@ -1,3 +1,4 @@
+import { emptyFlow } from '../ids'
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { attachmentOf } from '../pdfjs'
 import { exportProjectPdf, projectJsonBlob } from '../pdfExport'
@@ -191,9 +192,10 @@ describe('exportProjectPdf — fully populated project', () => {
     breakDurationMin: 30,
 
     // Section 5 — Throughput & distance
-    requiredThroughputPerHour: 85,
-    avgDistanceFt: 220,
-    distanceType: 'one_way',
+    flows: [
+      { ...emptyFlow(), id: 'f1', distanceFt: 200, thruPerHr: 51 },
+      { ...emptyFlow(), id: 'f2', distanceFt: 250, thruPerHr: 34 },
+    ],
 
     // Section 6 — Labor
     operatorsPerShift: 4,
@@ -324,7 +326,7 @@ describe('exportProjectPdf — fully populated project', () => {
     expect(allText).toContain('Mon-Sat')                         // Sec 4
     expect(allText).toContain('30 min')                          // Sec 4
     expect(allText).toContain('85 moves/hr')                     // Sec 5
-    expect(allText).toContain('one_way')                         // Sec 5
+    expect(allText).toContain('220 ft')                          // Section 5, weighted by moves
     expect(allText).toContain('Raymond')                         // Sec 8
     expect(allText).toContain('Empire Material Handling')        // Sec 8
     expect(allText).toContain('Food Grade')                      // Sec 9

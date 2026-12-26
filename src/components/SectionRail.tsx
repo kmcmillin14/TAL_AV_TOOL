@@ -40,12 +40,17 @@ export default function SectionRail({ items, overall, children }: { items: RailI
   }
 
   useEffect(() => {
-    // Highlight the last section whose top is at the header or above it.
+    // Highlight the last section to have reached the header. Those too near the end to reach it take turns over the
+    // scrolling that is left, so the last one lights at the bottom of the page.
     const onScroll = () => {
       if (jump.current) { holdJump(); return }
       const line = (document.querySelector('.hero-bar')?.getBoundingClientRect().bottom ?? 0) + 40
-      const at = ids.split(' ').filter(id => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line).at(-1)
-      setActiveId(at ?? ids.split(' ')[0])
+      const left = document.documentElement.getBoundingClientRect().bottom - window.innerHeight
+      const list = ids.split(' ')
+      const toGo = list.map(id => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) - line)
+      const reach = toGo.filter(d => d <= left).length, from = toGo[reach - 1] ?? 0
+      const at = list.filter((_, i) => (i < reach ? toGo[i] : from + (left - from) * (i - reach + 1) / (list.length - reach)) <= 1).at(-1)
+      setActiveId(at ?? list[0])
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)

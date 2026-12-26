@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26: Review fixes, Intake and import
+
+- A questionnaire with an average and a peak rate is now sized on the peak. One with a blank move row keeps its overall averages.
+- The project PDF takes throughput and average distance (one way) from the flows, so they are no longer blank.
+- "2,000 lbs" typed in a weight box is kept as 2,000 instead of cleared.
+- Phones show load sizes two a line; the address folds when its column is narrow, so every box is readable.
+- A section picked from the side list lands just below the header on every screen size, stays highlighted, and the last sections light up too.
+- Both forms share one button row (`Pick.tsx`); load fields have one map (`LOAD_FIELDS`).
+
 ## 2026-12-26: Intake on single lines
 
 - Every Intake section asks one question per line, the answer beside it, like the questionnaire. Follow-ups open indented under their answer.

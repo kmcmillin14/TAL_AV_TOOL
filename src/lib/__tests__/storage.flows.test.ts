@@ -180,6 +180,17 @@ describe('overall averages become one flow', () => {
     expect(getProject(id)?.flows).toEqual(first)
   })
 
+  it('at the peak rate when one is given', () => {
+    const { flows } = importProjectFromJson(JSON.stringify({ ...averages, peakThroughputPerHour: 90 }))
+    expect(flows![0].thruPerHr).toBe(90)
+  })
+
+  it('beside a row left blank, which goes unless it names a place', () => {
+    const blank = { id: 'b', origin: '', destination: '', distanceFt: 0, thruPerHr: 0 }
+    const { flows } = importProjectFromJson(JSON.stringify({ ...averages, flows: [blank, { ...blank, id: 'n', origin: 'Dock' }] }))
+    expect(flows!.map(f => [f.id, f.thruPerHr])).toEqual([['n', 0], ['f_averages', 30]])
+  })
+
   it('never replaces the flows a project has', () => {
     const flow = { id: 'f1', origin: 'A', destination: 'B', distanceFt: 100, thruPerHr: 10 }
     const { flows } = importProjectFromJson(JSON.stringify({ ...averages, flows: [flow] }))

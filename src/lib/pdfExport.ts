@@ -403,9 +403,13 @@ export async function exportProjectPdf(project: StoredProject): Promise<Blob> {
     row('Break duration', project.breakDurationMin ? `${project.breakDurationMin} min` : null)
 
     sec('Section 5 — Throughput & distance')
-    row('Required throughput', project.requiredThroughputPerHour ? `${project.requiredThroughputPerHour} moves/hr` : null)
-    row('Average distance', project.avgDistanceFt ? `${project.avgDistanceFt} ft` : null)
-    row('Distance type', project.distanceType)
+    // Read from the flows, one way: overall averages became a flow when the project was read (storage.ts).
+    const flows = project.flows ?? []
+    const moves = flows.reduce((n, f) => n + (f.thruPerHr || 0), 0)
+    const weigh = (f: { thruPerHr?: number }) => (moves ? f.thruPerHr || 0 : 1)
+    const distance = flows.reduce((n, f) => n + (f.distanceFt || 0) * weigh(f), 0) / (moves || flows.length || 1)
+    row('Required throughput', moves ? `${num1(moves)} moves/hr` : null)
+    row('Average distance, one way', distance ? `${Math.round(distance).toLocaleString()} ft` : null)
 
     sec('Section 6 — Labor & ROI')
     row('Operators / shift', project.operatorsPerShift)
