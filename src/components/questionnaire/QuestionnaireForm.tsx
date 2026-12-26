@@ -35,7 +35,7 @@ import { questionnaireJsonBlob } from '@/src/lib/questionnaire/questionnaireExpo
 import { isTyping, seenOf, takeChanged, type Seen } from '@/src/lib/formPatch'
 import { captureError } from '@/src/lib/notify'
 import { salvageAnswers } from '@/src/lib/storage'
-import { mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
+import { asksStacking, asksStretchWrap, mirrorFirstLoad } from '@/src/lib/mirrorFirstLoad'
 import { derivedAnswers, seedLoads } from '@/src/lib/questionnaire/derivedAnswers'
 import { storedOptions, TRAFFIC_FOLLOWUPS, type StoredOption } from '@/src/lib/questionnaire/complexityOptions'
 import { useQUnit, ftToM, mToFt, sqftToM2, m2ToSqft, fToC, cToF } from '@/src/lib/questionnaire/useQUnit'
@@ -658,11 +658,13 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               {/* Shared with the intake — transfer type, then pick-off and drop-off, each with its
                   height on the same line once a location is chosen. */}
               <PickDropHeights control={control} isMetric={isMetric} />
-              <QRow label={`Must the vehicle stack or unstack ${stackLabel}?`}>
-                <Pick control={control} name="palletStacking" options={YES_NO_UNSURE_ANSWERS} onPicked={v => {
-                  if (v !== 'yes') { setValue('palletStackingType', undefined); setValue('palletStackCount', undefined) }
-                }} />
-              </QRow>
+              {asksStacking(values) && (
+                <QRow label={`Must the vehicle stack or unstack ${stackLabel}?`}>
+                  <Pick control={control} name="palletStacking" options={YES_NO_UNSURE_ANSWERS} onPicked={v => {
+                    if (v !== 'yes') { setValue('palletStackingType', undefined); setValue('palletStackCount', undefined) }
+                  }} />
+                </QRow>
+              )}
               {values.palletStacking === 'yes' && <>
                 <QRow follow label="Stacking type"><Pick control={control} name="palletStackingType" options={PALLET_STACKING_TYPES} /></QRow>
                 <QRow follow label="How many high?" htmlFor="q-stack-count">
@@ -673,8 +675,10 @@ function QuestionnaireFormInner({ onRequestRemount }: { onRequestRemount: () => 
               <QRow label="Any other stop types along the routes?" hint="Your pick-off and drop-off are already ticked">
                 <Chips name="pricingAnswers.pickDropStyles" options={storedOptions('pickDropStyles')} fixed={[...picks, ...drops]} />
               </QRow>
-              {/* The 'wrap' load check on Pricing (derivedAnswers); the other load checks are configured there. */}
-              <QRow label="Stretch wrap over pockets?" hint="Film across the fork pockets"><YesNo name="stretchWrapOverPockets" /></QRow>
+              {/* For forks only. The 'wrap' load check on Pricing (derivedAnswers); the other load checks are configured there. */}
+              {asksStretchWrap(values) && (
+                <QRow label="Stretch wrap over pockets?" hint="Film across the fork pockets"><YesNo name="stretchWrapOverPockets" /></QRow>
+              )}
               {/* Outdoor and freezer work are read from the answers that state them (derivedAnswers). */}
               {/* Trailer work is its own answer (trailerWork); a Trailer pick-off / drop-off answers it and locks
                   its direction (derivedAnswers). Unticking stores No, which clears the directions. */}

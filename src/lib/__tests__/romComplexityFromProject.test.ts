@@ -19,13 +19,14 @@ describe('status line reach', () => {
 
 describe('pallet stacking and stops (owner, 2026-12-23)', () => {
   const held = (p: object) => pricingGate(p as StoredProject).missingIntegration.includes('Pallet stacking')
-  const loads = (unitType: string) => [{ id: 'l', unitType }]
-  it('holds the services price only while a stackable load has no Yes or No', () => {
-    expect(held({ loads: loads('Standard Pallet') })).toBe(true)
-    expect(held({ loads: loads('Standard Pallet'), palletStacking: 'not_sure' })).toBe(true)
-    expect(held({ loads: loads('Standard Pallet'), palletStacking: 'no' })).toBe(false)
-    expect(held({ loads: loads('Standard Pallet'), palletStacking: 'yes' })).toBe(false)
-    expect(held({ loads: loads('Tote') })).toBe(false)
+  const by = (transferType: string, unitType = 'Standard Pallet') => ({ transferType, loads: [{ id: 'l', unitType }] })
+  it('holds the services price only while a forklift moves a stackable load with no Yes or No', () => {
+    expect(held(by('forklift'))).toBe(true)
+    expect(held({ ...by('forklift'), palletStacking: 'not_sure' })).toBe(true)
+    expect(held({ ...by('forklift'), palletStacking: 'no' })).toBe(false)
+    expect(held({ ...by('forklift'), palletStacking: 'yes' })).toBe(false)
+    expect(held(by('forklift', 'Tote'))).toBe(false)
+    expect(held(by('conveyor'))).toBe(false)
     expect(held({})).toBe(false)
   })
   it('a Stack stop adds 4 points', () => {

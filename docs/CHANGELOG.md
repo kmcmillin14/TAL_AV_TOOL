@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: Fork questions only for forks
+
+- *Must the vehicle stack or unstack?* is asked only when a move is by *Forklift* and a load can stack. On Intake it moved under the transfer type.
+- Questionnaire: *Stretch wrap over pockets?* is asked only for *Forklift* or *Pallet truck*.
+- A *Yes* or *Not sure* already given keeps showing, as it counts in the fit and the price.
+- Without a forklift, a blank stacking answer no longer holds back the price.
+
 ## 2026-12-26: No temperature range for ambient sites
 
 - Intake and the questionnaire ask *Coldest* and *Warmest temperature* only for *Refrigerated* or *Freezer*. Choosing *Ambient* clears both.

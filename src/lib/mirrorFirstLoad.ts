@@ -24,9 +24,17 @@ export function mirrorFirstLoad(data: Partial<ProjectFormData>): Partial<Project
 export const loadTypesOf = (p: Partial<ProjectFormData>): string[] =>
   (p.loads?.length ? p.loads.map(l => l.unitType) : [p.typicalUnitType]).filter((t): t is string => !!t)
 
-/** Stacking is asked for a load that can stack, and while an answer still decides the fit or the price. */
+const movedBy = (p: Partial<ProjectFormData>, types: string[]): boolean =>
+  [p.transferType, ...(p.extraTransfers ?? []).map(t => t.transferType)].some(t => !!t && types.includes(t))
+
+/** Stacking is asked for a load that can stack, moved by forklift (nothing else stacks: gates.ts), and while an answer
+ *  still decides the fit or the price. */
 export const asksStacking = (p: Partial<ProjectFormData>): boolean =>
-  loadTypesOf(p).some(t => STACKABLE_UNIT_TYPES.has(t)) || p.palletStacking === 'yes' || p.palletStacking === 'not_sure'
+  (movedBy(p, ['forklift']) && loadTypesOf(p).some(t => STACKABLE_UNIT_TYPES.has(t))) || p.palletStacking === 'yes' || p.palletStacking === 'not_sure'
+
+/** Wrap over the fork pockets matters only to a vehicle with forks. A Yes still shows, as it counts in the fit and the price. */
+export const asksStretchWrap = (p: Partial<ProjectFormData>): boolean =>
+  movedBy(p, ['forklift', 'pallet_truck']) || p.stretchWrapOverPockets === true
 
 /** The heaviest load given (whole lb): the first load's mirror alone misses a heavier second one. */
 export const heaviestLoadLbs = (p: Partial<ProjectFormData>): number =>

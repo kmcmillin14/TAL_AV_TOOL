@@ -35,7 +35,7 @@ function isFilled(value: unknown): boolean {
 function applies(field: string, v: Values): boolean {
   if (field !== 'palletEntryType' && field !== 'palletStacking') return true
   const types = loadTypesOf(v)
-  return types.length === 0 || (field === 'palletEntryType' ? types.includes('Standard Pallet') : asksStacking(v))
+  return field === 'palletStacking' ? asksStacking(v) : types.length === 0 || types.includes('Standard Pallet')
 }
 
 /** A load answer is asked once per row: done when every row has it. Without rows, the older single-load field counts. */

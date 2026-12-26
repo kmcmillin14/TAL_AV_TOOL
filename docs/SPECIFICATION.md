@@ -450,8 +450,8 @@ engineer can see which answers move the Step 2 traffic lights:
 1. **VEHICLE QUALIFICATION** — every field the gate engine reads:
    01 *What are you moving?* — the **load table shared with the questionnaire**
    (`src/components/LoadTable.tsx`, 2026-12-18; see *Your loads*): one row per load with its type,
-   weight, pallet size and L×W×H; then **pallet entry** and **stacking**, asked once under the table
-   when any row is a pallet / stackable (they used to sit inside the first load's card). A new project
+   weight, pallet size and L×W×H; then **pallet entry**, asked once under the table
+   when any row is a pallet (it used to sit inside the first load's card; **stacking** moved to 02 on 2026-12-26). A new project
    starts with no rows; a legacy project's singular load fields seed the first, 02 *How is it transferred?* (one **Transfer type**, then
    **Pick-off from** and **Drop-off at** — each a location dropdown with its height; see
    *Pick-off / drop-off* below),
@@ -569,7 +569,7 @@ proposal details; General info, Commercial) shows none.
 - **One list** (`src/lib/completeness.ts`): the intake's `requiredFields`, the complexity questions Pricing scores
   (Yes/No and numbers; follow-ups never count) and one flow's distance and moves an hour. Each question counts once overall.
 - With several loads, type, weight and each dimension count as answered only when every load has them.
-- Pallet entry counts only with a standard pallet, stacking only with a load that can stack; until a load type is picked, both count.
+- Pallet entry counts only with a standard pallet, or before a load type is picked. Stacking counts only where it is asked: a forklift moving a load that can stack.
 - *Not sure* counts as answered on the questionnaire. In the app it stays open, because the fit check or the price still
   needs the answer. Overall averages count as a flow on the questionnaire; the import, or opening an older project, turns them into one
   (`averagesToFlow`, storage.ts), at the peak rate when one is given, and uses them up, so a flow the user deletes doesn't come back.
@@ -2180,7 +2180,7 @@ scores zero, which is indistinguishable from "simple", so quoting on a thin
 intake under-prices the job; the owner's rule is that no number beats a bad
 number. Gating inputs are chosen by score swing, not completeness, and are
 defined once in `PRICING_GATE_INPUTS` (`src/lib/romComplexityFromProject.ts`).
-Hardware is never gated. *Pallet stacking* is one of them while a load can be stacked; *Not sure* still withholds the
+Hardware is never gated. *Pallet stacking* is one of them while a forklift moves a load that can be stacked; *Not sure* still withholds the
 price (owner, 2026-12-23). Low-swing inputs (ramps, custom load, barcode
 scanning) still widen the band rather than blocking.
 
@@ -2668,8 +2668,9 @@ full-width line under the label, hidden on non-pallet rows); choosing a standard
 (GMA / Euro / CHEP fill its size via the shared `palletLoadPatch`, now in src/lib/mirrorFirstLoad.ts,
 so both forms use the same sizes; Custom asks a description); an Other row asks *Describe it*.
 `unitLoadTypes` is derived from the rows' types. A draft saved before rows had types is seeded
-from its ticked types (`seedLoads`). Pallet entry / material and the stacking question show when a
-row needs them.
+from its ticked types (`seedLoads`). Pallet entry / material show when a row needs them. **Fork questions (2026-12-26):** stacking is asked, on both forms, only for a
+*Forklift* transfer (any set) of a load that can stack; *Stretch wrap over pockets?* only for *Forklift* or *Pallet truck*. An answer that
+still counts in the fit or the price keeps showing (`asksStacking`, `asksStretchWrap`).
 
 **Asked once** (`src/lib/questionnaire/derivedAnswers.ts`, pure, unit-tested). Each rule writes only
 when its source is answered, so an older draft's own value stands until then:

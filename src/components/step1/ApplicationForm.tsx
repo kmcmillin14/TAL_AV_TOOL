@@ -198,8 +198,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
   }
 
   const loadFields = watch('loads') ?? []
-  // palletEntryType and palletStacking are project-level: asked once under the load table when any row
-  // is of the applicable type (a [Tote, Standard Pallet] project still asks both — code review, 2026-10-02).
+  // Pallet entry is project-level: asked once under the load table when any row is a pallet.
   const hasPalletLoad = loadFields.some(l => l?.unitType === 'Standard Pallet')
   const stackNoun = loadFields.every(l => !l?.unitType || l.unitType === 'Standard Pallet') ? 'pallets' : 'loads'
 
@@ -419,7 +418,7 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
           {/* Shared with the questionnaire — one row per load (src/components/LoadTable.tsx). */}
           <div data-tour="loads"><LoadTable control={control} isMetric={unitSystem === 'metric'} /></div>
           <QRows>
-            {/* Pallet entry drives the Pallet Entry soft gate (src/calc/gates.ts); both pallet questions and stacking are
+            {/* Pallet entry drives the Pallet Entry soft gate (src/calc/gates.ts); both pallet questions are
                 project-level, asked once under the table. */}
             {hasPalletLoad && <>
               <QRow label="Pallet entry" hint="Checked against each vehicle in Step 2">
@@ -429,7 +428,22 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
                 <Pick {...pickProps} name="bottomBoardsBlock" options={YES_NO_UNSURE_ANSWERS} />
               </QRow>
             </>}
-            {/* Pin-and-post / cup-and-cap interlock the stack and RED-flag every vehicle; flat / other are a review. */}
+          </QRows>
+          {loadFields.length > 1 && (
+            <div className="help" style={{ marginTop: 8 }}>
+              Each load is checked separately. A vehicle that fits only some loads is judged on the ones it takes.
+            </div>
+          )}
+        </FormSection>
+
+        {/* ===== Section 02: How is it transferred? ===== */}
+        <FormSection {...secProps('section-02')}>
+          {/* Shared with the questionnaire — one way to ask transfer type and
+              pick-off / drop-off (heights drive the lift gate in Step 2). */}
+          <QRows>
+            <PickDropHeights control={control} isMetric={unitSystem === 'metric'} />
+            {/* A forklift moving a load that can stack. Pin-and-post / cup-and-cap interlock the stack and RED-flag every
+                vehicle; flat / other are a review. */}
             {hasStackableLoad && (
               <QRow label={`Must the vehicle stack or unstack ${stackNoun}?`}>
                 <Pick {...pickProps} name="palletStacking" options={YES_NO_UNSURE_ANSWERS} onPicked={v => {
@@ -449,18 +463,6 @@ export default function ApplicationForm({ initialData, projectId, unitSystem }: 
               </QRow>
             </>}
           </QRows>
-          {loadFields.length > 1 && (
-            <div className="help" style={{ marginTop: 8 }}>
-              Each load is checked separately. A vehicle that fits only some loads is judged on the ones it takes.
-            </div>
-          )}
-        </FormSection>
-
-        {/* ===== Section 02: How is it transferred? ===== */}
-        <FormSection {...secProps('section-02')}>
-          {/* Shared with the questionnaire — one way to ask transfer type and
-              pick-off / drop-off (heights drive the lift gate in Step 2). */}
-          <QRows><PickDropHeights control={control} isMetric={unitSystem === 'metric'} /></QRows>
         </FormSection>
 
         {/* ===== Section 03: General Site Info ===== */}

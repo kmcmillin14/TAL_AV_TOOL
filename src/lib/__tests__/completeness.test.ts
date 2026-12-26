@@ -29,11 +29,14 @@ describe('completeness', () => {
     expect(percentOf({ done: 999, total: 1000 })).toBe(99)
   })
 
-  it('drops the pallet questions once the loads rule them out', () => {
-    const load01 = FORM_SECTIONS[0]
-    expect(sectionProgress(load01, v({}))).toEqual({ done: 0, total: 7 })
+  it('asks the pallet questions only where they apply', () => {
+    const [load01, transfer] = FORM_SECTIONS
+    expect(sectionProgress(load01, v({}))).toEqual({ done: 0, total: 6 })
     expect(sectionProgress(load01, v({ loads: [load('Tote')] }))).toEqual({ done: 5, total: 5 })
-    expect(sectionProgress(load01, v({ loads: [load('Tote')], palletStacking: 'not_sure' }))).toEqual({ done: 5, total: 6 })
+    // Stacking: a forklift and a load that can stack, or an answer that still counts.
+    const moved = (transferType: string, o = {}) => sectionProgress(transfer, v({ loads: [load('Standard Pallet')], transferType, ...o })).total
+    expect([moved('forklift'), moved('conveyor'), moved('conveyor', { palletStacking: 'not_sure' })]).toEqual([2, 1, 2])
+    expect(moved('conveyor', { extraTransfers: [{ id: 't', transferType: 'forklift' }] })).toBe(2)
   })
 
   it('counts a load question only once every load has it', () => {

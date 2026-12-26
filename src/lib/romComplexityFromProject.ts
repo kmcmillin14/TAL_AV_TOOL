@@ -88,7 +88,7 @@ const PRICING_GATE_INPUTS: GateInput[] = [
     unanswered: p => p.facilitySizeSqFt == null },
   { label: 'AGV/AMR experience', axes: ['integration'],
     unanswered: p => p.hasAgvExperience === undefined },
-  // Only where Intake asks it: a load that can be stacked. "Not sure" is not an answer to price on.
+  // Only where Intake asks it: a forklift moving a load that can be stacked. "Not sure" is not an answer to price on.
   { label: 'Pallet stacking', axes: ['integration'],
     unanswered: p => p.palletStacking !== 'yes' && p.palletStacking !== 'no' && asksStacking(p) },
   // Empty is genuinely "never asked" for both of these: each list carries an

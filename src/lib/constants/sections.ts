@@ -40,9 +40,9 @@ type SectionDef = Omit<SectionMeta, 'num'>
 const SECTION_DEFS: SectionDef[] = [
   // ── Part A — VEHICLE QUALIFICATION ───────────────────────────────────────
   { id: 'section-01', label: 'What are you moving?', short: 'Load',
-    tier: 'qualification', requiredFields: ['maxLoadWeightLbs', 'typicalUnitType', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType', 'palletStacking'] },
+    tier: 'qualification', requiredFields: ['maxLoadWeightLbs', 'typicalUnitType', 'loadLengthIn', 'loadWidthIn', 'loadHeightIn', 'palletEntryType'] },
   { id: 'section-02', label: 'How is it transferred?', short: 'Transfer',
-    tier: 'qualification', requiredFields: ['transferType'] },
+    tier: 'qualification', requiredFields: ['transferType', 'palletStacking'] },
   // 'Environment & site' and the old Tier-2 'Site details' were merged 2026-09-14 to mirror the
   // customer questionnaire's 'General Site Info'.
   { id: 'section-03', label: 'General Site Info', short: 'Site',

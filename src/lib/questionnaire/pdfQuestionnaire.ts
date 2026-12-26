@@ -5,6 +5,7 @@ import { buildQuestionnaireEnvelope } from './questionnaireExport'
 import { winAnsiSafe } from '@/src/lib/utils/winAnsi'
 import { effectivePalletEntryType, PALLET_ENTRY_LABELS } from '@/src/lib/palletEntry'
 import { asksTempRange, PALLET_STACKING_LABELS, TAGGING_SCAN_METHODS, TRANSFER_TYPE_OPTIONS, YES_NO_UNSURE_LABELS } from '@/src/lib/constants/enums'
+import { asksStretchWrap } from '@/src/lib/mirrorFirstLoad'
 import { loadCarried, pickDropHeightLabel, transferSets } from '@/src/lib/pickDrop'
 import { rampOf } from '@/src/lib/appRequirements'
 import { storedLabels, TRAFFIC_FOLLOWUPS } from './complexityOptions'
@@ -274,7 +275,7 @@ export async function exportQuestionnairePdf(p: PartialProjectFormData, unitSyst
   // Counted from the flows (or set on Pricing); printed when known.
   if (p.pickDropLocationCount != null) row('Pick-up and drop-off points', fmt(p.pickDropLocationCount))
   row('Other pick-up / drop-off types', fmtStored(p, 'pickDropStyles'))
-  row('Stretch wrap over pockets', yn('stretchWrapOverPockets', p.stretchWrapOverPockets))
+  if (asksStretchWrap(p)) row('Stretch wrap over pockets', yn('stretchWrapOverPockets', p.stretchWrapOverPockets))
   // Other load checks are configured on Pricing; printed when an older questionnaire carries them.
   if ((p.pricingAnswers?.loadChecks as string[] | undefined)?.some(c => c !== 'wrap')) row('Checks when picking a load up', fmtStored(p, 'loadChecks'))
 
